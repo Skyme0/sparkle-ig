@@ -1,13 +1,13 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/runtime.h>
 
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
-#import "../../Shared/Stories/SPKStoryContext.h"
+#import "../../Shared/Stories/MGStoryContext.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static const void *kSPKShareCopyLongPressAssocKey = &kSPKShareCopyLongPressAssocKey;
-static NSHashTable<UIGestureRecognizer *> *SPKShareCopyLongPressRecognizers(void) {
+static const void *kMGShareCopyLongPressAssocKey = &kMGShareCopyLongPressAssocKey;
+static NSHashTable<UIGestureRecognizer *> *MGShareCopyLongPressRecognizers(void) {
     static NSHashTable<UIGestureRecognizer *> *recognizers;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -16,40 +16,40 @@ static NSHashTable<UIGestureRecognizer *> *SPKShareCopyLongPressRecognizers(void
     return recognizers;
 }
 
-static inline BOOL SPKShareLongPressCopyEnabled(void) {
-    return [SPKUtils getBoolPref:@"general_hold_send_copy_link"];
+static inline BOOL MGShareLongPressCopyEnabled(void) {
+    return [MGUtils getBoolPref:@"general_hold_send_copy_link"];
 }
 
-static NSString *SPKShareDebugViewName(UIView *view) {
+static NSString *MGShareDebugViewName(UIView *view) {
     return view ? [NSString stringWithFormat:@"%@<%p>", NSStringFromClass(view.class), view] : @"nil";
 }
 
-static NSString *SPKShareStringValue(id value) {
-    NSString *string = SPKStringFromValue(value);
+static NSString *MGShareStringValue(id value) {
+    NSString *string = MGStringFromValue(value);
     return string.length > 0 ? string : nil;
 }
 
-static NSString *SPKShareStringForSelectorOrIvar(id object, NSString *name) {
-    NSString *value = SPKShareStringValue(SPKObjectForSelector(object, name));
+static NSString *MGShareStringForSelectorOrIvar(id object, NSString *name) {
+    NSString *value = MGShareStringValue(MGObjectForSelector(object, name));
     if (value.length > 0)
         return value;
 
-    value = SPKShareStringValue(SPKKVCObject(object, name));
+    value = MGShareStringValue(MGKVCObject(object, name));
     if (value.length > 0)
         return value;
 
     NSString *ivarName = [NSString stringWithFormat:@"_%@", name];
-    return SPKShareStringValue([SPKUtils getIvarForObj:object name:ivarName.UTF8String]);
+    return MGShareStringValue([MGUtils getIvarForObj:object name:ivarName.UTF8String]);
 }
 
-static NSString *SPKShareURLPathForObject(id object) {
+static NSString *MGShareURLPathForObject(id object) {
     NSString *className = NSStringFromClass([object class]).lowercaseString ?: @"";
     if ([className containsString:@"reel"] || [className containsString:@"clips"] || [className containsString:@"sundial"]) {
         return @"reel";
     }
 
     for (NSString *selectorName in @[ @"productType", @"mediaType", @"mediaSource", @"inventorySource" ]) {
-        NSString *value = SPKShareStringForSelectorOrIvar(object, selectorName).lowercaseString;
+        NSString *value = MGShareStringForSelectorOrIvar(object, selectorName).lowercaseString;
         if ([value containsString:@"reel"] || [value containsString:@"clips"]) {
             return @"reel";
         }
@@ -57,14 +57,14 @@ static NSString *SPKShareURLPathForObject(id object) {
     return @"p";
 }
 
-static NSURL *SPKInstagramPostURLForCode(NSString *code, id object) {
+static NSURL *MGInstagramPostURLForCode(NSString *code, id object) {
     if (code.length == 0)
         return nil;
-    NSString *path = SPKShareURLPathForObject(object);
+    NSString *path = MGShareURLPathForObject(object);
     return [NSURL URLWithString:[NSString stringWithFormat:@"https://www.instagram.com/%@/%@/", path, code]];
 }
 
-static BOOL SPKShareObjectCanExposeMediaPK(id object, NSString *selectorName) {
+static BOOL MGShareObjectCanExposeMediaPK(id object, NSString *selectorName) {
     if (!object || selectorName.length == 0)
         return NO;
     NSString *className = NSStringFromClass([object class]).lowercaseString ?: @"";
@@ -80,25 +80,25 @@ static BOOL SPKShareObjectCanExposeMediaPK(id object, NSString *selectorName) {
     return NO;
 }
 
-static NSString *SPKInstagramShortcodeForMediaPK(NSString *mediaPK) {
-    return [SPKUtils instagramShortcodeForMediaPK:mediaPK];
+static NSString *MGInstagramShortcodeForMediaPK(NSString *mediaPK) {
+    return [MGUtils instagramShortcodeForMediaPK:mediaPK];
 }
 
-static NSURL *SPKInstagramPostURLForMediaPK(NSString *mediaPK, id object, NSString *selectorName) {
-    if (!SPKShareObjectCanExposeMediaPK(object, selectorName))
+static NSURL *MGInstagramPostURLForMediaPK(NSString *mediaPK, id object, NSString *selectorName) {
+    if (!MGShareObjectCanExposeMediaPK(object, selectorName))
         return nil;
-    NSString *code = SPKInstagramShortcodeForMediaPK(mediaPK);
-    NSURL *url = SPKInstagramPostURLForCode(code, object);
+    NSString *code = MGInstagramShortcodeForMediaPK(mediaPK);
+    NSURL *url = MGInstagramPostURLForCode(code, object);
     if (url) {
-        SPKLog(@"General", @"[Sparkle ShareCopy] Using media PK fallback class=%@ selector=%@ mediaPK=%@ code=%@ url=%@",
+        MGLog(@"General", @"[MartyGram ShareCopy] Using media PK fallback class=%@ selector=%@ mediaPK=%@ code=%@ url=%@",
                NSStringFromClass([object class]), selectorName, mediaPK, code, url.absoluteString);
     }
     return url;
 }
 
-static NSString *SPKShareMediaIDFromObject(id object) {
+static NSString *MGShareMediaIDFromObject(id object) {
     for (NSString *selectorName in @[ @"pk", @"id", @"mediaID", @"mediaId", @"mediaIdentifier" ]) {
-        NSString *identifier = SPKShareStringForSelectorOrIvar(object, selectorName);
+        NSString *identifier = MGShareStringForSelectorOrIvar(object, selectorName);
         if (identifier.length > 0) {
             NSArray<NSString *> *parts = [identifier componentsSeparatedByString:@"_"];
             NSString *mediaID = parts.firstObject ?: identifier;
@@ -108,9 +108,9 @@ static NSString *SPKShareMediaIDFromObject(id object) {
     return nil;
 }
 
-static NSURL *SPKInstagramStoryURLForMedia(id media) {
-    NSString *username = SPKUsernameFromMediaObject(media);
-    NSString *identifier = SPKShareMediaIDFromObject(media);
+static NSURL *MGInstagramStoryURLForMedia(id media) {
+    NSString *username = MGUsernameFromMediaObject(media);
+    NSString *identifier = MGShareMediaIDFromObject(media);
     if (username.length == 0 || identifier.length == 0)
         return nil;
 
@@ -121,17 +121,17 @@ static NSURL *SPKInstagramStoryURLForMedia(id media) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"https://www.instagram.com/stories/%@/%@/", encodedUsername, encodedIdentifier]];
 }
 
-static BOOL SPKShareURLIsStoryURL(NSURL *url) {
+static BOOL MGShareURLIsStoryURL(NSURL *url) {
     NSString *path = url.path.lowercaseString ?: @"";
     return [path containsString:@"/stories/"];
 }
 
-static BOOL SPKShareURLIsPostOrReelURL(NSURL *url) {
+static BOOL MGShareURLIsPostOrReelURL(NSURL *url) {
     NSString *path = url.path.lowercaseString ?: @"";
     return [path containsString:@"/p/"] || [path containsString:@"/reel/"] || [path containsString:@"/reels/"];
 }
 
-static BOOL SPKShareObjectLooksStoryLike(id object) {
+static BOOL MGShareObjectLooksStoryLike(id object) {
     if (!object)
         return NO;
     NSString *className = NSStringFromClass([object class]).lowercaseString ?: @"";
@@ -139,20 +139,20 @@ static BOOL SPKShareObjectLooksStoryLike(id object) {
         return YES;
 
     for (NSString *selectorName in @[ @"productType", @"mediaType", @"mediaSource", @"inventorySource", @"mediaSubtype" ]) {
-        NSString *lower = SPKShareStringForSelectorOrIvar(object, selectorName).lowercaseString;
+        NSString *lower = MGShareStringForSelectorOrIvar(object, selectorName).lowercaseString;
         if ([lower containsString:@"story"])
             return YES;
     }
     return NO;
 }
 
-static BOOL SPKShareViewGraphLooksStoryLike(UIView *view) {
+static BOOL MGShareViewGraphLooksStoryLike(UIView *view) {
     for (UIView *walker = view; walker; walker = walker.superview) {
-        if (SPKShareObjectLooksStoryLike(walker))
+        if (MGShareObjectLooksStoryLike(walker))
             return YES;
 
-        id delegate = SPKObjectForSelector(walker, @"delegate");
-        if (SPKShareObjectLooksStoryLike(delegate))
+        id delegate = MGObjectForSelector(walker, @"delegate");
+        if (MGShareObjectLooksStoryLike(delegate))
             return YES;
 
         unsigned int count = 0;
@@ -166,7 +166,7 @@ static BOOL SPKShareViewGraphLooksStoryLike(UIView *view) {
                 value = object_getIvar(walker, ivars[i]);
             } @catch (__unused NSException *exception) {
             }
-            if (SPKShareObjectLooksStoryLike(value)) {
+            if (MGShareObjectLooksStoryLike(value)) {
                 if (ivars)
                     free(ivars);
                 return YES;
@@ -176,45 +176,45 @@ static BOOL SPKShareViewGraphLooksStoryLike(UIView *view) {
             free(ivars);
     }
 
-    UIViewController *controller = [SPKUtils nearestViewControllerForView:view];
-    return SPKShareObjectLooksStoryLike(controller);
+    UIViewController *controller = [MGUtils nearestViewControllerForView:view];
+    return MGShareObjectLooksStoryLike(controller);
 }
 
-static NSURL *SPKShareCanonicalPostOrReelURLFromObjectAtDepth(id object, NSInteger depth) {
+static NSURL *MGShareCanonicalPostOrReelURLFromObjectAtDepth(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
 
     for (NSString *selectorName in @[ @"permalink", @"permaLink", @"shareURL", @"shareUrl", @"canonicalURL", @"canonicalUrl", @"permalinkURL", @"instagramURL", @"instagramUrl", @"webURL", @"webUrl", @"url" ]) {
-        NSURL *url = SPKURLFromValue(SPKObjectForSelector(object, selectorName));
+        NSURL *url = MGURLFromValue(MGObjectForSelector(object, selectorName));
         if (!url)
-            url = SPKURLFromValue(SPKKVCObject(object, selectorName));
-        if (SPKShareURLIsPostOrReelURL(url))
+            url = MGURLFromValue(MGKVCObject(object, selectorName));
+        if (MGShareURLIsPostOrReelURL(url))
             return url;
     }
 
     for (NSString *selectorName in @[ @"code", @"shortCode", @"shortcode", @"mediaCode", @"mediaShortcode", @"shortCodeToken" ]) {
-        if (SPKShareObjectLooksStoryLike(object))
+        if (MGShareObjectLooksStoryLike(object))
             break;
-        NSString *code = SPKShareStringForSelectorOrIvar(object, selectorName);
-        NSURL *url = SPKInstagramPostURLForCode(code, object);
+        NSString *code = MGShareStringForSelectorOrIvar(object, selectorName);
+        NSURL *url = MGInstagramPostURLForCode(code, object);
         if (url)
             return url;
     }
 
     for (NSString *selectorName in @[ @"currentMediaPK", @"mediaPK", @"mediaPk", @"mediaID", @"mediaId", @"mediaIdentifier", @"pk" ]) {
-        if (SPKShareObjectLooksStoryLike(object))
+        if (MGShareObjectLooksStoryLike(object))
             break;
-        NSString *mediaPK = SPKShareStringForSelectorOrIvar(object, selectorName);
-        NSURL *url = SPKInstagramPostURLForMediaPK(mediaPK, object, selectorName);
+        NSString *mediaPK = MGShareStringForSelectorOrIvar(object, selectorName);
+        NSURL *url = MGInstagramPostURLForMediaPK(mediaPK, object, selectorName);
         if (url)
             return url;
     }
 
     for (NSString *selectorName in @[ @"media", @"post", @"story", @"storyItem", @"storyMedia", @"mediaItem", @"reelMediaItem", @"item", @"currentStoryItem", @"visualMessage", @"model" ]) {
-        id nested = SPKObjectForSelector(object, selectorName);
+        id nested = MGObjectForSelector(object, selectorName);
         if (!nested)
-            nested = SPKKVCObject(object, selectorName);
-        NSURL *url = SPKShareCanonicalPostOrReelURLFromObjectAtDepth(nested, depth + 1);
+            nested = MGKVCObject(object, selectorName);
+        NSURL *url = MGShareCanonicalPostOrReelURLFromObjectAtDepth(nested, depth + 1);
         if (url)
             return url;
     }
@@ -222,42 +222,42 @@ static NSURL *SPKShareCanonicalPostOrReelURLFromObjectAtDepth(id object, NSInteg
     return nil;
 }
 
-static NSURL *SPKShareURLFromObjectAtDepth(id object, NSInteger depth) {
+static NSURL *MGShareURLFromObjectAtDepth(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
 
     for (NSString *selectorName in @[ @"permalink", @"permaLink", @"shareURL", @"shareUrl", @"canonicalURL", @"canonicalUrl", @"permalinkURL", @"instagramURL", @"instagramUrl", @"webURL", @"webUrl", @"url" ]) {
-        NSURL *url = SPKURLFromValue(SPKObjectForSelector(object, selectorName));
+        NSURL *url = MGURLFromValue(MGObjectForSelector(object, selectorName));
         if (url)
             return url;
-        url = SPKURLFromValue(SPKKVCObject(object, selectorName));
+        url = MGURLFromValue(MGKVCObject(object, selectorName));
         if (url)
             return url;
     }
 
     for (NSString *selectorName in @[ @"code", @"shortCode", @"shortcode", @"mediaCode", @"mediaShortcode", @"shortCodeToken" ]) {
-        if (SPKShareObjectLooksStoryLike(object))
+        if (MGShareObjectLooksStoryLike(object))
             break;
-        NSString *code = SPKShareStringForSelectorOrIvar(object, selectorName);
-        NSURL *url = SPKInstagramPostURLForCode(code, object);
+        NSString *code = MGShareStringForSelectorOrIvar(object, selectorName);
+        NSURL *url = MGInstagramPostURLForCode(code, object);
         if (url)
             return url;
     }
 
     for (NSString *selectorName in @[ @"currentMediaPK", @"mediaPK", @"mediaPk", @"mediaID", @"mediaId", @"mediaIdentifier", @"pk" ]) {
-        if (SPKShareObjectLooksStoryLike(object))
+        if (MGShareObjectLooksStoryLike(object))
             break;
-        NSString *mediaPK = SPKShareStringForSelectorOrIvar(object, selectorName);
-        NSURL *url = SPKInstagramPostURLForMediaPK(mediaPK, object, selectorName);
+        NSString *mediaPK = MGShareStringForSelectorOrIvar(object, selectorName);
+        NSURL *url = MGInstagramPostURLForMediaPK(mediaPK, object, selectorName);
         if (url)
             return url;
     }
 
     for (NSString *selectorName in @[ @"media", @"post", @"story", @"storyItem", @"storyMedia", @"mediaItem", @"reelMediaItem", @"item", @"currentStoryItem", @"visualMessage", @"model" ]) {
-        id nested = SPKObjectForSelector(object, selectorName);
+        id nested = MGObjectForSelector(object, selectorName);
         if (!nested)
-            nested = SPKKVCObject(object, selectorName);
-        NSURL *url = SPKShareURLFromObjectAtDepth(nested, depth + 1);
+            nested = MGKVCObject(object, selectorName);
+        NSURL *url = MGShareURLFromObjectAtDepth(nested, depth + 1);
         if (url)
             return url;
     }
@@ -265,13 +265,13 @@ static NSURL *SPKShareURLFromObjectAtDepth(id object, NSInteger depth) {
     return nil;
 }
 
-static id SPKShareStorySectionControllerFromOverlay(UIView *overlayView) {
+static id MGShareStorySectionControllerFromOverlay(UIView *overlayView) {
     NSArray<NSString *> *delegateSelectors = @[ @"mediaOverlayDelegate", @"retryDelegate", @"tappableOverlayDelegate", @"buttonDelegate" ];
     Class sectionControllerClass = NSClassFromString(@"IGStoryFullscreenSectionController");
     for (NSString *selectorName in delegateSelectors) {
-        id delegate = SPKObjectForSelector(overlayView, selectorName);
+        id delegate = MGObjectForSelector(overlayView, selectorName);
         if (!delegate)
-            delegate = SPKKVCObject(overlayView, selectorName);
+            delegate = MGKVCObject(overlayView, selectorName);
         if (!delegate)
             continue;
         if (!sectionControllerClass || [delegate isKindOfClass:sectionControllerClass])
@@ -280,41 +280,41 @@ static id SPKShareStorySectionControllerFromOverlay(UIView *overlayView) {
     return nil;
 }
 
-static id SPKShareStoryMediaFromAnyObject(id object) {
+static id MGShareStoryMediaFromAnyObject(id object) {
     if (!object)
         return nil;
     for (NSString *selectorName in @[ @"media", @"mediaItem", @"storyItem", @"item", @"model" ]) {
-        id candidate = SPKObjectForSelector(object, selectorName);
+        id candidate = MGObjectForSelector(object, selectorName);
         if (!candidate)
-            candidate = SPKKVCObject(object, selectorName);
+            candidate = MGKVCObject(object, selectorName);
         if (candidate && candidate != object)
             return candidate;
     }
     return object;
 }
 
-static id SPKShareStoryMediaFromOverlay(UIView *overlayView) {
+static id MGShareStoryMediaFromOverlay(UIView *overlayView) {
     if (!overlayView)
         return nil;
 
-    id sectionController = SPKShareStorySectionControllerFromOverlay(overlayView);
-    UIViewController *viewerController = [SPKUtils nearestViewControllerForView:overlayView];
+    id sectionController = MGShareStorySectionControllerFromOverlay(overlayView);
+    UIViewController *viewerController = [MGUtils nearestViewControllerForView:overlayView];
     if (!sectionController) {
-        sectionController = SPKObjectForSelector(viewerController, @"currentSectionController");
+        sectionController = MGObjectForSelector(viewerController, @"currentSectionController");
         if (!sectionController)
-            sectionController = SPKKVCObject(viewerController, @"currentSectionController");
+            sectionController = MGKVCObject(viewerController, @"currentSectionController");
         if (!sectionController)
-            sectionController = [SPKUtils getIvarForObj:viewerController name:"_currentSectionController"];
+            sectionController = [MGUtils getIvarForObj:viewerController name:"_currentSectionController"];
     }
 
     for (id object in @[ sectionController ?: (id)NSNull.null, viewerController ?: (id)NSNull.null ]) {
         if (object == (id)NSNull.null)
             continue;
         for (NSString *selectorName in @[ @"currentStoryItem", @"currentItem", @"item" ]) {
-            id media = SPKObjectForSelector(object, selectorName);
+            id media = MGObjectForSelector(object, selectorName);
             if (!media)
-                media = SPKKVCObject(object, selectorName);
-            media = SPKShareStoryMediaFromAnyObject(media);
+                media = MGKVCObject(object, selectorName);
+            media = MGShareStoryMediaFromAnyObject(media);
             if (media)
                 return media;
         }
@@ -322,22 +322,22 @@ static id SPKShareStoryMediaFromOverlay(UIView *overlayView) {
     return nil;
 }
 
-static NSURL *SPKShareStoryURLFromOverlay(UIView *overlayView) {
-    SPKStoryContext *context = SPKStoryContextFromOverlay(overlayView);
-    id media = SPKShareStoryMediaFromOverlay(overlayView);
-    NSURL *canonicalURL = SPKShareCanonicalPostOrReelURLFromObjectAtDepth(context.media ?: media, 0);
+static NSURL *MGShareStoryURLFromOverlay(UIView *overlayView) {
+    MGStoryContext *context = MGStoryContextFromOverlay(overlayView);
+    id media = MGShareStoryMediaFromOverlay(overlayView);
+    NSURL *canonicalURL = MGShareCanonicalPostOrReelURLFromObjectAtDepth(context.media ?: media, 0);
     if (canonicalURL)
         return canonicalURL;
-    NSURL *sharedURL = SPKStoryURLForContext(context);
+    NSURL *sharedURL = MGStoryURLForContext(context);
     if (sharedURL)
         return sharedURL;
-    NSURL *url = SPKInstagramStoryURLForMedia(media);
+    NSURL *url = MGInstagramStoryURLForMedia(media);
     if (url)
         return url;
-    return SPKShareURLFromObjectAtDepth(media, 0);
+    return MGShareURLFromObjectAtDepth(media, 0);
 }
 
-static UIView *SPKShareStoryOverlayAncestorForView(UIView *view) {
+static UIView *MGShareStoryOverlayAncestorForView(UIView *view) {
     for (UIView *walker = view; walker; walker = walker.superview) {
         if ([NSStringFromClass(walker.class) containsString:@"IGStoryFullscreenOverlayView"])
             return walker;
@@ -345,30 +345,30 @@ static UIView *SPKShareStoryOverlayAncestorForView(UIView *view) {
     return nil;
 }
 
-static UIView *SPKShareStoryOverlayForView(UIView *view) {
-    UIView *overlay = SPKShareStoryOverlayAncestorForView(view);
+static UIView *MGShareStoryOverlayForView(UIView *view) {
+    UIView *overlay = MGShareStoryOverlayAncestorForView(view);
     if (overlay)
         return overlay;
 
-    UIView *activeOverlay = SPKStoryActiveOverlay();
+    UIView *activeOverlay = MGStoryActiveOverlay();
     if (!activeOverlay || !activeOverlay.window || activeOverlay.window != view.window)
         return nil;
-    if (!SPKShareViewGraphLooksStoryLike(view))
+    if (!MGShareViewGraphLooksStoryLike(view))
         return nil;
 
-    SPKLog(@"General", @"[Sparkle ShareCopy] Using active story overlay for detached story control view=%@ overlay=%@", SPKShareDebugViewName(view), SPKShareDebugViewName(activeOverlay));
+    MGLog(@"General", @"[MartyGram ShareCopy] Using active story overlay for detached story control view=%@ overlay=%@", MGShareDebugViewName(view), MGShareDebugViewName(activeOverlay));
     return activeOverlay;
 }
 
-static NSURL *SPKShareURLFromViewHierarchy(UIView *view, BOOL canonicalOnly) {
+static NSURL *MGShareURLFromViewHierarchy(UIView *view, BOOL canonicalOnly) {
     UIView *walker = view;
     for (NSInteger depth = 0; walker && depth < 24; depth++, walker = walker.superview) {
-        NSURL *url = canonicalOnly ? SPKShareCanonicalPostOrReelURLFromObjectAtDepth(walker, 0) : SPKShareURLFromObjectAtDepth(walker, 0);
+        NSURL *url = canonicalOnly ? MGShareCanonicalPostOrReelURLFromObjectAtDepth(walker, 0) : MGShareURLFromObjectAtDepth(walker, 0);
         if (url)
             return url;
 
-        id delegate = SPKObjectForSelector(walker, @"delegate");
-        url = canonicalOnly ? SPKShareCanonicalPostOrReelURLFromObjectAtDepth(delegate, 0) : SPKShareURLFromObjectAtDepth(delegate, 0);
+        id delegate = MGObjectForSelector(walker, @"delegate");
+        url = canonicalOnly ? MGShareCanonicalPostOrReelURLFromObjectAtDepth(delegate, 0) : MGShareURLFromObjectAtDepth(delegate, 0);
         if (url)
             return url;
 
@@ -383,7 +383,7 @@ static NSURL *SPKShareURLFromViewHierarchy(UIView *view, BOOL canonicalOnly) {
                 value = object_getIvar(walker, ivars[i]);
             } @catch (__unused NSException *exception) {
             }
-            url = canonicalOnly ? SPKShareCanonicalPostOrReelURLFromObjectAtDepth(value, 0) : SPKShareURLFromObjectAtDepth(value, 0);
+            url = canonicalOnly ? MGShareCanonicalPostOrReelURLFromObjectAtDepth(value, 0) : MGShareURLFromObjectAtDepth(value, 0);
             if (url) {
                 if (ivars)
                     free(ivars);
@@ -394,82 +394,82 @@ static NSURL *SPKShareURLFromViewHierarchy(UIView *view, BOOL canonicalOnly) {
             free(ivars);
     }
 
-    UIViewController *controller = [SPKUtils nearestViewControllerForView:view];
-    return canonicalOnly ? SPKShareCanonicalPostOrReelURLFromObjectAtDepth(controller, 0) : SPKShareURLFromObjectAtDepth(controller, 0);
+    UIViewController *controller = [MGUtils nearestViewControllerForView:view];
+    return canonicalOnly ? MGShareCanonicalPostOrReelURLFromObjectAtDepth(controller, 0) : MGShareURLFromObjectAtDepth(controller, 0);
 }
 
-static NSURL *SPKShareURLFromView(UIView *view) {
-    UIView *storyOverlay = SPKShareStoryOverlayForView(view);
-    SPKLog(@"General", @"[Sparkle ShareCopy] Resolving link for view=%@ storyOverlay=%@", SPKShareDebugViewName(view), SPKShareDebugViewName(storyOverlay));
+static NSURL *MGShareURLFromView(UIView *view) {
+    UIView *storyOverlay = MGShareStoryOverlayForView(view);
+    MGLog(@"General", @"[MartyGram ShareCopy] Resolving link for view=%@ storyOverlay=%@", MGShareDebugViewName(view), MGShareDebugViewName(storyOverlay));
 
     if (storyOverlay) {
-        NSURL *storyURL = SPKShareStoryURLFromOverlay(storyOverlay);
+        NSURL *storyURL = MGShareStoryURLFromOverlay(storyOverlay);
         if (storyURL) {
-            SPKLog(@"General", @"[Sparkle ShareCopy] Using story-overlay URL: %@", storyURL.absoluteString);
+            MGLog(@"General", @"[MartyGram ShareCopy] Using story-overlay URL: %@", storyURL.absoluteString);
             return storyURL;
         }
-        SPKLog(@"General", @"[Sparkle ShareCopy] Story overlay present but no story URL resolved");
+        MGLog(@"General", @"[MartyGram ShareCopy] Story overlay present but no story URL resolved");
     }
 
-    NSURL *canonicalURL = SPKShareURLFromViewHierarchy(view, YES);
+    NSURL *canonicalURL = MGShareURLFromViewHierarchy(view, YES);
     if (canonicalURL) {
-        SPKLog(@"General", @"[Sparkle ShareCopy] Using canonical post/reel URL: %@", canonicalURL.absoluteString);
+        MGLog(@"General", @"[MartyGram ShareCopy] Using canonical post/reel URL: %@", canonicalURL.absoluteString);
         return canonicalURL;
     }
 
-    NSURL *url = SPKShareURLFromViewHierarchy(view, NO);
-    if (url && storyOverlay == nil && SPKShareURLIsStoryURL(url)) {
-        SPKLog(@"General", @"[Sparkle ShareCopy] Rejected story URL outside story overlay: %@", url.absoluteString);
+    NSURL *url = MGShareURLFromViewHierarchy(view, NO);
+    if (url && storyOverlay == nil && MGShareURLIsStoryURL(url)) {
+        MGLog(@"General", @"[MartyGram ShareCopy] Rejected story URL outside story overlay: %@", url.absoluteString);
         return nil;
     }
     if (url) {
-        SPKLog(@"General", @"[Sparkle ShareCopy] Using generic hierarchy URL: %@", url.absoluteString);
+        MGLog(@"General", @"[MartyGram ShareCopy] Using generic hierarchy URL: %@", url.absoluteString);
     } else {
-        SPKLog(@"General", @"[Sparkle ShareCopy] No URL resolved for view=%@", SPKShareDebugViewName(view));
+        MGLog(@"General", @"[MartyGram ShareCopy] No URL resolved for view=%@", MGShareDebugViewName(view));
     }
     return url;
 }
 
-static NSString *SPKCopiedShareLinkTitleForURL(NSURL *url) {
+static NSString *MGCopiedShareLinkTitleForURL(NSURL *url) {
     NSString *path = url.path.lowercaseString ?: @"";
     if ([path containsString:@"/stories/"])
-        return SPKL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_STORY_LINK_TEXT");
+        return MGL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_STORY_LINK_TEXT");
     if ([path containsString:@"/reel/"] || [path containsString:@"/reels/"])
-        return SPKL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_REEL_LINK_TEXT");
+        return MGL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_REEL_LINK_TEXT");
     if ([path containsString:@"/p/"])
-        return SPKL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_POST_LINK_TEXT");
-    return SPKL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_LINK_TEXT");
+        return MGL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_POST_LINK_TEXT");
+    return MGL(@"GENERAL_SHARE_LONG_PRESS_COPY_COPIED_LINK_TEXT");
 }
 
-static void SPKCopyShareURLForView(UIView *view) {
-    if (!SPKShareLongPressCopyEnabled())
+static void MGCopyShareURLForView(UIView *view) {
+    if (!MGShareLongPressCopyEnabled())
         return;
-    NSURL *url = SPKShareURLFromView(view);
-    if ([SPKUtils getBoolPref:@"general_strip_share_link_tracking"]) {
-        NSURL *sanitized = [SPKUtils sanitizedInstagramShareURL:url];
+    NSURL *url = MGShareURLFromView(view);
+    if ([MGUtils getBoolPref:@"general_strip_share_link_tracking"]) {
+        NSURL *sanitized = [MGUtils sanitizedInstagramShareURL:url];
         if (sanitized && ![sanitized.absoluteString isEqualToString:url.absoluteString]) {
-            SPKLog(@"General", @"[Sparkle ShareCopy] Sanitized URL from %@ to %@", url.absoluteString, sanitized.absoluteString);
+            MGLog(@"General", @"[MartyGram ShareCopy] Sanitized URL from %@ to %@", url.absoluteString, sanitized.absoluteString);
         }
         url = sanitized ?: url;
     }
     if (url.absoluteString.length == 0) {
-        SPKLog(@"General", @"[Sparkle ShareCopy] Copy failed: no link found for view=%@", SPKShareDebugViewName(view));
-        SPKNotify(kSPKNotificationShareLongPressCopyLink, SPKL(@"GENERAL_SHARE_LONG_PRESS_COPY_NO_LINK_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGLog(@"General", @"[MartyGram ShareCopy] Copy failed: no link found for view=%@", MGShareDebugViewName(view));
+        MGNotify(kMGNotificationShareLongPressCopyLink, MGL(@"GENERAL_SHARE_LONG_PRESS_COPY_NO_LINK_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return;
     }
     UIPasteboard.generalPasteboard.string = url.absoluteString;
-    SPKLog(@"General", @"[Sparkle ShareCopy] Copied URL title=\"%@\" url=%@", SPKCopiedShareLinkTitleForURL(url), url.absoluteString);
-    SPKNotify(kSPKNotificationShareLongPressCopyLink, SPKCopiedShareLinkTitleForURL(url), nil, @"copy_filled", SPKNotificationToneSuccess);
+    MGLog(@"General", @"[MartyGram ShareCopy] Copied URL title=\"%@\" url=%@", MGCopiedShareLinkTitleForURL(url), url.absoluteString);
+    MGNotify(kMGNotificationShareLongPressCopyLink, MGCopiedShareLinkTitleForURL(url), nil, @"copy_filled", MGNotificationToneSuccess);
 }
 
-static void SPKUpdateShareLongPressRecognizerStates(void) {
-    BOOL enabled = SPKShareLongPressCopyEnabled();
-    for (UIGestureRecognizer *gesture in SPKShareCopyLongPressRecognizers()) {
+static void MGUpdateShareLongPressRecognizerStates(void) {
+    BOOL enabled = MGShareLongPressCopyEnabled();
+    for (UIGestureRecognizer *gesture in MGShareCopyLongPressRecognizers()) {
         gesture.enabled = enabled;
     }
 }
 
-static BOOL SPKShareViewLooksLikeSendControl(UIView *view) {
+static BOOL MGShareViewLooksLikeSendControl(UIView *view) {
     // accessibilityIdentifier, the tap target-action, and the icon asset name are
     // all code symbols (not localized) — check them first. accessibilityLabel is
     // localized, so it's only a last resort. (The old code did `label ?: identifier`,
@@ -483,15 +483,15 @@ static BOOL SPKShareViewLooksLikeSendControl(UIView *view) {
 
     if ([view isKindOfClass:UIControl.class]) {
         UIControl *control = (UIControl *)view;
-        if ([SPKUtils control:control hasTapActionContaining:@"send"] ||
-            [SPKUtils control:control
+        if ([MGUtils control:control hasTapActionContaining:@"send"] ||
+            [MGUtils control:control
                 hasTapActionContaining:@"share"]) {
             return YES;
         }
     }
 
     if ([view isKindOfClass:UIButton.class]) {
-        NSString *iconName = [SPKUtils igImageNameForImage:((UIButton *)view).currentImage].lowercaseString;
+        NSString *iconName = [MGUtils igImageNameForImage:((UIButton *)view).currentImage].lowercaseString;
         if ([iconName containsString:@"send"] || [iconName containsString:@"paper_plane"] ||
             [iconName containsString:@"paperplane"] || [iconName containsString:@"direct_share"]) {
             return YES;
@@ -503,7 +503,7 @@ static BOOL SPKShareViewLooksLikeSendControl(UIView *view) {
     return ([label containsString:@"send"] || [label containsString:@"share"]);
 }
 
-static NSArray<UIView *> *SPKShareCandidateSubviews(UIView *root, NSInteger maxDepth) {
+static NSArray<UIView *> *MGShareCandidateSubviews(UIView *root, NSInteger maxDepth) {
     if (!root || maxDepth < 0)
         return @[];
     NSMutableArray<UIView *> *matches = [NSMutableArray array];
@@ -514,7 +514,7 @@ static NSArray<UIView *> *SPKShareCandidateSubviews(UIView *root, NSInteger maxD
         [queue removeObjectAtIndex:0];
         UIView *view = entry[@"view"];
         NSInteger depth = [entry[@"depth"] integerValue];
-        if (view != root && SPKShareViewLooksLikeSendControl(view)) {
+        if (view != root && MGShareViewLooksLikeSendControl(view)) {
             [matches addObject:view];
         }
         if (depth >= maxDepth)
@@ -527,140 +527,140 @@ static NSArray<UIView *> *SPKShareCandidateSubviews(UIView *root, NSInteger maxD
     return matches;
 }
 
-static UIView *SPKShareViewForSelectorOrIvar(id container, NSString *name) {
-    id candidate = SPKObjectForSelector(container, name);
+static UIView *MGShareViewForSelectorOrIvar(id container, NSString *name) {
+    id candidate = MGObjectForSelector(container, name);
     if (![candidate isKindOfClass:[UIView class]]) {
         NSString *ivarName = [NSString stringWithFormat:@"_%@", name];
-        candidate = [SPKUtils getIvarForObj:container name:ivarName.UTF8String];
+        candidate = [MGUtils getIvarForObj:container name:ivarName.UTF8String];
     }
     return [candidate isKindOfClass:[UIView class]] ? (UIView *)candidate : nil;
 }
 
-static void SPKInstallShareLongPressOnView(UIView *view) {
+static void MGInstallShareLongPressOnView(UIView *view) {
     if (!view)
         return;
-    UIGestureRecognizer *existingRecognizer = objc_getAssociatedObject(view, kSPKShareCopyLongPressAssocKey);
+    UIGestureRecognizer *existingRecognizer = objc_getAssociatedObject(view, kMGShareCopyLongPressAssocKey);
     if (existingRecognizer) {
-        existingRecognizer.enabled = SPKShareLongPressCopyEnabled();
-        [SPKShareCopyLongPressRecognizers() addObject:existingRecognizer];
+        existingRecognizer.enabled = MGShareLongPressCopyEnabled();
+        [MGShareCopyLongPressRecognizers() addObject:existingRecognizer];
         return;
     }
     view.userInteractionEnabled = YES;
-    UILongPressGestureRecognizer *gesture = [[UILongPressGestureRecognizer alloc] initWithTarget:view action:@selector(spk_copyShareLinkLongPressed:)];
+    UILongPressGestureRecognizer *gesture = [[UILongPressGestureRecognizer alloc] initWithTarget:view action:@selector(mg_copyShareLinkLongPressed:)];
     gesture.minimumPressDuration = 0.22;
     gesture.cancelsTouchesInView = YES;
     gesture.delaysTouchesBegan = YES;
     gesture.delaysTouchesEnded = YES;
-    gesture.enabled = SPKShareLongPressCopyEnabled();
+    gesture.enabled = MGShareLongPressCopyEnabled();
     for (UIGestureRecognizer *existing in view.gestureRecognizers.copy) {
         if ([existing isKindOfClass:UILongPressGestureRecognizer.class] && existing != gesture) {
             [existing requireGestureRecognizerToFail:gesture];
         }
     }
     [view addGestureRecognizer:gesture];
-    objc_setAssociatedObject(view, kSPKShareCopyLongPressAssocKey, gesture, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    [SPKShareCopyLongPressRecognizers() addObject:gesture];
+    objc_setAssociatedObject(view, kMGShareCopyLongPressAssocKey, gesture, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [MGShareCopyLongPressRecognizers() addObject:gesture];
 }
 
-static void SPKInstallShareLongPressOnNativeRecognizerHosts(UIView *view, UIView *container) {
+static void MGInstallShareLongPressOnNativeRecognizerHosts(UIView *view, UIView *container) {
     for (UIView *walker = view.superview; walker && walker != container.superview; walker = walker.superview) {
         BOOL hasNativeLongPress = NO;
         for (UIGestureRecognizer *gesture in walker.gestureRecognizers) {
             if ([gesture isKindOfClass:UILongPressGestureRecognizer.class] &&
-                !objc_getAssociatedObject(gesture, kSPKShareCopyLongPressAssocKey)) {
+                !objc_getAssociatedObject(gesture, kMGShareCopyLongPressAssocKey)) {
                 hasNativeLongPress = YES;
                 break;
             }
         }
         if (hasNativeLongPress) {
-            SPKInstallShareLongPressOnView(walker);
+            MGInstallShareLongPressOnView(walker);
         }
         if (walker == container)
             break;
     }
 }
 
-static void SPKInstallShareLongPressInContainer(UIView *container, NSArray<NSString *> *preferredNames, BOOL includeNativeHosts) {
+static void MGInstallShareLongPressInContainer(UIView *container, NSArray<NSString *> *preferredNames, BOOL includeNativeHosts) {
     if (!container)
         return;
     for (NSString *name in preferredNames) {
-        UIView *view = SPKShareViewForSelectorOrIvar(container, name);
+        UIView *view = MGShareViewForSelectorOrIvar(container, name);
         if (view) {
-            SPKInstallShareLongPressOnView(view);
+            MGInstallShareLongPressOnView(view);
             if (includeNativeHosts)
-                SPKInstallShareLongPressOnNativeRecognizerHosts(view, container);
+                MGInstallShareLongPressOnNativeRecognizerHosts(view, container);
         }
     }
-    for (UIView *candidate in SPKShareCandidateSubviews(container, 4)) {
-        SPKInstallShareLongPressOnView(candidate);
+    for (UIView *candidate in MGShareCandidateSubviews(container, 4)) {
+        MGInstallShareLongPressOnView(candidate);
         if (includeNativeHosts)
-            SPKInstallShareLongPressOnNativeRecognizerHosts(candidate, container);
+            MGInstallShareLongPressOnNativeRecognizerHosts(candidate, container);
     }
 }
 
-%group SPKShareLongPressCopyHooks
+%group MGShareLongPressCopyHooks
 
 %hook UIView
-%new - (void)spk_copyShareLinkLongPressed:(UILongPressGestureRecognizer *)gesture {
+%new - (void)mg_copyShareLinkLongPressed:(UILongPressGestureRecognizer *)gesture {
 if (gesture.state != UIGestureRecognizerStateBegan)
     return;
-SPKCopyShareURLForView((UIView *)self);
+MGCopyShareURLForView((UIView *)self);
 }
 %end
 
 %hook IGUFIButtonBarView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews");
-    SPKInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
+    MG_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews");
+    MGInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
 }
 %end
 
 %hook IGUFIInteractionCountsView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews2");
-    SPKInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
+    MG_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews2");
+    MGInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
 }
 %end
 
 %hook IGSundialViewerVerticalUFI
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews3");
-    SPKInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
+    MG_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews3");
+    MGInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], YES);
 }
 %end
 
 %hook IGStoryFullscreenOverlayView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews4");
-    SPKStorySetActiveOverlay((UIView *)self);
-    SPKInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], NO);
+    MG_PERF_SCOPE(@"ShareLongPressCopy.layoutSubviews4");
+    MGStorySetActiveOverlay((UIView *)self);
+    MGInstallShareLongPressInContainer((UIView *)self, @[ @"sendButton", @"shareButton", @"reshareButton" ], NO);
 }
 %end
 
 %hook IGDirectVisualMessageViewerController
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ShareLongPressCopy.viewDidLayoutSubviews");
-    SPKInstallShareLongPressInContainer(((UIViewController *)self).view, @[ @"sendButton", @"shareButton" ], NO);
+    MG_PERF_SCOPE(@"ShareLongPressCopy.viewDidLayoutSubviews");
+    MGInstallShareLongPressInContainer(((UIViewController *)self).view, @[ @"sendButton", @"shareButton" ], NO);
 }
 %end
 
 %end
 
-extern "C" void SPKInstallShareLongPressCopyHooksIfNeeded(void) {
+extern "C" void MGInstallShareLongPressCopyHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKShareLongPressCopyHooks, IGSundialViewerVerticalUFI = SPKReelsVerticalUFIClass());
+        %init(MGShareLongPressCopyHooks, IGSundialViewerVerticalUFI = MGReelsVerticalUFIClass());
         [[NSNotificationCenter defaultCenter] addObserverForName:NSUserDefaultsDidChangeNotification
                                                           object:nil
                                                            queue:nil
                                                       usingBlock:^(__unused NSNotification *notification) {
                                                           dispatch_async(dispatch_get_main_queue(), ^{
-                                                              SPKUpdateShareLongPressRecognizerStates();
+                                                              MGUpdateShareLongPressRecognizerStates();
                                                           });
                                                       }];
     });

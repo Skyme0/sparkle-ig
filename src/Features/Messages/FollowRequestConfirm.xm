@@ -1,33 +1,33 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 
-%group SPKFollowRequestConfirmHooks
+%group MGFollowRequestConfirmHooks
 
 %hook IGPendingRequestView
 - (void)_onApproveButtonTapped {
-    if ([SPKUtils getBoolPref:@"msgs_confirm_follow_request"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm follow request triggered");
+    if ([MGUtils getBoolPref:@"msgs_confirm_follow_request"]) {
+        MGLog(@"General", @"[MartyGram] Confirm follow request triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_CONFIRM_ACCEPT_REQUEST_TEXT")
-                     message:SPKL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_ACCEPT_FOLLOW_REQUEST_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_CONFIRM_ACCEPT_REQUEST_TEXT")
+                     message:MGL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_ACCEPT_FOLLOW_REQUEST_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
 }
 - (void)_onIgnoreButtonTapped {
-    if ([SPKUtils getBoolPref:@"msgs_confirm_follow_request"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm follow request triggered");
+    if ([MGUtils getBoolPref:@"msgs_confirm_follow_request"]) {
+        MGLog(@"General", @"[MartyGram] Confirm follow request triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_CONFIRM_DECLINE_REQUEST_TEXT")
-                     message:SPKL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_DECLINE_FOLLOW_REQUEST_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_CONFIRM_DECLINE_REQUEST_TEXT")
+                     message:MGL(@"MESSAGES_FOLLOW_REQUEST_CONFIRM_DECLINE_FOLLOW_REQUEST_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -36,12 +36,12 @@
 
 %end
 
-extern "C" void SPKInstallFollowRequestConfirmHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_follow_request"])
+extern "C" void MGInstallFollowRequestConfirmHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_follow_request"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKFollowRequestConfirmHooks);
+        %init(MGFollowRequestConfirmHooks);
     });
 }

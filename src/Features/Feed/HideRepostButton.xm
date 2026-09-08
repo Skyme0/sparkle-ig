@@ -1,27 +1,27 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-static inline BOOL SPKHideFeedRepostEnabled(void) {
-    return [SPKUtils getBoolPref:@"feed_hide_repost_btn"];
+static inline BOOL MGHideFeedRepostEnabled(void) {
+    return [MGUtils getBoolPref:@"feed_hide_repost_btn"];
 }
 
-static inline BOOL SPKHideReelsRepostEnabled(void) {
-    return [SPKUtils getBoolPref:@"reels_hide_repost_btn"];
+static inline BOOL MGHideReelsRepostEnabled(void) {
+    return [MGUtils getBoolPref:@"reels_hide_repost_btn"];
 }
 
-static void SPKHideFeedRepostButtons(id view) {
-    if (!SPKHideFeedRepostEnabled())
+static void MGHideFeedRepostButtons(id view) {
+    if (!MGHideFeedRepostEnabled())
         return;
 
     for (NSString *ivarName in @[ @"_repostView", @"_undoRepostButton" ]) {
-        id candidate = [SPKUtils getIvarForObj:view name:ivarName.UTF8String];
+        id candidate = [MGUtils getIvarForObj:view name:ivarName.UTF8String];
         if ([candidate isKindOfClass:[UIView class]]) {
             ((UIView *)candidate).hidden = YES;
         }
     }
 
     for (NSString *ivarName in @[ @"_lazyRepostButtonContainer", @"_lazyUndoRepostButtonContainer" ]) {
-        id container = [SPKUtils getIvarForObj:view name:ivarName.UTF8String];
+        id container = [MGUtils getIvarForObj:view name:ivarName.UTF8String];
         if (container) {
             if ([container respondsToSelector:@selector(setIsHidden:)]) {
                 [container setIsHidden:YES];
@@ -36,25 +36,25 @@ static void SPKHideFeedRepostButtons(id view) {
     }
 }
 
-%group SPKHideRepostButtonHooks
+%group MGHideRepostButtonHooks
 
 %hook IGUFIButtonBarView
 - (void)updateUFIWithButtonsConfig:(id)config interactionCountProvider:(id)provider {
     %orig(config, provider);
-    SPKHideFeedRepostButtons(self);
+    MGHideFeedRepostButtons(self);
 }
 %end
 
 %hook IGUFIInteractionCountsView
 - (void)updateUFIWithButtonsConfig:(id)config interactionCountProvider:(id)provider {
     %orig(config, provider);
-    SPKHideFeedRepostButtons(self);
+    MGHideFeedRepostButtons(self);
 }
 %end
 
 %hook IGSundialViewerUFIViewModel
 - (BOOL)shouldShowRepostButton {
-    if (SPKHideReelsRepostEnabled()) {
+    if (MGHideReelsRepostEnabled()) {
         return NO;
     }
 
@@ -64,12 +64,12 @@ static void SPKHideFeedRepostButtons(id view) {
 
 %end
 
-extern "C" void SPKInstallHideRepostButtonHooksIfEnabled(void) {
-    if (!SPKHideFeedRepostEnabled() && !SPKHideReelsRepostEnabled())
+extern "C" void MGInstallHideRepostButtonHooksIfEnabled(void) {
+    if (!MGHideFeedRepostEnabled() && !MGHideReelsRepostEnabled())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideRepostButtonHooks);
+        %init(MGHideRepostButtonHooks);
     });
 }

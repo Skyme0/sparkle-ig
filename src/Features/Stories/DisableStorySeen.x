@@ -1,26 +1,26 @@
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Stories/SPKStoryContext.h"
+#import "../../Shared/Stories/MGStoryContext.h"
 #import "../../Tweak.h"
 #import "../../Utils.h"
 
-static inline BOOL SPKShouldBlockStoryAutoAdvance(void) {
-    return [SPKUtils getBoolPref:@"stories_stop_auto_advance"] && !SPKForceStoryAutoAdvance;
+static inline BOOL MGShouldBlockStoryAutoAdvance(void) {
+    return [MGUtils getBoolPref:@"stories_stop_auto_advance"] && !MGForceStoryAutoAdvance;
 }
 
-%group SPKDisableStorySeenHooks
+%group MGDisableStorySeenHooks
 
 %hook IGStoryViewerViewController
 - (void)fullscreenSectionController:(id)arg1 didMarkItemAsSeen:(id)arg2 {
     (void)arg1;
-    BOOL forcedStoryMatches = SPKForceMarkStoryAsSeen;
-    if (forcedStoryMatches && SPKForcedStorySeenMediaPK.length > 0) {
-        NSString *mediaPK = SPKStoryMediaIdentifier(arg2);
-        forcedStoryMatches = [mediaPK isEqualToString:SPKForcedStorySeenMediaPK];
+    BOOL forcedStoryMatches = MGForceMarkStoryAsSeen;
+    if (forcedStoryMatches && MGForcedStorySeenMediaPK.length > 0) {
+        NSString *mediaPK = MGStoryMediaIdentifier(arg2);
+        forcedStoryMatches = [mediaPK isEqualToString:MGForcedStorySeenMediaPK];
     }
 
-    BOOL shouldBlockSeen = SPKStoryManualSeenAppliesToContext(SPKStoryContextFromMedia(arg2));
+    BOOL shouldBlockSeen = MGStoryManualSeenAppliesToContext(MGStoryContextFromMedia(arg2));
     if (shouldBlockSeen && !forcedStoryMatches) {
-        SPKLog(@"General", @"[Sparkle] Prevented automatic story seen marking");
+        MGLog(@"General", @"[MartyGram] Prevented automatic story seen marking");
         return;
     }
 
@@ -30,7 +30,7 @@ static inline BOOL SPKShouldBlockStoryAutoAdvance(void) {
 
 %hook IGStoryFullscreenSectionController
 - (void)storyPlayerMediaViewDidPlayToEnd:(id)arg1 {
-    if (SPKShouldBlockStoryAutoAdvance()) {
+    if (MGShouldBlockStoryAutoAdvance()) {
         return;
     }
 
@@ -38,7 +38,7 @@ static inline BOOL SPKShouldBlockStoryAutoAdvance(void) {
 }
 
 - (void)advanceToNextReelForAutoScroll {
-    if (SPKShouldBlockStoryAutoAdvance()) {
+    if (MGShouldBlockStoryAutoAdvance()) {
         return;
     }
 
@@ -48,15 +48,15 @@ static inline BOOL SPKShouldBlockStoryAutoAdvance(void) {
 
 %end
 
-void SPKInstallDisableStorySeenHooksIfNeeded(void) {
-    if (![SPKUtils getBoolPref:@"stories_manual_seen"] &&
-        SPKStoryManualSeenUserList(NO).count == 0 &&
-        ![SPKUtils getBoolPref:@"stories_stop_auto_advance"]) {
+void MGInstallDisableStorySeenHooksIfNeeded(void) {
+    if (![MGUtils getBoolPref:@"stories_manual_seen"] &&
+        MGStoryManualSeenUserList(NO).count == 0 &&
+        ![MGUtils getBoolPref:@"stories_stop_auto_advance"]) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDisableStorySeenHooks);
+        %init(MGDisableStorySeenHooks);
     });
 }

@@ -1,27 +1,27 @@
 {
-    "SPKUtils: Bool Pref": {
-		"prefix": "spkbool",
+    "MGUtils: Bool Pref": {
+		"prefix": "mgbool",
 		"body": [
-            "if ([SPKUtils getBoolPref:@\"${1:key}\"]) $0"
+            "if ([MGUtils getBoolPref:@\"${1:key}\"]) $0"
 		]
 	},
-    "SPKUtils: String Pref": {
-		"prefix": "spkstring",
+    "MGUtils: String Pref": {
+		"prefix": "mgstring",
 		"body": [
-            "if ([[SPKUtils getStringPref:@\"${1:key}\"] isEqualToString:@\"${2:string}\"]) $0"
+            "if ([[MGUtils getStringPref:@\"${1:key}\"] isEqualToString:@\"${2:string}\"]) $0"
 		]
 	},
 
-	"SPKUtils: Log": {
-		"prefix": "spklog",
+	"MGUtils: Log": {
+		"prefix": "mglog",
 		"body": [
-            "SPKLog($0);"
+            "MGLog($0);"
 		]
 	},
-	"SPKUtils: Log Id": {
-		"prefix": "spklogid",
+	"MGUtils: Log Id": {
+		"prefix": "mglogid",
 		"body": [
-            "SPKLogId(@\"${1:prefix}\", $0);"
+            "MGLogId(@\"${1:prefix}\", $0);"
 		]
 	}
 }

@@ -2,31 +2,31 @@
 #import <substrate.h>
 
 #import "../../InstagramHeaders.h"
-#import "../../Settings/SPKSettingsViewController.h"
-#import "../../Shared/Gallery/SPKGalleryViewController.h"
+#import "../../Settings/MGSettingsViewController.h"
+#import "../../Shared/Gallery/MGGalleryViewController.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
-#import "../../Shared/Navigation/SPKTabConfiguration.h"
+#import "../../App/MGPerfMeter.h"
+#import "../../Shared/Navigation/MGTabConfiguration.h"
 
-static const void *kSPKHomeTabSettingsLongPressAssocKey = &kSPKHomeTabSettingsLongPressAssocKey;
-static const void *kSPKGalleryTabLongPressAssocKey = &kSPKGalleryTabLongPressAssocKey;
-static const void *kSPKProfileMoreSettingsLongPressAssocKey = &kSPKProfileMoreSettingsLongPressAssocKey;
-static const NSTimeInterval kSPKHomeTabLongPressDuration = 0.5;
-static const NSTimeInterval kSPKGalleryTabLongPressDuration = 0.65;
-static const NSTimeInterval kSPKProfileMoreSettingsLongPressDuration = 0.5;
-static NSInteger const kSPKProfileMoreShortcutMaxInstallAttempts = 6;
-static NSString *const kSPKGalleryQuickAccessDisabledValue = @"none";
+static const void *kMGHomeTabSettingsLongPressAssocKey = &kMGHomeTabSettingsLongPressAssocKey;
+static const void *kMGGalleryTabLongPressAssocKey = &kMGGalleryTabLongPressAssocKey;
+static const void *kMGProfileMoreSettingsLongPressAssocKey = &kMGProfileMoreSettingsLongPressAssocKey;
+static const NSTimeInterval kMGHomeTabLongPressDuration = 0.5;
+static const NSTimeInterval kMGGalleryTabLongPressDuration = 0.65;
+static const NSTimeInterval kMGProfileMoreSettingsLongPressDuration = 0.5;
+static NSInteger const kMGProfileMoreShortcutMaxInstallAttempts = 6;
+static NSString *const kMGGalleryQuickAccessDisabledValue = @"none";
 
-@interface IGTabBarButton (SPKQuickActions)
-- (void)spk_addLongPressWithAction:(SEL)action marker:(const void *)marker minimumDuration:(NSTimeInterval)minimumDuration;
-- (void)spk_removeProfileAccountPickerLongPressIfNeeded;
-- (void)spk_removeGalleryLongPressIfNeeded;
-- (void)spk_removeSettingsLongPressIfNeeded;
+@interface IGTabBarButton (MGQuickActions)
+- (void)mg_addLongPressWithAction:(SEL)action marker:(const void *)marker minimumDuration:(NSTimeInterval)minimumDuration;
+- (void)mg_removeProfileAccountPickerLongPressIfNeeded;
+- (void)mg_removeGalleryLongPressIfNeeded;
+- (void)mg_removeSettingsLongPressIfNeeded;
 - (void)handleHomeTabLongPress:(UILongPressGestureRecognizer *)sender;
 - (void)handleDirectInboxTabLongPress:(UILongPressGestureRecognizer *)sender;
 @end
 
-@interface SPKSettingsShortcutTarget : NSObject
+@interface MGSettingsShortcutTarget : NSObject
 + (instancetype)sharedTarget;
 - (void)handleProfileMoreLongPress:(UILongPressGestureRecognizer *)sender;
 @end
@@ -34,20 +34,20 @@ static NSString *const kSPKGalleryQuickAccessDisabledValue = @"none";
 // Light confirmation tap fired when a tab-bar shortcut activates. The global
 // UIImpactFeedbackGenerator hook (DisableHaptics.x) already respects
 // general_disable_haptics, so this stays silent when the user disabled haptics.
-static void SPKFireShortcutHaptic(void) {
-    if (![SPKUtils getBoolPref:@"tools_shortcut_haptics"])
+static void MGFireShortcutHaptic(void) {
+    if (![MGUtils getBoolPref:@"tools_shortcut_haptics"])
         return;
     UIImpactFeedbackGenerator *generator = [[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleLight];
     [generator prepare];
     [generator impactOccurred];
 }
 
-@implementation SPKSettingsShortcutTarget
+@implementation MGSettingsShortcutTarget
 + (instancetype)sharedTarget {
-    static SPKSettingsShortcutTarget *target;
+    static MGSettingsShortcutTarget *target;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        target = [SPKSettingsShortcutTarget new];
+        target = [MGSettingsShortcutTarget new];
     });
     return target;
 }
@@ -56,35 +56,35 @@ static void SPKFireShortcutHaptic(void) {
     if (sender.state != UIGestureRecognizerStateBegan)
         return;
 
-    SPKLog(@"General", @"[Sparkle] Tweak settings gesture activated");
-    SPKFireShortcutHaptic();
-    [SPKUtils showSettingsVC:sender.view.window];
+    MGLog(@"General", @"[MartyGram] Tweak settings gesture activated");
+    MGFireShortcutHaptic();
+    [MGUtils showSettingsVC:sender.view.window];
 }
 @end
 
-static BOOL SPKIsProfileMoreButton(UIView *view) {
+static BOOL MGIsProfileMoreButton(UIView *view) {
     return [view.accessibilityIdentifier isEqualToString:@"profile-more-button"];
 }
 
-static void SPKAddProfileSettingsLongPressToView(UIView *view) {
+static void MGAddProfileSettingsLongPressToView(UIView *view) {
     if (!view)
         return;
     for (UIGestureRecognizer *gesture in view.gestureRecognizers) {
         if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
             continue;
-        if (objc_getAssociatedObject(gesture, kSPKProfileMoreSettingsLongPressAssocKey)) {
+        if (objc_getAssociatedObject(gesture, kMGProfileMoreSettingsLongPressAssocKey)) {
             return;
         }
     }
 
-    SPKLog(@"General", @"[Sparkle] Adding tweak settings long press gesture recognizer to %@ id=%@ label=%@",
+    MGLog(@"General", @"[MartyGram] Adding tweak settings long press gesture recognizer to %@ id=%@ label=%@",
            NSStringFromClass(view.class),
            view.accessibilityIdentifier,
            view.accessibilityLabel);
 
-    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:[SPKSettingsShortcutTarget sharedTarget]
+    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:[MGSettingsShortcutTarget sharedTarget]
                                                                                             action:@selector(handleProfileMoreLongPress:)];
-    longPress.minimumPressDuration = kSPKProfileMoreSettingsLongPressDuration;
+    longPress.minimumPressDuration = kMGProfileMoreSettingsLongPressDuration;
     longPress.cancelsTouchesInView = YES;
     longPress.delaysTouchesBegan = YES;
     longPress.delaysTouchesEnded = YES;
@@ -94,68 +94,68 @@ static void SPKAddProfileSettingsLongPressToView(UIView *view) {
     }
 
     [view addGestureRecognizer:longPress];
-    objc_setAssociatedObject(longPress, kSPKProfileMoreSettingsLongPressAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(longPress, kMGProfileMoreSettingsLongPressAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static void (*orig_spkProfileMoreDidMoveToWindow)(id, SEL);
-static void SPKHookedProfileMoreDidMoveToWindow(id self, SEL _cmd) {
-    if (orig_spkProfileMoreDidMoveToWindow)
-        orig_spkProfileMoreDidMoveToWindow(self, _cmd);
-    if ([self isKindOfClass:[UIView class]] && SPKIsProfileMoreButton((UIView *)self)) {
-        SPKAddProfileSettingsLongPressToView((UIView *)self);
+static void (*orig_mgProfileMoreDidMoveToWindow)(id, SEL);
+static void MGHookedProfileMoreDidMoveToWindow(id self, SEL _cmd) {
+    if (orig_mgProfileMoreDidMoveToWindow)
+        orig_mgProfileMoreDidMoveToWindow(self, _cmd);
+    if ([self isKindOfClass:[UIView class]] && MGIsProfileMoreButton((UIView *)self)) {
+        MGAddProfileSettingsLongPressToView((UIView *)self);
     }
 }
 
-static void (*orig_spkProfileMoreLayoutSubviews)(id, SEL);
-static void SPKHookedProfileMoreLayoutSubviews(id self, SEL _cmd) {
-    if (orig_spkProfileMoreLayoutSubviews)
-        orig_spkProfileMoreLayoutSubviews(self, _cmd);
-    if ([self isKindOfClass:[UIView class]] && SPKIsProfileMoreButton((UIView *)self)) {
-        SPKAddProfileSettingsLongPressToView((UIView *)self);
+static void (*orig_mgProfileMoreLayoutSubviews)(id, SEL);
+static void MGHookedProfileMoreLayoutSubviews(id self, SEL _cmd) {
+    if (orig_mgProfileMoreLayoutSubviews)
+        orig_mgProfileMoreLayoutSubviews(self, _cmd);
+    if ([self isKindOfClass:[UIView class]] && MGIsProfileMoreButton((UIView *)self)) {
+        MGAddProfileSettingsLongPressToView((UIView *)self);
     }
 }
 
-static BOOL SPKProfileMoreShortcutHooksInstalled = NO;
-static BOOL SPKProfileMoreShortcutRetryScheduled = NO;
-static NSInteger SPKProfileMoreShortcutInstallAttempts = 0;
+static BOOL MGProfileMoreShortcutHooksInstalled = NO;
+static BOOL MGProfileMoreShortcutRetryScheduled = NO;
+static NSInteger MGProfileMoreShortcutInstallAttempts = 0;
 
-static void SPKInstallProfileMoreShortcutHooks(void) {
-    if (SPKProfileMoreShortcutHooksInstalled)
+static void MGInstallProfileMoreShortcutHooks(void) {
+    if (MGProfileMoreShortcutHooksInstalled)
         return;
 
-    SPKProfileMoreShortcutInstallAttempts += 1;
+    MGProfileMoreShortcutInstallAttempts += 1;
     Class buttonClass = objc_getClass("IGProfileNavigation.IGBadgedNavigationButton");
     if (!buttonClass)
         buttonClass = objc_getClass("_TtC19IGProfileNavigation24IGBadgedNavigationButton");
     if (!buttonClass)
         buttonClass = objc_getClass("IGBadgedNavigationButton");
     if (!buttonClass) {
-        SPKLog(@"General", @"[Sparkle] Profile more settings shortcut hook target unavailable attempt=%ld",
-               (long)SPKProfileMoreShortcutInstallAttempts);
-        if (!SPKProfileMoreShortcutRetryScheduled &&
-            SPKProfileMoreShortcutInstallAttempts < kSPKProfileMoreShortcutMaxInstallAttempts) {
-            SPKProfileMoreShortcutRetryScheduled = YES;
+        MGLog(@"General", @"[MartyGram] Profile more settings shortcut hook target unavailable attempt=%ld",
+               (long)MGProfileMoreShortcutInstallAttempts);
+        if (!MGProfileMoreShortcutRetryScheduled &&
+            MGProfileMoreShortcutInstallAttempts < kMGProfileMoreShortcutMaxInstallAttempts) {
+            MGProfileMoreShortcutRetryScheduled = YES;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.75 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                SPKProfileMoreShortcutRetryScheduled = NO;
-                SPKInstallProfileMoreShortcutHooks();
+                MGProfileMoreShortcutRetryScheduled = NO;
+                MGInstallProfileMoreShortcutHooks();
             });
         }
         return;
     }
 
-    MSHookMessageEx(buttonClass, @selector(didMoveToWindow), (IMP)SPKHookedProfileMoreDidMoveToWindow, (IMP *)&orig_spkProfileMoreDidMoveToWindow);
-    MSHookMessageEx(buttonClass, @selector(layoutSubviews), (IMP)SPKHookedProfileMoreLayoutSubviews, (IMP *)&orig_spkProfileMoreLayoutSubviews);
-    SPKProfileMoreShortcutHooksInstalled = YES;
-    SPKLog(@"General", @"[Sparkle] Profile more settings shortcut hooks class=%@", NSStringFromClass(buttonClass));
+    MSHookMessageEx(buttonClass, @selector(didMoveToWindow), (IMP)MGHookedProfileMoreDidMoveToWindow, (IMP *)&orig_mgProfileMoreDidMoveToWindow);
+    MSHookMessageEx(buttonClass, @selector(layoutSubviews), (IMP)MGHookedProfileMoreLayoutSubviews, (IMP *)&orig_mgProfileMoreLayoutSubviews);
+    MGProfileMoreShortcutHooksInstalled = YES;
+    MGLog(@"General", @"[MartyGram] Profile more settings shortcut hooks class=%@", NSStringFromClass(buttonClass));
 }
 
-static NSString *SPKGalleryShortcutTabIdentifier(void) {
+static NSString *MGGalleryShortcutTabIdentifier(void) {
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
     NSString *identifier = [defaults stringForKey:@"gallery_quick_access_tab"];
     if (identifier.length == 0) {
-        identifier = kSPKGalleryQuickAccessDisabledValue;
+        identifier = kMGGalleryQuickAccessDisabledValue;
     }
-    if ([identifier isEqualToString:kSPKGalleryQuickAccessDisabledValue])
+    if ([identifier isEqualToString:kMGGalleryQuickAccessDisabledValue])
         return identifier;
 
     NSString *target = identifier;
@@ -167,8 +167,8 @@ static NSString *SPKGalleryShortcutTabIdentifier(void) {
     return target;
 }
 
-static BOOL SPKTabButtonMatchesTarget(NSString *identifier, NSString *label, NSString *target) {
-    if (target.length == 0 || [target isEqualToString:kSPKGalleryQuickAccessDisabledValue])
+static BOOL MGTabButtonMatchesTarget(NSString *identifier, NSString *label, NSString *target) {
+    if (target.length == 0 || [target isEqualToString:kMGGalleryQuickAccessDisabledValue])
         return NO;
 
     NSString *candidate = [NSString stringWithFormat:@"%@ %@", identifier ?: @"", label ?: @""].lowercaseString;
@@ -192,63 +192,63 @@ static BOOL SPKTabButtonMatchesTarget(NSString *identifier, NSString *label, NSS
     return NO;
 }
 
-static BOOL SPKIsMessagesOnlyMode(void) {
-    return [SPKSingleVisibleTabIdentifierFromPreferences() isEqualToString:SPKTabIdentifierDirect];
+static BOOL MGIsMessagesOnlyMode(void) {
+    return [MGSingleVisibleTabIdentifierFromPreferences() isEqualToString:MGTabIdentifierDirect];
 }
 
-static NSString *SPKSparkleTabIdentifierForAccessibilityIdentifier(NSString *identifier) {
-    if ([identifier isEqualToString:@"mainfeed-tab"]) return SPKTabIdentifierFeed;
-    if ([identifier isEqualToString:@"reels-tab"]) return SPKTabIdentifierClips;
-    if ([identifier isEqualToString:@"direct-inbox-tab"]) return SPKTabIdentifierDirect;
-    if ([identifier isEqualToString:@"camera-tab"]) return SPKTabIdentifierCreate;
-    if ([identifier isEqualToString:@"explore-tab"]) return SPKTabIdentifierSearch;
-    if ([identifier isEqualToString:@"profile-tab"]) return SPKTabIdentifierProfile;
+static NSString *MGMartyGramTabIdentifierForAccessibilityIdentifier(NSString *identifier) {
+    if ([identifier isEqualToString:@"mainfeed-tab"]) return MGTabIdentifierFeed;
+    if ([identifier isEqualToString:@"reels-tab"]) return MGTabIdentifierClips;
+    if ([identifier isEqualToString:@"direct-inbox-tab"]) return MGTabIdentifierDirect;
+    if ([identifier isEqualToString:@"camera-tab"]) return MGTabIdentifierCreate;
+    if ([identifier isEqualToString:@"explore-tab"]) return MGTabIdentifierSearch;
+    if ([identifier isEqualToString:@"profile-tab"]) return MGTabIdentifierProfile;
     return nil;
 }
 
-static BOOL SPKTabHiddenForIdentifier(NSString *identifier) {
-    BOOL usesClassic = [[SPKUtils getStringPref:@"interface_nav_order"] isEqualToString:@"classic"];
+static BOOL MGTabHiddenForIdentifier(NSString *identifier) {
+    BOOL usesClassic = [[MGUtils getStringPref:@"interface_nav_order"] isEqualToString:@"classic"];
 
     // A hidden tab that Saved is borrowing still has its button on the bar, so
     // the shortcut stays on it instead of moving to the next tab along.
-    NSString *sparkleIdentifier = SPKSparkleTabIdentifierForAccessibilityIdentifier(identifier);
-    if (sparkleIdentifier && [sparkleIdentifier isEqualToString:SPKEffectiveSavedCarrier()])
+    NSString *martygramIdentifier = MGMartyGramTabIdentifierForAccessibilityIdentifier(identifier);
+    if (martygramIdentifier && [martygramIdentifier isEqualToString:MGEffectiveSavedCarrier()])
         return NO;
 
     if ([identifier isEqualToString:@"mainfeed-tab"])
-        return [SPKUtils getBoolPref:@"interface_hide_feed_tab"];
+        return [MGUtils getBoolPref:@"interface_hide_feed_tab"];
     if ([identifier isEqualToString:@"reels-tab"])
-        return [SPKUtils getBoolPref:@"interface_hide_reels_tab"];
+        return [MGUtils getBoolPref:@"interface_hide_reels_tab"];
     if ([identifier isEqualToString:@"direct-inbox-tab"])
-        return usesClassic || [SPKUtils getBoolPref:@"interface_hide_msgs_tab"];
+        return usesClassic || [MGUtils getBoolPref:@"interface_hide_msgs_tab"];
     if ([identifier isEqualToString:@"camera-tab"])
-        return !usesClassic || [SPKUtils getBoolPref:@"interface_hide_create_tab"];
+        return !usesClassic || [MGUtils getBoolPref:@"interface_hide_create_tab"];
     if ([identifier isEqualToString:@"explore-tab"])
-        return [SPKUtils getBoolPref:@"interface_hide_explore_tab"];
+        return [MGUtils getBoolPref:@"interface_hide_explore_tab"];
     if ([identifier isEqualToString:@"profile-tab"])
-        return [SPKUtils getBoolPref:@"interface_hide_profile_tab"];
+        return [MGUtils getBoolPref:@"interface_hide_profile_tab"];
     return NO;
 }
 
-static NSString *SPKResolvedSettingsShortcutTabIdentifier(void) {
-    if (![SPKUtils getBoolPref:@"tools_settings_shortcut"])
+static NSString *MGResolvedSettingsShortcutTabIdentifier(void) {
+    if (![MGUtils getBoolPref:@"tools_settings_shortcut"])
         return nil;
 
     NSArray<NSString *> *priority = @[ @"mainfeed-tab", @"reels-tab", @"direct-inbox-tab", @"camera-tab", @"explore-tab", @"profile-tab" ];
     for (NSString *identifier in priority) {
-        if (SPKTabHiddenForIdentifier(identifier))
+        if (MGTabHiddenForIdentifier(identifier))
             continue;
         return identifier;
     }
     return nil;
 }
 
-static NSString *SPKResolvedGalleryShortcutTabIdentifier(void) {
-    NSString *preferred = SPKGalleryShortcutTabIdentifier();
-    if (preferred.length == 0 || [preferred isEqualToString:kSPKGalleryQuickAccessDisabledValue])
+static NSString *MGResolvedGalleryShortcutTabIdentifier(void) {
+    NSString *preferred = MGGalleryShortcutTabIdentifier();
+    if (preferred.length == 0 || [preferred isEqualToString:kMGGalleryQuickAccessDisabledValue])
         return nil;
 
-    NSString *settingsHost = SPKResolvedSettingsShortcutTabIdentifier();
+    NSString *settingsHost = MGResolvedSettingsShortcutTabIdentifier();
     if (![preferred isEqualToString:settingsHost]) {
         return preferred;
     }
@@ -257,7 +257,7 @@ static NSString *SPKResolvedGalleryShortcutTabIdentifier(void) {
     // Gallery falls back to the next available visible tab that isn't settingsHost.
     NSArray<NSString *> *priority = @[ @"mainfeed-tab", @"reels-tab", @"direct-inbox-tab", @"camera-tab", @"explore-tab", @"profile-tab" ];
     for (NSString *identifier in priority) {
-        if (SPKTabHiddenForIdentifier(identifier))
+        if (MGTabHiddenForIdentifier(identifier))
             continue;
         if ([identifier isEqualToString:settingsHost])
             continue;
@@ -267,19 +267,19 @@ static NSString *SPKResolvedGalleryShortcutTabIdentifier(void) {
     return nil;
 }
 
-static BOOL SPKTabIdentifierMatchesGalleryShortcut(NSString *identifier, NSString *label) {
-    return SPKTabButtonMatchesTarget(identifier, label, SPKResolvedGalleryShortcutTabIdentifier());
+static BOOL MGTabIdentifierMatchesGalleryShortcut(NSString *identifier, NSString *label) {
+    return MGTabButtonMatchesTarget(identifier, label, MGResolvedGalleryShortcutTabIdentifier());
 }
 
 // The accessibility label is localized, so it can never be compared against an
 // English string. Identity comes from the identifier match alone.
-static BOOL SPKShouldReplaceProfileTabLongPress(NSString *identifier, NSString *label) {
-    return [SPKResolvedGalleryShortcutTabIdentifier() isEqualToString:@"profile-tab"] &&
-           SPKTabButtonMatchesTarget(identifier, label, @"profile-tab");
+static BOOL MGShouldReplaceProfileTabLongPress(NSString *identifier, NSString *label) {
+    return [MGResolvedGalleryShortcutTabIdentifier() isEqualToString:@"profile-tab"] &&
+           MGTabButtonMatchesTarget(identifier, label, @"profile-tab");
 }
 
-// Show Sparkle tweak settings by holding on the settings/more icon under profile for ~1 second
-%group SPKSettingsShortcutsHooks
+// Show MartyGram tweak settings by holding on the settings/more icon under profile for ~1 second
+%group MGSettingsShortcutsHooks
 
 // Quick access to tweak settings by holding on home tab button
 %hook IGTabBarButton
@@ -296,18 +296,18 @@ static BOOL SPKShouldReplaceProfileTabLongPress(NSString *identifier, NSString *
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"SettingsShortcuts.layoutSubviews");
+    MG_PERF_SCOPE(@"SettingsShortcuts.layoutSubviews");
 
     NSString *identifier = self.accessibilityIdentifier ?: @"";
     NSString *label = self.accessibilityLabel ?: @"";
 
-    NSString *settingsHost = SPKResolvedSettingsShortcutTabIdentifier();
-    BOOL hostsSettings = settingsHost && SPKTabButtonMatchesTarget(identifier, label, settingsHost);
-    BOOL matchesGallery = SPKTabIdentifierMatchesGalleryShortcut(identifier, label);
+    NSString *settingsHost = MGResolvedSettingsShortcutTabIdentifier();
+    BOOL hostsSettings = settingsHost && MGTabButtonMatchesTarget(identifier, label, settingsHost);
+    BOOL matchesGallery = MGTabIdentifierMatchesGalleryShortcut(identifier, label);
 
     if (hostsSettings) {
-        [self spk_removeGalleryLongPressIfNeeded];
-        [self spk_addLongPressWithAction:@selector(handleHomeTabLongPress:) marker:kSPKHomeTabSettingsLongPressAssocKey minimumDuration:kSPKHomeTabLongPressDuration];
+        [self mg_removeGalleryLongPressIfNeeded];
+        [self mg_addLongPressWithAction:@selector(handleHomeTabLongPress:) marker:kMGHomeTabSettingsLongPressAssocKey minimumDuration:kMGHomeTabLongPressDuration];
 
         // Remove Instagram's native long press(es) that compete with ours.
         // Both have 0.5s duration, and requireGestureRecognizerToFail is
@@ -315,27 +315,27 @@ static BOOL SPKShouldReplaceProfileTabLongPress(NSString *identifier, NSString *
         for (UIGestureRecognizer *g in [self.gestureRecognizers copy]) {
             if (![g isKindOfClass:[UILongPressGestureRecognizer class]])
                 continue;
-            if (objc_getAssociatedObject(g, kSPKHomeTabSettingsLongPressAssocKey))
+            if (objc_getAssociatedObject(g, kMGHomeTabSettingsLongPressAssocKey))
                 continue;
-            if (objc_getAssociatedObject(g, kSPKGalleryTabLongPressAssocKey))
+            if (objc_getAssociatedObject(g, kMGGalleryTabLongPressAssocKey))
                 continue;
             [self removeGestureRecognizer:g];
         }
     } else {
-        [self spk_removeSettingsLongPressIfNeeded];
+        [self mg_removeSettingsLongPressIfNeeded];
     }
 
     if (matchesGallery && !hostsSettings) {
-        if (SPKShouldReplaceProfileTabLongPress(identifier, label)) {
-            [self spk_removeProfileAccountPickerLongPressIfNeeded];
+        if (MGShouldReplaceProfileTabLongPress(identifier, label)) {
+            [self mg_removeProfileAccountPickerLongPressIfNeeded];
         }
-        [self spk_addLongPressWithAction:@selector(handleDirectInboxTabLongPress:) marker:kSPKGalleryTabLongPressAssocKey minimumDuration:kSPKGalleryTabLongPressDuration];
+        [self mg_addLongPressWithAction:@selector(handleDirectInboxTabLongPress:) marker:kMGGalleryTabLongPressAssocKey minimumDuration:kMGGalleryTabLongPressDuration];
     } else {
-        [self spk_removeGalleryLongPressIfNeeded];
+        [self mg_removeGalleryLongPressIfNeeded];
     }
 }
 
-%new - (void)spk_addLongPressWithAction:(SEL)action marker:(const void *)marker minimumDuration:(NSTimeInterval)minimumDuration {
+%new - (void)mg_addLongPressWithAction:(SEL)action marker:(const void *)marker minimumDuration:(NSTimeInterval)minimumDuration {
 for (UIGestureRecognizer *gesture in self.gestureRecognizers) {
     if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
         continue;
@@ -346,7 +346,7 @@ for (UIGestureRecognizer *gesture in self.gestureRecognizers) {
 
 UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:action];
 longPress.minimumPressDuration = minimumDuration;
-BOOL shouldCancel = (marker == kSPKGalleryTabLongPressAssocKey || marker == kSPKHomeTabSettingsLongPressAssocKey);
+BOOL shouldCancel = (marker == kMGGalleryTabLongPressAssocKey || marker == kMGHomeTabSettingsLongPressAssocKey);
 longPress.cancelsTouchesInView = shouldCancel;
 longPress.delaysTouchesBegan = shouldCancel;
 longPress.delaysTouchesEnded = shouldCancel;
@@ -359,11 +359,11 @@ for (UIGestureRecognizer *existing in self.gestureRecognizers) {
 objc_setAssociatedObject(longPress, marker, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-%new - (void)spk_removeProfileAccountPickerLongPressIfNeeded {
+%new - (void)mg_removeProfileAccountPickerLongPressIfNeeded {
 for (UIGestureRecognizer *gesture in [self.gestureRecognizers copy]) {
     if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
         continue;
-    if (objc_getAssociatedObject(gesture, kSPKGalleryTabLongPressAssocKey))
+    if (objc_getAssociatedObject(gesture, kMGGalleryTabLongPressAssocKey))
         continue;
 
     UILongPressGestureRecognizer *longPress = (UILongPressGestureRecognizer *)gesture;
@@ -374,21 +374,21 @@ for (UIGestureRecognizer *gesture in [self.gestureRecognizers copy]) {
 }
 }
 
-%new - (void)spk_removeGalleryLongPressIfNeeded {
+%new - (void)mg_removeGalleryLongPressIfNeeded {
 for (UIGestureRecognizer *gesture in [self.gestureRecognizers copy]) {
     if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
         continue;
-    if (objc_getAssociatedObject(gesture, kSPKGalleryTabLongPressAssocKey)) {
+    if (objc_getAssociatedObject(gesture, kMGGalleryTabLongPressAssocKey)) {
         [self removeGestureRecognizer:gesture];
     }
 }
 }
 
-%new - (void)spk_removeSettingsLongPressIfNeeded {
+%new - (void)mg_removeSettingsLongPressIfNeeded {
 for (UIGestureRecognizer *gesture in [self.gestureRecognizers copy]) {
     if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
         continue;
-    if (objc_getAssociatedObject(gesture, kSPKHomeTabSettingsLongPressAssocKey)) {
+    if (objc_getAssociatedObject(gesture, kMGHomeTabSettingsLongPressAssocKey)) {
         [self removeGestureRecognizer:gesture];
     }
 }
@@ -398,41 +398,41 @@ for (UIGestureRecognizer *gesture in [self.gestureRecognizers copy]) {
     if (sender.state != UIGestureRecognizerStateBegan)
         return;
 
-    SPKFireShortcutHaptic();
-    [SPKUtils showSettingsVC:[self window]];
+    MGFireShortcutHaptic();
+    [MGUtils showSettingsVC:[self window]];
 }
 
 %new - (void)handleDirectInboxTabLongPress:(UILongPressGestureRecognizer *)sender {
 if (sender.state != UIGestureRecognizerStateBegan)
     return;
 
-SPKFireShortcutHaptic();
-[SPKGalleryViewController presentGallery];
+MGFireShortcutHaptic();
+[MGGalleryViewController presentGallery];
 }
 %end
 
 %hook IGDirectInboxNavigationHeaderView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"SettingsShortcuts.layoutSubviews2");
+    MG_PERF_SCOPE(@"SettingsShortcuts.layoutSubviews2");
 
     UIButton *btn = nil;
     if ([self respondsToSelector:@selector(messageButton)]) {
         btn = [self valueForKey:@"messageButton"];
     }
     if (btn) {
-        BOOL shouldAdd = SPKIsMessagesOnlyMode();
+        BOOL shouldAdd = MGIsMessagesOnlyMode();
         if (shouldAdd) {
-            UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:[SPKSettingsShortcutTarget sharedTarget]
+            UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:[MGSettingsShortcutTarget sharedTarget]
                                                                                                      action:@selector(handleProfileMoreLongPress:)];
-            longPress.minimumPressDuration = kSPKProfileMoreSettingsLongPressDuration;
+            longPress.minimumPressDuration = kMGProfileMoreSettingsLongPressDuration;
             longPress.cancelsTouchesInView = YES;
             longPress.delaysTouchesBegan = YES;
             longPress.delaysTouchesEnded = YES;
 
             for (UIGestureRecognizer *gesture in [btn.gestureRecognizers copy]) {
                 if ([gesture isKindOfClass:[UILongPressGestureRecognizer class]] &&
-                    objc_getAssociatedObject(gesture, kSPKProfileMoreSettingsLongPressAssocKey)) {
+                    objc_getAssociatedObject(gesture, kMGProfileMoreSettingsLongPressAssocKey)) {
                     [btn removeGestureRecognizer:gesture];
                 }
             }
@@ -442,12 +442,12 @@ SPKFireShortcutHaptic();
             }
 
             [btn addGestureRecognizer:longPress];
-            objc_setAssociatedObject(longPress, kSPKProfileMoreSettingsLongPressAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(longPress, kMGProfileMoreSettingsLongPressAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         } else {
             // Clean up gesture if it shouldn't be here
             for (UIGestureRecognizer *gesture in [btn.gestureRecognizers copy]) {
                 if ([gesture isKindOfClass:[UILongPressGestureRecognizer class]] &&
-                    objc_getAssociatedObject(gesture, kSPKProfileMoreSettingsLongPressAssocKey)) {
+                    objc_getAssociatedObject(gesture, kMGProfileMoreSettingsLongPressAssocKey)) {
                     [btn removeGestureRecognizer:gesture];
                 }
             }
@@ -458,12 +458,12 @@ SPKFireShortcutHaptic();
 
 %end
 
-void SPKInstallSettingsShortcutsHooksIfNeeded(void) {
+void MGInstallSettingsShortcutsHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKSettingsShortcutsHooks,
-              IGDirectInboxNavigationHeaderView = SPKResolveIGClass(@"IGDirectInboxNavigationHeaderView.IGDirectInboxNavigationHeaderView",
+        %init(MGSettingsShortcutsHooks,
+              IGDirectInboxNavigationHeaderView = MGResolveIGClass(@"IGDirectInboxNavigationHeaderView.IGDirectInboxNavigationHeaderView",
                                                                     @"IGDirectInboxNavigationHeaderView"));
-        SPKInstallProfileMoreShortcutHooks();
+        MGInstallProfileMoreShortcutHooks();
     });
 }

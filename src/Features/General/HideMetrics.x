@@ -1,7 +1,7 @@
 #import "../../Utils.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 // IG 436+ : the reels vertical UFI no longer drives the visible counts through
 // its setNumLikes:/setNumComments:/... setters. Counts are rendered by per-type
@@ -13,8 +13,8 @@
 // Hides a lazily-created count button (stored as an IGLazyView ivar). The like
 // and repost counts live in dedicated count buttons, so hiding the whole lazy
 // view removes only the number, not the action button.
-static void SPKHideLazyCountView(id owner, const char *ivarName) {
-    id lazy = [SPKUtils getIvarForObj:owner name:ivarName];
+static void MGHideLazyCountView(id owner, const char *ivarName) {
+    id lazy = [MGUtils getIvarForObj:owner name:ivarName];
     if (!lazy)
         return;
     if ([lazy respondsToSelector:@selector(hide)]) {
@@ -24,7 +24,7 @@ static void SPKHideLazyCountView(id owner, const char *ivarName) {
 
 // Clears the count label on an IGSundialUFIButtonWithCount-style button (save /
 // comment / reshare counts share the icon button, so we blank just the label).
-static void SPKHideButtonCountLabel(id button) {
+static void MGHideButtonCountLabel(id button) {
     if (!button || ![button respondsToSelector:@selector(label)])
         return;
     id label = ((id (*)(id, SEL))objc_msgSend)(button, @selector(label));
@@ -34,50 +34,50 @@ static void SPKHideButtonCountLabel(id button) {
     }
 }
 
-static id SPKControlForSelector(id ufi, SEL sel) {
+static id MGControlForSelector(id ufi, SEL sel) {
     if (![ufi respondsToSelector:sel])
         return nil;
     return ((id (*)(id, SEL))objc_msgSend)(ufi, sel);
 }
 
-static void SPKApplyReelsMetricHiding(id ufi) {
+static void MGApplyReelsMetricHiding(id ufi) {
     if (!ufi)
         return;
 
-    if ([SPKUtils getBoolPref:@"reels_hide_like_count"]) {
-        SPKHideLazyCountView(ufi, "lazyLikeCountButton");
-        SPKHideLazyCountView(ufi, "lazyLikesLabelButton");
+    if ([MGUtils getBoolPref:@"reels_hide_like_count"]) {
+        MGHideLazyCountView(ufi, "lazyLikeCountButton");
+        MGHideLazyCountView(ufi, "lazyLikesLabelButton");
     }
-    if ([SPKUtils getBoolPref:@"reels_hide_repost_count"]) {
-        SPKHideLazyCountView(ufi, "lazyRepostCountButton");
-        SPKHideButtonCountLabel(SPKControlForSelector(ufi, @selector(repostButton)));
+    if ([MGUtils getBoolPref:@"reels_hide_repost_count"]) {
+        MGHideLazyCountView(ufi, "lazyRepostCountButton");
+        MGHideButtonCountLabel(MGControlForSelector(ufi, @selector(repostButton)));
     }
-    if ([SPKUtils getBoolPref:@"reels_hide_save_count"]) {
-        SPKHideButtonCountLabel([SPKUtils getIvarForObj:ufi name:"saveButton"]);
+    if ([MGUtils getBoolPref:@"reels_hide_save_count"]) {
+        MGHideButtonCountLabel([MGUtils getIvarForObj:ufi name:"saveButton"]);
     }
-    if ([SPKUtils getBoolPref:@"reels_hide_comment_count"]) {
-        SPKHideButtonCountLabel(SPKControlForSelector(ufi, @selector(commentButton)));
+    if ([MGUtils getBoolPref:@"reels_hide_comment_count"]) {
+        MGHideButtonCountLabel(MGControlForSelector(ufi, @selector(commentButton)));
     }
-    if ([SPKUtils getBoolPref:@"reels_hide_reshare_count"]) {
-        SPKHideButtonCountLabel(SPKControlForSelector(ufi, @selector(sendButton)));
+    if ([MGUtils getBoolPref:@"reels_hide_reshare_count"]) {
+        MGHideButtonCountLabel(MGControlForSelector(ufi, @selector(sendButton)));
     }
 }
 
-%group SPKHideMetricsHooks
+%group MGHideMetricsHooks
 
 %hook IGSundialViewerVerticalUFI
 - (void)configureWithViewModel:(id)model {
     %orig;
-    SPKApplyReelsMetricHiding(self);
+    MGApplyReelsMetricHiding(self);
 }
 - (void)configureWithMedia:(id)media interactionCountVisibilityHelper:(id)helper {
     %orig;
-    SPKApplyReelsMetricHiding(self);
+    MGApplyReelsMetricHiding(self);
 }
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"HideMetrics.layoutSubviews");
-    SPKApplyReelsMetricHiding(self);
+    MG_PERF_SCOPE(@"HideMetrics.layoutSubviews");
+    MGApplyReelsMetricHiding(self);
 }
 %end
 
@@ -90,13 +90,13 @@ static void SPKApplyReelsMetricHiding(id ufi) {
         UIView *repostView = [countsView valueForKey:@"_repostView"];
         UIView *sendView = [countsView valueForKey:@"_sendView"];
 
-        if (self == likesView && [SPKUtils getBoolPref:@"feed_hide_like_count"]) {
+        if (self == likesView && [MGUtils getBoolPref:@"feed_hide_like_count"]) {
             return %orig(@"", showButton);
-        } else if (self == commentsView && [SPKUtils getBoolPref:@"feed_hide_comment_count"]) {
+        } else if (self == commentsView && [MGUtils getBoolPref:@"feed_hide_comment_count"]) {
             return %orig(@"", showButton);
-        } else if (self == repostView && [SPKUtils getBoolPref:@"feed_hide_repost_count"]) {
+        } else if (self == repostView && [MGUtils getBoolPref:@"feed_hide_repost_count"]) {
             return %orig(@"", showButton);
-        } else if (self == sendView && [SPKUtils getBoolPref:@"feed_hide_reshare_count"]) {
+        } else if (self == sendView && [MGUtils getBoolPref:@"feed_hide_reshare_count"]) {
             return %orig(@"", showButton);
         }
     }
@@ -106,20 +106,20 @@ static void SPKApplyReelsMetricHiding(id ufi) {
 
 %end
 
-void SPKInstallHideMetricsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"feed_hide_like_count"] &&
-        ![SPKUtils getBoolPref:@"feed_hide_comment_count"] &&
-        ![SPKUtils getBoolPref:@"feed_hide_repost_count"] &&
-        ![SPKUtils getBoolPref:@"feed_hide_reshare_count"] &&
-        ![SPKUtils getBoolPref:@"reels_hide_like_count"] &&
-        ![SPKUtils getBoolPref:@"reels_hide_reshare_count"] &&
-        ![SPKUtils getBoolPref:@"reels_hide_comment_count"] &&
-        ![SPKUtils getBoolPref:@"reels_hide_repost_count"] &&
-        ![SPKUtils getBoolPref:@"reels_hide_save_count"])
+void MGInstallHideMetricsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"feed_hide_like_count"] &&
+        ![MGUtils getBoolPref:@"feed_hide_comment_count"] &&
+        ![MGUtils getBoolPref:@"feed_hide_repost_count"] &&
+        ![MGUtils getBoolPref:@"feed_hide_reshare_count"] &&
+        ![MGUtils getBoolPref:@"reels_hide_like_count"] &&
+        ![MGUtils getBoolPref:@"reels_hide_reshare_count"] &&
+        ![MGUtils getBoolPref:@"reels_hide_comment_count"] &&
+        ![MGUtils getBoolPref:@"reels_hide_repost_count"] &&
+        ![MGUtils getBoolPref:@"reels_hide_save_count"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideMetricsHooks, IGSundialViewerVerticalUFI = SPKReelsVerticalUFIClass());
+        %init(MGHideMetricsHooks, IGSundialViewerVerticalUFI = MGReelsVerticalUFIClass());
     });
 }

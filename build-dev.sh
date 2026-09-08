@@ -8,8 +8,8 @@
 set -e
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
-RESOURCE_STAMP="$ROOT_DIR/packages/.sparkle-dev-resources-hash"
-TWEAK_DESTINATION="Documents/Tweaks/Sparkle"
+RESOURCE_STAMP="$ROOT_DIR/packages/.martygram-dev-resources-hash"
+TWEAK_DESTINATION="Documents/Tweaks/MartyGram"
 
 usage() {
     echo 'Usage: ./build-dev.sh [--strings|--no-strings|--bundle] [true]'
@@ -17,7 +17,7 @@ usage() {
     echo '  (no flag)      push the dylib, and the localizations only when they changed'
     echo '  --strings      always push the localizations'
     echo '  --no-strings   never push the localizations'
-    echo '  --bundle       push the complete Sparkle.bundle, FFmpeg frameworks included'
+    echo '  --bundle       push the complete MartyGram.bundle, FFmpeg frameworks included'
     echo '  true           build a full dev IPA instead (./build.sh ipa --dev --release)'
     echo
     echo 'Base IPAs: ./build.sh ipa --bundle  (optional: --flex, --no-ext, --patch)'
@@ -27,8 +27,8 @@ usage() {
 # Fingerprint of everything the localization bundle ships, so an unchanged
 # catalog is never pushed twice. The stamp lives under packages/ because
 # .theos is wiped between builds.
-sparkle_resource_hash() {
-    find "$ROOT_DIR/resources/Sparkle.bundle" -type f \
+martygram_resource_hash() {
+    find "$ROOT_DIR/resources/MartyGram.bundle" -type f \
         \( -name '*.strings' -o -name '*.stringsdict' -o -name 'Info.plist' \) \
         -exec shasum {} + \
         | sed "s|$ROOT_DIR/||" \
@@ -40,16 +40,16 @@ sparkle_resource_hash() {
 push_resource_bundle() {
     local mode="$1"
     local staging_directory
-    staging_directory="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-dev-resources.XXXXXX")"
+    staging_directory="$(mktemp -d "${TMPDIR:-/tmp}/martygram-dev-resources.XXXXXX")"
     if [ "$mode" = "--localizations-only" ]; then
-        "$ROOT_DIR/tools/stage-sparkle-bundle.sh" "$staging_directory/Sparkle.bundle" --localizations-only
+        "$ROOT_DIR/tools/stage-martygram-bundle.sh" "$staging_directory/MartyGram.bundle" --localizations-only
     else
-        "$ROOT_DIR/tools/stage-sparkle-bundle.sh" "$staging_directory/Sparkle.bundle"
+        "$ROOT_DIR/tools/stage-martygram-bundle.sh" "$staging_directory/MartyGram.bundle"
     fi
-    pymobiledevice3 apps push "$LIVECONTAINER_APPID" "$staging_directory/Sparkle.bundle" "$TWEAK_DESTINATION"
+    pymobiledevice3 apps push "$LIVECONTAINER_APPID" "$staging_directory/MartyGram.bundle" "$TWEAK_DESTINATION"
     rm -rf "$staging_directory"
     mkdir -p "$(dirname "$RESOURCE_STAMP")"
-    sparkle_resource_hash > "$RESOURCE_STAMP"
+    martygram_resource_hash > "$RESOURCE_STAMP"
 }
 
 RESOURCE_MODE=auto
@@ -89,21 +89,21 @@ make DEV=1 SIDELOAD=1
 # Change framework locations to @rpath
 install_name_tool -change "/Library/Frameworks/CydiaSubstrate.framework/CydiaSubstrate" \
                           "@rpath/CydiaSubstrate.framework/CydiaSubstrate" \
-                          ".theos/obj/debug/Sparkle.dylib" 2>/dev/null || true
+                          ".theos/obj/debug/MartyGram.dylib" 2>/dev/null || true
 
 # Kill running process
 pymobiledevice3 developer dvt pkill "LiveContainer" --tunnel $PYMOBILEDEVICE3_UDID
 
-pymobiledevice3 apps push "$LIVECONTAINER_APPID" .theos/obj/debug/Sparkle.dylib "$TWEAK_DESTINATION"
+pymobiledevice3 apps push "$LIVECONTAINER_APPID" .theos/obj/debug/MartyGram.dylib "$TWEAK_DESTINATION"
 
-# The base IPA already carries a complete Sparkle.bundle, and resources resolve
+# The base IPA already carries a complete MartyGram.bundle, and resources resolve
 # per file, so the sibling bundle only has to supply catalogs that changed.
 case "$RESOURCE_MODE" in
     never)
         echo 'Skipping localizations (--no-strings)'
         ;;
     full)
-        echo 'Pushing the complete Sparkle.bundle...'
+        echo 'Pushing the complete MartyGram.bundle...'
         push_resource_bundle
         ;;
     always)
@@ -111,7 +111,7 @@ case "$RESOURCE_MODE" in
         push_resource_bundle --localizations-only
         ;;
     auto)
-        if [ -f "$RESOURCE_STAMP" ] && [ "$(cat "$RESOURCE_STAMP")" = "$(sparkle_resource_hash)" ]; then
+        if [ -f "$RESOURCE_STAMP" ] && [ "$(cat "$RESOURCE_STAMP")" = "$(martygram_resource_hash)" ]; then
             echo 'Localizations unchanged, skipping'
         else
             echo 'Localizations changed, pushing...'
@@ -120,6 +120,6 @@ case "$RESOURCE_MODE" in
         ;;
 esac
 
-# Launch Sparkle on iPhone
+# Launch MartyGram on iPhone
 sleep 1
 pymobiledevice3 developer dvt launch --kill-existing --tunnel $PYMOBILEDEVICE3_UDID $DEVLAUNCHER_APPID

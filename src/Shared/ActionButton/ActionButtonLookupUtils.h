@@ -5,21 +5,21 @@
 extern "C" {
 #endif
 
-id SPKObjectForSelector(id target, NSString *selectorName);
-id SPKKVCObject(id target, NSString *key);
-NSArray *SPKArrayFromCollection(id collection);
-NSURL *SPKURLFromValue(id value);
-NSString *SPKStringFromValue(id value);
-NSString *SPKClassName(id object);
+id MGObjectForSelector(id target, NSString *selectorName);
+id MGKVCObject(id target, NSString *key);
+NSArray *MGArrayFromCollection(id collection);
+NSURL *MGURLFromValue(id value);
+NSString *MGStringFromValue(id value);
+NSString *MGClassName(id object);
 
-NSString *SPKUsernameFromMediaObject(id media);
-NSString *SPKCaptionFromMediaObject(id media);
-NSString *SPKSessionUsernameFromController(UIViewController *controller);
+NSString *MGUsernameFromMediaObject(id media);
+NSString *MGCaptionFromMediaObject(id media);
+NSString *MGSessionUsernameFromController(UIViewController *controller);
 
-id SPKDirectCurrentMessageFromController(UIViewController *controller);
-id SPKDirectResolvedMediaFromController(UIViewController *controller);
-NSInteger SPKDirectCurrentIndexFromController(UIViewController *controller);
-NSString *SPKDirectUsernameFromController(UIViewController *controller);
+id MGDirectCurrentMessageFromController(UIViewController *controller);
+id MGDirectResolvedMediaFromController(UIViewController *controller);
+NSInteger MGDirectCurrentIndexFromController(UIViewController *controller);
+NSString *MGDirectUsernameFromController(UIViewController *controller);
 
 #ifdef __cplusplus
 }

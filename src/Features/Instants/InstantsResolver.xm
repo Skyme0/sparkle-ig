@@ -5,21 +5,21 @@
 
 #import "../../Shared/ActionButton/ActionButtonCore.h"
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
-#import "../../Shared/Account/SPKAccountManager.h"
+#import "../../Shared/Account/MGAccountManager.h"
 #import "../../Utils.h"
 #import "InstantsResolver.h"
 
 // MARK: - Model Implementations
 
-@implementation SPKInstantsResolvedSnap
+@implementation MGInstantsResolvedSnap
 - (NSURL *)url {
-    return self.sparkleMediaURL;
+    return self.martygramMediaURL;
 }
 - (NSURL *)imageURL {
-    return self.sparklePhotoURL ?: self.sparkleMediaURL;
+    return self.martygramPhotoURL ?: self.martygramMediaURL;
 }
 - (NSURL *)videoURL {
-    return self.sparkleVideoURL;
+    return self.martygramVideoURL;
 }
 - (NSDate *)takenAt {
     return self.importPostedDate;
@@ -29,7 +29,7 @@
 }
 @end
 
-@implementation SPKInstantsResolverResult
+@implementation MGInstantsResolverResult
 @end
 
 // MARK: - Service Cache Module
@@ -45,7 +45,7 @@ static NSArray *sObservedTimeOrderedSnaps = nil;
 static NSArray *sObservedPeekPreviewSnaps = nil;
 static id sTrackedActiveMedia = nil;
 /// Identity of the first still-queued snap after `sTrackedActiveMedia`. When the active
-/// media was already removed before Sparkle could record the full queue, this preserves
+/// media was already removed before MartyGram could record the full queue, this preserves
 /// its position relative to the surviving session order.
 static NSString *sTrackedActiveSuccessorKey = nil;
 static BOOL sConsumptionSessionActive = NO;
@@ -56,14 +56,14 @@ static BOOL sConsumptionSessionActive = NO;
 static NSMutableArray *sSessionMedia = nil;
 /// Resolution/metadata cache only. Its insertion order is deliberately not used for the
 /// expanded viewer because auto-save or active-media resolution may populate it first.
-static NSMutableArray<SPKInstantsResolvedSnap *> *sSessionResolvedSnaps = nil;
+static NSMutableArray<MGInstantsResolvedSnap *> *sSessionResolvedSnaps = nil;
 /// Set by the account-change notification and consumed by the next viewer appearance.
 /// This second boundary clear rejects any late callback from the outgoing account's
 /// QuickSnap service that arrived after the notification-driven reset.
 static BOOL sAccountBoundaryPendingViewer = NO;
 
 /// Live IGQuickSnapService instance, captured from the service hooks. Used at action
-/// time to read the backing store's FULL snap list (see SPKInstantsStoreFullMediaList).
+/// time to read the backing store's FULL snap list (see MGInstantsStoreFullMediaList).
 /// Held strongly: the service is a long-lived per-session object, and we must be able to
 /// reach its store at action time even if IG isn't currently calling the getters.
 static id sQuickSnapServiceInstance = nil;
@@ -71,10 +71,10 @@ static id sQuickSnapServiceInstance = nil;
 /// Finds the live IGQuickSnapService from the current user session. Used both at hook
 /// install time (to capture the service before its getters fire) and lazily at resolve
 /// time if the hook-based capture missed it.
-static id SPKInstantsLocateQuickSnapService(void) {
+static id MGInstantsLocateQuickSnapService(void) {
     @try {
         SEL sharedQSSel = NSSelectorFromString(@"sharedQuickSnapService");
-        // Walk windows to find the user session (same pattern as SPKInstagramAPI)
+        // Walk windows to find the user session (same pattern as MGInstagramAPI)
         for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
             if (![scene isKindOfClass:UIWindowScene.class])
                 continue;
@@ -97,17 +97,17 @@ static id SPKInstantsLocateQuickSnapService(void) {
 }
 
 /// Forward declarations — defined after the generic object-access helpers below.
-static NSArray *SPKInstantsStoreSnapshot(void);
-static NSArray *SPKInstantsUnionMediaLists(NSArray *primary, NSArray *secondary);
-static NSSet<NSString *> *SPKInstantsIdentityKeysForMedia(id media);
-static void SPKInstantsRegisterMediaList(NSArray *mediaList);
-static void SPKInstantsNoteActiveIdentityKey(NSString *key);
-static NSString *SPKInstantsActiveSnapPKFromStackView(UIView *stackView);
-static NSInteger SPKInstantsFindSnapIndexByPK(NSArray<SPKInstantsResolvedSnap *> *snaps, NSString *pk);
-static id SPKInstantsBackingObjectFromView(UIView *view, NSInteger depth);
-static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *currentImages);
-static NSString *SPKInstantsMediaPKForObject(id object, NSInteger depth);
-static UIView *SPKInstantsActiveSnapViewInWindow(UIView *viewInHierarchy);
+static NSArray *MGInstantsStoreSnapshot(void);
+static NSArray *MGInstantsUnionMediaLists(NSArray *primary, NSArray *secondary);
+static NSSet<NSString *> *MGInstantsIdentityKeysForMedia(id media);
+static void MGInstantsRegisterMediaList(NSArray *mediaList);
+static void MGInstantsNoteActiveIdentityKey(NSString *key);
+static NSString *MGInstantsActiveSnapPKFromStackView(UIView *stackView);
+static NSInteger MGInstantsFindSnapIndexByPK(NSArray<MGInstantsResolvedSnap *> *snaps, NSString *pk);
+static id MGInstantsBackingObjectFromView(UIView *view, NSInteger depth);
+static NSInteger MGInstantsVisualActiveIndex(UIView *stackView, NSArray *currentImages);
+static NSString *MGInstantsMediaPKForObject(id object, NSInteger depth);
+static UIView *MGInstantsActiveSnapViewInWindow(UIView *viewInHierarchy);
 
 /// Extracts a stable primary key string from a media object for deduplication.
 /// Tries `pk`, `mediaPk`, and `graphQLID` selectors in order.
@@ -116,24 +116,24 @@ static UIView *SPKInstantsActiveSnapViewInWindow(UIView *viewInHierarchy);
 /// This MUST stay the same accessor the resolved snaps carry in `sourceMediaPK`, otherwise
 /// dedup and active-snap matching key on different fields and disagree whenever a media
 /// object exposes one identifier but not the other — which produced duplicate entries.
-/// `SPKInstantsMediaPKForObject` is that single accessor; this is a thin alias kept for
+/// `MGInstantsMediaPKForObject` is that single accessor; this is a thin alias kept for
 /// call-site readability.
-static NSString *SPKInstantsCacheMediaPK(id media) {
-    return SPKInstantsMediaPKForObject(media, 0);
+static NSString *MGInstantsCacheMediaPK(id media) {
+    return MGInstantsMediaPKForObject(media, 0);
 }
 
-static NSString *SPKInstantsServiceObservationKey(id media) {
-    NSString *pk = SPKInstantsCacheMediaPK(media);
+static NSString *MGInstantsServiceObservationKey(id media) {
+    NSString *pk = MGInstantsCacheMediaPK(media);
     if (pk.length > 0)
         return [@"pk:" stringByAppendingString:pk];
 
-    NSArray<NSString *> *identityKeys = [SPKInstantsIdentityKeysForMedia(media).allObjects
+    NSArray<NSString *> *identityKeys = [MGInstantsIdentityKeysForMedia(media).allObjects
         sortedArrayUsingSelector:@selector(compare:)];
     NSString *identityKey = identityKeys.firstObject;
     return identityKey.length > 0 ? [@"cdn:" stringByAppendingString:identityKey] : nil;
 }
 
-static void SPKInstantsAppendSessionMedia(NSArray *mediaList) {
+static void MGInstantsAppendSessionMedia(NSArray *mediaList) {
     if (!sConsumptionSessionActive || mediaList.count == 0)
         return;
     if (!sSessionMedia)
@@ -141,12 +141,12 @@ static void SPKInstantsAppendSessionMedia(NSArray *mediaList) {
 
     NSMutableSet<NSString *> *knownKeys = [NSMutableSet setWithCapacity:sSessionMedia.count];
     for (id existing in sSessionMedia) {
-        NSString *key = SPKInstantsServiceObservationKey(existing);
+        NSString *key = MGInstantsServiceObservationKey(existing);
         if (key.length > 0)
             [knownKeys addObject:key];
     }
     for (id media in mediaList) {
-        NSString *key = SPKInstantsServiceObservationKey(media);
+        NSString *key = MGInstantsServiceObservationKey(media);
         if (key.length > 0 && [knownKeys containsObject:key])
             continue;
         if (key.length == 0 && [sSessionMedia containsObject:media])
@@ -160,15 +160,15 @@ static void SPKInstantsAppendSessionMedia(NSArray *mediaList) {
 /// Adds media missing from the canonical order. A service-removal successor is the only
 /// trustworthy position once Instagram has already consumed the active item; without one,
 /// the active item belongs at the front of the remaining queue.
-static void SPKInstantsInsertSessionMedia(id media, NSString *successorKey) {
+static void MGInstantsInsertSessionMedia(id media, NSString *successorKey) {
     if (!sConsumptionSessionActive || !media)
         return;
     if (!sSessionMedia)
         sSessionMedia = [NSMutableArray array];
 
-    NSString *mediaKey = SPKInstantsServiceObservationKey(media);
+    NSString *mediaKey = MGInstantsServiceObservationKey(media);
     for (id existing in sSessionMedia) {
-        NSString *existingKey = SPKInstantsServiceObservationKey(existing);
+        NSString *existingKey = MGInstantsServiceObservationKey(existing);
         if ((mediaKey.length > 0 && [existingKey isEqualToString:mediaKey]) ||
             (mediaKey.length == 0 && existing == media)) {
             return;
@@ -178,7 +178,7 @@ static void SPKInstantsInsertSessionMedia(id media, NSString *successorKey) {
     NSUInteger insertionIndex = 0;
     if (successorKey.length > 0) {
         for (NSUInteger i = 0; i < sSessionMedia.count; i++) {
-            NSString *existingKey = SPKInstantsServiceObservationKey(sSessionMedia[i]);
+            NSString *existingKey = MGInstantsServiceObservationKey(sSessionMedia[i]);
             if ([existingKey isEqualToString:successorKey]) {
                 insertionIndex = i;
                 break;
@@ -186,14 +186,14 @@ static void SPKInstantsInsertSessionMedia(id media, NSString *successorKey) {
         }
     }
     [sSessionMedia insertObject:media atIndex:insertionIndex];
-    SPKLog(@"Instants", @"session order inserted missing active at=%lu successor=%@",
+    MGLog(@"Instants", @"session order inserted missing active at=%lu successor=%@",
            (unsigned long)insertionIndex, successorKey ?: @"(none)");
 }
 
 /// Tracks the media Instagram just removed from a service list. During consumption that
 /// removal means the media became the displayed snap. This avoids relying on the
 /// SingleSnapView z-order, which stays fixed and otherwise keeps resolving the first snap.
-static BOOL SPKInstantsObserveServiceList(NSArray *newList,
+static BOOL MGInstantsObserveServiceList(NSArray *newList,
                                           NSArray *__strong *observedList,
                                           NSString *source,
                                           BOOL shouldTrackRemoval) {
@@ -207,11 +207,11 @@ static BOOL SPKInstantsObserveServiceList(NSArray *newList,
 
     // The removed active item only exists in the previous queue. Record that queue before
     // examining the removal so it cannot disappear from the canonical expanded order.
-    SPKInstantsAppendSessionMedia(previousList);
+    MGInstantsAppendSessionMedia(previousList);
 
     NSMutableSet<NSString *> *newKeys = [NSMutableSet setWithCapacity:newList.count];
     for (id media in newList) {
-        NSString *key = SPKInstantsServiceObservationKey(media);
+        NSString *key = MGInstantsServiceObservationKey(media);
         if (key.length > 0)
             [newKeys addObject:key];
     }
@@ -223,7 +223,7 @@ static BOOL SPKInstantsObserveServiceList(NSArray *newList,
     NSUInteger removedCount = 0;
     for (NSUInteger i = 0; i < previousList.count; i++) {
         id media = previousList[i];
-        NSString *key = SPKInstantsServiceObservationKey(media);
+        NSString *key = MGInstantsServiceObservationKey(media);
         if (key.length == 0 || [newKeys containsObject:key])
             continue;
         removedMedia = media;
@@ -240,18 +240,18 @@ static BOOL SPKInstantsObserveServiceList(NSArray *newList,
     sTrackedActiveSuccessorKey = nil;
     if (removedIndex != NSNotFound) {
         for (NSUInteger i = removedIndex + 1; i < previousList.count; i++) {
-            NSString *key = SPKInstantsServiceObservationKey(previousList[i]);
+            NSString *key = MGInstantsServiceObservationKey(previousList[i]);
             if (key.length > 0 && [newKeys containsObject:key]) {
                 sTrackedActiveSuccessorKey = [key copy];
                 break;
             }
         }
     }
-    NSString *activeIdentityKey = [SPKInstantsIdentityKeysForMedia(removedMedia).allObjects
+    NSString *activeIdentityKey = [MGInstantsIdentityKeysForMedia(removedMedia).allObjects
         sortedArrayUsingSelector:@selector(compare:)].firstObject;
-    SPKInstantsNoteActiveIdentityKey(activeIdentityKey);
-    SPKLog(@"Instants", @"active media tracked from %@ removal pk=%@ successor=%@ removed=%lu old=%lu new=%lu",
-           source ?: @"service", SPKInstantsCacheMediaPK(removedMedia) ?: @"(nil)",
+    MGInstantsNoteActiveIdentityKey(activeIdentityKey);
+    MGLog(@"Instants", @"active media tracked from %@ removal pk=%@ successor=%@ removed=%lu old=%lu new=%lu",
+           source ?: @"service", MGInstantsCacheMediaPK(removedMedia) ?: @"(nil)",
            sTrackedActiveSuccessorKey ?: @"(none)",
            (unsigned long)removedCount, (unsigned long)previousList.count,
            (unsigned long)newList.count);
@@ -264,44 +264,44 @@ static BOOL SPKInstantsObserveServiceList(NSArray *newList,
 /// last non-empty snapshot for the duration of the viewer session (Requirement 2.3)
 /// rather than letting a later empty callback wipe the cache.
 /// Does not perform any resolution, URL extraction, or metadata parsing.
-void SPKInstantsCacheServiceSnaps(id timeOrdered, id peekPreview, NSString *source) {
+void MGInstantsCacheServiceSnaps(id timeOrdered, id peekPreview, NSString *source) {
     BOOL hadMedia = (sCachedTimeOrderedSnaps.count > 0 || sCachedPeekPreviewSnaps.count > 0);
-    NSArray *timeOrderedArr = SPKArrayFromCollection(timeOrdered);
-    NSArray *peekPreviewArr = SPKArrayFromCollection(peekPreview);
+    NSArray *timeOrderedArr = MGArrayFromCollection(timeOrdered);
+    NSArray *peekPreviewArr = MGArrayFromCollection(peekPreview);
     // Empty arrays matter to active tracking (the final snap was removed), even though the
     // retained bulk cache deliberately ignores them below.
     BOOL trackedTimeOrderedRemoval = NO;
     if (timeOrdered != nil && timeOrderedArr) {
-        trackedTimeOrderedRemoval = SPKInstantsObserveServiceList(timeOrderedArr,
+        trackedTimeOrderedRemoval = MGInstantsObserveServiceList(timeOrderedArr,
                                                                   &sObservedTimeOrderedSnaps,
                                                                   source,
                                                                   YES);
     }
     if (peekPreview != nil && peekPreviewArr) {
-        SPKInstantsObserveServiceList(peekPreviewArr,
+        MGInstantsObserveServiceList(peekPreviewArr,
                                       &sObservedPeekPreviewSnaps,
                                       source,
                                       !trackedTimeOrderedRemoval);
     }
     if (timeOrderedArr.count > 0) {
         sCachedTimeOrderedSnaps = timeOrderedArr;
-        SPKInstantsRegisterMediaList(timeOrderedArr);
-        SPKInstantsAppendSessionMedia(timeOrderedArr);
-        SPKLog(@"Instants", @"cache updated timeOrdered=%lu source=%@",
+        MGInstantsRegisterMediaList(timeOrderedArr);
+        MGInstantsAppendSessionMedia(timeOrderedArr);
+        MGLog(@"Instants", @"cache updated timeOrdered=%lu source=%@",
                (unsigned long)timeOrderedArr.count, source ?: @"unknown");
     }
     if (peekPreviewArr.count > 0) {
         sCachedPeekPreviewSnaps = peekPreviewArr;
-        SPKInstantsRegisterMediaList(peekPreviewArr);
-        SPKInstantsAppendSessionMedia(peekPreviewArr);
-        SPKLog(@"Instants", @"cache updated peekPreview=%lu source=%@",
+        MGInstantsRegisterMediaList(peekPreviewArr);
+        MGInstantsAppendSessionMedia(peekPreviewArr);
+        MGLog(@"Instants", @"cache updated peekPreview=%lu source=%@",
                (unsigned long)peekPreviewArr.count, source ?: @"unknown");
     }
 
     // When the cache first gains media (after the header may already be on-screen with a
     // hidden/empty button), trigger a layout pass on any existing header view so
-    // SPKInstantsPlaceButton re-runs and configures the button against the now-populated
-    // cache. The notification alone isn't enough because SPKConfigureActionButton won't
+    // MGInstantsPlaceButton re-runs and configures the button against the now-populated
+    // cache. The notification alone isn't enough because MGConfigureActionButton won't
     // store the context if the first configure returned empty.
     BOOL hasMedia = (sCachedTimeOrderedSnaps.count > 0 || sCachedPeekPreviewSnaps.count > 0);
     if (!hadMedia && hasMedia) {
@@ -346,7 +346,7 @@ void SPKInstantsCacheServiceSnaps(id timeOrdered, id peekPreview, NSString *sour
 /// after their snap is tapped away so Expand and bulk actions can still access every
 /// Instant from the current viewing session; the whole registry is cleared on viewer exit.
 static NSMutableDictionary<NSString *, id> *sMediaByIdentityKey = nil;
-static const NSUInteger kSPKInstantsMediaRegistryLimit = 400;
+static const NSUInteger kMGInstantsMediaRegistryLimit = 400;
 
 /// CDN identity key of the snap currently on screen, used to detect tap-away.
 static NSString *sActiveIdentityKey = nil;
@@ -356,7 +356,7 @@ static NSString *sActiveIdentityKey = nil;
 /// Distinct from the media registry above and deliberately longer-lived. Once a snap has
 /// been consumed it can still be on screen when the viewer is re-opened, and it then
 /// resolves from the view with no PK. Downstream de-duplication keys on `pk:<PK>` when a
-/// PK is present and `url:<...>` when it isn't (`SPKDuplicateKey`), so the same snap saved
+/// PK is present and `url:<...>` when it isn't (`MGDuplicateKey`), so the same snap saved
 /// once live and once from the view lands in two different key spaces and is written to
 /// the Gallery twice.
 ///
@@ -366,7 +366,7 @@ static NSString *sActiveIdentityKey = nil;
 static NSMutableDictionary<NSString *, NSString *> *sPKByIdentityKey = nil;
 
 /// Indexes every media in `mediaList` under all of its CDN identity keys.
-static void SPKInstantsRegisterMediaList(NSArray *mediaList) {
+static void MGInstantsRegisterMediaList(NSArray *mediaList) {
     if (!mediaList.count)
         return;
     if (!sMediaByIdentityKey)
@@ -376,8 +376,8 @@ static void SPKInstantsRegisterMediaList(NSArray *mediaList) {
         sPKByIdentityKey = [NSMutableDictionary dictionary];
 
     for (id media in mediaList) {
-        NSString *pk = SPKInstantsMediaPKForObject(media, 0);
-        for (NSString *key in SPKInstantsIdentityKeysForMedia(media)) {
+        NSString *pk = MGInstantsMediaPKForObject(media, 0);
+        for (NSString *key in MGInstantsIdentityKeysForMedia(media)) {
             if (!sMediaByIdentityKey[key])
                 sMediaByIdentityKey[key] = media;
             if (pk.length > 0 && !sPKByIdentityKey[key])
@@ -385,51 +385,51 @@ static void SPKInstantsRegisterMediaList(NSArray *mediaList) {
         }
     }
 
-    if (sPKByIdentityKey.count > kSPKInstantsMediaRegistryLimit * 4)
+    if (sPKByIdentityKey.count > kMGInstantsMediaRegistryLimit * 4)
         [sPKByIdentityKey removeAllObjects];
 
     // Bound the registry. Instants churn, so dropping the whole map is simpler and cheaper
     // than tracking recency, and the next service update repopulates what is still live.
-    if (sMediaByIdentityKey.count > kSPKInstantsMediaRegistryLimit) {
-        SPKLog(@"Instants", @"media registry over limit (%lu) — cleared",
+    if (sMediaByIdentityKey.count > kMGInstantsMediaRegistryLimit) {
+        MGLog(@"Instants", @"media registry over limit (%lu) — cleared",
                (unsigned long)sMediaByIdentityKey.count);
         [sMediaByIdentityKey removeAllObjects];
     }
 }
 
 /// Media previously seen under this CDN identity key, or nil.
-static id SPKInstantsMediaForIdentityKey(NSString *key) {
+static id MGInstantsMediaForIdentityKey(NSString *key) {
     return key.length > 0 ? sMediaByIdentityKey[key] : nil;
 }
 
 /// Media PK last seen for this CDN identity key, or nil. Survives the viewer closing so a
 /// view-resolved snap keeps the identity it was originally saved under.
-static NSString *SPKInstantsPKForIdentityKey(NSString *key) {
+static NSString *MGInstantsPKForIdentityKey(NSString *key) {
     return key.length > 0 ? sPKByIdentityKey[key] : nil;
 }
 
 /// Records which snap is on screen. Previous media remains registered until the viewer
 /// closes because session-scoped Expand should include Instants already tapped away.
-static void SPKInstantsNoteActiveIdentityKey(NSString *key) {
+static void MGInstantsNoteActiveIdentityKey(NSString *key) {
     if (key.length == 0)
         return;
     sActiveIdentityKey = [key copy];
 }
 
 /// Clears the registry at a viewer-session or Instagram-account boundary.
-static void SPKInstantsResetMediaRegistry(NSString *reason) {
+static void MGInstantsResetMediaRegistry(NSString *reason) {
     NSUInteger count = sMediaByIdentityKey.count;
     [sMediaByIdentityKey removeAllObjects];
     sActiveIdentityKey = nil;
     if (count > 0)
-        SPKLog(@"Instants", @"registry cleared (%@, %lu entries)",
+        MGLog(@"Instants", @"registry cleared (%@, %lu entries)",
                reason ?: @"unknown", (unsigned long)count);
 }
 
 /// Returns the merged, deduplicated media list from both cache arrays.
 /// Time-ordered snaps come first, then peek preview snaps that aren't already present.
 /// Deduplication is by media PK.
-NSArray *SPKInstantsMergedMediaList(void) {
+NSArray *MGInstantsMergedMediaList(void) {
     NSArray *timeOrdered = sCachedTimeOrderedSnaps;
     NSArray *peekPreview = sCachedPeekPreviewSnaps;
 
@@ -445,7 +445,7 @@ NSArray *SPKInstantsMergedMediaList(void) {
     NSMutableArray *merged = [NSMutableArray arrayWithCapacity:timeOrdered.count + peekPreview.count];
 
     for (id media in timeOrdered) {
-        NSString *pk = SPKInstantsCacheMediaPK(media);
+        NSString *pk = MGInstantsCacheMediaPK(media);
         if (pk.length > 0) {
             if ([seenPKs containsObject:pk])
                 continue;
@@ -455,7 +455,7 @@ NSArray *SPKInstantsMergedMediaList(void) {
     }
 
     for (id media in peekPreview) {
-        NSString *pk = SPKInstantsCacheMediaPK(media);
+        NSString *pk = MGInstantsCacheMediaPK(media);
         if (pk.length > 0) {
             if ([seenPKs containsObject:pk])
                 continue;
@@ -467,24 +467,24 @@ NSArray *SPKInstantsMergedMediaList(void) {
     return [merged copy];
 }
 
-/// The service's current remaining queue. Unlike `SPKInstantsMergedMediaList`, this honors
+/// The service's current remaining queue. Unlike `MGInstantsMergedMediaList`, this honors
 /// empty updates: once the final queued snap reaches the screen, retaining the previous
 /// non-empty cache would put that already-discarded snap back into Expand / Download All.
-static NSArray *SPKInstantsCurrentServiceMediaList(void) {
+static NSArray *MGInstantsCurrentServiceMediaList(void) {
     BOOL hasLiveObservation = (sObservedTimeOrderedSnaps != nil || sObservedPeekPreviewSnaps != nil);
     if (!hasLiveObservation)
-        return SPKInstantsMergedMediaList();
+        return MGInstantsMergedMediaList();
 
-    return SPKInstantsUnionMediaLists(sObservedTimeOrderedSnaps ?: @[],
+    return MGInstantsUnionMediaLists(sObservedTimeOrderedSnaps ?: @[],
                                       sObservedPeekPreviewSnaps ?: @[]);
 }
 
 #pragma mark - Media-to-Snap Conversion
 
-/// Object value accessor that tries selector, KVC, Swift ivar (via SPKUtils), and ObjC ivar.
+/// Object value accessor that tries selector, KVC, Swift ivar (via MGUtils), and ObjC ivar.
 /// QuickSnap media objects are Swift fragment types whose data is reachable through
 /// several access paths, so we try them all.
-static id SPKInstantsObjectIvarValue(id target, NSString *key) {
+static id MGInstantsObjectIvarValue(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
     Ivar ivar = class_getInstanceVariable(object_getClass(target), key.UTF8String);
@@ -505,13 +505,13 @@ static id SPKInstantsObjectIvarValue(id target, NSString *key) {
     return value && ![value isKindOfClass:NSNull.class] ? value : nil;
 }
 
-static id SPKInstantsSwiftIvarValue(id target, NSString *key) {
+static id MGInstantsSwiftIvarValue(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
     for (NSString *candidateKey in @[ key, [@"_" stringByAppendingString:key] ]) {
         id value = nil;
         @try {
-            value = [SPKUtils getIvarForObj:target name:candidateKey.UTF8String];
+            value = [MGUtils getIvarForObj:target name:candidateKey.UTF8String];
         }
         @catch (__unused NSException *e) {
             value = nil;
@@ -530,7 +530,7 @@ static id SPKInstantsSwiftIvarValue(id target, NSString *key) {
 /// as an `id`) can read them. Only an offset read is safe.
 ///
 /// Returns `defaultValue` when the ivar is absent or isn't an integer type.
-static NSInteger SPKInstantsIntegerIvarValue(id target, NSString *key, NSInteger defaultValue) {
+static NSInteger MGInstantsIntegerIvarValue(id target, NSString *key, NSInteger defaultValue) {
     if (!target || key.length == 0)
         return defaultValue;
 
@@ -564,49 +564,49 @@ static NSInteger SPKInstantsIntegerIvarValue(id target, NSString *key, NSInteger
     }
 }
 
-static id SPKInstantsObjectValue(id target, NSArray<NSString *> *keys) {
+static id MGInstantsObjectValue(id target, NSArray<NSString *> *keys) {
     if (!target)
         return nil;
     for (NSString *key in keys) {
-        id value = SPKObjectForSelector(target, key);
+        id value = MGObjectForSelector(target, key);
         if (!value)
-            value = SPKKVCObject(target, key);
+            value = MGKVCObject(target, key);
         if (!value)
-            value = SPKInstantsSwiftIvarValue(target, key);
+            value = MGInstantsSwiftIvarValue(target, key);
         if (!value)
-            value = SPKInstantsObjectIvarValue(target, key);
+            value = MGInstantsObjectIvarValue(target, key);
         if (value && ![value isKindOfClass:NSNull.class])
             return value;
     }
     return nil;
 }
 
-static double SPKInstantsDoubleValue(id target, NSArray<NSString *> *keys) {
-    id value = SPKInstantsObjectValue(target, keys);
+static double MGInstantsDoubleValue(id target, NSArray<NSString *> *keys) {
+    id value = MGInstantsObjectValue(target, keys);
     if ([value respondsToSelector:@selector(doubleValue)])
         return [value doubleValue];
     return 0.0;
 }
 
-static BOOL SPKInstantsURLLooksVideo(NSURL *url) {
+static BOOL MGInstantsURLLooksVideo(NSURL *url) {
     NSString *extension = url.pathExtension.lowercaseString ?: @"";
     return [@[ @"mp4", @"mov", @"m4v", @"webm", @"hevc", @"m3u8" ] containsObject:extension];
 }
 
 /// Selects the best (highest-width) URL from a candidates/versions array.
-static NSURL *SPKInstantsBestCandidateURL(id candidates) {
-    NSArray *items = SPKArrayFromCollection(candidates);
+static NSURL *MGInstantsBestCandidateURL(id candidates) {
+    NSArray *items = MGArrayFromCollection(candidates);
     NSURL *bestURL = nil;
     NSInteger bestWidth = 0;
     for (id item in items) {
         NSURL *url = nil;
         NSInteger width = 0;
         if ([item isKindOfClass:NSDictionary.class]) {
-            url = SPKURLFromValue(((NSDictionary *)item)[@"url"] ?: ((NSDictionary *)item)[@"urlString"]);
+            url = MGURLFromValue(((NSDictionary *)item)[@"url"] ?: ((NSDictionary *)item)[@"urlString"]);
             width = [((NSDictionary *)item)[@"width"] integerValue];
         } else {
-            url = SPKURLFromValue(SPKInstantsObjectValue(item, @[ @"url", @"urlString", @"uri" ]));
-            id widthValue = SPKInstantsObjectValue(item, @[ @"width" ]);
+            url = MGURLFromValue(MGInstantsObjectValue(item, @[ @"url", @"urlString", @"uri" ]));
+            id widthValue = MGInstantsObjectValue(item, @[ @"width" ]);
             if ([widthValue respondsToSelector:@selector(integerValue)])
                 width = [widthValue integerValue];
         }
@@ -618,7 +618,7 @@ static NSURL *SPKInstantsBestCandidateURL(id candidates) {
     return bestURL;
 }
 
-static NSArray<NSString *> *SPKInstantsNestedKeys(void) {
+static NSArray<NSString *> *MGInstantsNestedKeys(void) {
     return @[ @"asIGQuickSnapMedia", @"asQuickSnapMedia", @"asMSHQuickSnapMedia",
               @"media", @"item", @"model", @"viewModel", @"legacyViewModel",
               @"quickSnapInfo", @"snap", @"instantSnap",
@@ -626,136 +626,136 @@ static NSArray<NSString *> *SPKInstantsNestedKeys(void) {
               @"asIGQuickSnapVideoFragment", @"asQuickSnapVideoFragment" ];
 }
 
-static NSURL *SPKInstantsVideoURLForObject(id object);
-static NSURL *SPKInstantsPhotoURLForObject(id object);
+static NSURL *MGInstantsVideoURLForObject(id object);
+static NSURL *MGInstantsPhotoURLForObject(id object);
 
 /// Recursively determines whether an object represents a video Instant.
-static BOOL SPKInstantsObjectLooksVideo(id object) {
+static BOOL MGInstantsObjectLooksVideo(id object) {
     if (!object)
         return NO;
 
-    NSString *mediaType = SPKStringFromValue(SPKInstantsObjectValue(object, @[ @"computedMediaType", @"mediaType", @"productType", @"type" ])).lowercaseString;
+    NSString *mediaType = MGStringFromValue(MGInstantsObjectValue(object, @[ @"computedMediaType", @"mediaType", @"productType", @"type" ])).lowercaseString;
     if ([mediaType containsString:@"video"])
         return YES;
     if ([mediaType isEqualToString:@"2"])
         return YES;
-    if (SPKInstantsDoubleValue(object, @[ @"videoDuration", @"duration" ]) > 0.0)
+    if (MGInstantsDoubleValue(object, @[ @"videoDuration", @"duration" ]) > 0.0)
         return YES;
-    if (SPKInstantsObjectValue(object, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]))
+    if (MGInstantsObjectValue(object, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]))
         return YES;
 
-    id videoFragment = SPKInstantsObjectValue(object, @[ @"asIGQuickSnapVideoFragment", @"asQuickSnapVideoFragment" ]);
+    id videoFragment = MGInstantsObjectValue(object, @[ @"asIGQuickSnapVideoFragment", @"asQuickSnapVideoFragment" ]);
     if (videoFragment && videoFragment != object) {
-        if (SPKInstantsVideoURLForObject(videoFragment))
+        if (MGInstantsVideoURLForObject(videoFragment))
             return YES;
-        if (SPKInstantsDoubleValue(videoFragment, @[ @"videoDuration", @"duration" ]) > 0.0)
+        if (MGInstantsDoubleValue(videoFragment, @[ @"videoDuration", @"duration" ]) > 0.0)
             return YES;
-        if (SPKInstantsObjectValue(videoFragment, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]))
+        if (MGInstantsObjectValue(videoFragment, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]))
             return YES;
     }
     return NO;
 }
 
 /// Recursively extracts the best video URL from a media object, walking nested fragments.
-static NSURL *SPKInstantsVideoURLForObject(id object) {
+static NSURL *MGInstantsVideoURLForObject(id object) {
     if (!object)
         return nil;
 
-    NSURL *directURL = SPKURLFromValue(object);
-    if (SPKInstantsURLLooksVideo(directURL))
+    NSURL *directURL = MGURLFromValue(object);
+    if (MGInstantsURLLooksVideo(directURL))
         return directURL;
 
-    NSURL *url = SPKURLFromValue(SPKInstantsObjectValue(object, @[ @"sparkleVideoURL", @"videoURL", @"videoUrl", @"video_url", @"playableURL", @"playableUrl", @"playable_url", @"dashManifestURL", @"dashManifestUrl" ]));
+    NSURL *url = MGURLFromValue(MGInstantsObjectValue(object, @[ @"martygramVideoURL", @"videoURL", @"videoUrl", @"video_url", @"playableURL", @"playableUrl", @"playable_url", @"dashManifestURL", @"dashManifestUrl" ]));
     if (url)
         return url;
 
-    id videoVersions = SPKInstantsObjectValue(object, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]);
-    url = SPKInstantsBestCandidateURL(videoVersions);
+    id videoVersions = MGInstantsObjectValue(object, @[ @"videoVersions", @"video_versions", @"videoVersionsFragment" ]);
+    url = MGInstantsBestCandidateURL(videoVersions);
     if (url)
         return url;
 
-    id videoFragment = SPKInstantsObjectValue(object, @[ @"asIGQuickSnapVideoFragment", @"asQuickSnapVideoFragment" ]);
+    id videoFragment = MGInstantsObjectValue(object, @[ @"asIGQuickSnapVideoFragment", @"asQuickSnapVideoFragment" ]);
     if (videoFragment && videoFragment != object) {
-        url = SPKInstantsVideoURLForObject(videoFragment);
+        url = MGInstantsVideoURLForObject(videoFragment);
         if (url)
             return url;
     }
 
-    id nested = SPKInstantsObjectValue(object, SPKInstantsNestedKeys());
+    id nested = MGInstantsObjectValue(object, MGInstantsNestedKeys());
     if (nested && nested != object)
-        return SPKInstantsVideoURLForObject(nested);
+        return MGInstantsVideoURLForObject(nested);
 
     return nil;
 }
 
 /// Recursively extracts the best photo URL from a media object, walking nested fragments.
-static NSURL *SPKInstantsPhotoURLForObject(id object) {
+static NSURL *MGInstantsPhotoURLForObject(id object) {
     if (!object)
         return nil;
 
-    NSURL *directURL = SPKURLFromValue(object);
-    if (directURL && !SPKInstantsURLLooksVideo(directURL))
+    NSURL *directURL = MGURLFromValue(object);
+    if (directURL && !MGInstantsURLLooksVideo(directURL))
         return directURL;
 
-    NSURL *url = SPKURLFromValue(SPKInstantsObjectValue(object, @[ @"sparklePhotoURL", @"displayUri", @"displayURI", @"mediaURLString", @"previewURLString", @"url", @"imageURL", @"imageUrl", @"thumbnailURL", @"squareCrop", @"fullSizeImageURLString" ]));
-    if (url && !SPKInstantsURLLooksVideo(url))
+    NSURL *url = MGURLFromValue(MGInstantsObjectValue(object, @[ @"martygramPhotoURL", @"displayUri", @"displayURI", @"mediaURLString", @"previewURLString", @"url", @"imageURL", @"imageUrl", @"thumbnailURL", @"squareCrop", @"fullSizeImageURLString" ]));
+    if (url && !MGInstantsURLLooksVideo(url))
         return url;
 
-    id imageVersions = SPKInstantsObjectValue(object, @[ @"imageVersions2", @"image_versions2", @"imageVersions", @"imageVersionsFragment" ]);
-    id candidates = SPKInstantsObjectValue(imageVersions, @[ @"candidates" ]);
-    url = SPKInstantsBestCandidateURL(candidates ?: imageVersions);
+    id imageVersions = MGInstantsObjectValue(object, @[ @"imageVersions2", @"image_versions2", @"imageVersions", @"imageVersionsFragment" ]);
+    id candidates = MGInstantsObjectValue(imageVersions, @[ @"candidates" ]);
+    url = MGInstantsBestCandidateURL(candidates ?: imageVersions);
     if (url)
         return url;
 
     // Try original_* variants (some models store original images separately)
-    id originalImages = SPKInstantsObjectValue(object, @[ @"originalImages", @"original_images" ]);
-    url = SPKInstantsBestCandidateURL(originalImages);
+    id originalImages = MGInstantsObjectValue(object, @[ @"originalImages", @"original_images" ]);
+    url = MGInstantsBestCandidateURL(originalImages);
     if (url)
         return url;
 
-    id mediaFragment = SPKInstantsObjectValue(object, @[ @"asIGQuickSnapMedia", @"asMSHQuickSnapMedia" ]);
+    id mediaFragment = MGInstantsObjectValue(object, @[ @"asIGQuickSnapMedia", @"asMSHQuickSnapMedia" ]);
     if (mediaFragment && mediaFragment != object) {
-        url = SPKInstantsPhotoURLForObject(mediaFragment);
+        url = MGInstantsPhotoURLForObject(mediaFragment);
         if (url)
             return url;
     }
 
     // Try photo fragment (some Swift models have asIGQuickSnapPhotoFragment)
-    id photoFragment = SPKInstantsObjectValue(object, @[ @"asIGQuickSnapPhotoFragment", @"asQuickSnapPhotoFragment" ]);
+    id photoFragment = MGInstantsObjectValue(object, @[ @"asIGQuickSnapPhotoFragment", @"asQuickSnapPhotoFragment" ]);
     if (photoFragment && photoFragment != object) {
-        url = SPKInstantsPhotoURLForObject(photoFragment);
+        url = MGInstantsPhotoURLForObject(photoFragment);
         if (url)
             return url;
     }
 
-    id nested = SPKInstantsObjectValue(object, SPKInstantsNestedKeys());
+    id nested = MGInstantsObjectValue(object, MGInstantsNestedKeys());
     if (nested && nested != object)
-        return SPKInstantsPhotoURLForObject(nested);
+        return MGInstantsPhotoURLForObject(nested);
 
     return nil;
 }
 
 /// Recursively extracts the media PK string, walking nested fragments.
-static NSString *SPKInstantsMediaPKForObject(id object, NSInteger depth) {
+static NSString *MGInstantsMediaPKForObject(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
     for (NSString *key in @[ @"graphQLID", @"mediaId", @"mediaID", @"pk", @"mediaPk", @"id" ]) {
-        NSString *value = SPKStringFromValue(SPKInstantsObjectValue(object, @[ key ]));
+        NSString *value = MGStringFromValue(MGInstantsObjectValue(object, @[ key ]));
         if (value.length > 0)
             return value;
     }
-    id nested = SPKInstantsObjectValue(object, SPKInstantsNestedKeys());
+    id nested = MGInstantsObjectValue(object, MGInstantsNestedKeys());
     if (nested && nested != object)
-        return SPKInstantsMediaPKForObject(nested, depth + 1);
+        return MGInstantsMediaPKForObject(nested, depth + 1);
     return nil;
 }
 
 /// Recursively extracts the posted date, walking nested fragments.
-static NSDate *SPKInstantsPostedDateForObject(id object, NSInteger depth) {
+static NSDate *MGInstantsPostedDateForObject(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
     for (NSString *key in @[ @"takenAt", @"taken_at", @"takenAtDate", @"device_timestamp", @"deviceTimestamp", @"created_at", @"createdAt", @"upload_time", @"uploadTime", @"published_time", @"publishedTime" ]) {
-        id value = SPKInstantsObjectValue(object, @[ key ]);
+        id value = MGInstantsObjectValue(object, @[ key ]);
         if (!value)
             continue;
         if ([value isKindOfClass:NSDate.class])
@@ -770,25 +770,25 @@ static NSDate *SPKInstantsPostedDateForObject(id object, NSInteger depth) {
                 return [NSDate dateWithTimeIntervalSince1970:raw];
         }
     }
-    id nested = SPKInstantsObjectValue(object, SPKInstantsNestedKeys());
+    id nested = MGInstantsObjectValue(object, MGInstantsNestedKeys());
     if (nested && nested != object)
-        return SPKInstantsPostedDateForObject(nested, depth + 1);
+        return MGInstantsPostedDateForObject(nested, depth + 1);
     return nil;
 }
 
 /// Converts an IGMedia (or compatible QuickSnap fragment) object into a fully populated
-/// SPKInstantsResolvedSnap. Returns nil if no usable media URL can be extracted.
-static SPKInstantsResolvedSnap *SPKInstantsResolvedSnapFromMedia(id media) {
+/// MGInstantsResolvedSnap. Returns nil if no usable media URL can be extracted.
+static MGInstantsResolvedSnap *MGInstantsResolvedSnapFromMedia(id media) {
     if (!media)
         return nil;
 
-    NSString *username = SPKUsernameFromMediaObject(media);
-    NSString *pk = SPKInstantsMediaPKForObject(media, 0);
-    NSDate *postedDate = SPKInstantsPostedDateForObject(media, 0);
+    NSString *username = MGUsernameFromMediaObject(media);
+    NSString *pk = MGInstantsMediaPKForObject(media, 0);
+    NSDate *postedDate = MGInstantsPostedDateForObject(media, 0);
 
-    NSURL *videoURL = SPKInstantsVideoURLForObject(media);
-    NSURL *photoURL = SPKInstantsPhotoURLForObject(media);
-    BOOL looksVideo = SPKInstantsObjectLooksVideo(media);
+    NSURL *videoURL = MGInstantsVideoURLForObject(media);
+    NSURL *photoURL = MGInstantsPhotoURLForObject(media);
+    BOOL looksVideo = MGInstantsObjectLooksVideo(media);
     BOOL isVideo = looksVideo && videoURL != nil;
 
     NSURL *mediaURL = isVideo ? videoURL : (photoURL ?: videoURL);
@@ -827,20 +827,20 @@ static SPKInstantsResolvedSnap *SPKInstantsResolvedSnapFromMedia(id media) {
         if (ivars)
             free(ivars);
 
-        SPKLog(@"Instants", @"resolvedSnapFromMedia: no usable URL for media pk=%@ username=%@ class=%@ ivars=[%@]",
+        MGLog(@"Instants", @"resolvedSnapFromMedia: no usable URL for media pk=%@ username=%@ class=%@ ivars=[%@]",
                pk ?: @"(nil)", username ?: @"(nil)", className,
                [ivarNames componentsJoinedByString:@", "]);
         return nil;
     }
 
-    SPKInstantsResolvedSnap *snap = [[SPKInstantsResolvedSnap alloc] init];
+    MGInstantsResolvedSnap *snap = [[MGInstantsResolvedSnap alloc] init];
     snap.sourceUsername = username;
     snap.sourceMediaPK = pk;
     snap.importPostedDate = postedDate;
-    snap.sparkleIsVideo = isVideo;
-    snap.sparkleMediaURL = mediaURL;
-    snap.sparklePhotoURL = photoURL;
-    snap.sparkleVideoURL = isVideo ? videoURL : nil;
+    snap.martygramIsVideo = isVideo;
+    snap.martygramMediaURL = mediaURL;
+    snap.martygramPhotoURL = photoURL;
+    snap.martygramVideoURL = isVideo ? videoURL : nil;
     snap.sourceMediaURLString = mediaURL.absoluteString;
     snap.backingMedia = media;
     snap.resolverPath = @"service";
@@ -863,7 +863,7 @@ static BOOL sTrackedIndexValid = NO;
 /// Initializes tracking from the stack view's current state. Called lazily on first resolve.
 /// Reads the currentImages array directly from the stack view (not from state — the view
 /// has its own copy of this ivar that's safe to access via ObjC runtime).
-static void SPKInstantsInitTracking(UIView *stackView) {
+static void MGInstantsInitTracking(UIView *stackView) {
     if (sTrackedIndexValid)
         return;
     if (!stackView)
@@ -873,12 +873,12 @@ static void SPKInstantsInitTracking(UIView *stackView) {
     // This is a Swift Array bridged to NSArray of SingleSnapView instances.
     NSArray *currentImages = nil;
     @try {
-        currentImages = SPKArrayFromCollection([stackView valueForKey:@"currentImages"]);
+        currentImages = MGArrayFromCollection([stackView valueForKey:@"currentImages"]);
     } @catch (__unused NSException *e) {
     }
     if (!currentImages.count) {
         // Try the ivar directly (it's listed in the header as a direct ivar on the view)
-        currentImages = SPKArrayFromCollection(SPKInstantsObjectIvarValue(stackView, @"currentImages"));
+        currentImages = MGArrayFromCollection(MGInstantsObjectIvarValue(stackView, @"currentImages"));
     }
     // Last resort: reconstruct from subviews
     if (!currentImages.count) {
@@ -901,7 +901,7 @@ static void SPKInstantsInitTracking(UIView *stackView) {
     // Try to read the initial index from state (may work on first open before tap-through).
     // If it fails, determine active by visual inspection of the subviews.
     NSInteger initialIndex = 0;
-    id state = SPKInstantsObjectValue(stackView, @[ @"state" ]);
+    id state = MGInstantsObjectValue(stackView, @[ @"state" ]);
     if (state && [state isKindOfClass:NSObject.class]) {
         @try {
             id val = [state valueForKey:@"currentlyDisplayingQuickSnapIndex"];
@@ -914,7 +914,7 @@ static void SPKInstantsInitTracking(UIView *stackView) {
 
     // Validate: if index is 0 or state was nil, try the visual approach
     if (initialIndex == 0 || !state) {
-        NSInteger visualIndex = SPKInstantsVisualActiveIndex(stackView, currentImages);
+        NSInteger visualIndex = MGInstantsVisualActiveIndex(stackView, currentImages);
         if (visualIndex >= 0) {
             initialIndex = visualIndex;
         }
@@ -922,12 +922,12 @@ static void SPKInstantsInitTracking(UIView *stackView) {
 
     sTrackedActiveIndex = initialIndex;
     sTrackedIndexValid = YES;
-    SPKLog(@"Instants", @"tracking initialized: index=%ld displayCount=%lu",
+    MGLog(@"Instants", @"tracking initialized: index=%ld displayCount=%lu",
            (long)sTrackedActiveIndex, (unsigned long)sTrackedDisplayCount);
 }
 
 /// Resets tracking state (called when consumption VC disappears).
-static void SPKInstantsResetTracking(void) {
+static void MGInstantsResetTracking(void) {
     sTrackedActiveIndex = 0;
     sTrackedDisplayCount = 0;
     sTrackedIndexValid = NO;
@@ -935,7 +935,7 @@ static void SPKInstantsResetTracking(void) {
 
 /// Updates the display count for the tracker. Called from the main resolve function
 /// once we know the actual display list size, so handleTap clamping works correctly.
-static void SPKInstantsUpdateTrackingCount(NSUInteger count) {
+static void MGInstantsUpdateTrackingCount(NSUInteger count) {
     if (count > 0 && sTrackedDisplayCount != count) {
         sTrackedDisplayCount = count;
     }
@@ -946,7 +946,7 @@ static void SPKInstantsUpdateTrackingCount(NSUInteger count) {
 ///   - The frontmost visible subview (last in subviews array) that matches SingleSnapView class
 ///   - NOT hidden, alpha > 0, and has a non-transformed (identity) state OR is the highest z-position
 /// Returns -1 if not determinable.
-static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *currentImages) {
+static NSInteger MGInstantsVisualActiveIndex(UIView *stackView, NSArray *currentImages) {
     if (!stackView || !currentImages.count)
         return -1;
 
@@ -959,7 +959,7 @@ static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *curren
     NSArray<UIView *> *subviews = stackView.subviews;
     UIView *activeView = nil;
 
-    SPKLog(@"Instants", @"visual: stackView has %lu subviews, currentImages has %lu items",
+    MGLog(@"Instants", @"visual: stackView has %lu subviews, currentImages has %lu items",
            (unsigned long)subviews.count, (unsigned long)currentImages.count);
 
     for (NSInteger i = (NSInteger)subviews.count - 1; i >= 0; i--) {
@@ -987,7 +987,7 @@ static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *curren
         BOOL isIdentityish = (fabs(t.a - 1.0) < 0.15 && fabs(t.d - 1.0) < 0.15 &&
                               fabs(t.b) < 0.15 && fabs(t.c) < 0.15);
 
-        SPKLog(@"Instants", @"visual: subview[%ld] alpha=%.2f transform=[%.2f,%.2f,%.2f,%.2f] identity=%d class=%@",
+        MGLog(@"Instants", @"visual: subview[%ld] alpha=%.2f transform=[%.2f,%.2f,%.2f,%.2f] identity=%d class=%@",
                (long)i, sub.alpha, t.a, t.b, t.c, t.d, isIdentityish,
                NSStringFromClass(sub.class));
 
@@ -1016,35 +1016,35 @@ static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *curren
     }
 
     if (!activeView) {
-        SPKLog(@"Instants", @"visual: no active view found");
+        MGLog(@"Instants", @"visual: no active view found");
         return -1;
     }
 
     // Find this view's index in currentImages by pointer equality
     for (NSUInteger i = 0; i < currentImages.count; i++) {
         if (currentImages[i] == activeView) {
-            SPKLog(@"Instants", @"visual: matched activeView at index %lu (pointer)", (unsigned long)i);
+            MGLog(@"Instants", @"visual: matched activeView at index %lu (pointer)", (unsigned long)i);
             return (NSInteger)i;
         }
     }
 
-    SPKLog(@"Instants", @"visual: activeView %@ not found in currentImages by pointer, trying PK match",
+    MGLog(@"Instants", @"visual: activeView %@ not found in currentImages by pointer, trying PK match",
            activeView);
 
     // If not found by pointer, try matching by identity (view might be recreated but
     // backing the same media). Match by extracting PK from both.
     NSString *activePK = nil;
-    id backingMedia = SPKInstantsBackingObjectFromView(activeView, 0);
+    id backingMedia = MGInstantsBackingObjectFromView(activeView, 0);
     if (backingMedia)
-        activePK = SPKInstantsMediaPKForObject(backingMedia, 0);
+        activePK = MGInstantsMediaPKForObject(backingMedia, 0);
     if (activePK.length > 0) {
         for (NSUInteger i = 0; i < currentImages.count; i++) {
             id item = currentImages[i];
             if (![item isKindOfClass:UIView.class])
                 continue;
-            id itemMedia = SPKInstantsBackingObjectFromView((UIView *)item, 0);
+            id itemMedia = MGInstantsBackingObjectFromView((UIView *)item, 0);
             if (itemMedia) {
-                NSString *itemPK = SPKInstantsMediaPKForObject(itemMedia, 0);
+                NSString *itemPK = MGInstantsMediaPKForObject(itemMedia, 0);
                 if ([activePK isEqualToString:itemPK])
                     return (NSInteger)i;
             }
@@ -1064,31 +1064,31 @@ static NSInteger SPKInstantsVisualActiveIndex(UIView *stackView, NSArray *curren
         if (!isSnapView)
             continue;
         if (sub == activeView) {
-            SPKLog(@"Instants", @"visual: matched activeView at subview snap index %lu", (unsigned long)snapViewIndex);
+            MGLog(@"Instants", @"visual: matched activeView at subview snap index %lu", (unsigned long)snapViewIndex);
             return (NSInteger)snapViewIndex < (NSInteger)currentImages.count ? (NSInteger)snapViewIndex : -1;
         }
         snapViewIndex++;
     }
 
-    SPKLog(@"Instants", @"visual: could not determine index");
+    MGLog(@"Instants", @"visual: could not determine index");
     return -1;
 }
 
 /// Returns the best-known active index for the stack view.
 /// Uses visual detection as primary (most reliable after tap-through), with the
 /// hook-tracked index as fallback when visual detection can't determine the answer.
-static NSInteger SPKInstantsActiveIndex(UIView *stackView) {
+static NSInteger MGInstantsActiveIndex(UIView *stackView) {
     // Initialize tracking if needed
-    SPKInstantsInitTracking(stackView);
+    MGInstantsInitTracking(stackView);
 
     // Primary: visual detection (always works if views are on screen)
     NSArray *currentImages = nil;
     @try {
-        currentImages = SPKArrayFromCollection([stackView valueForKey:@"currentImages"]);
+        currentImages = MGArrayFromCollection([stackView valueForKey:@"currentImages"]);
     } @catch (__unused NSException *e) {
     }
     if (!currentImages.count) {
-        currentImages = SPKArrayFromCollection(SPKInstantsObjectIvarValue(stackView, @"currentImages"));
+        currentImages = MGArrayFromCollection(MGInstantsObjectIvarValue(stackView, @"currentImages"));
     }
     if (!currentImages.count) {
         // Reconstruct from subviews
@@ -1106,7 +1106,7 @@ static NSInteger SPKInstantsActiveIndex(UIView *stackView) {
         }
     }
 
-    NSInteger visual = SPKInstantsVisualActiveIndex(stackView, currentImages);
+    NSInteger visual = MGInstantsVisualActiveIndex(stackView, currentImages);
     if (visual >= 0)
         return visual;
 
@@ -1124,7 +1124,7 @@ static NSInteger SPKInstantsActiveIndex(UIView *stackView) {
 }
 
 /// Find the key window for a given view, falling back to the first key window.
-static UIWindow *SPKInstantsWindowForHeader(UIView *header) {
+static UIWindow *MGInstantsWindowForHeader(UIView *header) {
     if (header.window)
         return header.window;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -1144,12 +1144,12 @@ static UIWindow *SPKInstantsWindowForHeader(UIView *header) {
 /// class match made the initial/topmost Instant resolve from its rendered view even while
 /// the live stack still held a full `viewModel.snaps` entry with its PK, posted date, and
 /// original-resolution candidates.
-static UIView *SPKInstantsSnapStackViewForHeader(UIView *header) {
-    UIWindow *window = SPKInstantsWindowForHeader(header);
+static UIView *MGInstantsSnapStackViewForHeader(UIView *header) {
+    UIWindow *window = MGInstantsWindowForHeader(header);
     if (!window)
         return nil;
 
-    UIView *activeSnapView = SPKInstantsActiveSnapViewInWindow(header);
+    UIView *activeSnapView = MGInstantsActiveSnapViewInWindow(header);
     for (UIView *ancestor = activeSnapView.superview; ancestor; ancestor = ancestor.superview) {
         NSString *className = NSStringFromClass(ancestor.class);
         if ([className containsString:@"IGQuickSnapImmersiveViewerAnimatingSnapStackView"] &&
@@ -1186,17 +1186,17 @@ static UIView *SPKInstantsSnapStackViewForHeader(UIView *header) {
 
 /// Returns the current active index using the hook-based tracker.
 /// Falls back to visual detection if tracking hasn't been initialized.
-static NSInteger SPKInstantsRawActiveIndexFromStackView(UIView *stackView) {
+static NSInteger MGInstantsRawActiveIndexFromStackView(UIView *stackView) {
     if (!stackView)
         return 0;
-    return SPKInstantsActiveIndex(stackView);
+    return MGInstantsActiveIndex(stackView);
 }
 
 #pragma mark - View-Based Fallback (for active/seen snaps not in service cache)
 
 /// Checks whether a view or any of its ancestors up to rootSnapView is a prompt, CTA,
 /// sticker, avatar, badge, button, or other non-media overlay view.
-static BOOL SPKInstantsIsOverlayOrPromptView(UIView *view, UIView *rootSnapView) {
+static BOOL MGInstantsIsOverlayOrPromptView(UIView *view, UIView *rootSnapView) {
     if (!view || view == rootSnapView)
         return NO;
 
@@ -1227,7 +1227,7 @@ static BOOL SPKInstantsIsOverlayOrPromptView(UIView *view, UIView *rootSnapView)
 
 /// Walks a view tree to find an IGImageView/UIImageView that has loaded content.
 /// Prunes prompt/CTA/sticker subtrees and prioritizes the largest image view by area.
-static UIImageView *SPKInstantsImageViewInSnap(UIView *snap) {
+static UIImageView *MGInstantsImageViewInSnap(UIView *snap) {
     if (!snap)
         return nil;
     Class igImageViewClass = NSClassFromString(@"IGImageView");
@@ -1243,7 +1243,7 @@ static UIImageView *SPKInstantsImageViewInSnap(UIView *snap) {
         if (view.hidden || view.alpha < 0.05)
             continue;
 
-        if (SPKInstantsIsOverlayOrPromptView(view, snap))
+        if (MGInstantsIsOverlayOrPromptView(view, snap))
             continue;
 
         CGFloat width = view.bounds.size.width;
@@ -1262,7 +1262,7 @@ static UIImageView *SPKInstantsImageViewInSnap(UIView *snap) {
                     spec = [imageView valueForKey:@"imageSpecifier"];
                 } @catch (__unused NSException *e) {
                 }
-                specURL = SPKURLFromValue(SPKObjectForSelector(spec, @"url") ?: SPKKVCObject(spec, @"url"));
+                specURL = MGURLFromValue(MGObjectForSelector(spec, @"url") ?: MGKVCObject(spec, @"url"));
             }
 
             if (hasImage || specURL) {
@@ -1290,11 +1290,11 @@ static UIImageView *SPKInstantsImageViewInSnap(UIView *snap) {
 /// for `url` always fails, which is what previously forced the caller down to re-encoding
 /// the on-screen render (a screen-sized, ~750px image). We read the case ivars instead and
 /// unwrap the `IGImageURL`, which does expose `url` (plus `width`/`height`).
-static NSURL *SPKInstantsURLForImageView(UIImageView *imageView) {
+static NSURL *MGInstantsURLForImageView(UIImageView *imageView) {
     if (!imageView)
         return nil;
 
-    id spec = SPKInstantsObjectValue(imageView, @[ @"imageSpecifier" ]);
+    id spec = MGInstantsObjectValue(imageView, @[ @"imageSpecifier" ]);
     if (spec) {
         // Ordered by usefulness: the plain remote image is the common case for snaps.
         for (NSString *key in @[ @"_remoteImage_imageURL",
@@ -1302,17 +1302,17 @@ static NSURL *SPKInstantsURLForImageView(UIImageView *imageView) {
                                  @"_externalImage_imageURL",
                                  @"_userInterfaceStyleDependentRemoteImage_lightURL",
                                  @"_userInterfaceStyleDependentRemoteImage_darkURL" ]) {
-            id imageURL = SPKInstantsObjectIvarValue(spec, key);
+            id imageURL = MGInstantsObjectIvarValue(spec, key);
             if (!imageURL)
                 continue;
             // IGImageURL wraps the NSURL; older shapes may already be an NSURL.
-            NSURL *url = SPKURLFromValue(SPKInstantsObjectValue(imageURL, @[ @"url" ]) ?: imageURL);
+            NSURL *url = MGURLFromValue(MGInstantsObjectValue(imageURL, @[ @"url" ]) ?: imageURL);
             if (url)
                 return url;
         }
     }
 
-    return SPKURLFromValue(SPKObjectForSelector(imageView, @"url") ?: SPKKVCObject(imageView, @"url"));
+    return MGURLFromValue(MGObjectForSelector(imageView, @"url") ?: MGKVCObject(imageView, @"url"));
 }
 
 /// Identity key for a CDN media URL: the filename, stripped of query parameters.
@@ -1321,7 +1321,7 @@ static NSURL *SPKInstantsURLForImageView(UIImageView *imageView) {
 /// their size segment and signing query, but IG keeps a stable `<id>_<n>_<n>_n.jpg`-style
 /// filename across candidates. Comparing whole URL strings therefore fails to recognise
 /// that the 750px image on screen and the full-res candidate in the store are one snap.
-static NSString *SPKInstantsURLIdentityKey(NSURL *url) {
+static NSString *MGInstantsURLIdentityKey(NSURL *url) {
     NSString *filename = url.lastPathComponent;
     if (filename.length == 0)
         return nil;
@@ -1333,80 +1333,80 @@ static NSString *SPKInstantsURLIdentityKey(NSURL *url) {
 /// All identity keys a media object can be recognised by: every image candidate, every
 /// video version, and any single top-level URL. Used to match the on-screen snap back to
 /// its full-resolution entry in the store list.
-static NSSet<NSString *> *SPKInstantsIdentityKeysForMedia(id media) {
+static NSSet<NSString *> *MGInstantsIdentityKeysForMedia(id media) {
     if (!media)
         return nil;
     NSMutableSet<NSString *> *keys = [NSMutableSet set];
 
     void (^addURL)(NSURL *) = ^(NSURL *url) {
-        NSString *key = SPKInstantsURLIdentityKey(url);
+        NSString *key = MGInstantsURLIdentityKey(url);
         if (key)
             [keys addObject:key];
     };
 
-    id imageVersions = SPKInstantsObjectValue(media, @[ @"imageVersions2", @"image_versions2", @"imageVersions", @"imageVersionsFragment" ]);
-    id candidates = SPKInstantsObjectValue(imageVersions, @[ @"candidates" ]);
-    for (id candidate in SPKArrayFromCollection(candidates ?: imageVersions)) {
+    id imageVersions = MGInstantsObjectValue(media, @[ @"imageVersions2", @"image_versions2", @"imageVersions", @"imageVersionsFragment" ]);
+    id candidates = MGInstantsObjectValue(imageVersions, @[ @"candidates" ]);
+    for (id candidate in MGArrayFromCollection(candidates ?: imageVersions)) {
         if ([candidate isKindOfClass:NSDictionary.class])
-            addURL(SPKURLFromValue(((NSDictionary *)candidate)[@"url"] ?: ((NSDictionary *)candidate)[@"urlString"]));
+            addURL(MGURLFromValue(((NSDictionary *)candidate)[@"url"] ?: ((NSDictionary *)candidate)[@"urlString"]));
         else
-            addURL(SPKURLFromValue(SPKInstantsObjectValue(candidate, @[ @"url", @"urlString", @"uri" ])));
+            addURL(MGURLFromValue(MGInstantsObjectValue(candidate, @[ @"url", @"urlString", @"uri" ])));
     }
 
-    for (id version in SPKArrayFromCollection(SPKInstantsObjectValue(media, @[ @"videoVersions", @"video_versions" ]))) {
+    for (id version in MGArrayFromCollection(MGInstantsObjectValue(media, @[ @"videoVersions", @"video_versions" ]))) {
         if ([version isKindOfClass:NSDictionary.class])
-            addURL(SPKURLFromValue(((NSDictionary *)version)[@"url"] ?: ((NSDictionary *)version)[@"urlString"]));
+            addURL(MGURLFromValue(((NSDictionary *)version)[@"url"] ?: ((NSDictionary *)version)[@"urlString"]));
         else
-            addURL(SPKURLFromValue(SPKInstantsObjectValue(version, @[ @"url", @"urlString", @"uri" ])));
+            addURL(MGURLFromValue(MGInstantsObjectValue(version, @[ @"url", @"urlString", @"uri" ])));
     }
 
-    addURL(SPKInstantsPhotoURLForObject(media));
-    addURL(SPKInstantsVideoURLForObject(media));
+    addURL(MGInstantsPhotoURLForObject(media));
+    addURL(MGInstantsVideoURLForObject(media));
 
     return keys.count > 0 ? [keys copy] : nil;
 }
 
-static NSSet<NSString *> *SPKInstantsIdentityKeysForResolvedSnap(SPKInstantsResolvedSnap *snap) {
+static NSSet<NSString *> *MGInstantsIdentityKeysForResolvedSnap(MGInstantsResolvedSnap *snap) {
     if (!snap)
         return nil;
     NSMutableSet<NSString *> *keys = [NSMutableSet set];
-    [keys unionSet:SPKInstantsIdentityKeysForMedia(snap.backingMedia) ?: [NSSet set]];
+    [keys unionSet:MGInstantsIdentityKeysForMedia(snap.backingMedia) ?: [NSSet set]];
     void (^addURL)(NSURL *) = ^(NSURL *url) {
-        NSString *key = SPKInstantsURLIdentityKey(url);
+        NSString *key = MGInstantsURLIdentityKey(url);
         if (key.length > 0)
             [keys addObject:key];
     };
-    addURL(snap.sparkleMediaURL);
-    addURL(snap.sparklePhotoURL);
-    addURL(snap.sparkleVideoURL);
+    addURL(snap.martygramMediaURL);
+    addURL(snap.martygramPhotoURL);
+    addURL(snap.martygramVideoURL);
     return keys.count > 0 ? [keys copy] : nil;
 }
 
-static BOOL SPKInstantsResolvedSnapsMatch(SPKInstantsResolvedSnap *left,
-                                          SPKInstantsResolvedSnap *right) {
+static BOOL MGInstantsResolvedSnapsMatch(MGInstantsResolvedSnap *left,
+                                          MGInstantsResolvedSnap *right) {
     if (!left || !right)
         return NO;
     if (left.sourceMediaPK.length > 0 &&
         [left.sourceMediaPK isEqualToString:right.sourceMediaPK]) {
         return YES;
     }
-    NSSet<NSString *> *leftKeys = SPKInstantsIdentityKeysForResolvedSnap(left);
-    NSSet<NSString *> *rightKeys = SPKInstantsIdentityKeysForResolvedSnap(right);
+    NSSet<NSString *> *leftKeys = MGInstantsIdentityKeysForResolvedSnap(left);
+    NSSet<NSString *> *rightKeys = MGInstantsIdentityKeysForResolvedSnap(right);
     return leftKeys.count > 0 && rightKeys.count > 0 && [leftKeys intersectsSet:rightKeys];
 }
 
 /// Adds or upgrades one entry in the viewer-session resolution cache. Ordering comes only
 /// from `sSessionMedia`; an active view fallback may reach this cache before the store or
 /// service queue without rotating the expanded viewer around that active item.
-static void SPKInstantsRememberResolvedSnap(SPKInstantsResolvedSnap *snap) {
-    if (!sConsumptionSessionActive || !snap || !snap.sparkleMediaURL)
+static void MGInstantsRememberResolvedSnap(MGInstantsResolvedSnap *snap) {
+    if (!sConsumptionSessionActive || !snap || !snap.martygramMediaURL)
         return;
     if (!sSessionResolvedSnaps)
         sSessionResolvedSnaps = [NSMutableArray array];
 
     for (NSUInteger i = 0; i < sSessionResolvedSnaps.count; i++) {
-        SPKInstantsResolvedSnap *existing = sSessionResolvedSnaps[i];
-        if (!SPKInstantsResolvedSnapsMatch(existing, snap))
+        MGInstantsResolvedSnap *existing = sSessionResolvedSnaps[i];
+        if (!MGInstantsResolvedSnapsMatch(existing, snap))
             continue;
         if (!existing.backingMedia && snap.backingMedia) {
             if (!snap.sourceUsername.length)
@@ -1421,36 +1421,36 @@ static void SPKInstantsRememberResolvedSnap(SPKInstantsResolvedSnap *snap) {
     [sSessionResolvedSnaps addObject:snap];
 }
 
-static NSString *SPKInstantsObservationKeyForResolvedSnap(SPKInstantsResolvedSnap *snap) {
+static NSString *MGInstantsObservationKeyForResolvedSnap(MGInstantsResolvedSnap *snap) {
     if (!snap)
         return nil;
     if (snap.sourceMediaPK.length > 0)
         return [@"pk:" stringByAppendingString:snap.sourceMediaPK];
 
-    NSArray<NSString *> *identityKeys = [SPKInstantsIdentityKeysForResolvedSnap(snap).allObjects
+    NSArray<NSString *> *identityKeys = [MGInstantsIdentityKeysForResolvedSnap(snap).allObjects
         sortedArrayUsingSelector:@selector(compare:)];
     NSString *identityKey = identityKeys.firstObject;
     return identityKey.length > 0 ? [@"cdn:" stringByAppendingString:identityKey] : nil;
 }
 
-static BOOL SPKInstantsResolvedSnapMatchesMedia(SPKInstantsResolvedSnap *snap, id media) {
+static BOOL MGInstantsResolvedSnapMatchesMedia(MGInstantsResolvedSnap *snap, id media) {
     if (!snap || !media)
         return NO;
-    NSString *mediaPK = SPKInstantsCacheMediaPK(media);
+    NSString *mediaPK = MGInstantsCacheMediaPK(media);
     if (snap.sourceMediaPK.length > 0 &&
         [snap.sourceMediaPK isEqualToString:mediaPK]) {
         return YES;
     }
-    NSSet<NSString *> *snapKeys = SPKInstantsIdentityKeysForResolvedSnap(snap);
-    NSSet<NSString *> *mediaKeys = SPKInstantsIdentityKeysForMedia(media);
+    NSSet<NSString *> *snapKeys = MGInstantsIdentityKeysForResolvedSnap(snap);
+    NSSet<NSString *> *mediaKeys = MGInstantsIdentityKeysForMedia(media);
     return snapKeys.count > 0 && mediaKeys.count > 0 && [snapKeys intersectsSet:mediaKeys];
 }
 
-static NSUInteger SPKInstantsInsertionIndexBeforeSuccessor(NSArray<SPKInstantsResolvedSnap *> *snaps,
+static NSUInteger MGInstantsInsertionIndexBeforeSuccessor(NSArray<MGInstantsResolvedSnap *> *snaps,
                                                             NSString *successorKey) {
     if (successorKey.length > 0) {
         for (NSUInteger i = 0; i < snaps.count; i++) {
-            NSString *key = SPKInstantsObservationKeyForResolvedSnap(snaps[i]);
+            NSString *key = MGInstantsObservationKeyForResolvedSnap(snaps[i]);
             if ([key isEqualToString:successorKey])
                 return i;
         }
@@ -1462,24 +1462,24 @@ static NSUInteger SPKInstantsInsertionIndexBeforeSuccessor(NSArray<SPKInstantsRe
 /// up from the cache by identity, but the cache's own insertion order is never consulted.
 /// The only expected cache-only entry is a view fallback whose backing media disappeared
 /// before the queue was observed; position that active item from its recorded successor.
-static NSMutableArray<SPKInstantsResolvedSnap *> *SPKInstantsOrderedSessionSnaps(
-    SPKInstantsResolvedSnap *activeSnap,
+static NSMutableArray<MGInstantsResolvedSnap *> *MGInstantsOrderedSessionSnaps(
+    MGInstantsResolvedSnap *activeSnap,
     NSString *activeSuccessorKey) {
-    NSArray<SPKInstantsResolvedSnap *> *cachedSnaps = [sSessionResolvedSnaps copy] ?: @[];
+    NSArray<MGInstantsResolvedSnap *> *cachedSnaps = [sSessionResolvedSnaps copy] ?: @[];
     NSMutableIndexSet *usedCacheIndexes = [NSMutableIndexSet indexSet];
-    NSMutableArray<SPKInstantsResolvedSnap *> *ordered = [NSMutableArray array];
+    NSMutableArray<MGInstantsResolvedSnap *> *ordered = [NSMutableArray array];
 
     for (id media in [sSessionMedia copy]) {
-        SPKInstantsResolvedSnap *probe = SPKInstantsResolvedSnapFromMedia(media);
+        MGInstantsResolvedSnap *probe = MGInstantsResolvedSnapFromMedia(media);
         if (!probe)
             continue;
 
-        SPKInstantsResolvedSnap *resolved = probe;
+        MGInstantsResolvedSnap *resolved = probe;
         for (NSUInteger i = 0; i < cachedSnaps.count; i++) {
             if ([usedCacheIndexes containsIndex:i])
                 continue;
-            SPKInstantsResolvedSnap *cached = cachedSnaps[i];
-            if (!SPKInstantsResolvedSnapsMatch(cached, probe))
+            MGInstantsResolvedSnap *cached = cachedSnaps[i];
+            if (!MGInstantsResolvedSnapsMatch(cached, probe))
                 continue;
             resolved = cached;
             [usedCacheIndexes addIndex:i];
@@ -1487,8 +1487,8 @@ static NSMutableArray<SPKInstantsResolvedSnap *> *SPKInstantsOrderedSessionSnaps
         }
 
         BOOL duplicate = NO;
-        for (SPKInstantsResolvedSnap *existing in ordered) {
-            if (SPKInstantsResolvedSnapsMatch(existing, resolved)) {
+        for (MGInstantsResolvedSnap *existing in ordered) {
+            if (MGInstantsResolvedSnapsMatch(existing, resolved)) {
                 duplicate = YES;
                 break;
             }
@@ -1500,11 +1500,11 @@ static NSMutableArray<SPKInstantsResolvedSnap *> *SPKInstantsOrderedSessionSnaps
     for (NSUInteger i = 0; i < cachedSnaps.count; i++) {
         if ([usedCacheIndexes containsIndex:i])
             continue;
-        SPKInstantsResolvedSnap *cached = cachedSnaps[i];
+        MGInstantsResolvedSnap *cached = cachedSnaps[i];
 
         BOOL duplicate = NO;
-        for (SPKInstantsResolvedSnap *existing in ordered) {
-            if (SPKInstantsResolvedSnapsMatch(existing, cached)) {
+        for (MGInstantsResolvedSnap *existing in ordered) {
+            if (MGInstantsResolvedSnapsMatch(existing, cached)) {
                 duplicate = YES;
                 break;
             }
@@ -1512,8 +1512,8 @@ static NSMutableArray<SPKInstantsResolvedSnap *> *SPKInstantsOrderedSessionSnaps
         if (duplicate)
             continue;
 
-        if (activeSnap && SPKInstantsResolvedSnapsMatch(cached, activeSnap)) {
-            NSUInteger insertionIndex = SPKInstantsInsertionIndexBeforeSuccessor(ordered,
+        if (activeSnap && MGInstantsResolvedSnapsMatch(cached, activeSnap)) {
+            NSUInteger insertionIndex = MGInstantsInsertionIndexBeforeSuccessor(ordered,
                                                                                  activeSuccessorKey);
             [ordered insertObject:cached atIndex:insertionIndex];
         } else {
@@ -1528,10 +1528,10 @@ static NSMutableArray<SPKInstantsResolvedSnap *> *SPKInstantsOrderedSessionSnaps
 }
 
 /// Finds a video player view inside a snap view.
-static UIView *SPKInstantsVideoViewInSnap(UIView *snap) {
+static UIView *MGInstantsVideoViewInSnap(UIView *snap) {
     if (!snap)
         return nil;
-    id direct = SPKInstantsObjectValue(snap, @[ @"videoView", @"_videoView" ]);
+    id direct = MGInstantsObjectValue(snap, @[ @"videoView", @"_videoView" ]);
     if ([direct isKindOfClass:UIView.class])
         return (UIView *)direct;
 
@@ -1542,7 +1542,7 @@ static UIView *SPKInstantsVideoViewInSnap(UIView *snap) {
         if (view.hidden || view.alpha < 0.05)
             continue;
 
-        if (SPKInstantsIsOverlayOrPromptView(view, snap))
+        if (MGInstantsIsOverlayOrPromptView(view, snap))
             continue;
 
         NSString *className = NSStringFromClass(view.class);
@@ -1556,35 +1556,35 @@ static UIView *SPKInstantsVideoViewInSnap(UIView *snap) {
 }
 
 /// Extracts a video URL from an AVPlayer-like hierarchy.
-static NSURL *SPKInstantsVideoURLFromPlayerLike(id playerLike, NSInteger depth) {
+static NSURL *MGInstantsVideoURLFromPlayerLike(id playerLike, NSInteger depth) {
     if (!playerLike || depth > 4)
         return nil;
-    NSURL *url = SPKURLFromValue(playerLike);
+    NSURL *url = MGURLFromValue(playerLike);
     if (url)
         return url;
 
-    id currentItem = SPKObjectForSelector(playerLike, @"currentItem") ?: SPKKVCObject(playerLike, @"currentItem");
+    id currentItem = MGObjectForSelector(playerLike, @"currentItem") ?: MGKVCObject(playerLike, @"currentItem");
     if (currentItem && currentItem != playerLike) {
-        id asset = SPKObjectForSelector(currentItem, @"asset") ?: SPKKVCObject(currentItem, @"asset");
+        id asset = MGObjectForSelector(currentItem, @"asset") ?: MGKVCObject(currentItem, @"asset");
         if ([asset isKindOfClass:[AVURLAsset class]])
             return ((AVURLAsset *)asset).URL;
-        NSURL *assetURL = SPKURLFromValue(SPKObjectForSelector(asset, @"URL") ?: SPKKVCObject(asset, @"URL"));
+        NSURL *assetURL = MGURLFromValue(MGObjectForSelector(asset, @"URL") ?: MGKVCObject(asset, @"URL"));
         if (assetURL)
             return assetURL;
     }
 
-    id asset = SPKObjectForSelector(playerLike, @"asset") ?: SPKKVCObject(playerLike, @"asset");
+    id asset = MGObjectForSelector(playerLike, @"asset") ?: MGKVCObject(playerLike, @"asset");
     if ([asset isKindOfClass:[AVURLAsset class]])
         return ((AVURLAsset *)asset).URL;
-    NSURL *assetURL = SPKURLFromValue(SPKObjectForSelector(asset, @"URL") ?: SPKKVCObject(asset, @"URL"));
+    NSURL *assetURL = MGURLFromValue(MGObjectForSelector(asset, @"URL") ?: MGKVCObject(asset, @"URL"));
     if (assetURL)
         return assetURL;
 
     for (NSString *key in @[ @"player", @"avPlayer", @"queuePlayer", @"currentPlayer", @"playerController", @"playbackController", @"videoPlayer" ]) {
-        id nested = SPKInstantsObjectValue(playerLike, @[ key ]);
+        id nested = MGInstantsObjectValue(playerLike, @[ key ]);
         if (!nested || nested == playerLike)
             continue;
-        url = SPKInstantsVideoURLFromPlayerLike(nested, depth + 1);
+        url = MGInstantsVideoURLFromPlayerLike(nested, depth + 1);
         if (url)
             return url;
     }
@@ -1592,11 +1592,11 @@ static NSURL *SPKInstantsVideoURLFromPlayerLike(id playerLike, NSInteger depth) 
 }
 
 /// Extracts a video URL from a snap's playback hierarchy.
-static NSURL *SPKInstantsVideoURLFromSnapPlayback(UIView *snap) {
-    UIView *videoView = SPKInstantsVideoViewInSnap(snap);
+static NSURL *MGInstantsVideoURLFromSnapPlayback(UIView *snap) {
+    UIView *videoView = MGInstantsVideoViewInSnap(snap);
     if (!videoView)
         return nil;
-    NSURL *url = SPKInstantsVideoURLFromPlayerLike(videoView, 0);
+    NSURL *url = MGInstantsVideoURLFromPlayerLike(videoView, 0);
     if (url)
         return url;
 
@@ -1604,7 +1604,7 @@ static NSURL *SPKInstantsVideoURLFromSnapPlayback(UIView *snap) {
     NSUInteger idx = 0;
     while (idx < queue.count) {
         UIView *view = queue[idx++];
-        url = SPKInstantsVideoURLFromPlayerLike(view, 0);
+        url = MGInstantsVideoURLFromPlayerLike(view, 0);
         if (url)
             return url;
         for (UIView *s in view.subviews)
@@ -1614,29 +1614,29 @@ static NSURL *SPKInstantsVideoURLFromSnapPlayback(UIView *snap) {
 }
 
 /// Extracts a backing model object from a snap view (the model carries PK/username/URLs).
-static id SPKInstantsBackingObjectFromView(UIView *view, NSInteger depth) {
+static id MGInstantsBackingObjectFromView(UIView *view, NSInteger depth) {
     if (!view || depth > 3)
         return nil;
-    if (SPKInstantsIsOverlayOrPromptView(view, nil))
+    if (MGInstantsIsOverlayOrPromptView(view, nil))
         return nil;
 
     for (NSString *key in @[ @"media", @"item", @"model", @"viewModel", @"legacyViewModel", @"quickSnapInfo", @"snap", @"instantSnap" ]) {
-        id value = SPKObjectForSelector(view, key);
+        id value = MGObjectForSelector(view, key);
         if (!value)
-            value = SPKKVCObject(view, key);
+            value = MGKVCObject(view, key);
         if (value) {
-            if (SPKInstantsMediaPKForObject(value, 0).length > 0 ||
-                SPKInstantsPhotoURLForObject(value) != nil ||
-                SPKInstantsVideoURLForObject(value) != nil) {
+            if (MGInstantsMediaPKForObject(value, 0).length > 0 ||
+                MGInstantsPhotoURLForObject(value) != nil ||
+                MGInstantsVideoURLForObject(value) != nil) {
                 return value;
             }
         }
     }
     if (depth < 2) {
         for (UIView *subview in view.subviews) {
-            if (SPKInstantsIsOverlayOrPromptView(subview, nil))
+            if (MGInstantsIsOverlayOrPromptView(subview, nil))
                 continue;
-            id result = SPKInstantsBackingObjectFromView(subview, depth + 1);
+            id result = MGInstantsBackingObjectFromView(subview, depth + 1);
             if (result)
                 return result;
         }
@@ -1645,13 +1645,13 @@ static id SPKInstantsBackingObjectFromView(UIView *view, NSInteger depth) {
 }
 
 /// Writes a UIImage to a temp file and returns a file:// URL.
-static NSURL *SPKInstantsTempURLForImage(UIImage *image) {
+static NSURL *MGInstantsTempURLForImage(UIImage *image) {
     if (!image)
         return nil;
     NSData *data = UIImageJPEGRepresentation(image, 1.0);
     if (!data)
         return nil;
-    NSString *name = [NSString stringWithFormat:@"sparkle-instant-%@.jpg", NSUUID.UUID.UUIDString];
+    NSString *name = [NSString stringWithFormat:@"martygram-instant-%@.jpg", NSUUID.UUID.UUIDString];
     NSURL *url = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:name]];
     if (![data writeToURL:url options:NSDataWritingAtomic error:nil])
         return nil;
@@ -1660,8 +1660,8 @@ static NSURL *SPKInstantsTempURLForImage(UIImage *image) {
 
 /// Resolves a snap from a live snap view (UIView from the stack's currentImages).
 /// This is the fallback path for snaps that have been removed from the service cache.
-static SPKInstantsResolvedSnap *SPKInstantsResolvedSnapFromView(UIView *snap);
-static NSString *SPKInstantsCurrentAuthorUsername(UIView *header);
+static MGInstantsResolvedSnap *MGInstantsResolvedSnapFromView(UIView *snap);
+static NSString *MGInstantsCurrentAuthorUsername(UIView *header);
 
 /// The snap being displayed, found purely by looking at the view hierarchy.
 ///
@@ -1672,7 +1672,7 @@ static NSString *SPKInstantsCurrentAuthorUsername(UIView *header);
 ///
 /// Frontmost wins. Newer viewers nest SingleSnapView below stack-owned containers, so the
 /// search must cover descendants rather than only the stack's direct subviews.
-static UIView *SPKInstantsFindFrontmostSnapView(UIView *container, Class singleSnapClass, UIView **fallback) {
+static UIView *MGInstantsFindFrontmostSnapView(UIView *container, Class singleSnapClass, UIView **fallback) {
     NSArray<UIView *> *subviews = container.subviews;
     for (NSInteger i = (NSInteger)subviews.count - 1; i >= 0; i--) {
         UIView *sub = subviews[(NSUInteger)i];
@@ -1691,19 +1691,19 @@ static UIView *SPKInstantsFindFrontmostSnapView(UIView *container, Class singleS
                 *fallback = sub;
         }
 
-        UIView *nested = SPKInstantsFindFrontmostSnapView(sub, singleSnapClass, fallback);
+        UIView *nested = MGInstantsFindFrontmostSnapView(sub, singleSnapClass, fallback);
         if (nested)
             return nested;
     }
     return nil;
 }
 
-static UIView *SPKInstantsActiveSnapViewInWindow(UIView *viewInHierarchy) {
+static UIView *MGInstantsActiveSnapViewInWindow(UIView *viewInHierarchy) {
     // Do not scope this to the first AnimatingSnapStackView found in the window. Instagram
     // can retain an older, empty stack alongside the live consumption viewer; the header's
     // eligibility scan still sees the real visible SingleSnapView, while resolving through
     // that stale stack yields no active media and causes the action button to hide.
-    UIWindow *window = SPKInstantsWindowForHeader(viewInHierarchy);
+    UIWindow *window = MGInstantsWindowForHeader(viewInHierarchy);
     if (!window)
         return nil;
 
@@ -1712,7 +1712,7 @@ static UIView *SPKInstantsActiveSnapViewInWindow(UIView *viewInHierarchy) {
         singleSnapClass = NSClassFromString(@"IGQuickSnapImmersiveViewerSingleSnapView");
 
     UIView *fallback = nil;
-    return SPKInstantsFindFrontmostSnapView(window, singleSnapClass, &fallback) ?: fallback;
+    return MGInstantsFindFrontmostSnapView(window, singleSnapClass, &fallback) ?: fallback;
 }
 
 /// Finds the store/cache media whose CDN identity matches `key` and resolves it.
@@ -1720,19 +1720,19 @@ static UIView *SPKInstantsActiveSnapViewInWindow(UIView *viewInHierarchy) {
 /// The image on screen is a screen-sized candidate; its full-resolution sibling lives in
 /// the store under the same filename stem. Resolving through the store therefore upgrades
 /// the quality of anything identified from the view.
-static SPKInstantsResolvedSnap *SPKInstantsStoreSnapMatchingIdentityKey(NSString *key) {
+static MGInstantsResolvedSnap *MGInstantsStoreSnapMatchingIdentityKey(NSString *key) {
     if (key.length == 0)
         return nil;
 
-    NSArray *storeMedia = SPKInstantsStoreSnapshot();
-    NSArray *cacheMedia = SPKInstantsMergedMediaList();
-    NSArray *fullMedia = storeMedia.count > 0 ? SPKInstantsUnionMediaLists(storeMedia, cacheMedia) : cacheMedia;
+    NSArray *storeMedia = MGInstantsStoreSnapshot();
+    NSArray *cacheMedia = MGInstantsMergedMediaList();
+    NSArray *fullMedia = storeMedia.count > 0 ? MGInstantsUnionMediaLists(storeMedia, cacheMedia) : cacheMedia;
 
     for (id media in fullMedia) {
-        NSSet<NSString *> *keys = SPKInstantsIdentityKeysForMedia(media);
+        NSSet<NSString *> *keys = MGInstantsIdentityKeysForMedia(media);
         if (![keys containsObject:key])
             continue;
-        SPKInstantsResolvedSnap *resolved = SPKInstantsResolvedSnapFromMedia(media);
+        MGInstantsResolvedSnap *resolved = MGInstantsResolvedSnapFromMedia(media);
         if (resolved) {
             resolved.resolverPath = @"window.active.store";
             return resolved;
@@ -1741,9 +1741,9 @@ static SPKInstantsResolvedSnap *SPKInstantsStoreSnapMatchingIdentityKey(NSString
 
     // Consumed snaps are gone from the live lists but remain in the seen-registry, which is
     // what keeps auto-save working on a re-opened viewer.
-    id registryMedia = SPKInstantsMediaForIdentityKey(key);
+    id registryMedia = MGInstantsMediaForIdentityKey(key);
     if (registryMedia) {
-        SPKInstantsResolvedSnap *resolved = SPKInstantsResolvedSnapFromMedia(registryMedia);
+        MGInstantsResolvedSnap *resolved = MGInstantsResolvedSnapFromMedia(registryMedia);
         if (resolved) {
             resolved.resolverPath = @"window.active.registry";
             return resolved;
@@ -1752,24 +1752,24 @@ static SPKInstantsResolvedSnap *SPKInstantsStoreSnapMatchingIdentityKey(NSString
     return nil;
 }
 
-SPKInstantsResolvedSnap *SPKInstantsResolveActiveSnapInView(UIView *viewInHierarchy) {
+MGInstantsResolvedSnap *MGInstantsResolveActiveSnapInView(UIView *viewInHierarchy) {
     sConsumptionSessionActive = YES;
-    UIView *activeView = SPKInstantsActiveSnapViewInWindow(viewInHierarchy);
+    UIView *activeView = MGInstantsActiveSnapViewInWindow(viewInHierarchy);
     NSString *visualIdentityKey = activeView
-                                      ? SPKInstantsURLIdentityKey(SPKInstantsURLForImageView(SPKInstantsImageViewInSnap(activeView)))
+                                      ? MGInstantsURLIdentityKey(MGInstantsURLForImageView(MGInstantsImageViewInSnap(activeView)))
                                       : nil;
 
     // Service-list removal tracks the displayed media directly. Prefer it once available;
     // the view stack keeps its original z-order after taps, so its visually-frontmost view
     // can still be the first snap even though a later one is on screen.
     BOOL trackedMatchesView = !sTrackedActiveMedia || visualIdentityKey.length == 0 ||
-                              [SPKInstantsIdentityKeysForMedia(sTrackedActiveMedia) containsObject:visualIdentityKey];
-    SPKInstantsResolvedSnap *snap = (sTrackedActiveMedia && trackedMatchesView)
-                                        ? SPKInstantsResolvedSnapFromMedia(sTrackedActiveMedia)
+                              [MGInstantsIdentityKeysForMedia(sTrackedActiveMedia) containsObject:visualIdentityKey];
+    MGInstantsResolvedSnap *snap = (sTrackedActiveMedia && trackedMatchesView)
+                                        ? MGInstantsResolvedSnapFromMedia(sTrackedActiveMedia)
                                         : nil;
     if (sTrackedActiveMedia && !trackedMatchesView) {
-        SPKLog(@"Instants", @"ignored stale removal tracker; visible key=%@ trackedPK=%@",
-               visualIdentityKey, SPKInstantsCacheMediaPK(sTrackedActiveMedia) ?: @"(nil)");
+        MGLog(@"Instants", @"ignored stale removal tracker; visible key=%@ trackedPK=%@",
+               visualIdentityKey, MGInstantsCacheMediaPK(sTrackedActiveMedia) ?: @"(nil)");
     }
     if (snap)
         snap.resolverPath = @"window.active.service-removal";
@@ -1781,9 +1781,9 @@ SPKInstantsResolvedSnap *SPKInstantsResolveActiveSnapInView(UIView *viewInHierar
     // candidate list, whereas resolving from the view yields at best the displayed
     // candidate and at worst a re-encode of the render.
     if (!snap)
-        snap = SPKInstantsStoreSnapMatchingIdentityKey(visualIdentityKey);
+        snap = MGInstantsStoreSnapMatchingIdentityKey(visualIdentityKey);
     if (!snap && activeView) {
-        snap = SPKInstantsResolvedSnapFromView(activeView);
+        snap = MGInstantsResolvedSnapFromView(activeView);
         if (snap)
             snap.resolverPath = @"window.active.view";
     }
@@ -1792,79 +1792,79 @@ SPKInstantsResolvedSnap *SPKInstantsResolveActiveSnapInView(UIView *viewInHierar
 
     if (snap.backingMedia)
         sTrackedActiveMedia = snap.backingMedia;
-    NSSet<NSString *> *mediaIdentityKeys = SPKInstantsIdentityKeysForMedia(snap.backingMedia);
+    NSSet<NSString *> *mediaIdentityKeys = MGInstantsIdentityKeysForMedia(snap.backingMedia);
     NSString *resolvedIdentityKey = [mediaIdentityKeys containsObject:visualIdentityKey]
                                         ? visualIdentityKey
                                         : [mediaIdentityKeys.allObjects sortedArrayUsingSelector:@selector(compare:)].firstObject;
-    SPKInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: visualIdentityKey);
-    SPKLog(@"Instants", @"active-in-view resolved path=%@ key=%@",
+    MGInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: visualIdentityKey);
+    MGLog(@"Instants", @"active-in-view resolved path=%@ key=%@",
            snap.resolverPath, (resolvedIdentityKey ?: visualIdentityKey) ?: @"(nil)");
 
     if (!snap.sourceUsername.length) {
-        NSString *author = SPKInstantsCurrentAuthorUsername(activeView);
+        NSString *author = MGInstantsCurrentAuthorUsername(activeView);
         if (author.length > 0) {
             snap.sourceUsername = author;
             snap.authorResolverPath = @"window.author";
         }
     }
-    SPKInstantsRememberResolvedSnap(snap);
+    MGInstantsRememberResolvedSnap(snap);
     return snap;
 }
 
-static SPKInstantsResolvedSnap *SPKInstantsResolvedSnapFromView(UIView *snap) {
+static MGInstantsResolvedSnap *MGInstantsResolvedSnapFromView(UIView *snap) {
     if (!snap)
         return nil;
-    UIImageView *imageView = SPKInstantsImageViewInSnap(snap);
-    id backingMedia = SPKInstantsBackingObjectFromView(snap, 0);
+    UIImageView *imageView = MGInstantsImageViewInSnap(snap);
+    id backingMedia = MGInstantsBackingObjectFromView(snap, 0);
     if (!backingMedia)
-        backingMedia = SPKInstantsBackingObjectFromView(imageView, 0);
+        backingMedia = MGInstantsBackingObjectFromView(imageView, 0);
 
     // Try model-based URL extraction first (handles most cases)
-    NSURL *videoURL = SPKInstantsVideoURLForObject(backingMedia);
-    NSURL *photoURL = SPKInstantsPhotoURLForObject(backingMedia);
+    NSURL *videoURL = MGInstantsVideoURLForObject(backingMedia);
+    NSURL *photoURL = MGInstantsPhotoURLForObject(backingMedia);
 
     // Fallback: extract from live playback / imageSpecifier
     if (!videoURL)
-        videoURL = SPKInstantsVideoURLFromSnapPlayback(snap);
+        videoURL = MGInstantsVideoURLFromSnapPlayback(snap);
     if (!photoURL)
-        photoURL = SPKInstantsURLForImageView(imageView);
+        photoURL = MGInstantsURLForImageView(imageView);
     if (!photoURL && imageView.image)
-        photoURL = SPKInstantsTempURLForImage(imageView.image);
+        photoURL = MGInstantsTempURLForImage(imageView.image);
 
     BOOL looksVideo = NO;
     if (backingMedia)
-        looksVideo = SPKInstantsObjectLooksVideo(backingMedia);
+        looksVideo = MGInstantsObjectLooksVideo(backingMedia);
     if (!looksVideo)
-        looksVideo = (SPKInstantsVideoViewInSnap(snap) != nil);
+        looksVideo = (MGInstantsVideoViewInSnap(snap) != nil);
     BOOL isVideo = looksVideo && videoURL != nil;
 
     NSURL *mediaURL = isVideo ? videoURL : (photoURL ?: videoURL);
     if (!mediaURL)
         return nil;
 
-    NSString *username = backingMedia ? SPKUsernameFromMediaObject(backingMedia) : nil;
-    NSString *pk = backingMedia ? SPKInstantsMediaPKForObject(backingMedia, 0) : nil;
-    NSDate *postedDate = backingMedia ? SPKInstantsPostedDateForObject(backingMedia, 0) : nil;
+    NSString *username = backingMedia ? MGUsernameFromMediaObject(backingMedia) : nil;
+    NSString *pk = backingMedia ? MGInstantsMediaPKForObject(backingMedia, 0) : nil;
+    NSDate *postedDate = backingMedia ? MGInstantsPostedDateForObject(backingMedia, 0) : nil;
 
     // A snap view has no backing media, so this path normally yields no PK — which would
     // make de-duplication key this snap by URL while the live resolve keyed it by PK, and
     // the Gallery would take a second copy. Recover the PK by CDN identity when we have seen
     // this snap earlier in the app session.
     if (pk.length == 0) {
-        NSString *identityKey = SPKInstantsURLIdentityKey(photoURL ?: videoURL);
-        pk = SPKInstantsPKForIdentityKey(identityKey);
+        NSString *identityKey = MGInstantsURLIdentityKey(photoURL ?: videoURL);
+        pk = MGInstantsPKForIdentityKey(identityKey);
         if (pk.length > 0)
-            SPKLog(@"Instants", @"view snap adopted pk=%@ from identity %@", pk, identityKey);
+            MGLog(@"Instants", @"view snap adopted pk=%@ from identity %@", pk, identityKey);
     }
 
-    SPKInstantsResolvedSnap *resolved = [[SPKInstantsResolvedSnap alloc] init];
+    MGInstantsResolvedSnap *resolved = [[MGInstantsResolvedSnap alloc] init];
     resolved.sourceUsername = username;
     resolved.sourceMediaPK = pk;
     resolved.importPostedDate = postedDate;
-    resolved.sparkleIsVideo = isVideo;
-    resolved.sparkleMediaURL = mediaURL;
-    resolved.sparklePhotoURL = photoURL;
-    resolved.sparkleVideoURL = isVideo ? videoURL : nil;
+    resolved.martygramIsVideo = isVideo;
+    resolved.martygramMediaURL = mediaURL;
+    resolved.martygramPhotoURL = photoURL;
+    resolved.martygramVideoURL = isVideo ? videoURL : nil;
     resolved.sourceMediaURLString = mediaURL.absoluteString;
     resolved.backingMedia = backingMedia;
     resolved.resolverPath = @"view";
@@ -1873,66 +1873,66 @@ static SPKInstantsResolvedSnap *SPKInstantsResolvedSnapFromView(UIView *snap) {
 
 /// Resolves snaps from the live stack view's currentImages array.
 /// This is the fallback when the service cache is empty (all snaps have been "seen").
-static NSArray<SPKInstantsResolvedSnap *> *SPKInstantsResolveFromStackView(UIView *header, NSInteger *activeIndexOut) {
-    UIView *stackView = SPKInstantsSnapStackViewForHeader(header);
+static NSArray<MGInstantsResolvedSnap *> *MGInstantsResolveFromStackView(UIView *header, NSInteger *activeIndexOut) {
+    UIView *stackView = MGInstantsSnapStackViewForHeader(header);
     if (!stackView)
         return nil;
 
     // Read currentImages directly from the stack view (it has its own copy, separate from state)
     NSArray *currentImages = nil;
     @try {
-        currentImages = SPKArrayFromCollection([stackView valueForKey:@"currentImages"]);
+        currentImages = MGArrayFromCollection([stackView valueForKey:@"currentImages"]);
     } @catch (__unused NSException *e) {
     }
     if (!currentImages.count) {
-        currentImages = SPKArrayFromCollection(SPKInstantsObjectIvarValue(stackView, @"currentImages"));
+        currentImages = MGArrayFromCollection(MGInstantsObjectIvarValue(stackView, @"currentImages"));
     }
     if (currentImages.count == 0)
         return nil;
 
     // Use the hook-based tracker for active index
-    NSInteger rawIndex = SPKInstantsActiveIndex(stackView);
+    NSInteger rawIndex = MGInstantsActiveIndex(stackView);
     if (activeIndexOut)
         *activeIndexOut = rawIndex;
 
     // Try to get viewModel items from the state if still accessible (may work early in session)
     NSArray *modelItems = nil;
-    id state = SPKInstantsObjectValue(stackView, @[ @"state" ]);
+    id state = MGInstantsObjectValue(stackView, @[ @"state" ]);
     if (state && [state isKindOfClass:NSObject.class]) {
-        id viewModel = SPKInstantsObjectValue(state, @[ @"viewModel" ]);
-        modelItems = SPKArrayFromCollection(viewModel);
+        id viewModel = MGInstantsObjectValue(state, @[ @"viewModel" ]);
+        modelItems = MGArrayFromCollection(viewModel);
         if (!modelItems.count) {
-            modelItems = SPKArrayFromCollection(SPKInstantsObjectValue(viewModel,
+            modelItems = MGArrayFromCollection(MGInstantsObjectValue(viewModel,
                                                                        @[ @"items", @"medias", @"media", @"snaps", @"quickSnaps", @"timeOrderedQuicksnaps", @"viewModels", @"children" ]));
         }
     }
 
     // Try model items first (they carry proper URLs/metadata)
     if (modelItems.count > 0) {
-        NSMutableArray<SPKInstantsResolvedSnap *> *snaps = [NSMutableArray arrayWithCapacity:modelItems.count];
+        NSMutableArray<MGInstantsResolvedSnap *> *snaps = [NSMutableArray arrayWithCapacity:modelItems.count];
         for (id item in modelItems) {
-            SPKInstantsResolvedSnap *snap = SPKInstantsResolvedSnapFromMedia(item);
+            MGInstantsResolvedSnap *snap = MGInstantsResolvedSnapFromMedia(item);
             if (snap) {
                 snap.resolverPath = @"stack.model";
                 [snaps addObject:snap];
             }
         }
         if (snaps.count > 0) {
-            SPKLog(@"Instants", @"stack model fallback: %lu snaps from viewModel", (unsigned long)snaps.count);
+            MGLog(@"Instants", @"stack model fallback: %lu snaps from viewModel", (unsigned long)snaps.count);
             return snaps;
         }
     }
 
     // Fallback: resolve from the view layer (currentImages are UIViews)
-    NSMutableArray<SPKInstantsResolvedSnap *> *snaps = [NSMutableArray arrayWithCapacity:currentImages.count];
+    NSMutableArray<MGInstantsResolvedSnap *> *snaps = [NSMutableArray arrayWithCapacity:currentImages.count];
     for (id image in currentImages) {
-        SPKInstantsResolvedSnap *resolved = nil;
+        MGInstantsResolvedSnap *resolved = nil;
         if ([image isKindOfClass:UIView.class]) {
-            resolved = SPKInstantsResolvedSnapFromView((UIView *)image);
+            resolved = MGInstantsResolvedSnapFromView((UIView *)image);
         }
         if (!resolved) {
             // The item might itself be a media model object, not a view
-            resolved = SPKInstantsResolvedSnapFromMedia(image);
+            resolved = MGInstantsResolvedSnapFromMedia(image);
             if (resolved)
                 resolved.resolverPath = @"stack.image.model";
         }
@@ -1941,14 +1941,14 @@ static NSArray<SPKInstantsResolvedSnap *> *SPKInstantsResolveFromStackView(UIVie
     }
 
     if (snaps.count > 0) {
-        SPKLog(@"Instants", @"stack view fallback: %lu snaps from currentImages", (unsigned long)snaps.count);
+        MGLog(@"Instants", @"stack view fallback: %lu snaps from currentImages", (unsigned long)snaps.count);
     }
     return snaps.count > 0 ? snaps : nil;
 }
 
 /// Returns the username of the currently-visible author from the consumption author text view.
-static NSString *SPKInstantsCurrentAuthorUsername(UIView *header) {
-    UIWindow *window = SPKInstantsWindowForHeader(header);
+static NSString *MGInstantsCurrentAuthorUsername(UIView *header) {
+    UIWindow *window = MGInstantsWindowForHeader(header);
     if (!window)
         return nil;
 
@@ -1964,14 +1964,14 @@ static NSString *SPKInstantsCurrentAuthorUsername(UIView *header) {
         NSString *className = NSStringFromClass(view.class);
         if ([className containsString:@"IGQuickSnapConsumptionAuthorTextView"]) {
             // Try currentUsername selector/KVC
-            id currentUsername = SPKObjectForSelector(view, @"currentUsername") ?: SPKKVCObject(view, @"currentUsername");
-            NSString *username = SPKStringFromValue(currentUsername);
+            id currentUsername = MGObjectForSelector(view, @"currentUsername") ?: MGKVCObject(view, @"currentUsername");
+            NSString *username = MGStringFromValue(currentUsername);
             if (username.length > 0 && username.length <= 30)
                 return username;
             // Try usernameLabel
-            id label = SPKObjectForSelector(view, @"usernameLabel") ?: SPKKVCObject(view, @"usernameLabel");
+            id label = MGObjectForSelector(view, @"usernameLabel") ?: MGKVCObject(view, @"usernameLabel");
             if (!label)
-                label = [SPKUtils getIvarForObj:view name:"usernameLabel"];
+                label = [MGUtils getIvarForObj:view name:"usernameLabel"];
             if ([label isKindOfClass:UILabel.class]) {
                 username = ((UILabel *)label).text;
                 if ([username hasPrefix:@"@"])
@@ -1986,8 +1986,8 @@ static NSString *SPKInstantsCurrentAuthorUsername(UIView *header) {
     return nil;
 }
 
-NSString *SPKInstantsResolveCurrentAuthorUsername(UIView *viewInHierarchy) {
-    return SPKInstantsCurrentAuthorUsername(viewInHierarchy);
+NSString *MGInstantsResolveCurrentAuthorUsername(UIView *viewInHierarchy) {
+    return MGInstantsCurrentAuthorUsername(viewInHierarchy);
 }
 
 #pragma mark - Store-Backed Full List
@@ -2001,47 +2001,47 @@ static BOOL sStoreSnapshotTaken = NO;
 
 /// Captures a snapshot of the store's full list if we haven't already this session.
 /// Returns the snapshot (immutable) or nil if the store isn't reachable.
-static NSArray *SPKInstantsStoreSnapshot(void) {
+static NSArray *MGInstantsStoreSnapshot(void) {
     if (sStoreSnapshotTaken && sStoreSnapshot)
         return sStoreSnapshot;
 
     id service = sQuickSnapServiceInstance;
     if (!service) {
-        service = SPKInstantsLocateQuickSnapService();
+        service = MGInstantsLocateQuickSnapService();
         if (service)
             sQuickSnapServiceInstance = service;
     }
     if (!service) {
-        SPKLog(@"Instants", @"store: no service instance (hooks not fired & session lookup failed)");
+        MGLog(@"Instants", @"store: no service instance (hooks not fired & session lookup failed)");
         return sStoreSnapshot; // may be nil
     }
 
-    id store = [SPKUtils getIvarForObj:service name:"quickSnapStore"];
+    id store = [MGUtils getIvarForObj:service name:"quickSnapStore"];
     if (!store)
-        store = SPKInstantsSwiftIvarValue(service, @"quickSnapStore");
+        store = MGInstantsSwiftIvarValue(service, @"quickSnapStore");
     if (!store) {
-        SPKLog(@"Instants", @"store: quickSnapStore ivar nil on service=%@", NSStringFromClass([service class]));
+        MGLog(@"Instants", @"store: quickSnapStore ivar nil on service=%@", NSStringFromClass([service class]));
         return sStoreSnapshot;
     }
 
-    id timeOrdered = [SPKUtils getIvarForObj:store name:"timeOrderedQuicksnaps"];
+    id timeOrdered = [MGUtils getIvarForObj:store name:"timeOrderedQuicksnaps"];
     if (!timeOrdered)
-        timeOrdered = SPKInstantsSwiftIvarValue(store, @"timeOrderedQuicksnaps");
-    NSArray *full = SPKArrayFromCollection(timeOrdered);
+        timeOrdered = MGInstantsSwiftIvarValue(store, @"timeOrderedQuicksnaps");
+    NSArray *full = MGArrayFromCollection(timeOrdered);
 
     if (full.count > 0) {
         // Index everything the store still holds, so these snaps stay resolvable after IG
         // drops them on consumption.
-        SPKInstantsRegisterMediaList(full);
+        MGInstantsRegisterMediaList(full);
         // Take the snapshot: copy the array so mutations to the store don't affect us.
         if (!sStoreSnapshotTaken) {
             sStoreSnapshot = [full copy];
             sStoreSnapshotTaken = YES;
-            SPKLog(@"Instants", @"store snapshot taken count=%lu", (unsigned long)sStoreSnapshot.count);
+            MGLog(@"Instants", @"store snapshot taken count=%lu", (unsigned long)sStoreSnapshot.count);
         } else if (full.count > sStoreSnapshot.count) {
             // Store grew (new snaps arrived during viewing) — expand our snapshot
             sStoreSnapshot = [full copy];
-            SPKLog(@"Instants", @"store snapshot expanded count=%lu", (unsigned long)sStoreSnapshot.count);
+            MGLog(@"Instants", @"store snapshot expanded count=%lu", (unsigned long)sStoreSnapshot.count);
         }
     }
 
@@ -2049,14 +2049,14 @@ static NSArray *SPKInstantsStoreSnapshot(void) {
 }
 
 /// Resets the snapshot so the next consumption session takes a fresh one.
-void SPKInstantsResetStoreSnapshot(void) {
+void MGInstantsResetStoreSnapshot(void) {
     sStoreSnapshot = nil;
     sStoreSnapshotTaken = NO;
 }
 
 /// Returns `primary` plus any items of `secondary` whose media PK isn't already present.
 /// Order: primary first (store's full time-ordered list), then new peek-preview items.
-static NSArray *SPKInstantsUnionMediaLists(NSArray *primary, NSArray *secondary) {
+static NSArray *MGInstantsUnionMediaLists(NSArray *primary, NSArray *secondary) {
     if (!primary.count)
         return secondary ?: @[];
     if (!secondary.count)
@@ -2065,13 +2065,13 @@ static NSArray *SPKInstantsUnionMediaLists(NSArray *primary, NSArray *secondary)
     NSMutableOrderedSet *seenPKs = [NSMutableOrderedSet orderedSet];
     NSMutableArray *merged = [NSMutableArray arrayWithCapacity:primary.count + secondary.count];
     for (id media in primary) {
-        NSString *pk = SPKInstantsCacheMediaPK(media);
+        NSString *pk = MGInstantsCacheMediaPK(media);
         if (pk.length > 0)
             [seenPKs addObject:pk];
         [merged addObject:media];
     }
     for (id media in secondary) {
-        NSString *pk = SPKInstantsCacheMediaPK(media);
+        NSString *pk = MGInstantsCacheMediaPK(media);
         if (pk.length > 0 && [seenPKs containsObject:pk])
             continue;
         if (pk.length > 0)
@@ -2083,25 +2083,25 @@ static NSArray *SPKInstantsUnionMediaLists(NSArray *primary, NSArray *secondary)
 
 /// Determines the active snap's PK by reading the stack view's currently-displayed view
 /// and extracting its backing model PK. Uses the hook-based tracker for the active index.
-static NSString *SPKInstantsActiveSnapPKFromStackView(UIView *stackView) {
+static NSString *MGInstantsActiveSnapPKFromStackView(UIView *stackView) {
     if (!stackView)
         return nil;
 
-    NSInteger displayIndex = SPKInstantsActiveIndex(stackView);
+    NSInteger displayIndex = MGInstantsActiveIndex(stackView);
 
     // Read currentImages from the stack view directly
     NSArray *currentImages = nil;
     @try {
-        currentImages = SPKArrayFromCollection([stackView valueForKey:@"currentImages"]);
+        currentImages = MGArrayFromCollection([stackView valueForKey:@"currentImages"]);
     } @catch (__unused NSException *e) {
     }
     if (!currentImages.count) {
-        currentImages = SPKArrayFromCollection(SPKInstantsObjectIvarValue(stackView, @"currentImages"));
+        currentImages = MGArrayFromCollection(MGInstantsObjectIvarValue(stackView, @"currentImages"));
     }
 
     if (displayIndex < 0 || displayIndex >= (NSInteger)currentImages.count) {
         // Try visual fallback
-        NSInteger visualIdx = SPKInstantsVisualActiveIndex(stackView, currentImages);
+        NSInteger visualIdx = MGInstantsVisualActiveIndex(stackView, currentImages);
         if (visualIdx >= 0)
             displayIndex = visualIdx;
     }
@@ -2112,9 +2112,9 @@ static NSString *SPKInstantsActiveSnapPKFromStackView(UIView *stackView) {
 
     // Extract the backing media PK from the active view
     if ([activeView isKindOfClass:UIView.class]) {
-        id backingMedia = SPKInstantsBackingObjectFromView((UIView *)activeView, 0);
+        id backingMedia = MGInstantsBackingObjectFromView((UIView *)activeView, 0);
         if (backingMedia) {
-            NSString *pk = SPKInstantsMediaPKForObject(backingMedia, 0);
+            NSString *pk = MGInstantsMediaPKForObject(backingMedia, 0);
             if (pk.length > 0)
                 return pk;
         }
@@ -2138,13 +2138,13 @@ static NSString *SPKInstantsActiveSnapPKFromStackView(UIView *stackView) {
             } @catch (__unused NSException *e) {
             }
         }
-        NSArray *modelItems = SPKArrayFromCollection(viewModel);
+        NSArray *modelItems = MGArrayFromCollection(viewModel);
         if (!modelItems.count) {
-            modelItems = SPKArrayFromCollection(SPKInstantsObjectValue(viewModel,
+            modelItems = MGArrayFromCollection(MGInstantsObjectValue(viewModel,
                                                                        @[ @"items", @"medias", @"media", @"snaps", @"quickSnaps", @"timeOrderedQuicksnaps", @"viewModels", @"children" ]));
         }
         if (displayIndex < (NSInteger)modelItems.count) {
-            NSString *pk = SPKInstantsMediaPKForObject(modelItems[(NSUInteger)displayIndex], 0);
+            NSString *pk = MGInstantsMediaPKForObject(modelItems[(NSUInteger)displayIndex], 0);
             if (pk.length > 0)
                 return pk;
         }
@@ -2155,7 +2155,7 @@ static NSString *SPKInstantsActiveSnapPKFromStackView(UIView *stackView) {
 
 /// Finds the index of a snap with the given PK in the resolved snaps array.
 /// Returns -1 if not found.
-static NSInteger SPKInstantsFindSnapIndexByPK(NSArray<SPKInstantsResolvedSnap *> *snaps, NSString *pk) {
+static NSInteger MGInstantsFindSnapIndexByPK(NSArray<MGInstantsResolvedSnap *> *snaps, NSString *pk) {
     if (!pk.length || !snaps.count)
         return -1;
     for (NSUInteger i = 0; i < snaps.count; i++) {
@@ -2169,15 +2169,15 @@ static NSInteger SPKInstantsFindSnapIndexByPK(NSArray<SPKInstantsResolvedSnap *>
 
 /// Primary resolution entry point. Called at action execution time only.
 /// Builds the viewer-session snap list, determines the active index,
-/// and returns a complete SPKInstantsResolverResult.
+/// and returns a complete MGInstantsResolverResult.
 /// When no service media is available, falls back to the live stack view.
-SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString *reason) {
+MGInstantsResolverResult *MGInstantsResolveForHeader(UIView *header, NSString *reason) {
     sConsumptionSessionActive = YES;
     // Seed the session from whatever Instagram exposed before/while opening the viewer,
     // then keep appending later service updates. These arrays are cleared on genuine exit.
-    SPKInstantsAppendSessionMedia(SPKInstantsStoreSnapshot());
-    SPKInstantsAppendSessionMedia(SPKInstantsMergedMediaList());
-    SPKInstantsAppendSessionMedia(SPKInstantsCurrentServiceMediaList());
+    MGInstantsAppendSessionMedia(MGInstantsStoreSnapshot());
+    MGInstantsAppendSessionMedia(MGInstantsMergedMediaList());
+    MGInstantsAppendSessionMedia(MGInstantsCurrentServiceMediaList());
     // Architecture:
     //   - The BULK list accumulates the displayed snap and every service item discovered
     //     during this viewer session, including items already tapped away.
@@ -2186,10 +2186,10 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
     //     Instagram keeps the first view frontmost in the static subview ordering.
     //   - We map the active media into the bulk list by PK so the active index is accurate;
     //     if that fails we still return the active snap via `activeSnap`.
-    UIView *stackView = SPKInstantsSnapStackViewForHeader(header);
+    UIView *stackView = MGInstantsSnapStackViewForHeader(header);
 
     // --- A. Build the display list (bounded view window) for active-snap resolution ---
-    id state = stackView ? SPKInstantsObjectValue(stackView, @[ @"state" ]) : nil;
+    id state = stackView ? MGInstantsObjectValue(stackView, @[ @"state" ]) : nil;
     if (state && ![state isKindOfClass:NSObject.class])
         state = nil;
 
@@ -2198,11 +2198,11 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
 
     if (stackView) {
         @try {
-            currentImages = SPKArrayFromCollection([stackView valueForKey:@"currentImages"]);
+            currentImages = MGArrayFromCollection([stackView valueForKey:@"currentImages"]);
         } @catch (__unused NSException *e) {
         }
         if (!currentImages.count) {
-            currentImages = SPKArrayFromCollection(SPKInstantsObjectIvarValue(stackView, @"currentImages"));
+            currentImages = MGArrayFromCollection(MGInstantsObjectIvarValue(stackView, @"currentImages"));
         }
         if (!currentImages.count) {
             Class singleSnapClass = NSClassFromString(@"_TtC40IGQuickSnapImmersiveViewerSingleSnapView40IGQuickSnapImmersiveViewerSingleSnapView");
@@ -2216,32 +2216,32 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
                 }
                 if (snapViews.count > 0) {
                     currentImages = [snapViews copy];
-                    SPKLog(@"Instants", @"currentImages reconstructed from subviews: %lu", (unsigned long)currentImages.count);
+                    MGLog(@"Instants", @"currentImages reconstructed from subviews: %lu", (unsigned long)currentImages.count);
                 }
             }
         }
     }
 
     if (state) {
-        id viewModel = SPKInstantsObjectValue(state, @[ @"viewModel" ]);
-        modelItems = SPKArrayFromCollection(viewModel);
+        id viewModel = MGInstantsObjectValue(state, @[ @"viewModel" ]);
+        modelItems = MGArrayFromCollection(viewModel);
         if (!modelItems.count) {
-            modelItems = SPKArrayFromCollection(SPKInstantsObjectValue(viewModel,
+            modelItems = MGArrayFromCollection(MGInstantsObjectValue(viewModel,
                                                                        @[ @"items", @"medias", @"media", @"snaps", @"quickSnaps", @"timeOrderedQuicksnaps", @"viewModels", @"children" ]));
         }
     }
 
     // Determine which display-list slot is active (topmost visible view).
     if (stackView && !sTrackedIndexValid)
-        SPKInstantsInitTracking(stackView);
-    NSInteger displayIndex = stackView ? SPKInstantsActiveIndex(stackView) : 0;
+        MGInstantsInitTracking(stackView);
+    NSInteger displayIndex = stackView ? MGInstantsActiveIndex(stackView) : 0;
 
     // The snap stack's own notion of the active slot. This is the authoritative value, but
     // it lives in a Swift `Int` stored property that neither KVC nor object_getIvar can
     // read, so it needs an offset read. Logged next to the derived indices below so a
     // single device session settles which list it indexes (the full snap list, or the
     // recycled `currentImages` view window).
-    NSInteger stateIndex = state ? SPKInstantsIntegerIvarValue(state, @"currentlyDisplayingQuickSnapIndex", NSNotFound) : NSNotFound;
+    NSInteger stateIndex = state ? MGInstantsIntegerIvarValue(state, @"currentlyDisplayingQuickSnapIndex", NSNotFound) : NSNotFound;
 
     // Identity of the snap actually on screen, taken from the real CDN URL its image view
     // loaded. This is what lets the active snap be matched back to its full-resolution
@@ -2253,38 +2253,38 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
             activeSnapView = (UIView *)candidate;
     }
     if (!activeSnapView)
-        activeSnapView = SPKInstantsActiveSnapViewInWindow(header);
+        activeSnapView = MGInstantsActiveSnapViewInWindow(header);
 
     NSString *activeViewURLKey = nil;
     if (activeSnapView) {
-        UIImageView *activeImageView = SPKInstantsImageViewInSnap(activeSnapView);
-        activeViewURLKey = SPKInstantsURLIdentityKey(SPKInstantsURLForImageView(activeImageView));
+        UIImageView *activeImageView = MGInstantsImageViewInSnap(activeSnapView);
+        activeViewURLKey = MGInstantsURLIdentityKey(MGInstantsURLForImageView(activeImageView));
     }
 
     // Resolve the active media from signals that share identity with the visible view.
     // `displayIndex` addresses the recycled view window, not necessarily `modelItems`: the
     // device log showed 4 currentImages and 9 modelItems, where using slot 3 against the
     // model list selected item 3 even though the visible CDN identity belonged to item 0.
-    SPKInstantsResolvedSnap *activeSnap = nil;
+    MGInstantsResolvedSnap *activeSnap = nil;
     NSString *activePK = nil;
     BOOL trackedMatchesView = !sTrackedActiveMedia || activeViewURLKey.length == 0 ||
-                              [SPKInstantsIdentityKeysForMedia(sTrackedActiveMedia) containsObject:activeViewURLKey];
+                              [MGInstantsIdentityKeysForMedia(sTrackedActiveMedia) containsObject:activeViewURLKey];
     if (sTrackedActiveMedia && trackedMatchesView) {
-        activeSnap = SPKInstantsResolvedSnapFromMedia(sTrackedActiveMedia);
+        activeSnap = MGInstantsResolvedSnapFromMedia(sTrackedActiveMedia);
         if (activeSnap) {
             activeSnap.resolverPath = @"active.service-removal";
             activePK = activeSnap.sourceMediaPK;
         }
     }
     if (sTrackedActiveMedia && !trackedMatchesView) {
-        SPKLog(@"Instants", @"ignored stale removal tracker; visible key=%@ trackedPK=%@",
-               activeViewURLKey, SPKInstantsCacheMediaPK(sTrackedActiveMedia) ?: @"(nil)");
+        MGLog(@"Instants", @"ignored stale removal tracker; visible key=%@ trackedPK=%@",
+               activeViewURLKey, MGInstantsCacheMediaPK(sTrackedActiveMedia) ?: @"(nil)");
     }
 
     // The visible CDN identity maps directly into the full store/session list and remains
     // valid even when the view window and model list have different sizes.
     if (!activeSnap && activeViewURLKey.length > 0) {
-        activeSnap = SPKInstantsStoreSnapMatchingIdentityKey(activeViewURLKey);
+        activeSnap = MGInstantsStoreSnapMatchingIdentityKey(activeViewURLKey);
         if (activeSnap)
             activePK = activeSnap.sourceMediaPK;
     }
@@ -2294,21 +2294,21 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
                                         modelItems.count == currentImages.count;
     if (!activeSnap && modelSharesDisplayIndexSpace &&
         displayIndex >= 0 && displayIndex < (NSInteger)modelItems.count) {
-        activeSnap = SPKInstantsResolvedSnapFromMedia(modelItems[(NSUInteger)displayIndex]);
+        activeSnap = MGInstantsResolvedSnapFromMedia(modelItems[(NSUInteger)displayIndex]);
         if (activeSnap) {
             activeSnap.resolverPath = @"active.model";
             activePK = activeSnap.sourceMediaPK;
         }
     }
     if (!activeSnap && activeSnapView) {
-        activeSnap = SPKInstantsResolvedSnapFromView(activeSnapView);
+        activeSnap = MGInstantsResolvedSnapFromView(activeSnapView);
         if (activeSnap)
             activeSnap.resolverPath = @"active.view";
         if (activeSnap)
             activePK = activeSnap.sourceMediaPK;
     }
 
-    SPKLog(@"Instants", @"active-index probe: visual=%ld state=%@ tracked=%ld(valid=%d) "
+    MGLog(@"Instants", @"active-index probe: visual=%ld state=%@ tracked=%ld(valid=%d) "
                         @"modelItems=%lu currentImages=%lu activeView=%@ viewURLKey=%@",
            (long)displayIndex,
            stateIndex == NSNotFound ? @"(unreadable)" : @(stateIndex).stringValue,
@@ -2321,29 +2321,29 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
     // The media ledger owns order. The active snap only supplies selection and may upgrade
     // a matching cached entry; resolving it first must never rotate the expanded list.
     BOOL activeMatchesTrackedOrder = activeSnap && sTrackedActiveMedia &&
-                                     SPKInstantsResolvedSnapMatchesMedia(activeSnap,
+                                     MGInstantsResolvedSnapMatchesMedia(activeSnap,
                                                                         sTrackedActiveMedia);
     NSString *activeOrderSuccessorKey = activeMatchesTrackedOrder
                                             ? sTrackedActiveSuccessorKey
                                             : nil;
     if (activeSnap.backingMedia) {
-        SPKInstantsInsertSessionMedia(activeSnap.backingMedia,
+        MGInstantsInsertSessionMedia(activeSnap.backingMedia,
                                       activeOrderSuccessorKey);
     }
     for (id media in [sSessionMedia copy]) {
-        SPKInstantsResolvedSnap *snap = SPKInstantsResolvedSnapFromMedia(media);
+        MGInstantsResolvedSnap *snap = MGInstantsResolvedSnapFromMedia(media);
         if (snap) {
             snap.resolverPath = @"session.service";
-            SPKInstantsRememberResolvedSnap(snap);
+            MGInstantsRememberResolvedSnap(snap);
         }
     }
-    SPKInstantsRememberResolvedSnap(activeSnap);
+    MGInstantsRememberResolvedSnap(activeSnap);
 
-    NSMutableArray<SPKInstantsResolvedSnap *> *snaps =
-        SPKInstantsOrderedSessionSnaps(activeSnap, activeOrderSuccessorKey);
+    NSMutableArray<MGInstantsResolvedSnap *> *snaps =
+        MGInstantsOrderedSessionSnaps(activeSnap, activeOrderSuccessorKey);
     NSMutableArray *snapIdentityKeys = [NSMutableArray arrayWithCapacity:snaps.count];
-    for (SPKInstantsResolvedSnap *snap in snaps) {
-        NSSet<NSString *> *keys = SPKInstantsIdentityKeysForResolvedSnap(snap);
+    for (MGInstantsResolvedSnap *snap in snaps) {
+        NSSet<NSString *> *keys = MGInstantsIdentityKeysForResolvedSnap(snap);
         [snapIdentityKeys addObject:keys ?: (id)NSNull.null];
     }
 
@@ -2357,15 +2357,15 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
         // a PK, so use it to map the active snap into the store list reliably.
         NSString *activeModelPK = nil;
         if (displayIndex >= 0 && displayIndex < (NSInteger)modelItems.count) {
-            activeModelPK = SPKInstantsMediaPKForObject(modelItems[(NSUInteger)displayIndex], 0);
+            activeModelPK = MGInstantsMediaPKForObject(modelItems[(NSUInteger)displayIndex], 0);
         }
 
         // Try PK match first (most reliable) — active PK, then model PK.
         if (activePK.length > 0) {
-            activeIndex = SPKInstantsFindSnapIndexByPK(snaps, activePK);
+            activeIndex = MGInstantsFindSnapIndexByPK(snaps, activePK);
         }
         if (activeIndex < 0 && activeModelPK.length > 0) {
-            activeIndex = SPKInstantsFindSnapIndexByPK(snaps, activeModelPK);
+            activeIndex = MGInstantsFindSnapIndexByPK(snaps, activeModelPK);
         }
 
         NSString *matchPath = activeIndex >= 0 ? @"pk" : nil;
@@ -2397,13 +2397,13 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
         // Instead, recover the media from the seen-registry (full metadata and resolution)
         // and fall back to the view only if even that misses.
         if (activeIndex < 0) {
-            SPKInstantsResolvedSnap *recovered = activeSnap;
+            MGInstantsResolvedSnap *recovered = activeSnap;
             if (recovered)
                 matchPath = recovered.resolverPath ?: @"active-direct";
 
-            id registryMedia = recovered.backingMedia ?: SPKInstantsMediaForIdentityKey(activeViewURLKey);
+            id registryMedia = recovered.backingMedia ?: MGInstantsMediaForIdentityKey(activeViewURLKey);
             if (!recovered && registryMedia) {
-                recovered = SPKInstantsResolvedSnapFromMedia(registryMedia);
+                recovered = MGInstantsResolvedSnapFromMedia(registryMedia);
                 if (recovered) {
                     recovered.resolverPath = @"active.registry";
                     matchPath = @"seen-registry";
@@ -2411,7 +2411,7 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
             }
 
             if (!recovered && activeSnapView) {
-                recovered = SPKInstantsResolvedSnapFromView(activeSnapView);
+                recovered = MGInstantsResolvedSnapFromView(activeSnapView);
                 if (recovered) {
                     recovered.resolverPath = @"active.view";
                     matchPath = @"view-fallback";
@@ -2420,25 +2420,25 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
 
             // This is only a last-resort recovery; normal active snaps were already added
             // to the ordered session list above.
-            if (recovered && recovered.sparkleMediaURL) {
+            if (recovered && recovered.martygramMediaURL) {
                 if (recovered.backingMedia) {
-                    SPKInstantsInsertSessionMedia(recovered.backingMedia,
+                    MGInstantsInsertSessionMedia(recovered.backingMedia,
                                                   activeOrderSuccessorKey);
                 }
-                NSUInteger insertionIndex = SPKInstantsInsertionIndexBeforeSuccessor(
+                NSUInteger insertionIndex = MGInstantsInsertionIndexBeforeSuccessor(
                     snaps,
                     activeOrderSuccessorKey);
                 [snaps insertObject:recovered atIndex:insertionIndex];
-                [snapIdentityKeys insertObject:SPKInstantsIdentityKeysForResolvedSnap(recovered) ?: (id)NSNull.null
+                [snapIdentityKeys insertObject:MGInstantsIdentityKeysForResolvedSnap(recovered) ?: (id)NSNull.null
                                        atIndex:insertionIndex];
                 activeIndex = (NSInteger)insertionIndex;
                 activeSnap = recovered;
-                SPKInstantsRememberResolvedSnap(recovered);
+                MGInstantsRememberResolvedSnap(recovered);
             }
         }
 
         if (activeIndex < 0) {
-            SPKLog(@"Instants", @"resolve reason=%@ active media unavailable; refusing index-0 fallback",
+            MGLog(@"Instants", @"resolve reason=%@ active media unavailable; refusing index-0 fallback",
                    reason ?: @"unknown");
             return nil;
         }
@@ -2448,8 +2448,8 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
         // Adopt the matched session entry as the active snap. When a full media model is
         // available it carries the complete resolution candidates.
         if (activeIndex < (NSInteger)snaps.count) {
-            SPKInstantsResolvedSnap *sessionSnap = snaps[(NSUInteger)activeIndex];
-            if (sessionSnap && sessionSnap.sparkleMediaURL) {
+            MGInstantsResolvedSnap *sessionSnap = snaps[(NSUInteger)activeIndex];
+            if (sessionSnap && sessionSnap.martygramMediaURL) {
                 if (!sessionSnap.sourceUsername.length && activeSnap.sourceUsername.length) {
                     sessionSnap.sourceUsername = activeSnap.sourceUsername;
                 }
@@ -2459,41 +2459,41 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
 
         if (activeSnap.backingMedia)
             sTrackedActiveMedia = activeSnap.backingMedia;
-        NSSet<NSString *> *activeIdentityKeys = SPKInstantsIdentityKeysForMedia(activeSnap.backingMedia);
+        NSSet<NSString *> *activeIdentityKeys = MGInstantsIdentityKeysForMedia(activeSnap.backingMedia);
         NSString *resolvedIdentityKey = [activeIdentityKeys containsObject:activeViewURLKey]
                                             ? activeViewURLKey
                                             : [activeIdentityKeys.allObjects sortedArrayUsingSelector:@selector(compare:)].firstObject;
-        SPKInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: activeViewURLKey);
+        MGInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: activeViewURLKey);
 
         // Fill the username from the visible author label if the model had none.
         if (activeSnap && !activeSnap.sourceUsername.length) {
-            NSString *visibleAuthor = SPKInstantsCurrentAuthorUsername(header);
+            NSString *visibleAuthor = MGInstantsCurrentAuthorUsername(header);
             if (visibleAuthor.length > 0) {
                 activeSnap.sourceUsername = visibleAuthor;
                 activeSnap.authorResolverPath = @"authorTextView";
             }
         }
 
-        SPKLog(@"Instants", @"active match=%@ index=%ld viewURLKey=%@",
+        MGLog(@"Instants", @"active match=%@ index=%ld viewURLKey=%@",
                matchPath ?: @"(none)", (long)activeIndex, activeViewURLKey ?: @"(nil)");
 
-        SPKInstantsResolverResult *result = [[SPKInstantsResolverResult alloc] init];
+        MGInstantsResolverResult *result = [[MGInstantsResolverResult alloc] init];
         result.snaps = [snaps copy];
         result.activeIndex = activeIndex;
         result.activeSnap = activeSnap;
         result.path = @"session+active";
 
-        SPKLog(@"Instants", @"resolve reason=%@ path=session+active order=session-media count=%lu activeIndex=%ld activePK=%@ displayIdx=%ld",
+        MGLog(@"Instants", @"resolve reason=%@ path=session+active order=session-media count=%lu activeIndex=%ld activePK=%@ displayIdx=%ld",
                reason ?: @"unknown", (unsigned long)snaps.count, (long)activeIndex,
                activePK ?: @"(nil)", (long)displayIndex);
         for (NSUInteger i = 0; i < snaps.count; i++) {
-            SPKInstantsResolvedSnap *s = snaps[i];
-            SPKLog(@"Instants", @"  [%lu]%@ %@ user=%@ pk=%@ posted=%@ url=%@",
+            MGInstantsResolvedSnap *s = snaps[i];
+            MGLog(@"Instants", @"  [%lu]%@ %@ user=%@ pk=%@ posted=%@ url=%@",
                    (unsigned long)i, (NSInteger)i == activeIndex ? @"*" : @" ",
-                   s.sparkleIsVideo ? @"video" : @"photo",
+                   s.martygramIsVideo ? @"video" : @"photo",
                    s.sourceUsername ?: @"(nil)", s.sourceMediaPK ?: @"(nil)",
                    s.importPostedDate ? @"YES" : @"NO",
-                   s.sparkleMediaURL ? @"YES" : @"NO");
+                   s.martygramMediaURL ? @"YES" : @"NO");
         }
         return result;
     }
@@ -2501,21 +2501,21 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
     // --- D. Store empty — fall back to the display list alone ---
     NSUInteger displayCount = modelItems.count > 0 ? modelItems.count : currentImages.count;
     if (displayCount > 0) {
-        NSMutableArray<SPKInstantsResolvedSnap *> *displaySnaps = [NSMutableArray arrayWithCapacity:displayCount];
+        NSMutableArray<MGInstantsResolvedSnap *> *displaySnaps = [NSMutableArray arrayWithCapacity:displayCount];
         for (NSUInteger i = 0; i < displayCount; i++) {
-            SPKInstantsResolvedSnap *resolved = nil;
+            MGInstantsResolvedSnap *resolved = nil;
             if (i < modelItems.count) {
-                resolved = SPKInstantsResolvedSnapFromMedia(modelItems[i]);
+                resolved = MGInstantsResolvedSnapFromMedia(modelItems[i]);
                 if (resolved)
                     resolved.resolverPath = @"display.model";
             }
             if (!resolved && i < currentImages.count) {
                 id imageItem = currentImages[i];
                 if ([imageItem isKindOfClass:UIView.class]) {
-                    resolved = SPKInstantsResolvedSnapFromView((UIView *)imageItem);
+                    resolved = MGInstantsResolvedSnapFromView((UIView *)imageItem);
                 }
                 if (!resolved) {
-                    resolved = SPKInstantsResolvedSnapFromMedia(imageItem);
+                    resolved = MGInstantsResolvedSnapFromMedia(imageItem);
                     if (resolved)
                         resolved.resolverPath = @"display.image.model";
                 }
@@ -2529,34 +2529,34 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
                 activeIndex = (NSInteger)displaySnaps.count - 1;
             if (activeIndex < 0)
                 activeIndex = 0;
-            SPKInstantsResolvedSnap *displayActive = activeSnap ?: displaySnaps[(NSUInteger)activeIndex];
+            MGInstantsResolvedSnap *displayActive = activeSnap ?: displaySnaps[(NSUInteger)activeIndex];
 
             if (displayActive.backingMedia)
                 sTrackedActiveMedia = displayActive.backingMedia;
-            NSSet<NSString *> *displayIdentityKeys = SPKInstantsIdentityKeysForMedia(displayActive.backingMedia);
+            NSSet<NSString *> *displayIdentityKeys = MGInstantsIdentityKeysForMedia(displayActive.backingMedia);
             NSString *resolvedIdentityKey = [displayIdentityKeys containsObject:activeViewURLKey]
                                                 ? activeViewURLKey
                                                 : [displayIdentityKeys.allObjects sortedArrayUsingSelector:@selector(compare:)].firstObject;
-            SPKInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: activeViewURLKey);
+            MGInstantsNoteActiveIdentityKey(resolvedIdentityKey ?: activeViewURLKey);
 
             // This branch resolves entirely from views, so there is no model to carry an
             // author. Without the visible author label the snap has no username and the
             // download filename degrades to a bare "media_instants_...". The store path
             // does this too — it must happen here as well, not only there.
             if (displayActive && !displayActive.sourceUsername.length) {
-                NSString *visibleAuthor = SPKInstantsCurrentAuthorUsername(header);
+                NSString *visibleAuthor = MGInstantsCurrentAuthorUsername(header);
                 if (visibleAuthor.length > 0) {
                     displayActive.sourceUsername = visibleAuthor;
                     displayActive.authorResolverPath = @"authorTextView";
                 }
             }
 
-            SPKInstantsResolverResult *result = [[SPKInstantsResolverResult alloc] init];
+            MGInstantsResolverResult *result = [[MGInstantsResolverResult alloc] init];
             result.snaps = [displaySnaps copy];
             result.activeIndex = activeIndex;
             result.activeSnap = displayActive;
             result.path = @"display-only";
-            SPKLog(@"Instants", @"resolve reason=%@ path=display-only count=%lu activeIndex=%ld user=%@ pk=%@",
+            MGLog(@"Instants", @"resolve reason=%@ path=display-only count=%lu activeIndex=%ld user=%@ pk=%@",
                    reason ?: @"unknown", (unsigned long)displaySnaps.count, (long)activeIndex,
                    displayActive.sourceUsername ?: @"(nil)", displayActive.sourceMediaPK ?: @"(nil)");
             return result;
@@ -2564,51 +2564,51 @@ SPKInstantsResolverResult *SPKInstantsResolveForHeader(UIView *header, NSString 
     }
 
     // --- E. All paths failed ---
-    SPKLog(@"Instants", @"resolve reason=%@ path=NONE count=0", reason ?: @"unknown");
+    MGLog(@"Instants", @"resolve reason=%@ path=NONE count=0", reason ?: @"unknown");
     return nil;
 }
 
 #pragma mark - Hook Installation
 
-typedef void (*SPKInstantsServiceUpdateIMP)(id, SEL, id, id, BOOL);
-static SPKInstantsServiceUpdateIMP orig_instantsServiceListenerUpdate = NULL;
-static SPKInstantsServiceUpdateIMP orig_instantsBadgeManagerServiceUpdate = NULL;
+typedef void (*MGInstantsServiceUpdateIMP)(id, SEL, id, id, BOOL);
+static MGInstantsServiceUpdateIMP orig_instantsServiceListenerUpdate = NULL;
+static MGInstantsServiceUpdateIMP orig_instantsBadgeManagerServiceUpdate = NULL;
 
-typedef id (*SPKInstantsServiceSnapsIMP)(id, SEL);
-static SPKInstantsServiceSnapsIMP orig_instantsServiceAvailableTimeOrderedSnaps = NULL;
-static SPKInstantsServiceSnapsIMP orig_instantsServiceSidePeekPreviewMedias = NULL;
+typedef id (*MGInstantsServiceSnapsIMP)(id, SEL);
+static MGInstantsServiceSnapsIMP orig_instantsServiceAvailableTimeOrderedSnaps = NULL;
+static MGInstantsServiceSnapsIMP orig_instantsServiceSidePeekPreviewMedias = NULL;
 
 static void replaced_instantsServiceListenerUpdate(id self, SEL _cmd, id timeOrdered, id peekPreview, BOOL didReceive) {
     if (orig_instantsServiceListenerUpdate)
         orig_instantsServiceListenerUpdate(self, _cmd, timeOrdered, peekPreview, didReceive);
-    SPKInstantsCacheServiceSnaps(timeOrdered, peekPreview, @"listener");
+    MGInstantsCacheServiceSnaps(timeOrdered, peekPreview, @"listener");
 }
 
 static void replaced_instantsBadgeManagerServiceUpdate(id self, SEL _cmd, id timeOrdered, id peekPreview, BOOL didReceive) {
     if (orig_instantsBadgeManagerServiceUpdate)
         orig_instantsBadgeManagerServiceUpdate(self, _cmd, timeOrdered, peekPreview, didReceive);
-    SPKInstantsCacheServiceSnaps(timeOrdered, peekPreview, @"badgeManager");
+    MGInstantsCacheServiceSnaps(timeOrdered, peekPreview, @"badgeManager");
 }
 
 static id replaced_instantsServiceAvailableTimeOrderedSnaps(id self, SEL _cmd) {
     sQuickSnapServiceInstance = self;
     id result = orig_instantsServiceAvailableTimeOrderedSnaps ? orig_instantsServiceAvailableTimeOrderedSnaps(self, _cmd) : nil;
-    SPKInstantsCacheServiceSnaps(result, nil, @"service.timeOrdered");
+    MGInstantsCacheServiceSnaps(result, nil, @"service.timeOrdered");
     return result;
 }
 
 static id replaced_instantsServiceSidePeekPreviewMedias(id self, SEL _cmd) {
     sQuickSnapServiceInstance = self;
     id result = orig_instantsServiceSidePeekPreviewMedias ? orig_instantsServiceSidePeekPreviewMedias(self, _cmd) : nil;
-    SPKInstantsCacheServiceSnaps(nil, result, @"service.peekPreview");
+    MGInstantsCacheServiceSnaps(nil, result, @"service.peekPreview");
     return result;
 }
 
-static void SPKInstantsHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
+static void MGInstantsHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     Method method = cls ? class_getInstanceMethod(cls, selector) : NULL;
     if (!cls || !method) {
-        SPKLog(@"Instants", @"Missing hook target %s %@", className, NSStringFromSelector(selector));
+        MGLog(@"Instants", @"Missing hook target %s %@", className, NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(cls, selector, replacement, original);
@@ -2616,18 +2616,18 @@ static void SPKInstantsHookInstanceMethod(const char *className, SEL selector, I
 
 // Consumption VC lifecycle hooks. Capture before Instagram marks the initial snap seen,
 // then clear only when the viewer genuinely closes.
-typedef void (*SPKInstantsVCLifecycleIMP)(id, SEL, BOOL);
-static SPKInstantsVCLifecycleIMP orig_consumptionVCViewWillAppear = NULL;
-typedef SPKInstantsVCLifecycleIMP SPKInstantsVCDisappearIMP;
-static SPKInstantsVCDisappearIMP orig_consumptionVCViewDidDisappear = NULL;
+typedef void (*MGInstantsVCLifecycleIMP)(id, SEL, BOOL);
+static MGInstantsVCLifecycleIMP orig_consumptionVCViewWillAppear = NULL;
+typedef MGInstantsVCLifecycleIMP MGInstantsVCDisappearIMP;
+static MGInstantsVCDisappearIMP orig_consumptionVCViewDidDisappear = NULL;
 
 /// Clears every resolver structure whose contents belong to one consumption session.
 /// The identity-to-PK map and retained service intentionally survive an ordinary viewer
 /// close, but both are account-owned and must be discarded when Instagram switches users.
-static void SPKInstantsResetResolverState(BOOL accountBoundary, NSString *reason) {
-    SPKInstantsResetStoreSnapshot();
-    SPKInstantsResetTracking();
-    SPKInstantsResetMediaRegistry(reason);
+static void MGInstantsResetResolverState(BOOL accountBoundary, NSString *reason) {
+    MGInstantsResetStoreSnapshot();
+    MGInstantsResetTracking();
+    MGInstantsResetMediaRegistry(reason);
     sCachedTimeOrderedSnaps = nil;
     sCachedPeekPreviewSnaps = nil;
     sObservedTimeOrderedSnaps = nil;
@@ -2644,7 +2644,7 @@ static void SPKInstantsResetResolverState(BOOL accountBoundary, NSString *reason
         sPKByIdentityKey = nil;
     }
 
-    SPKLog(@"Instants", @"resolver state reset boundary=%@ reason=%@",
+    MGLog(@"Instants", @"resolver state reset boundary=%@ reason=%@",
            accountBoundary ? @"account" : @"viewer", reason ?: @"unknown");
 }
 
@@ -2655,16 +2655,16 @@ static void SPKInstantsResetResolverState(BOOL accountBoundary, NSString *reason
 //
 // Rather than incrementing (the press fires for several gesture phases, and the viewer may
 // wrap or dismiss), the tracked index is re-synced from the state after the original runs.
-typedef void (*SPKInstantsDidPressIMP)(id, SEL, id);
-static SPKInstantsDidPressIMP orig_tapControllerDidPress = NULL;
+typedef void (*MGInstantsDidPressIMP)(id, SEL, id);
+static MGInstantsDidPressIMP orig_tapControllerDidPress = NULL;
 
 static void replaced_tapControllerDidPress(id self, SEL _cmd, id recognizer) {
     if (orig_tapControllerDidPress)
         orig_tapControllerDidPress(self, _cmd, recognizer);
 
-    id state = SPKInstantsObjectValue(self, @[ @"state" ]);
+    id state = MGInstantsObjectValue(self, @[ @"state" ]);
     if (state) {
-        NSInteger index = SPKInstantsIntegerIvarValue(state, @"currentlyDisplayingQuickSnapIndex", NSNotFound);
+        NSInteger index = MGInstantsIntegerIvarValue(state, @"currentlyDisplayingQuickSnapIndex", NSNotFound);
         if (index != NSNotFound && index >= 0) {
             sTrackedActiveIndex = index;
             sTrackedIndexValid = YES;
@@ -2678,7 +2678,7 @@ static void replaced_tapControllerDidPress(id self, SEL _cmd, id recognizer) {
 
 static void replaced_consumptionVCViewWillAppear(id self, SEL _cmd, BOOL animated) {
     if (sAccountBoundaryPendingViewer) {
-        SPKInstantsResetResolverState(YES, @"first viewer after account change");
+        MGInstantsResetResolverState(YES, @"first viewer after account change");
         sAccountBoundaryPendingViewer = NO;
     }
 
@@ -2687,9 +2687,9 @@ static void replaced_consumptionVCViewWillAppear(id self, SEL _cmd, BOOL animate
     // preserving the IGMedia model with its PK, timestamp, and full candidate list.
     if (!sConsumptionSessionActive) {
         sConsumptionSessionActive = YES;
-        NSArray *snapshot = SPKInstantsStoreSnapshot();
-        SPKInstantsAppendSessionMedia(snapshot);
-        SPKLog(@"Instants", @"viewer pre-appearance snapshot count=%lu",
+        NSArray *snapshot = MGInstantsStoreSnapshot();
+        MGInstantsAppendSessionMedia(snapshot);
+        MGLog(@"Instants", @"viewer pre-appearance snapshot count=%lu",
                (unsigned long)snapshot.count);
     }
 
@@ -2701,7 +2701,7 @@ static void replaced_consumptionVCViewDidDisappear(id self, SEL _cmd, BOOL anima
     if (orig_consumptionVCViewDidDisappear)
         orig_consumptionVCViewDidDisappear(self, _cmd, animated);
 
-    // `viewDidDisappear:` also fires when the viewer is merely COVERED — Sparkle's
+    // `viewDidDisappear:` also fires when the viewer is merely COVERED — MartyGram's
     // full-screen preview presents with UIModalPresentationFullScreen (deliberately, so
     // IG pauses the snap timer behind it), which tears the viewer's view out of the
     // window exactly as a real exit does. Treating that as "left the viewer" wiped the
@@ -2720,15 +2720,15 @@ static void replaced_consumptionVCViewDidDisappear(id self, SEL _cmd, BOOL anima
                         viewController.parentViewController == nil &&
                         viewController.viewIfLoaded.window == nil;
         if (!leaving && !detached) {
-            SPKLog(@"Instants", @"consumption VC covered (not exiting) — keeping snapshot, registry & cache");
+            MGLog(@"Instants", @"consumption VC covered (not exiting) — keeping snapshot, registry & cache");
             return;
         }
     }
 
-    SPKInstantsResetResolverState(NO, @"consumption VC disappeared");
+    MGInstantsResetResolverState(NO, @"consumption VC disappeared");
 }
 
-void SPKInstallInstantsResolverHooks(void) {
+void MGInstallInstantsResolverHooks(void) {
     static BOOL sInstalled = NO;
     if (sInstalled)
         return;
@@ -2739,11 +2739,11 @@ void SPKInstallInstantsResolverHooks(void) {
     Class serviceClass = objc_getClass("_TtC18IGQuickSnapService18IGQuickSnapService");
 
     if (!listenerClass && !badgeClass && !serviceClass) {
-        SPKLog(@"Instants", @"Instants hooks skipped: no QuickSnap classes found (IG 410 compat)");
+        MGLog(@"Instants", @"Instants hooks skipped: no QuickSnap classes found (IG 410 compat)");
         return;
     }
 
-    SPKLog(@"Instants", @"Installing Instants resolver hooks (listener=%@, badge=%@, service=%@)",
+    MGLog(@"Instants", @"Installing Instants resolver hooks (listener=%@, badge=%@, service=%@)",
            listenerClass ? @"YES" : @"NO",
            badgeClass ? @"YES" : @"NO",
            serviceClass ? @"YES" : @"NO");
@@ -2752,14 +2752,14 @@ void SPKInstallInstantsResolverHooks(void) {
     // while Instagram's service/store belongs to the active user session. An account switch
     // is therefore a hard ownership boundary even if the old viewer remains covered and
     // never emits a genuine viewDidDisappear exit.
-    [[NSNotificationCenter defaultCenter] addObserverForName:SPKAccountDidChangeNotification
+    [[NSNotificationCenter defaultCenter] addObserverForName:MGAccountDidChangeNotification
                                                       object:nil
                                                        queue:NSOperationQueue.mainQueue
                                                   usingBlock:^(NSNotification *note) {
                                                       NSString *accountPK = [note.userInfo[@"pk"] isKindOfClass:NSString.class]
                                                                                 ? note.userInfo[@"pk"]
                                                                                 : nil;
-                                                      SPKInstantsResetResolverState(
+                                                      MGInstantsResetResolverState(
                                                           YES,
                                                           accountPK.length > 0
                                                               ? [NSString stringWithFormat:@"account changed to %@", accountPK]
@@ -2767,19 +2767,19 @@ void SPKInstallInstantsResolverHooks(void) {
                                                       sAccountBoundaryPendingViewer = YES;
                                                   }];
 
-    SPKInstantsHookInstanceMethod("_TtC30IGQuickSnapServiceListenerImpl30IGQuickSnapServiceListenerImpl",
+    MGInstantsHookInstanceMethod("_TtC30IGQuickSnapServiceListenerImpl30IGQuickSnapServiceListenerImpl",
                                   @selector(quickSnapServiceDidUpdateSnapsWithTimeOrderedQuicksnaps:peekPreviewSnaps:didReceiveNewSnaps:),
                                   (IMP)replaced_instantsServiceListenerUpdate,
                                   (IMP *)&orig_instantsServiceListenerUpdate);
-    SPKInstantsHookInstanceMethod("IGBadgeManager",
+    MGInstantsHookInstanceMethod("IGBadgeManager",
                                   @selector(quickSnapServiceDidUpdateSnapsWithTimeOrderedQuicksnaps:peekPreviewSnaps:didReceiveNewSnaps:),
                                   (IMP)replaced_instantsBadgeManagerServiceUpdate,
                                   (IMP *)&orig_instantsBadgeManagerServiceUpdate);
-    SPKInstantsHookInstanceMethod("_TtC18IGQuickSnapService18IGQuickSnapService",
+    MGInstantsHookInstanceMethod("_TtC18IGQuickSnapService18IGQuickSnapService",
                                   @selector(availableTimeOrderedSnaps),
                                   (IMP)replaced_instantsServiceAvailableTimeOrderedSnaps,
                                   (IMP *)&orig_instantsServiceAvailableTimeOrderedSnaps);
-    SPKInstantsHookInstanceMethod("_TtC18IGQuickSnapService18IGQuickSnapService",
+    MGInstantsHookInstanceMethod("_TtC18IGQuickSnapService18IGQuickSnapService",
                                   @selector(sidePeekPreviewMedias),
                                   (IMP)replaced_instantsServiceSidePeekPreviewMedias,
                                   (IMP *)&orig_instantsServiceSidePeekPreviewMedias);
@@ -2787,20 +2787,20 @@ void SPKInstallInstantsResolverHooks(void) {
     // Eagerly capture the service instance so the store read works even if IG never
     // calls availableTimeOrderedSnaps again during this consumption session.
     if (!sQuickSnapServiceInstance) {
-        id service = SPKInstantsLocateQuickSnapService();
+        id service = MGInstantsLocateQuickSnapService();
         if (service) {
             sQuickSnapServiceInstance = service;
-            SPKLog(@"Instants", @"captured service at hook-install time via session lookup");
+            MGLog(@"Instants", @"captured service at hook-install time via session lookup");
         }
     }
 
     // Capture the queue before the initial snap is consumed, and reset the snapshot after
     // the user genuinely leaves so the next viewer session starts fresh.
-    SPKInstantsHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+    MGInstantsHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                                   @selector(viewWillAppear:),
                                   (IMP)replaced_consumptionVCViewWillAppear,
                                   (IMP *)&orig_consumptionVCViewWillAppear);
-    SPKInstantsHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+    MGInstantsHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                                   @selector(viewDidDisappear:),
                                   (IMP)replaced_consumptionVCViewDidDisappear,
                                   (IMP *)&orig_consumptionVCViewDidDisappear);
@@ -2812,16 +2812,16 @@ void SPKInstallInstantsResolverHooks(void) {
         "_TtC39IGQuickSnapImmersiveViewerSnapStackView61IGQuickSnapImmersiveViewerAnimatingSnapStackViewTapController";
     Class tapControllerClass = objc_getClass(kTapControllerClass);
     if (tapControllerClass && class_getInstanceMethod(tapControllerClass, @selector(didPressWithGestureRecognizer:))) {
-        SPKInstantsHookInstanceMethod(kTapControllerClass,
+        MGInstantsHookInstanceMethod(kTapControllerClass,
                                       @selector(didPressWithGestureRecognizer:),
                                       (IMP)replaced_tapControllerDidPress,
                                       (IMP *)&orig_tapControllerDidPress);
-        SPKLog(@"Instants", @"didPressWithGestureRecognizer: hook installed on TapController");
+        MGLog(@"Instants", @"didPressWithGestureRecognizer: hook installed on TapController");
     } else {
-        SPKLog(@"Instants", @"WARNING: TapController didPress not found (class=%@) — "
+        MGLog(@"Instants", @"WARNING: TapController didPress not found (class=%@) — "
                             @"active index falls back to visual detection",
                tapControllerClass ? @"YES" : @"NO");
     }
 
-    SPKLog(@"Instants", @"Instants resolver hooks installed");
+    MGLog(@"Instants", @"Instants resolver hooks installed");
 }

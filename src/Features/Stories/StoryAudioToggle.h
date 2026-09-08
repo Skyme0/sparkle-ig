@@ -1,4 +1,4 @@
 #import <Foundation/Foundation.h>
 
-FOUNDATION_EXPORT NSNotificationName const SPKStoryAudioTogglePreferenceDidChangeNotification;
-FOUNDATION_EXPORT void SPKInstallStoryAudioToggleHooksIfEnabled(void);
+FOUNDATION_EXPORT NSNotificationName const MGStoryAudioTogglePreferenceDidChangeNotification;
+FOUNDATION_EXPORT void MGInstallStoryAudioToggleHooksIfEnabled(void);

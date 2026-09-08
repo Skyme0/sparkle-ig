@@ -1,31 +1,31 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <substrate.h>
 
 #import "../../AssetUtils.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/Audio/SPKAudioDownloadCoordinator.h"
-#import "../../Shared/Audio/SPKAudioItem.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/MediaDownload/SPKDashParser.h"
-#import "../../Shared/UI/SPKChrome.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/Audio/MGAudioDownloadCoordinator.h"
+#import "../../Shared/Audio/MGAudioItem.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/MediaDownload/MGDashParser.h"
+#import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static NSInteger const kSPKAudioPageDownloadButtonTag = 1351;
-static const void *kSPKAudioPageButtonKey = &kSPKAudioPageButtonKey;
-static NSString *const kSPKAudioPageDefaultActionKey = @"downloads_audio_page_default_action";
-static NSString *const kSPKAudioPageActionFiles = @"files";
-static NSString *const kSPKAudioPageActionShare = @"share";
-static NSString *const kSPKAudioPageActionConvertShare = @"convert_share";
-static NSString *const kSPKAudioPageActionGallery = @"gallery";
-static NSString *const kSPKAudioPageActionConvertGallery = @"convert_gallery";
-static NSString *const kSPKAudioPageActionPlay = @"play";
-static NSString *const kSPKAudioPageActionCopyURL = @"copy_url";
+static NSInteger const kMGAudioPageDownloadButtonTag = 1351;
+static const void *kMGAudioPageButtonKey = &kMGAudioPageButtonKey;
+static NSString *const kMGAudioPageDefaultActionKey = @"downloads_audio_page_default_action";
+static NSString *const kMGAudioPageActionFiles = @"files";
+static NSString *const kMGAudioPageActionShare = @"share";
+static NSString *const kMGAudioPageActionConvertShare = @"convert_share";
+static NSString *const kMGAudioPageActionGallery = @"gallery";
+static NSString *const kMGAudioPageActionConvertGallery = @"convert_gallery";
+static NSString *const kMGAudioPageActionPlay = @"play";
+static NSString *const kMGAudioPageActionCopyURL = @"copy_url";
 
-static id SPKAudioPageReadIvar(id object, const char *name) {
+static id MGAudioPageReadIvar(id object, const char *name) {
     if (!object || !name)
         return nil;
     for (Class cls = [object class]; cls && cls != NSObject.class; cls = class_getSuperclass(cls)) {
@@ -36,7 +36,7 @@ static id SPKAudioPageReadIvar(id object, const char *name) {
     return nil;
 }
 
-static NSString *SPKAudioPageString(id value) {
+static NSString *MGAudioPageString(id value) {
     if ([value isKindOfClass:NSString.class])
         return [(NSString *)value length] > 0 ? value : nil;
     if ([value respondsToSelector:@selector(stringValue)])
@@ -44,16 +44,16 @@ static NSString *SPKAudioPageString(id value) {
     return nil;
 }
 
-static id SPKAudioPageCall(id object, NSString *selectorName) {
+static id MGAudioPageCall(id object, NSString *selectorName) {
     SEL selector = NSSelectorFromString(selectorName);
     if (!object || ![object respondsToSelector:selector])
         return nil;
     return ((id (*)(id, SEL))objc_msgSend)(object, selector);
 }
 
-static NSURL *SPKAudioPageURL(id object, NSArray<NSString *> *names) {
+static NSURL *MGAudioPageURL(id object, NSArray<NSString *> *names) {
     for (NSString *name in names) {
-        id value = SPKAudioPageCall(object, name);
+        id value = MGAudioPageCall(object, name);
         if (!value) {
             @try {
                 value = [object valueForKey:name];
@@ -62,7 +62,7 @@ static NSURL *SPKAudioPageURL(id object, NSArray<NSString *> *names) {
         }
         if ([value isKindOfClass:NSURL.class])
             return value;
-        NSString *string = SPKAudioPageString(value);
+        NSString *string = MGAudioPageString(value);
         if (string.length > 0) {
             NSURL *url = [NSURL URLWithString:string];
             if (url)
@@ -72,16 +72,16 @@ static NSURL *SPKAudioPageURL(id object, NSArray<NSString *> *names) {
     return nil;
 }
 
-static NSURL *SPKAudioPageResolveAudioURL(id asset) {
-    NSURL *url = SPKAudioPageURL(asset, @[ @"audioFileUrl", @"audioFileURL", @"progressiveDownloadURL", @"playableAudioURL", @"audioURL" ]);
+static NSURL *MGAudioPageResolveAudioURL(id asset) {
+    NSURL *url = MGAudioPageURL(asset, @[ @"audioFileUrl", @"audioFileURL", @"progressiveDownloadURL", @"playableAudioURL", @"audioURL" ]);
     if (url)
         return url;
-    NSData *manifestData = SPKAudioPageReadIvar(asset, "_dashManifestData");
+    NSData *manifestData = MGAudioPageReadIvar(asset, "_dashManifestData");
     if ([manifestData isKindOfClass:NSData.class] && manifestData.length > 0) {
         NSString *xml = [[NSString alloc] initWithData:manifestData encoding:NSUTF8StringEncoding];
-        NSArray<SPKDashRepresentation *> *reps = [SPKDashParser parseManifest:xml ?: @""];
-        SPKDashRepresentation *best = nil;
-        for (SPKDashRepresentation *rep in reps) {
+        NSArray<MGDashRepresentation *> *reps = [MGDashParser parseManifest:xml ?: @""];
+        MGDashRepresentation *best = nil;
+        for (MGDashRepresentation *rep in reps) {
             if (![rep.contentType.lowercaseString containsString:@"audio"])
                 continue;
             if (!best || rep.bandwidth > best.bandwidth)
@@ -92,13 +92,13 @@ static NSURL *SPKAudioPageResolveAudioURL(id asset) {
     return nil;
 }
 
-static NSString *SPKAudioPageStringForAsset(id asset, NSArray<NSString *> *names) {
+static NSString *MGAudioPageStringForAsset(id asset, NSArray<NSString *> *names) {
     for (NSString *name in names) {
-        NSString *string = SPKAudioPageString(SPKAudioPageCall(asset, name));
+        NSString *string = MGAudioPageString(MGAudioPageCall(asset, name));
         if (string.length > 0)
             return string;
         @try {
-            string = SPKAudioPageString([asset valueForKey:name]);
+            string = MGAudioPageString([asset valueForKey:name]);
             if (string.length > 0)
                 return string;
         } @catch (__unused NSException *exception) {
@@ -107,7 +107,7 @@ static NSString *SPKAudioPageStringForAsset(id asset, NSArray<NSString *> *names
     return nil;
 }
 
-static UIViewController *SPKAudioPageControllerForView(UIView *view) {
+static UIViewController *MGAudioPageControllerForView(UIView *view) {
     Class cls = NSClassFromString(@"IGAudioPageViewController");
     if (!cls)
         return nil;
@@ -120,127 +120,127 @@ static UIViewController *SPKAudioPageControllerForView(UIView *view) {
     return nil;
 }
 
-static SPKAudioItem *SPKAudioPageItem(NSURL *url, SPKGallerySaveMetadata *metadata) {
-    SPKAudioItem *item = [SPKAudioItem itemWithURL:url source:SPKAudioSourceAudioPage];
+static MGAudioItem *MGAudioPageItem(NSURL *url, MGGallerySaveMetadata *metadata) {
+    MGAudioItem *item = [MGAudioItem itemWithURL:url source:MGAudioSourceAudioPage];
     item.artist = metadata.sourceUsername;
     item.mediaIdentifier = metadata.sourceMediaPK;
     item.sourceURLString = url.absoluteString;
     return item;
 }
 
-static void SPKAudioPageRunAction(NSString *action, NSURL *url, UIView *sourceView, SPKGallerySaveMetadata *metadata) {
-    if (![SPKUtils getBoolPref:@"downloads_audio_enabled"] && ![action isEqualToString:kSPKAudioPageActionPlay]) {
-        SPKNotify(kSPKNotificationDownloadShare, SPKL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_AUDIO_DOWNLOADS_DISABLED_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+static void MGAudioPageRunAction(NSString *action, NSURL *url, UIView *sourceView, MGGallerySaveMetadata *metadata) {
+    if (![MGUtils getBoolPref:@"downloads_audio_enabled"] && ![action isEqualToString:kMGAudioPageActionPlay]) {
+        MGNotify(kMGNotificationDownloadShare, MGL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_AUDIO_DOWNLOADS_DISABLED_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return;
     }
-    SPKAudioItem *item = SPKAudioPageItem(url, metadata);
-    UIViewController *presenter = SPKAudioPageControllerForView(sourceView) ?: topMostController();
-    if ([action isEqualToString:kSPKAudioPageActionFiles]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionSaveToFiles item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationDownloadAudio];
-    } else if ([action isEqualToString:kSPKAudioPageActionGallery]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionConvertAndSaveToGallery item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationDownloadAudioGallery];
-    } else if ([action isEqualToString:kSPKAudioPageActionConvertGallery]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionConvertAndSaveToGallery item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationDownloadAudioGallery];
-    } else if ([action isEqualToString:kSPKAudioPageActionPlay]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionPlay item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationPlayAudio];
-    } else if ([action isEqualToString:kSPKAudioPageActionCopyURL]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionCopyURL item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationCopyAudioURL];
-    } else if ([action isEqualToString:kSPKAudioPageActionConvertShare]) {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionConvertAndShare item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationDownloadAudioShare];
+    MGAudioItem *item = MGAudioPageItem(url, metadata);
+    UIViewController *presenter = MGAudioPageControllerForView(sourceView) ?: topMostController();
+    if ([action isEqualToString:kMGAudioPageActionFiles]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionSaveToFiles item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationDownloadAudio];
+    } else if ([action isEqualToString:kMGAudioPageActionGallery]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionConvertAndSaveToGallery item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationDownloadAudioGallery];
+    } else if ([action isEqualToString:kMGAudioPageActionConvertGallery]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionConvertAndSaveToGallery item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationDownloadAudioGallery];
+    } else if ([action isEqualToString:kMGAudioPageActionPlay]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionPlay item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationPlayAudio];
+    } else if ([action isEqualToString:kMGAudioPageActionCopyURL]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionCopyURL item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationCopyAudioURL];
+    } else if ([action isEqualToString:kMGAudioPageActionConvertShare]) {
+        [MGAudioDownloadCoordinator performAction:MGAudioActionConvertAndShare item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationDownloadAudioShare];
     } else {
-        [SPKAudioDownloadCoordinator performAction:SPKAudioActionConvertAndShare item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kSPKNotificationDownloadAudioShare];
+        [MGAudioDownloadCoordinator performAction:MGAudioActionConvertAndShare item:item presenter:presenter sourceView:sourceView metadata:metadata notificationIdentifier:kMGNotificationDownloadAudioShare];
     }
 }
 
-static NSString *SPKAudioPageIconForAction(NSString *action) {
-    if ([action isEqualToString:kSPKAudioPageActionFiles])
+static NSString *MGAudioPageIconForAction(NSString *action) {
+    if ([action isEqualToString:kMGAudioPageActionFiles])
         return @"audio_download";
-    if ([action isEqualToString:kSPKAudioPageActionGallery])
-        return @"sparkle_gallery";
-    if ([action isEqualToString:kSPKAudioPageActionConvertGallery])
-        return @"sparkle_gallery";
-    if ([action isEqualToString:kSPKAudioPageActionConvertShare])
+    if ([action isEqualToString:kMGAudioPageActionGallery])
+        return @"martygram_gallery";
+    if ([action isEqualToString:kMGAudioPageActionConvertGallery])
+        return @"martygram_gallery";
+    if ([action isEqualToString:kMGAudioPageActionConvertShare])
         return @"share";
-    if ([action isEqualToString:kSPKAudioPageActionPlay])
+    if ([action isEqualToString:kMGAudioPageActionPlay])
         return @"play";
-    if ([action isEqualToString:kSPKAudioPageActionCopyURL])
+    if ([action isEqualToString:kMGAudioPageActionCopyURL])
         return @"link";
     return @"action";
 }
 
-static UIImage *SPKAudioPageMenuIcon(NSString *iconName) {
-    return [[[SPKAssetUtils menuIconNamed:iconName] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
+static UIImage *MGAudioPageMenuIcon(NSString *iconName) {
+    return [[[MGAssetUtils menuIconNamed:iconName] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
 }
 
-static UIImage *SPKAudioPageActionIcon(NSString *identifier, NSString *fallbackIconName) {
-    UIImage *actionButtonIcon = SPKActionButtonMenuIconForIdentifier(identifier, 22.0);
+static UIImage *MGAudioPageActionIcon(NSString *identifier, NSString *fallbackIconName) {
+    UIImage *actionButtonIcon = MGActionButtonMenuIconForIdentifier(identifier, 22.0);
     if (actionButtonIcon)
         return actionButtonIcon;
-    return SPKAudioPageMenuIcon(fallbackIconName);
+    return MGAudioPageMenuIcon(fallbackIconName);
 }
 
-static NSDictionary *SPKAudioPageResolvedPayload(UIView *sourceView) {
-    UIViewController *vc = SPKAudioPageControllerForView(sourceView);
-    id asset = SPKAudioPageReadIvar(vc, "_audioAsset") ?: SPKAudioPageReadIvar(vc, "_music") ?
-                                                                                             : SPKAudioPageReadIvar(vc, "_originalAudio");
-    NSURL *url = SPKAudioPageResolveAudioURL(asset);
+static NSDictionary *MGAudioPageResolvedPayload(UIView *sourceView) {
+    UIViewController *vc = MGAudioPageControllerForView(sourceView);
+    id asset = MGAudioPageReadIvar(vc, "_audioAsset") ?: MGAudioPageReadIvar(vc, "_music") ?
+                                                                                             : MGAudioPageReadIvar(vc, "_originalAudio");
+    NSURL *url = MGAudioPageResolveAudioURL(asset);
     if (!url) {
-        SPKNotify(kSPKNotificationDownloadShare, SPKL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationDownloadShare, MGL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return nil;
     }
 
-    SPKGallerySaveMetadata *metadata = [[SPKGallerySaveMetadata alloc] init];
-    metadata.source = (int16_t)SPKGallerySourceAudioPage;
-    NSString *rawArtist = SPKAudioPageStringForAsset(asset, @[ @"artistDisplayName", @"username", @"displayArtist", @"artist" ]);
-    metadata.sourceUsername = [SPKUtils sanitizedInstagramUsername:rawArtist];
-    metadata.sourceMediaPK = SPKAudioPageStringForAsset(asset, @[ @"audioAssetId", @"pk", @"id" ]);
+    MGGallerySaveMetadata *metadata = [[MGGallerySaveMetadata alloc] init];
+    metadata.source = (int16_t)MGGallerySourceAudioPage;
+    NSString *rawArtist = MGAudioPageStringForAsset(asset, @[ @"artistDisplayName", @"username", @"displayArtist", @"artist" ]);
+    metadata.sourceUsername = [MGUtils sanitizedInstagramUsername:rawArtist];
+    metadata.sourceMediaPK = MGAudioPageStringForAsset(asset, @[ @"audioAssetId", @"pk", @"id" ]);
     return @{@"url" : url, @"metadata" : metadata};
 }
 
-static UIAction *SPKAudioPageMenuAction(NSString *title, NSString *action, NSString *iconIdentifier, NSString *fallbackIconName, UIView *sourceView) {
+static UIAction *MGAudioPageMenuAction(NSString *title, NSString *action, NSString *iconIdentifier, NSString *fallbackIconName, UIView *sourceView) {
     return [UIAction actionWithTitle:title
-                               image:SPKAudioPageActionIcon(iconIdentifier, fallbackIconName)
+                               image:MGAudioPageActionIcon(iconIdentifier, fallbackIconName)
                           identifier:nil
                              handler:^(__unused UIAction *menuAction) {
-                                 NSDictionary *payload = SPKAudioPageResolvedPayload(sourceView);
+                                 NSDictionary *payload = MGAudioPageResolvedPayload(sourceView);
                                  NSURL *url = payload[@"url"];
-                                 SPKGallerySaveMetadata *metadata = payload[@"metadata"];
+                                 MGGallerySaveMetadata *metadata = payload[@"metadata"];
                                  if (!url || !metadata)
                                      return;
-                                 SPKAudioPageRunAction(action, url, sourceView, metadata);
+                                 MGAudioPageRunAction(action, url, sourceView, metadata);
                              }];
 }
 
-static UIMenu *SPKAudioPageMenuForButton(UIButton *button) {
+static UIMenu *MGAudioPageMenuForButton(UIButton *button) {
     return [UIMenu menuWithTitle:@""
                            image:nil
                       identifier:nil
                          options:0
                         children:@[
-                            SPKAudioPageMenuAction(SPKL(@"ALERT_ACTION_SAVE_AUDIO_FILES"), kSPKAudioPageActionFiles, kSPKActionDownloadAudio, @"audio_download", button),
-                            SPKAudioPageMenuAction(SPKL(@"ALERT_ACTION_SHARE_AUDIO"), kSPKAudioPageActionShare, kSPKActionDownloadAudioShare, @"share", button),
-                            SPKAudioPageMenuAction(SPKL(@"ALERT_ACTION_SAVE_AUDIO_GALLERY"), kSPKAudioPageActionGallery, kSPKActionDownloadAudioGallery, @"sparkle_gallery", button),
-                            SPKAudioPageMenuAction(SPKL(@"ALERT_ACTION_PLAY_AUDIO"), kSPKAudioPageActionPlay, kSPKActionPlayAudio, @"play", button),
-                            SPKAudioPageMenuAction(SPKL(@"ALERT_ACTION_COPY_AUDIO_DOWNLOAD_URL"), kSPKAudioPageActionCopyURL, kSPKActionCopyAudioURL, @"link", button)
+                            MGAudioPageMenuAction(MGL(@"ALERT_ACTION_SAVE_AUDIO_FILES"), kMGAudioPageActionFiles, kMGActionDownloadAudio, @"audio_download", button),
+                            MGAudioPageMenuAction(MGL(@"ALERT_ACTION_SHARE_AUDIO"), kMGAudioPageActionShare, kMGActionDownloadAudioShare, @"share", button),
+                            MGAudioPageMenuAction(MGL(@"ALERT_ACTION_SAVE_AUDIO_GALLERY"), kMGAudioPageActionGallery, kMGActionDownloadAudioGallery, @"martygram_gallery", button),
+                            MGAudioPageMenuAction(MGL(@"ALERT_ACTION_PLAY_AUDIO"), kMGAudioPageActionPlay, kMGActionPlayAudio, @"play", button),
+                            MGAudioPageMenuAction(MGL(@"ALERT_ACTION_COPY_AUDIO_DOWNLOAD_URL"), kMGAudioPageActionCopyURL, kMGActionCopyAudioURL, @"link", button)
                         ]];
 }
 
-static void SPKAudioPageRunDefaultAction(UIView *sourceView) {
-    NSString *action = [SPKUtils getStringPref:kSPKAudioPageDefaultActionKey];
+static void MGAudioPageRunDefaultAction(UIView *sourceView) {
+    NSString *action = [MGUtils getStringPref:kMGAudioPageDefaultActionKey];
     if (action.length == 0)
-        action = kSPKAudioPageActionShare;
+        action = kMGAudioPageActionShare;
 
-    NSDictionary *payload = SPKAudioPageResolvedPayload(sourceView);
+    NSDictionary *payload = MGAudioPageResolvedPayload(sourceView);
     NSURL *url = payload[@"url"];
-    SPKGallerySaveMetadata *metadata = payload[@"metadata"];
+    MGGallerySaveMetadata *metadata = payload[@"metadata"];
     if (!url || !metadata)
         return;
-    SPKAudioPageRunAction(action, url, sourceView, metadata);
+    MGAudioPageRunAction(action, url, sourceView, metadata);
 }
 
-static UIView *SPKAudioPageButtonAnchor(UIView *bar) {
-    UIView *share = SPKAudioPageReadIvar(bar, "shareButton");
-    UIView *save = SPKAudioPageReadIvar(bar, "saveButton");
+static UIView *MGAudioPageButtonAnchor(UIView *bar) {
+    UIView *share = MGAudioPageReadIvar(bar, "shareButton");
+    UIView *save = MGAudioPageReadIvar(bar, "saveButton");
     BOOL shareValid = share && !share.hidden && !CGRectIsEmpty(share.frame);
     BOOL saveValid = save && !save.hidden && !CGRectIsEmpty(save.frame);
     if (shareValid && saveValid) {
@@ -249,17 +249,17 @@ static UIView *SPKAudioPageButtonAnchor(UIView *bar) {
     return saveValid ? save : (shareValid ? share : nil);
 }
 
-static UIColor *SPKAudioPageBackgroundColorFromAnchor(UIView *anchor) {
+static UIColor *MGAudioPageBackgroundColorFromAnchor(UIView *anchor) {
     UIColor *color = anchor.backgroundColor;
     if (color && CGColorGetAlpha(color.CGColor) > 0.01)
         return color;
     if (anchor.layer.backgroundColor && CGColorGetAlpha(anchor.layer.backgroundColor) > 0.01) {
         return [UIColor colorWithCGColor:anchor.layer.backgroundColor];
     }
-    return [SPKUtils SPKColor_InstagramSecondaryBackground];
+    return [MGUtils MGColor_InstagramSecondaryBackground];
 }
 
-static void SPKAudioPagePinEdges(UIView *view, UIView *host) {
+static void MGAudioPagePinEdges(UIView *view, UIView *host) {
     view.translatesAutoresizingMaskIntoConstraints = NO;
     [NSLayoutConstraint activateConstraints:@[
         [view.leadingAnchor constraintEqualToAnchor:host.leadingAnchor],
@@ -269,43 +269,43 @@ static void SPKAudioPagePinEdges(UIView *view, UIView *host) {
     ]];
 }
 
-static UIButton *SPKAudioPageButtonForHost(UIView *host) {
-    return objc_getAssociatedObject(host, kSPKAudioPageButtonKey);
+static UIButton *MGAudioPageButtonForHost(UIView *host) {
+    return objc_getAssociatedObject(host, kMGAudioPageButtonKey);
 }
 
-static void SPKAudioPageInstallButton(UIView *bar) {
+static void MGAudioPageInstallButton(UIView *bar) {
     // Master audio-downloads toggle also gates the audio-page button entirely.
-    if (![SPKUtils getBoolPref:@"downloads_audio_enabled"] ||
-        ![SPKUtils getBoolPref:@"downloads_audio_page_button"]) {
-        [[bar viewWithTag:kSPKAudioPageDownloadButtonTag] removeFromSuperview];
+    if (![MGUtils getBoolPref:@"downloads_audio_enabled"] ||
+        ![MGUtils getBoolPref:@"downloads_audio_page_button"]) {
+        [[bar viewWithTag:kMGAudioPageDownloadButtonTag] removeFromSuperview];
         return;
     }
-    UIView *anchor = SPKAudioPageButtonAnchor(bar);
-    UIView *host = [bar viewWithTag:kSPKAudioPageDownloadButtonTag];
-    UIButton *button = [host isKindOfClass:UIView.class] ? SPKAudioPageButtonForHost(host) : nil;
-    if (![button isKindOfClass:UIButton.class] || [button isKindOfClass:SPKChromeButton.class]) {
+    UIView *anchor = MGAudioPageButtonAnchor(bar);
+    UIView *host = [bar viewWithTag:kMGAudioPageDownloadButtonTag];
+    UIButton *button = [host isKindOfClass:UIView.class] ? MGAudioPageButtonForHost(host) : nil;
+    if (![button isKindOfClass:UIButton.class] || [button isKindOfClass:MGChromeButton.class]) {
         if (host)
             [host removeFromSuperview];
         host = [UIView new];
-        host.tag = kSPKAudioPageDownloadButtonTag;
+        host.tag = kMGAudioPageDownloadButtonTag;
         host.translatesAutoresizingMaskIntoConstraints = YES;
         host.clipsToBounds = NO;
 
-        SPKChromeCanvas *canvas = [SPKChromeCanvas new];
+        MGChromeCanvas *canvas = [MGChromeCanvas new];
         canvas.userInteractionEnabled = YES;
         [host addSubview:canvas];
-        SPKAudioPagePinEdges(canvas, host);
+        MGAudioPagePinEdges(canvas, host);
 
         // Keep a native UIButton as the menu source so iOS 26 can morph the
-        // button image with the menu, but put it inside SPKChromeCanvas so
+        // button image with the menu, but put it inside MGChromeCanvas so
         // Hide UI on Capture redacts it instead of removing it from screen.
         button = [UIButton buttonWithType:UIButtonTypeSystem];
         button.showsMenuAsPrimaryAction = NO;
         button.adjustsImageWhenHighlighted = YES;
-        [button addTarget:bar action:@selector(spk_audioPageDownloadTapped:) forControlEvents:UIControlEventTouchUpInside];
+        [button addTarget:bar action:@selector(mg_audioPageDownloadTapped:) forControlEvents:UIControlEventTouchUpInside];
         [canvas.contentContainer addSubview:button];
-        SPKAudioPagePinEdges(button, canvas.contentContainer);
-        objc_setAssociatedObject(host, kSPKAudioPageButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        MGAudioPagePinEdges(button, canvas.contentContainer);
+        objc_setAssociatedObject(host, kMGAudioPageButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         [bar addSubview:host];
     }
     if (!anchor) {
@@ -315,22 +315,22 @@ static void SPKAudioPageInstallButton(UIView *bar) {
         return;
     }
 
-    NSString *defaultAction = [SPKUtils getStringPref:kSPKAudioPageDefaultActionKey];
+    NSString *defaultAction = [MGUtils getStringPref:kMGAudioPageDefaultActionKey];
     if (defaultAction.length == 0)
-        defaultAction = kSPKAudioPageActionShare;
+        defaultAction = kMGAudioPageActionShare;
 
     CGFloat side = MAX(28.0, CGRectGetHeight(anchor.frame));
 
-    UIImage *icon = [SPKAssetUtils instagramIconNamed:SPKAudioPageIconForAction(defaultAction)
+    UIImage *icon = [MGAssetUtils instagramIconNamed:MGAudioPageIconForAction(defaultAction)
                                             pointSize:24.0
                                         renderingMode:UIImageRenderingModeAlwaysTemplate];
     [button setImage:icon forState:UIControlStateNormal];
     button.tintColor = UIColor.labelColor;
-    button.backgroundColor = SPKAudioPageBackgroundColorFromAnchor(anchor);
+    button.backgroundColor = MGAudioPageBackgroundColorFromAnchor(anchor);
     button.layer.cornerRadius = side / 2.0;
     button.clipsToBounds = YES;
     if (!button.menu) {
-        button.menu = SPKAudioPageMenuForButton(button);
+        button.menu = MGAudioPageMenuForButton(button);
     }
     BOOL isNone = [defaultAction isEqualToString:@"none"];
     button.showsMenuAsPrimaryAction = isNone;
@@ -341,25 +341,25 @@ static void SPKAudioPageInstallButton(UIView *bar) {
     [bar bringSubviewToFront:host];
 }
 
-%group SPKAudioPageDownloadHooks
+%group MGAudioPageDownloadHooks
 
 %hook UIView
-%new - (void)spk_audioPageDownloadTapped:(UIButton *)sender {
+%new - (void)mg_audioPageDownloadTapped:(UIButton *)sender {
 if (sender.showsMenuAsPrimaryAction)
     return;
-SPKAudioPageRunDefaultAction(sender ?: (UIView *)self);
+MGAudioPageRunDefaultAction(sender ?: (UIView *)self);
 }
 %end
 
 %hook _TtC16IGAudioPageSwift26IGAudioPageHeaderActionBar
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"AudioPageDownload.layoutSubviews");
+    MG_PERF_SCOPE(@"AudioPageDownload.layoutSubviews");
     // Only install/reposition if the button doesn't exist yet or the anchor moved.
     // Avoid touching the button mid-animation (menu morph) which breaks Liquid Glass.
-    UIView *existing = [(UIView *)self viewWithTag:kSPKAudioPageDownloadButtonTag];
+    UIView *existing = [(UIView *)self viewWithTag:kMGAudioPageDownloadButtonTag];
     if ([existing isKindOfClass:UIView.class] && !existing.hidden && !CGRectIsEmpty(existing.frame)) {
-        UIView *anchor = SPKAudioPageButtonAnchor((UIView *)self);
+        UIView *anchor = MGAudioPageButtonAnchor((UIView *)self);
         if (anchor) {
             CGFloat side = MAX(28.0, CGRectGetHeight(anchor.frame));
             CGRect expected = CGRectMake(CGRectGetMinX(anchor.frame) - side - 8.0,
@@ -370,19 +370,19 @@ SPKAudioPageRunDefaultAction(sender ?: (UIView *)self);
             }
         }
     }
-    SPKAudioPageInstallButton((UIView *)self);
+    MGAudioPageInstallButton((UIView *)self);
 }
 %end
 
 %end
 
-extern "C" void SPKInstallAudioPageDownloadHooksIfNeeded(void) {
-    if (![SPKUtils getBoolPref:@"downloads_audio_enabled"])
+extern "C" void MGInstallAudioPageDownloadHooksIfNeeded(void) {
+    if (![MGUtils getBoolPref:@"downloads_audio_enabled"])
         return;
-    if (![SPKUtils getBoolPref:@"downloads_audio_page_button"])
+    if (![MGUtils getBoolPref:@"downloads_audio_page_button"])
         return;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKAudioPageDownloadHooks);
+        %init(MGAudioPageDownloadHooks);
     });
 }

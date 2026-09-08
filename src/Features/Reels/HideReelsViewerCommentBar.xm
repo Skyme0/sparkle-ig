@@ -6,7 +6,7 @@
 // Both values below are Swift stored properties with no @objc accessor, so
 // valueForKey: raises for every one of them and silently leaves the caller with
 // zero. Reading the ivar storage directly is the only way to see them.
-static BOOL SPKReelsBarFloatIvar(id obj, const char *name, CGFloat *out) {
+static BOOL MGReelsBarFloatIvar(id obj, const char *name, CGFloat *out) {
     if (!obj || !name || !out)
         return NO;
 
@@ -35,7 +35,7 @@ static BOOL SPKReelsBarFloatIvar(id obj, const char *name, CGFloat *out) {
     return NO;
 }
 
-static UIView *SPKReelsBarViewIvar(id obj, const char *name) {
+static UIView *MGReelsBarViewIvar(id obj, const char *name) {
     if (!obj || !name)
         return nil;
 
@@ -47,25 +47,25 @@ static UIView *SPKReelsBarViewIvar(id obj, const char *name) {
     return [value isKindOfClass:UIView.class] ? (UIView *)value : nil;
 }
 
-static CGFloat SPKCommentContentViewTabBarInset(UIView *view) {
+static CGFloat MGCommentContentViewTabBarInset(UIView *view) {
     CGFloat inset = 0.0;
-    if (!SPKReelsBarFloatIvar(view, "cachedTabBarBottomInset", &inset))
+    if (!MGReelsBarFloatIvar(view, "cachedTabBarBottomInset", &inset))
         return 0.0;
     return MAX(0.0, inset);
 }
 
-static BOOL SPKModernReelsViewerBarIsCommentBar(_TtC19IGSundialFeedFooter24IGSundialViewerBottomBar *bar) {
+static BOOL MGModernReelsViewerBarIsCommentBar(_TtC19IGSundialFeedFooter24IGSundialViewerBottomBar *bar) {
     Class commentConfigClass = NSClassFromString(@"_TtC19IGSundialFeedFooter37IGSundialViewerBottomBarCommentConfig");
     return commentConfigClass && [bar.config isKindOfClass:commentConfigClass];
 }
 
-%group SPKModernReelsViewerCommentBarHooks
+%group MGModernReelsViewerCommentBarHooks
 
 %hook _TtC19IGSundialFeedFooter24IGSundialViewerBottomBar
 
 - (CGSize)sizeThatFits:(CGSize)size {
-    if (SPKModernReelsViewerBarIsCommentBar(self)) {
-        UIView *cv = SPKReelsBarViewIvar(self, "contentView");
+    if (MGModernReelsViewerBarIsCommentBar(self)) {
+        UIView *cv = MGReelsBarViewIvar(self, "contentView");
         if (cv) {
             return [cv sizeThatFits:size];
         }
@@ -95,7 +95,7 @@ static BOOL SPKModernReelsViewerBarIsCommentBar(_TtC19IGSundialFeedFooter24IGSun
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
-    CGFloat tabInset = SPKCommentContentViewTabBarInset(self);
+    CGFloat tabInset = MGCommentContentViewTabBarInset(self);
     return CGSizeMake(size.width, tabInset);
 }
 
@@ -103,7 +103,7 @@ static BOOL SPKModernReelsViewerBarIsCommentBar(_TtC19IGSundialFeedFooter24IGSun
 
 %end
 
-%group SPKLegacyReelsViewerCommentBarHooks
+%group MGLegacyReelsViewerCommentBarHooks
 
 %hook IGSundialViewerBottomBar
 
@@ -120,8 +120,8 @@ static BOOL SPKModernReelsViewerBarIsCommentBar(_TtC19IGSundialFeedFooter24IGSun
 %end
 
 
-extern "C" void SPKInstallHideReelsViewerCommentBarHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"reels_hide_viewer_comment_bar"])
+extern "C" void MGInstallHideReelsViewerCommentBarHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"reels_hide_viewer_comment_bar"])
         return;
 
     static dispatch_once_t onceToken;
@@ -130,11 +130,11 @@ extern "C" void SPKInstallHideReelsViewerCommentBarHooksIfEnabled(void) {
         BOOL installedLegacy = NSClassFromString(@"IGSundialViewerBottomBar") != Nil;
 
         if (installedModern)
-            %init(SPKModernReelsViewerCommentBarHooks);
+            %init(MGModernReelsViewerCommentBarHooks);
         if (installedLegacy)
-            %init(SPKLegacyReelsViewerCommentBarHooks);
+            %init(MGLegacyReelsViewerCommentBarHooks);
 
-        SPKLog(@"Reels", @"Hide viewer comment bar hooks installed modern=%d legacy=%d",
+        MGLog(@"Reels", @"Hide viewer comment bar hooks installed modern=%d legacy=%d",
                installedModern,
                installedLegacy);
     });

@@ -22,46 +22,46 @@
 // How long to wait for the router's push. Measured at 68-88ms on IG 440; this is
 // generous enough for a slow launch without leaving the hook live if IG changes
 // and no push ever arrives.
-static const NSTimeInterval kSPKOpenPostCaptureWindow = 2.5;
+static const NSTimeInterval kMGOpenPostCaptureWindow = 2.5;
 
-static void (^spk_openPostOnDismiss)(void) = nil;
-static NSDate *spk_openPostWindowExpiry = nil;
-static __weak UIViewController *spk_openPostPresenter = nil;
-static void (^spk_openPostFallback)(void) = nil;
+static void (^mg_openPostOnDismiss)(void) = nil;
+static NSDate *mg_openPostWindowExpiry = nil;
+static __weak UIViewController *mg_openPostPresenter = nil;
+static void (^mg_openPostFallback)(void) = nil;
 // Separate from the expiry: the window closing is what stops the hook acting on a
 // stale push, but the fallback has to be able to run *because* the window closed.
-static BOOL spk_openPostPending = NO;
+static BOOL mg_openPostPending = NO;
 // The redirect lives in a feature hook, so the master kill switch (and safe mode)
 // leaves it uninstalled. Arming anyway would strand the caller: no hook means no
 // capture, so the post would open behind the Gallery and sit there until the
 // window lapsed seconds later. Without the hook we must not arm at all.
-static BOOL spk_openPostHooksInstalled = NO;
+static BOOL mg_openPostHooksInstalled = NO;
 
-static BOOL SPKOpenPostWindowIsArmed(void) {
-    return spk_openPostPending && spk_openPostWindowExpiry != nil && spk_openPostWindowExpiry.timeIntervalSinceNow > 0;
+static BOOL MGOpenPostWindowIsArmed(void) {
+    return mg_openPostPending && mg_openPostWindowExpiry != nil && mg_openPostWindowExpiry.timeIntervalSinceNow > 0;
 }
 
-static void SPKOpenPostDisarm(void) {
-    spk_openPostPending = NO;
-    spk_openPostWindowExpiry = nil;
-    spk_openPostPresenter = nil;
-    spk_openPostFallback = nil;
-    spk_openPostOnDismiss = nil;
+static void MGOpenPostDisarm(void) {
+    mg_openPostPending = NO;
+    mg_openPostWindowExpiry = nil;
+    mg_openPostPresenter = nil;
+    mg_openPostFallback = nil;
+    mg_openPostOnDismiss = nil;
 }
 
 // Runs the caller's fallback (the legacy "dismiss the Gallery so the post behind it
 // is visible") when the router pushed something we did not recognise, or nothing.
-static void SPKOpenPostFallbackIfStillArmed(void) {
-    if (!spk_openPostPending)
+static void MGOpenPostFallbackIfStillArmed(void) {
+    if (!mg_openPostPending)
         return;
-    void (^fallback)(void) = spk_openPostFallback;
-    SPKLog(@"OpenPost", @"no single-feed push captured within %.1fs, falling back", kSPKOpenPostCaptureWindow);
-    SPKOpenPostDisarm();
+    void (^fallback)(void) = mg_openPostFallback;
+    MGLog(@"OpenPost", @"no single-feed push captured within %.1fs, falling back", kMGOpenPostCaptureWindow);
+    MGOpenPostDisarm();
     if (fallback)
         fallback();
 }
 
-BOOL SPKOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^fallback)(void), void (^onDismiss)(void)) {
+BOOL MGOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^fallback)(void), void (^onDismiss)(void)) {
     if (!url || !presentingVC) {
         return NO;
     }
@@ -75,34 +75,34 @@ BOOL SPKOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^
     if (!objc_getClass("IGSingleFeedViewController")) {
         return NO;
     }
-    if (!spk_openPostHooksInstalled) {
+    if (!mg_openPostHooksInstalled) {
         return NO;
     }
-    spk_openPostPresenter = presentingVC;
-    spk_openPostFallback = [fallback copy];
-    spk_openPostOnDismiss = [onDismiss copy];
-    spk_openPostWindowExpiry = [NSDate dateWithTimeIntervalSinceNow:kSPKOpenPostCaptureWindow];
-    spk_openPostPending = YES;
+    mg_openPostPresenter = presentingVC;
+    mg_openPostFallback = [fallback copy];
+    mg_openPostOnDismiss = [onDismiss copy];
+    mg_openPostWindowExpiry = [NSDate dateWithTimeIntervalSinceNow:kMGOpenPostCaptureWindow];
+    mg_openPostPending = YES;
 
     // Presented UI stays up: the push we are about to intercept never becomes
     // visible, so there is nothing to reveal.
-    BOOL routed = [SPKUtils openInstagramMediaURL:url dismissingPresentedViewControllers:NO];
+    BOOL routed = [MGUtils openInstagramMediaURL:url dismissingPresentedViewControllers:NO];
     if (!routed) {
-        SPKOpenPostDisarm();
+        MGOpenPostDisarm();
         return NO;
     }
 
     // Fires slightly after the window closes. Scheduling it exactly on the expiry
     // raced with the expiry itself: the timer found the window already lapsed, so
     // the fallback silently never ran.
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kSPKOpenPostCaptureWindow + 0.3) * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)((kMGOpenPostCaptureWindow + 0.3) * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
-                       SPKOpenPostFallbackIfStillArmed();
+                       MGOpenPostFallbackIfStillArmed();
                    });
     return YES;
 }
 
-%group SPKOpenPostNativePush
+%group MGOpenPostNativePush
 
 // Hooked on UINavigationController, not IGNavigationController. IGNavigationController
 // inherits pushViewController:animated: rather than implementing it, and hooking a
@@ -112,7 +112,7 @@ BOOL SPKOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^
 %hook UINavigationController
 
 - (void)pushViewController:(UIViewController *)viewController animated:(BOOL)animated {
-    if (!SPKOpenPostWindowIsArmed()) {
+    if (!MGOpenPostWindowIsArmed()) {
         %orig;
         return;
     }
@@ -121,28 +121,28 @@ BOOL SPKOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^
         return;
     }
 
-    UIViewController *presenter = spk_openPostPresenter;
-    void (^onDismiss)(void) = spk_openPostOnDismiss;
+    UIViewController *presenter = mg_openPostPresenter;
+    void (^onDismiss)(void) = mg_openPostOnDismiss;
     if (!presenter || !presenter.view.window) {
         // The Gallery went away underneath us; let IG have its push so the post
         // is not simply swallowed.
-        SPKLog(@"OpenPost", @"presenter gone, letting IG push through");
-        SPKOpenPostDisarm();
+        MGLog(@"OpenPost", @"presenter gone, letting IG push through");
+        MGOpenPostDisarm();
         %orig;
         return;
     }
 
     // Suppressing %orig is the whole point: the page must not land on the feed
     // stack, where it would sit behind the Gallery and strand the back button.
-    SPKOpenPostDisarm();
+    MGOpenPostDisarm();
 
     // Out of the router's call stack before presenting. Doing it inline reenters
     // UIKit navigation from inside a push it still believes it is performing.
     dispatch_async(dispatch_get_main_queue(), ^{
-        if (![SPKUtils pushViewControllerOnNativeHost:viewController
+        if (![MGUtils pushViewControllerOnNativeHost:viewController
                                   fromViewController:presenter
                                            onDismiss:onDismiss]) {
-            SPKLog(@"OpenPost", @"native host unavailable, presenting captured page directly");
+            MGLog(@"OpenPost", @"native host unavailable, presenting captured page directly");
             UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:viewController];
             nav.modalPresentationStyle = UIModalPresentationFullScreen;
             [presenter presentViewController:nav animated:YES completion:nil];
@@ -160,25 +160,25 @@ BOOL SPKOpenPostPushMediaURL(NSURL *url, UIViewController *presentingVC, void (^
 //
 // While the window is armed we therefore hold our own modal open. The scope is
 // deliberately narrow: only inside the window, and only when the thing being
-// dismissed belongs to Sparkle. Instagram is dismissing it purely to expose the
+// dismissed belongs to MartyGram. Instagram is dismissing it purely to expose the
 // stack it is about to push onto, and we are about to take that push away from it,
 // so there is nothing left for the dismissal to accomplish.
 // Identity, not class name: the only modal worth holding open is the one the
-// pending redirect is going to push onto. Matching on a "SPK" prefix would have
-// suppressed the dismissal of any Sparkle modal that happened to be up.
+// pending redirect is going to push onto. Matching on a "MG" prefix would have
+// suppressed the dismissal of any MartyGram modal that happened to be up.
 //
 // Searched downwards through children *and* further presentations, because the
 // presenter is not always a direct child of the modal being dismissed: the
 // full-screen player sits inside its own navigation controller presented on top of
 // the Gallery's, so walking up parentViewController from the player stopped at that
 // inner stack and never reached the modal IG was dismissing.
-static BOOL SPKOpenPostViewControllerContains(UIViewController *root, UIViewController *target) {
+static BOOL MGOpenPostViewControllerContains(UIViewController *root, UIViewController *target) {
     if (!root || !target)
         return NO;
     if (root == target)
         return YES;
     for (UIViewController *child in root.childViewControllers) {
-        if (SPKOpenPostViewControllerContains(child, target))
+        if (MGOpenPostViewControllerContains(child, target))
             return YES;
     }
     // Only from the actual presenter: -presentedViewController also answers for
@@ -187,17 +187,17 @@ static BOOL SPKOpenPostViewControllerContains(UIViewController *root, UIViewCont
     UIViewController *presented = root.presentedViewController;
     if (presented.presentingViewController != root)
         return NO;
-    return SPKOpenPostViewControllerContains(presented, target);
+    return MGOpenPostViewControllerContains(presented, target);
 }
 
-static BOOL SPKOpenPostPresentsPendingPresenter(UIViewController *presented) {
-    return SPKOpenPostViewControllerContains(presented, spk_openPostPresenter);
+static BOOL MGOpenPostPresentsPendingPresenter(UIViewController *presented) {
+    return MGOpenPostViewControllerContains(presented, mg_openPostPresenter);
 }
 
 %hook UIViewController
 
 - (void)dismissViewControllerAnimated:(BOOL)animated completion:(void (^)(void))completion {
-    if (SPKOpenPostWindowIsArmed() && SPKOpenPostPresentsPendingPresenter(self.presentedViewController)) {
+    if (MGOpenPostWindowIsArmed() && MGOpenPostPresentsPendingPresenter(self.presentedViewController)) {
         // Instagram may sequence the rest of the route off this completion, so it
         // still has to run -- it just runs without the dismissal behind it.
         if (completion) {
@@ -212,14 +212,14 @@ static BOOL SPKOpenPostPresentsPendingPresenter(UIViewController *presented) {
 
 %end
 
-void SPKInstallOpenPostNativePushHooksIfNeeded(void) {
+void MGInstallOpenPostNativePushHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (objc_getClass("IGNavigationController")) {
-            %init(SPKOpenPostNativePush);
-            spk_openPostHooksInstalled = YES;
+            %init(MGOpenPostNativePush);
+            mg_openPostHooksInstalled = YES;
         } else {
-            SPKLog(@"OpenPost", @"IGNavigationController missing, open post keeps the legacy route");
+            MGLog(@"OpenPost", @"IGNavigationController missing, open post keeps the legacy route");
         }
     });
 }

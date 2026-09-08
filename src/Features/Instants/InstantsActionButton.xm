@@ -1,15 +1,15 @@
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
 #import "../../Utils.h"
 #import "InstantsResolver.h"
 #import <objc/runtime.h>
 #import <substrate.h>
 
-static NSInteger const kSPKInstantsActionButtonTag = 921399;
+static NSInteger const kMGInstantsActionButtonTag = 921399;
 
 // MARK: - Anchor Helpers
 
-static UIView *SPKInstantsHeaderOwnedView(UIView *header, NSString *key) {
+static UIView *MGInstantsHeaderOwnedView(UIView *header, NSString *key) {
     if (!header || key.length == 0)
         return nil;
     id view = nil;
@@ -28,14 +28,14 @@ static UIView *SPKInstantsHeaderOwnedView(UIView *header, NSString *key) {
     return [view isKindOfClass:UIView.class] ? (UIView *)view : nil;
 }
 
-static UIView *SPKInstantsHeaderArchiveButton(UIView *header) {
-    UIView *btn = SPKInstantsHeaderOwnedView(header, @"archiveButton");
+static UIView *MGInstantsHeaderArchiveButton(UIView *header) {
+    UIView *btn = MGInstantsHeaderOwnedView(header, @"archiveButton");
     if (btn && btn.superview == header && !btn.hidden && btn.alpha >= 0.01)
         return btn;
     return nil;
 }
 
-static UIView *SPKInstantsFallbackRightAnchor(UIView *header, UIView *button) {
+static UIView *MGInstantsFallbackRightAnchor(UIView *header, UIView *button) {
     CGFloat halfWidth = header.bounds.size.width / 2.0;
     UIView *anchor = nil;
     CGFloat minX = CGFLOAT_MAX;
@@ -56,7 +56,7 @@ static UIView *SPKInstantsFallbackRightAnchor(UIView *header, UIView *button) {
 
 // MARK: - Header Visibility
 
-static BOOL SPKInstantsHeaderIsVisible(UIView *header) {
+static BOOL MGInstantsHeaderIsVisible(UIView *header) {
     if (!header || header.hidden || header.alpha < 0.01 || !header.window)
         return NO;
     if (header.bounds.size.width < 10.0 || header.bounds.size.height < 10.0)
@@ -70,19 +70,19 @@ static BOOL SPKInstantsHeaderIsVisible(UIView *header) {
 /// IGQuickSnapImmersiveViewerSingleSnapView in the same window.
 /// Visibility test for header-mode detection.
 ///
-/// This MUST stay identical to `SPKInstantsViewIsVisible` in InstantsGalleryUpload.xm.
+/// This MUST stay identical to `MGInstantsViewIsVisible` in InstantsGalleryUpload.xm.
 /// The two features decide which of them owns the header's right-hand slot from the same
 /// signals, so any divergence lets both conclude they own it and draw on top of each
 /// other. A looser test here (no size check, alpha >= 0.01) previously counted a
 /// collapsed leftover snap view as "still consuming" while the gallery button, using the
 /// stricter test, saw the creation view and installed itself as well.
-static BOOL SPKInstantsModeViewIsVisible(UIView *view) {
+static BOOL MGInstantsModeViewIsVisible(UIView *view) {
     return view && view.window && !view.hidden && view.alpha >= 0.05 &&
            view.bounds.size.width > 1.0 && view.bounds.size.height > 1.0;
 }
 
 /// Whether any visible view in the header's window has a class containing `needle`.
-static BOOL SPKInstantsWindowHasVisibleViewOfClass(UIView *header, NSString *needle) {
+static BOOL MGInstantsWindowHasVisibleViewOfClass(UIView *header, NSString *needle) {
     UIWindow *window = header.window;
     if (!window)
         return NO;
@@ -90,7 +90,7 @@ static BOOL SPKInstantsWindowHasVisibleViewOfClass(UIView *header, NSString *nee
     NSUInteger idx = 0;
     while (idx < queue.count) {
         UIView *view = queue[idx++];
-        if (SPKInstantsModeViewIsVisible(view) &&
+        if (MGInstantsModeViewIsVisible(view) &&
             [NSStringFromClass(view.class) containsString:needle]) {
             return YES;
         }
@@ -100,25 +100,25 @@ static BOOL SPKInstantsWindowHasVisibleViewOfClass(UIView *header, NSString *nee
     return NO;
 }
 
-static BOOL SPKInstantsHeaderIsConsumption(UIView *header) {
-    if (!SPKInstantsWindowHasVisibleViewOfClass(header, @"IGQuickSnapImmersiveViewerSingleSnapView"))
+static BOOL MGInstantsHeaderIsConsumption(UIView *header) {
+    if (!MGInstantsWindowHasVisibleViewOfClass(header, @"IGQuickSnapImmersiveViewerSingleSnapView"))
         return NO;
     // Creation wins the slot: when the camera page is up, the gallery-upload button owns
     // this position, so the action button must stand down even if a snap view lingers.
-    return !SPKInstantsWindowHasVisibleViewOfClass(header, @"IGQuickSnapCreationView");
+    return !MGInstantsWindowHasVisibleViewOfClass(header, @"IGQuickSnapCreationView");
 }
 
 // MARK: - Action Context
 
-static SPKActionButtonContext *SPKInstantsActionContext(UIView *header, UIButton *button) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    context.source = SPKActionButtonSourceInstants;
+static MGActionButtonContext *MGInstantsActionContext(UIView *header, UIButton *button) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    context.source = MGActionButtonSourceInstants;
     context.view = button ?: header;
-    context.controller = [SPKUtils viewControllerForAncestralView:header] ?: topMostController();
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceInstants);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceInstants);
+    context.controller = [MGUtils viewControllerForAncestralView:header] ?: topMostController();
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceInstants);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceInstants);
     __weak UIView *weakHeader = header;
-    __block SPKInstantsResolverResult *resolvedResult = nil;
+    __block MGInstantsResolverResult *resolvedResult = nil;
     __block BOOL clearScheduled = NO;
     void (^scheduleClear)(void) = ^{
         if (clearScheduled)
@@ -129,15 +129,15 @@ static SPKActionButtonContext *SPKInstantsActionContext(UIView *header, UIButton
             clearScheduled = NO;
         });
     };
-    SPKInstantsResolverResult * (^resolve)(NSString *) = ^SPKInstantsResolverResult *(NSString *reason) {
+    MGInstantsResolverResult * (^resolve)(NSString *) = ^MGInstantsResolverResult *(NSString *reason) {
         if (!resolvedResult) {
-            resolvedResult = SPKInstantsResolveForHeader(weakHeader, reason);
+            resolvedResult = MGInstantsResolveForHeader(weakHeader, reason);
             scheduleClear();
         }
         return resolvedResult;
     };
-    context.mediaResolver = ^id(__unused SPKActionButtonContext *ctx) {
-        SPKInstantsResolverResult *r = resolve(@"media");
+    context.mediaResolver = ^id(__unused MGActionButtonContext *ctx) {
+        MGInstantsResolverResult *r = resolve(@"media");
         if (!r)
             return nil;
         // Prefer the directly-resolved active snap (always the on-screen item).
@@ -148,11 +148,11 @@ static SPKActionButtonContext *SPKInstantsActionContext(UIView *header, UIButton
         NSInteger idx = r.activeIndex;
         return (idx >= 0 && idx < (NSInteger)r.snaps.count) ? r.snaps[idx] : nil;
     };
-    context.bulkMediaResolver = ^id(__unused SPKActionButtonContext *ctx) {
+    context.bulkMediaResolver = ^id(__unused MGActionButtonContext *ctx) {
         return resolve(@"bulk").snaps ?: @[];
     };
-    context.currentIndexResolver = ^NSInteger(__unused SPKActionButtonContext *ctx) {
-        SPKInstantsResolverResult *r = resolve(@"index");
+    context.currentIndexResolver = ^NSInteger(__unused MGActionButtonContext *ctx) {
+        MGInstantsResolverResult *r = resolve(@"index");
         return r ? r.activeIndex : 0;
     };
     return context;
@@ -163,7 +163,7 @@ static SPKActionButtonContext *SPKInstantsActionContext(UIView *header, UIButton
 /// Frame match used only for deciding whether to reposition. Does NOT consider
 /// hidden/alpha — during the iOS 26 menu morph UIKit hides the real button and animates
 /// a snapshot, and we must not treat that transient state as "needs replacing".
-static BOOL SPKInstantsActionFrameMatches(UIButton *button, CGRect frame) {
+static BOOL MGInstantsActionFrameMatches(UIButton *button, CGRect frame) {
     if (![button isKindOfClass:[UIButton class]] || !button.superview)
         return NO;
     return ABS(CGRectGetMinX(button.frame) - CGRectGetMinX(frame)) < 0.5 &&
@@ -172,9 +172,9 @@ static BOOL SPKInstantsActionFrameMatches(UIButton *button, CGRect frame) {
            ABS(CGRectGetHeight(button.frame) - CGRectGetHeight(frame)) < 0.5;
 }
 
-static CGRect SPKInstantsButtonFrame(UIView *header, UIButton *button) {
+static CGRect MGInstantsButtonFrame(UIView *header, UIButton *button) {
     CGFloat side = 44.0;
-    UIView *anchor = SPKInstantsHeaderArchiveButton(header) ?: SPKInstantsFallbackRightAnchor(header, button);
+    UIView *anchor = MGInstantsHeaderArchiveButton(header) ?: MGInstantsFallbackRightAnchor(header, button);
     if (anchor) {
         return CGRectMake(CGRectGetMinX(anchor.frame) - side,
                           CGRectGetMidY(anchor.frame) - side / 2.0, side, side);
@@ -183,22 +183,22 @@ static CGRect SPKInstantsButtonFrame(UIView *header, UIButton *button) {
                       (header.bounds.size.height - side) / 2.0, side, side);
 }
 
-static void SPKInstantsPlaceButton(UIView *header) {
+static void MGInstantsPlaceButton(UIView *header) {
     if (!header)
         return;
 
-    UIButton *existing = (UIButton *)[header viewWithTag:kSPKInstantsActionButtonTag];
+    UIButton *existing = (UIButton *)[header viewWithTag:kMGInstantsActionButtonTag];
 
     // Eligibility is checked BEFORE the menu-morph early-return below. These decide whether
     // the button belongs on this header at all, and an already-placed button used to take
     // the early-return forever — so when the header switched from consumption to the
     // creation ("New instant") page, it was never removed and sat on top of the
     // gallery-upload button, which owns that slot during creation.
-    if (![SPKUtils getBoolPref:@"instants_action_btn"]) {
+    if (![MGUtils getBoolPref:@"instants_action_btn"]) {
         [existing removeFromSuperview];
         return;
     }
-    if (!SPKInstantsHeaderIsVisible(header)) {
+    if (!MGInstantsHeaderIsVisible(header)) {
         [existing removeFromSuperview];
         return;
     }
@@ -207,7 +207,7 @@ static void SPKInstantsPlaceButton(UIView *header) {
     // Even if the service cache is empty (all snaps "seen"), the view fallback in
     // the resolver will extract media from the live stack view.
     // Only skip if we're not actually consuming (e.g. creation/camera header).
-    if (!SPKInstantsHeaderIsConsumption(header)) {
+    if (!MGInstantsHeaderIsConsumption(header)) {
         [existing removeFromSuperview];
         return;
     }
@@ -223,8 +223,8 @@ static void SPKInstantsPlaceButton(UIView *header) {
     // Safe to run after the eligibility checks above: a menu morph only happens while the
     // snap viewer is up, where those checks all pass anyway.
     if (existing && existing.menu != nil && existing.superview == header) {
-        CGRect expectedFrame = SPKInstantsButtonFrame(header, existing);
-        if (SPKInstantsActionFrameMatches(existing, expectedFrame)) {
+        CGRect expectedFrame = MGInstantsButtonFrame(header, existing);
+        if (MGInstantsActionFrameMatches(existing, expectedFrame)) {
             return; // Placed and configured — leave it entirely alone.
         }
     }
@@ -232,16 +232,16 @@ static void SPKInstantsPlaceButton(UIView *header) {
     UIButton *button = existing;
     BOOL isNew = (button == nil);
     if (isNew) {
-        button = SPKActionButtonWithTag(header, kSPKInstantsActionButtonTag);
+        button = MGActionButtonWithTag(header, kMGInstantsActionButtonTag);
         button.translatesAutoresizingMaskIntoConstraints = YES;
         [header addSubview:button];
-        SPKApplyButtonStyle(button, SPKActionButtonSourceInstants);
+        MGApplyButtonStyle(button, MGActionButtonSourceInstants);
     }
 
     // Configure the menu only once per button lifecycle (when created or when the menu is
     // still nil from a prior failed resolve). Do NOT reconfigure on count changes.
     if (button.menu == nil) {
-        SPKConfigureActionButton(button, SPKInstantsActionContext(header, button));
+        MGConfigureActionButton(button, MGInstantsActionContext(header, button));
 
         // If configure resulted in no menu (resolver returned nil because the stack view
         // isn't populated yet), schedule a single retry after a short delay.
@@ -251,9 +251,9 @@ static void SPKInstantsPlaceButton(UIView *header) {
                 UIView *strongHeader = weakHeader;
                 if (!strongHeader || !strongHeader.window)
                     return;
-                UIButton *retryButton = (UIButton *)[strongHeader viewWithTag:kSPKInstantsActionButtonTag];
+                UIButton *retryButton = (UIButton *)[strongHeader viewWithTag:kMGInstantsActionButtonTag];
                 if (retryButton && !retryButton.menu) {
-                    SPKConfigureActionButton(retryButton, SPKInstantsActionContext(strongHeader, retryButton));
+                    MGConfigureActionButton(retryButton, MGInstantsActionContext(strongHeader, retryButton));
                     retryButton.hidden = NO;
                     retryButton.alpha = 1.0;
                 }
@@ -261,8 +261,8 @@ static void SPKInstantsPlaceButton(UIView *header) {
         }
     }
 
-    CGRect expectedFrame = SPKInstantsButtonFrame(header, button);
-    if (!SPKInstantsActionFrameMatches(button, expectedFrame))
+    CGRect expectedFrame = MGInstantsButtonFrame(header, button);
+    if (!MGInstantsActionFrameMatches(button, expectedFrame))
         button.frame = expectedFrame;
     button.hidden = NO;
     button.alpha = 1.0;
@@ -271,20 +271,20 @@ static void SPKInstantsPlaceButton(UIView *header) {
 
 // MARK: - Hook
 
-typedef void (*SPKInstantsHeaderLayoutIMP)(id, SEL);
-static SPKInstantsHeaderLayoutIMP orig_instantsHeaderLayoutSubviews = NULL;
+typedef void (*MGInstantsHeaderLayoutIMP)(id, SEL);
+static MGInstantsHeaderLayoutIMP orig_instantsHeaderLayoutSubviews = NULL;
 
 static void replaced_instantsHeaderLayoutSubviews(id self, SEL _cmd) {
     if (orig_instantsHeaderLayoutSubviews)
         orig_instantsHeaderLayoutSubviews(self, _cmd);
-    SPKInstantsPlaceButton((UIView *)self);
+    MGInstantsPlaceButton((UIView *)self);
 }
 
-static void SPKHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
+static void MGHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     Method method = cls ? class_getInstanceMethod(cls, selector) : NULL;
     if (!cls || !method) {
-        SPKLog(@"Instants", @"[Sparkle] Missing hook target %s %@", className, NSStringFromSelector(selector));
+        MGLog(@"Instants", @"[MartyGram] Missing hook target %s %@", className, NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(cls, selector, replacement, original);
@@ -292,41 +292,41 @@ static void SPKHookInstanceMethod(const char *className, SEL selector, IMP repla
 
 // MARK: - Retry & Installation
 
-static BOOL sSPKInstantsActionButtonHooksInstalled = NO;
-static BOOL sSPKInstantsActionButtonRetryScheduled = NO;
+static BOOL sMGInstantsActionButtonHooksInstalled = NO;
+static BOOL sMGInstantsActionButtonRetryScheduled = NO;
 
-static void SPKInstallInstantsActionButtonHooksAttempt(NSUInteger attempt) {
-    if (sSPKInstantsActionButtonHooksInstalled)
+static void MGInstallInstantsActionButtonHooksAttempt(NSUInteger attempt) {
+    if (sMGInstantsActionButtonHooksInstalled)
         return;
 
     Class headerClass = objc_getClass("_TtC45IGQuickSnapNavigationV3HeaderButtonController39IGQuickSnapNavigationV3HeaderButtonView");
     if (!headerClass) {
         if (attempt == 0 || attempt == 5 || attempt == 15 || attempt == 30) {
-            SPKLog(@"Instants", @"QuickSnap header class missing; retry attempt=%lu", (unsigned long)attempt);
+            MGLog(@"Instants", @"QuickSnap header class missing; retry attempt=%lu", (unsigned long)attempt);
         }
         if (attempt >= 60) {
-            SPKLog(@"Instants", @"QuickSnap header class still missing after retries; Instants action button inactive");
+            MGLog(@"Instants", @"QuickSnap header class still missing after retries; Instants action button inactive");
             return;
         }
-        if (!sSPKInstantsActionButtonRetryScheduled) {
-            sSPKInstantsActionButtonRetryScheduled = YES;
+        if (!sMGInstantsActionButtonRetryScheduled) {
+            sMGInstantsActionButtonRetryScheduled = YES;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                sSPKInstantsActionButtonRetryScheduled = NO;
-                SPKInstallInstantsActionButtonHooksAttempt(attempt + 1);
+                sMGInstantsActionButtonRetryScheduled = NO;
+                MGInstallInstantsActionButtonHooksAttempt(attempt + 1);
             });
         }
         return;
     }
 
-    SPKHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController39IGQuickSnapNavigationV3HeaderButtonView",
+    MGHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController39IGQuickSnapNavigationV3HeaderButtonView",
                           @selector(layoutSubviews),
                           (IMP)replaced_instantsHeaderLayoutSubviews,
                           (IMP *)&orig_instantsHeaderLayoutSubviews);
-    SPKInstallInstantsResolverHooks();
-    sSPKInstantsActionButtonHooksInstalled = YES;
-    SPKLog(@"Instants", @"[Sparkle] Instants action button hooks installed");
+    MGInstallInstantsResolverHooks();
+    sMGInstantsActionButtonHooksInstalled = YES;
+    MGLog(@"Instants", @"[MartyGram] Instants action button hooks installed");
 }
 
-extern "C" void SPKInstallInstantsActionButtonHooksIfEnabled(void) {
-    SPKInstallInstantsActionButtonHooksAttempt(0);
+extern "C" void MGInstallInstantsActionButtonHooksIfEnabled(void) {
+    MGInstallInstantsActionButtonHooksAttempt(0);
 }

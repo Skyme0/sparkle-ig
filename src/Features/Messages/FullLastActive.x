@@ -18,49 +18,49 @@
 // server-side and cannot be undone from the client.
 
 #import "../../InstagramHeaders.h"
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 #import <objc/runtime.h>
 #import <objc/message.h>
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 // Instagram's presence "Active now" window. Inside it we leave IG's own string
 // alone so the live indicator keeps reading "Active now".
-static const NSTimeInterval kSPKActiveNowWindow = 300.0;
+static const NSTimeInterval kMGActiveNowWindow = 300.0;
 
 // The feature is on whenever the format pref is anything other than "off".
-static BOOL SPKLastActiveEnabled(void) {
-    NSString *style = [SPKUtils getStringPref:@"msgs_last_active_format"] ?: @"off";
+static BOOL MGLastActiveEnabled(void) {
+    NSString *style = [MGUtils getStringPref:@"msgs_last_active_format"] ?: @"off";
     return ![style isEqualToString:@"off"];
 }
 
 // Builds a locale-aware absolute timestamp and wraps it in the localized
 // "Last active" status. Date order, punctuation and hour cycle come from the
-// active Sparkle language rather than English source literals.
-static NSString *SPKFormattedLastActive(NSDate *date) {
+// active MartyGram language rather than English source literals.
+static NSString *MGFormattedLastActive(NSDate *date) {
     NSCalendar *cal = [NSCalendar currentCalendar];
     NSDate *now = [NSDate date];
     BOOL sameDay = [cal isDate:date inSameDayAsDate:now];
     BOOL sameYear = [cal component:NSCalendarUnitYear fromDate:date] ==
                     [cal component:NSCalendarUnitYear fromDate:now];
 
-    NSString *style = [SPKUtils getStringPref:@"msgs_last_active_format"] ?: @"smart";
+    NSString *style = [MGUtils getStringPref:@"msgs_last_active_format"] ?: @"smart";
     NSString *body = nil;
     if ([style isEqualToString:@"smart"] && sameDay) {
-        body = [SPKUtils spk_formattedTime:date];
+        body = [MGUtils mg_formattedTime:date];
     } else {
-        body = [SPKUtils spk_formattedDateTime:date includingYear:!sameYear];
+        body = [MGUtils mg_formattedDateTime:date includingYear:!sameYear];
     }
     if (!body.length)
         return nil;
-    return [NSString stringWithFormat:SPKL(@"MESSAGES_LAST_ACTIVE_STATUS_FORMAT"), body];
+    return [NSString stringWithFormat:MGL(@"MESSAGES_LAST_ACTIVE_STATUS_FORMAT"), body];
 }
 
 // Digs the recipient's last-active date out of the title view. Primary path
 // mirrors IG's own wiring (delegate → state provider → thread view model);
 // fallbacks probe the title view's own models. All KVC, all guarded — a miss
 // just no-ops the feature on that build.
-static NSDate *SPKCoerceDate(id value) {
+static NSDate *MGCoerceDate(id value) {
     if ([value isKindOfClass:[NSDate class]])
         return value;
     if ([value isKindOfClass:[NSNumber class]]) {
@@ -73,17 +73,17 @@ static NSDate *SPKCoerceDate(id value) {
     return nil;
 }
 
-static NSDate *SPKValueForKeyPathSafely(id object, NSString *key) {
+static NSDate *MGValueForKeyPathSafely(id object, NSString *key) {
     if (!object)
         return nil;
     @try {
-        return SPKCoerceDate([object valueForKey:key]);
+        return MGCoerceDate([object valueForKey:key]);
     } @catch (__unused NSException *e) {
     }
     return nil;
 }
 
-static NSDate *SPKLastActiveDateForTitleView(IGDirectLeftAlignedTitleView *titleView) {
+static NSDate *MGLastActiveDateForTitleView(IGDirectLeftAlignedTitleView *titleView) {
     // Path 1: delegate's state provider view model (IG's own source of truth).
     if ([titleView respondsToSelector:@selector(delegate)]) {
         id delegate = [titleView delegate];
@@ -94,7 +94,7 @@ static NSDate *SPKLastActiveDateForTitleView(IGDirectLeftAlignedTitleView *title
                 SEL vmSel = NSSelectorFromString(@"viewModel");
                 if ([stateProvider respondsToSelector:vmSel]) {
                     id viewModel = ((id (*)(id, SEL))objc_msgSend)(stateProvider, vmSel);
-                    NSDate *date = SPKValueForKeyPathSafely(viewModel, @"lastActiveTime");
+                    NSDate *date = MGValueForKeyPathSafely(viewModel, @"lastActiveTime");
                     if (date)
                         return date;
                 }
@@ -103,11 +103,11 @@ static NSDate *SPKLastActiveDateForTitleView(IGDirectLeftAlignedTitleView *title
     }
 
     // Path 2/3: the title view's own models sometimes carry the date directly.
-    NSDate *date = SPKValueForKeyPathSafely(titleView.titleViewModel, @"lastActiveTime");
+    NSDate *date = MGValueForKeyPathSafely(titleView.titleViewModel, @"lastActiveTime");
     if (date)
         return date;
     if ([titleView respondsToSelector:@selector(_currentSubtitleViewModel)])
-        date = SPKValueForKeyPathSafely([titleView _currentSubtitleViewModel], @"lastActiveTime");
+        date = MGValueForKeyPathSafely([titleView _currentSubtitleViewModel], @"lastActiveTime");
     return date;
 }
 
@@ -115,14 +115,14 @@ static NSDate *SPKLastActiveDateForTitleView(IGDirectLeftAlignedTitleView *title
 // builds the "Active at ..." replacement while preserving IG's styling. Returns
 // nil (leave IG's string) inside the "Active now" window, when there's nothing
 // to format, or when the result would be identical.
-static NSAttributedString *SPKFormattedPresenceAttributedString(NSAttributedString *orig, NSDate *date) {
+static NSAttributedString *MGFormattedPresenceAttributedString(NSAttributedString *orig, NSDate *date) {
     if (!date)
         return nil;
     // Within IG's presence window — let it keep rendering "Active now".
-    if ([[NSDate date] timeIntervalSinceDate:date] < kSPKActiveNowWindow)
+    if ([[NSDate date] timeIntervalSinceDate:date] < kMGActiveNowWindow)
         return nil;
 
-    NSString *formatted = SPKFormattedLastActive(date);
+    NSString *formatted = MGFormattedLastActive(date);
     if (!formatted.length)
         return nil;
 
@@ -134,8 +134,8 @@ static NSAttributedString *SPKFormattedPresenceAttributedString(NSAttributedStri
     return replacement;
 }
 
-static void SPKRewriteLastActiveSubtitle(IGDirectLeftAlignedTitleView *titleView) {
-    if (!SPKLastActiveEnabled())
+static void MGRewriteLastActiveSubtitle(IGDirectLeftAlignedTitleView *titleView) {
+    if (!MGLastActiveEnabled())
         return;
     if (![titleView respondsToSelector:@selector(_currentSubtitleViewModel)])
         return;
@@ -144,7 +144,7 @@ static void SPKRewriteLastActiveSubtitle(IGDirectLeftAlignedTitleView *titleView
     if (!subtitle)
         return;
 
-    NSDate *date = SPKLastActiveDateForTitleView(titleView);
+    NSDate *date = MGLastActiveDateForTitleView(titleView);
     if (!date)
         return;
 
@@ -152,7 +152,7 @@ static void SPKRewriteLastActiveSubtitle(IGDirectLeftAlignedTitleView *titleView
         id current = [subtitle valueForKey:@"text"];
         if (![current isKindOfClass:[NSAttributedString class]])
             return;
-        NSAttributedString *replacement = SPKFormattedPresenceAttributedString(current, date);
+        NSAttributedString *replacement = MGFormattedPresenceAttributedString(current, date);
         if (!replacement)
             return;
 
@@ -170,36 +170,36 @@ static void SPKRewriteLastActiveSubtitle(IGDirectLeftAlignedTitleView *titleView
     }
 }
 
-%group SPKFullLastActiveHooks
+%group MGFullLastActiveHooks
 
 %hook IGDirectLeftAlignedTitleView
 
 - (void)setTitleViewModel:(id)titleViewModel {
     %orig;
-    SPKRewriteLastActiveSubtitle(self);
+    MGRewriteLastActiveSubtitle(self);
 }
 
 - (void)animationCoordinatorDidUpdate:(id)coordinator {
     %orig;
-    SPKRewriteLastActiveSubtitle(self);
+    MGRewriteLastActiveSubtitle(self);
 }
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"FullLastActive.layoutSubviews");
-    SPKRewriteLastActiveSubtitle(self);
+    MG_PERF_SCOPE(@"FullLastActive.layoutSubviews");
+    MGRewriteLastActiveSubtitle(self);
 }
 
 %end
 
 %end
 
-void SPKInstallFullLastActiveHooksIfEnabled(void) {
-    if (!SPKLastActiveEnabled())
+void MGInstallFullLastActiveHooksIfEnabled(void) {
+    if (!MGLastActiveEnabled())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKFullLastActiveHooks);
+        %init(MGFullLastActiveHooks);
     });
 }

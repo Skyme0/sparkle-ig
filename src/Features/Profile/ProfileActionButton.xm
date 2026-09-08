@@ -7,24 +7,24 @@
 
 #import "../../AssetUtils.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/Gallery/SPKGalleryOriginController.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/MediaPreview/SPKFullScreenMediaPlayer.h"
-#import "../../Shared/UI/SPKChromeGlassMirror.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/Gallery/MGGalleryOriginController.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/MediaPreview/MGFullScreenMediaPlayer.h"
+#import "../../Shared/UI/MGChromeGlassMirror.h"
+#import "../../App/MGPerfMeter.h"
 
-static CGFloat const kSPKProfileActionButtonWidth = 44.0;
-static CGFloat const kSPKProfileActionButtonHeight = 44.0;
-static CGFloat const kSPKProfileActionIconPointSize = 24.0;
-static const void *kSPKProfileHeaderActionButtonAssocKey = &kSPKProfileHeaderActionButtonAssocKey;
-static const void *kSPKProfileHeaderTitleViewKey = &kSPKProfileHeaderTitleViewKey;
-static const void *kSPKProfileLastExpectedFrameKey = &kSPKProfileLastExpectedFrameKey;
-static const void *kSPKProfileTitleIsCenteredKey = &kSPKProfileTitleIsCenteredKey;
-static NSInteger const kSPKProfileActionButtonMaxInstallAttempts = 6;
+static CGFloat const kMGProfileActionButtonWidth = 44.0;
+static CGFloat const kMGProfileActionButtonHeight = 44.0;
+static CGFloat const kMGProfileActionIconPointSize = 24.0;
+static const void *kMGProfileHeaderActionButtonAssocKey = &kMGProfileHeaderActionButtonAssocKey;
+static const void *kMGProfileHeaderTitleViewKey = &kMGProfileHeaderTitleViewKey;
+static const void *kMGProfileLastExpectedFrameKey = &kMGProfileLastExpectedFrameKey;
+static const void *kMGProfileTitleIsCenteredKey = &kMGProfileTitleIsCenteredKey;
+static NSInteger const kMGProfileActionButtonMaxInstallAttempts = 6;
 
-static id SPKProfileSafeValue(id target, NSString *key) {
+static id MGProfileSafeValue(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
     @try {
@@ -34,7 +34,7 @@ static id SPKProfileSafeValue(id target, NSString *key) {
     return nil;
 }
 
-static NSString *SPKProfileStringValue(id value) {
+static NSString *MGProfileStringValue(id value) {
     if (!value)
         return nil;
     if ([value isKindOfClass:[NSString class]])
@@ -46,7 +46,7 @@ static NSString *SPKProfileStringValue(id value) {
     return nil;
 }
 
-static NSNumber *SPKProfileNumberValue(id value) {
+static NSNumber *MGProfileNumberValue(id value) {
     if (!value)
         return nil;
     if ([value isKindOfClass:[NSNumber class]])
@@ -56,7 +56,7 @@ static NSNumber *SPKProfileNumberValue(id value) {
     return nil;
 }
 
-static id SPKProfileResolvedUserFromObject(id object, NSInteger depth) {
+static id MGProfileResolvedUserFromObject(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
 
@@ -65,31 +65,31 @@ static id SPKProfileResolvedUserFromObject(id object, NSInteger depth) {
         if ([key containsString:@"."]) {
             id current = object;
             for (NSString *part in [key componentsSeparatedByString:@"."]) {
-                current = SPKProfileSafeValue(current, part);
+                current = MGProfileSafeValue(current, part);
                 if (!current)
                     break;
             }
             value = current;
         } else {
-            value = SPKProfileSafeValue(object, key);
+            value = MGProfileSafeValue(object, key);
         }
         if (value)
             return value;
     }
 
     for (NSString *key in @[ @"delegate", @"viewController", @"_viewController", @"nextResponder" ]) {
-        id nested = SPKProfileSafeValue(object, key);
+        id nested = MGProfileSafeValue(object, key);
         if (nested && nested != object) {
-            id resolved = SPKProfileResolvedUserFromObject(nested, depth + 1);
+            id resolved = MGProfileResolvedUserFromObject(nested, depth + 1);
             if (resolved)
                 return resolved;
         }
     }
 
     if ([object isKindOfClass:[UIView class]]) {
-        UIViewController *controller = [SPKUtils nearestViewControllerForView:(UIView *)object];
+        UIViewController *controller = [MGUtils nearestViewControllerForView:(UIView *)object];
         if (controller && controller != object) {
-            id resolved = SPKProfileResolvedUserFromObject(controller, depth + 1);
+            id resolved = MGProfileResolvedUserFromObject(controller, depth + 1);
             if (resolved)
                 return resolved;
         }
@@ -98,37 +98,37 @@ static id SPKProfileResolvedUserFromObject(id object, NSInteger depth) {
     return nil;
 }
 
-static NSString *SPKProfileUsername(id user) {
-    return SPKProfileStringValue(SPKProfileSafeValue(user, @"username"));
+static NSString *MGProfileUsername(id user) {
+    return MGProfileStringValue(MGProfileSafeValue(user, @"username"));
 }
 
-static NSString *SPKProfileUserPK(id user) {
-    NSString *pk = SPKProfileStringValue(SPKProfileSafeValue(user, @"pk"));
+static NSString *MGProfileUserPK(id user) {
+    NSString *pk = MGProfileStringValue(MGProfileSafeValue(user, @"pk"));
     if (pk.length == 0)
-        pk = SPKProfileStringValue(SPKProfileSafeValue(user, @"id"));
+        pk = MGProfileStringValue(MGProfileSafeValue(user, @"id"));
     if (pk.length == 0)
-        pk = [SPKUtils pkFromIGUser:user];
+        pk = [MGUtils pkFromIGUser:user];
     return pk;
 }
 
-static NSString *SPKProfileFullName(id user) {
-    NSString *name = SPKProfileStringValue(SPKProfileSafeValue(user, @"fullName"));
+static NSString *MGProfileFullName(id user) {
+    NSString *name = MGProfileStringValue(MGProfileSafeValue(user, @"fullName"));
     if (name.length == 0)
-        name = SPKProfileStringValue(SPKProfileSafeValue(user, @"full_name"));
+        name = MGProfileStringValue(MGProfileSafeValue(user, @"full_name"));
     if (name.length == 0)
-        name = SPKProfileStringValue(SPKProfileSafeValue(user, @"name"));
+        name = MGProfileStringValue(MGProfileSafeValue(user, @"name"));
     return name;
 }
 
-static NSString *SPKProfileBiography(id user) {
-    NSString *bio = SPKProfileStringValue(SPKProfileSafeValue(user, @"biography"));
+static NSString *MGProfileBiography(id user) {
+    NSString *bio = MGProfileStringValue(MGProfileSafeValue(user, @"biography"));
     if (bio.length == 0)
-        bio = SPKProfileStringValue(SPKProfileSafeValue(user, @"bio"));
+        bio = MGProfileStringValue(MGProfileSafeValue(user, @"bio"));
     return bio;
 }
 
-static NSURL *SPKProfileURL(id user) {
-    NSString *username = SPKProfileUsername(user);
+static NSURL *MGProfileURL(id user) {
+    NSString *username = MGProfileUsername(user);
     if (username.length == 0)
         return nil;
     NSString *encoded = [username stringByAddingPercentEncodingWithAllowedCharacters:[NSCharacterSet URLPathAllowedCharacterSet]];
@@ -137,129 +137,129 @@ static NSURL *SPKProfileURL(id user) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"https://www.instagram.com/%@/", encoded]];
 }
 
-static UIViewController *SPKProfileSourceController(id sourceObject, UIView *sourceView) {
+static UIViewController *MGProfileSourceController(id sourceObject, UIView *sourceView) {
     if ([sourceObject isKindOfClass:[UIViewController class]]) {
         return (UIViewController *)sourceObject;
     }
     UIViewController *controller = nil;
-    id value = SPKProfileSafeValue(sourceObject, @"viewController");
+    id value = MGProfileSafeValue(sourceObject, @"viewController");
     if ([value isKindOfClass:[UIViewController class]]) {
         controller = (UIViewController *)value;
     }
     if (!controller) {
-        value = SPKProfileSafeValue(sourceObject, @"_viewController");
+        value = MGProfileSafeValue(sourceObject, @"_viewController");
         if ([value isKindOfClass:[UIViewController class]]) {
             controller = (UIViewController *)value;
         }
     }
     if (!controller && sourceView) {
-        controller = [SPKUtils nearestViewControllerForView:sourceView];
+        controller = [MGUtils nearestViewControllerForView:sourceView];
     }
     return controller;
 }
 
-@interface SPKProfileHeaderActionButton : SPKActionMenuButton
+@interface MGProfileHeaderActionButton : MGActionMenuButton
 @property (nonatomic, weak) id sourceObject;
-@property (nonatomic, assign) BOOL spkDidConfigure;
+@property (nonatomic, assign) BOOL mgDidConfigure;
 @property (nonatomic, assign) BOOL fallbackToCurrentUser;
-@property (nonatomic, strong) UIView *spkGlassView;
-@property (nonatomic, assign) BOOL spkGlassUnavailable;
+@property (nonatomic, strong) UIView *mgGlassView;
+@property (nonatomic, assign) BOOL mgGlassUnavailable;
 @end
 
-static void SPKConfigureProfileActionButton(SPKProfileHeaderActionButton *button);
-static void SPKProfileUpdateGlass(SPKProfileHeaderActionButton *button, UIView *headerView);
+static void MGConfigureProfileActionButton(MGProfileHeaderActionButton *button);
+static void MGProfileUpdateGlass(MGProfileHeaderActionButton *button, UIView *headerView);
 
-@implementation SPKProfileHeaderActionButton
+@implementation MGProfileHeaderActionButton
 
 - (CGSize)sizeThatFits:(CGSize)size {
     (void)size;
-    return CGSizeMake(kSPKProfileActionButtonWidth, kSPKProfileActionButtonHeight);
+    return CGSizeMake(kMGProfileActionButtonWidth, kMGProfileActionButtonHeight);
 }
 
 - (CGSize)intrinsicContentSize {
-    return CGSizeMake(kSPKProfileActionButtonWidth, kSPKProfileActionButtonHeight);
+    return CGSizeMake(kMGProfileActionButtonWidth, kMGProfileActionButtonHeight);
 }
 
 - (void)setFrame:(CGRect)frame {
-    frame.size.width = kSPKProfileActionButtonWidth;
-    frame.size.height = kSPKProfileActionButtonHeight;
+    frame.size.width = kMGProfileActionButtonWidth;
+    frame.size.height = kMGProfileActionButtonHeight;
     [super setFrame:frame];
 }
 
 - (void)setBounds:(CGRect)bounds {
-    bounds.size.width = kSPKProfileActionButtonWidth;
-    bounds.size.height = kSPKProfileActionButtonHeight;
+    bounds.size.width = kMGProfileActionButtonWidth;
+    bounds.size.height = kMGProfileActionButtonHeight;
     [super setBounds:bounds];
 }
 
 - (void)didMoveToWindow {
-    SPK_PERF_SCOPE(@"ProfileActionButton.didMoveToWindow");
+    MG_PERF_SCOPE(@"ProfileActionButton.didMoveToWindow");
     [super didMoveToWindow];
-    if (self.window && !self.spkDidConfigure) {
-        self.spkDidConfigure = YES;
+    if (self.window && !self.mgDidConfigure) {
+        self.mgDidConfigure = YES;
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKConfigureProfileActionButton(self);
+            MGConfigureProfileActionButton(self);
         });
     }
-    // The bubble stays in sync without polling: SPKChromeGlassMirror hooks setAlpha:
+    // The bubble stays in sync without polling: MGChromeGlassMirror hooks setAlpha:
     // on IG's own bubbles, so the header is marked for layout whenever IG fades one
     // (the scroll-collapse doesn't otherwise re-run its layoutSubviews).
 }
 
 - (void)setSourceObject:(id)sourceObject {
     _sourceObject = sourceObject;
-    _spkDidConfigure = NO;
+    _mgDidConfigure = NO;
     if (self.window) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKConfigureProfileActionButton(self);
+            MGConfigureProfileActionButton(self);
         });
     }
 }
 
 - (void)setMenu:(UIMenu *)menu {
     [super setMenu:menu];
-    self.spkDidConfigure = YES;
+    self.mgDidConfigure = YES;
 }
 
 @end
 
-static SPKActionButtonContext *SPKProfileActionContext(SPKProfileHeaderActionButton *button) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    __weak SPKProfileHeaderActionButton *weakButton = button;
-    context.source = SPKActionButtonSourceProfile;
+static MGActionButtonContext *MGProfileActionContext(MGProfileHeaderActionButton *button) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    __weak MGProfileHeaderActionButton *weakButton = button;
+    context.source = MGActionButtonSourceProfile;
     context.view = button;
-    context.controller = SPKProfileSourceController(button.sourceObject ?: button, button);
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceProfile);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceProfile);
-    context.mediaResolver = ^id(__unused SPKActionButtonContext *resolvedContext) {
-        SPKProfileHeaderActionButton *strongButton = weakButton;
-        id user = SPKProfileResolvedUserFromObject(strongButton.sourceObject ?: strongButton, 0);
+    context.controller = MGProfileSourceController(button.sourceObject ?: button, button);
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceProfile);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceProfile);
+    context.mediaResolver = ^id(__unused MGActionButtonContext *resolvedContext) {
+        MGProfileHeaderActionButton *strongButton = weakButton;
+        id user = MGProfileResolvedUserFromObject(strongButton.sourceObject ?: strongButton, 0);
         if (!user && strongButton.fallbackToCurrentUser) {
-            user = SPKProfileSafeValue([SPKUtils activeUserSession], @"user");
+            user = MGProfileSafeValue([MGUtils activeUserSession], @"user");
         }
         return user;
     };
-    context.visibilityResolver = ^BOOL(__unused SPKActionButtonContext *resolvedContext,
+    context.visibilityResolver = ^BOOL(__unused MGActionButtonContext *resolvedContext,
                                        NSString *identifier,
                                        __unused id media,
                                        NSArray *entries,
                                        __unused NSInteger currentIndex) {
-        if ([identifier isEqualToString:kSPKActionProfileCopyInfo])
+        if ([identifier isEqualToString:kMGActionProfileCopyInfo])
             return YES;
-        if ([identifier isEqualToString:kSPKActionOpenTopicSettings])
+        if ([identifier isEqualToString:kMGActionOpenTopicSettings])
             return YES;
         return entries.count > 0;
     };
     return context;
 }
 
-static void SPKConfigureProfileActionButton(SPKProfileHeaderActionButton *button) {
+static void MGConfigureProfileActionButton(MGProfileHeaderActionButton *button) {
     if (!button)
         return;
 
-    id user = SPKProfileResolvedUserFromObject(button.sourceObject ?: button, 0);
+    id user = MGProfileResolvedUserFromObject(button.sourceObject ?: button, 0);
     if (!user && button.fallbackToCurrentUser) {
-        user = SPKProfileSafeValue([SPKUtils activeUserSession], @"user");
+        user = MGProfileSafeValue([MGUtils activeUserSession], @"user");
     }
     if (!user) {
         button.hidden = YES;
@@ -267,34 +267,34 @@ static void SPKConfigureProfileActionButton(SPKProfileHeaderActionButton *button
     }
 
     button.hidden = NO;
-    SPKApplyButtonStyle(button, SPKActionButtonSourceProfile);
-    SPKConfigureActionButton(button, SPKProfileActionContext(button));
+    MGApplyButtonStyle(button, MGActionButtonSourceProfile);
+    MGConfigureActionButton(button, MGProfileActionContext(button));
 }
 
-static SPKProfileHeaderActionButton *SPKProfileBuildHeaderActionButton(id sourceObject) {
-    SPKProfileHeaderActionButton *button = [[SPKProfileHeaderActionButton alloc] initWithSymbol:@""
-                                                                                      pointSize:kSPKProfileActionIconPointSize
-                                                                                       diameter:kSPKProfileActionButtonWidth];
-    button.accessibilityIdentifier = @"sparkle-profile-action-button";
+static MGProfileHeaderActionButton *MGProfileBuildHeaderActionButton(id sourceObject) {
+    MGProfileHeaderActionButton *button = [[MGProfileHeaderActionButton alloc] initWithSymbol:@""
+                                                                                      pointSize:kMGProfileActionIconPointSize
+                                                                                       diameter:kMGProfileActionButtonWidth];
+    button.accessibilityIdentifier = @"martygram-profile-action-button";
     button.translatesAutoresizingMaskIntoConstraints = YES;
-    button.frame = CGRectMake(0.0, 0.0, kSPKProfileActionButtonWidth, kSPKProfileActionButtonHeight);
-    button.bounds = CGRectMake(0.0, 0.0, kSPKProfileActionButtonWidth, kSPKProfileActionButtonHeight);
+    button.frame = CGRectMake(0.0, 0.0, kMGProfileActionButtonWidth, kMGProfileActionButtonHeight);
+    button.bounds = CGRectMake(0.0, 0.0, kMGProfileActionButtonWidth, kMGProfileActionButtonHeight);
     button.contentHorizontalAlignment = UIControlContentHorizontalAlignmentCenter;
     button.contentVerticalAlignment = UIControlContentVerticalAlignmentCenter;
     button.contentEdgeInsets = UIEdgeInsetsZero;
     button.imageEdgeInsets = UIEdgeInsetsZero;
     button.tintColor = [UIColor labelColor];
-    SPKApplyButtonStyle(button, SPKActionButtonSourceProfile);
+    MGApplyButtonStyle(button, MGActionButtonSourceProfile);
     button.sourceObject = sourceObject;
     return button;
 }
 
-static SPKProfileHeaderActionButton *SPKProfileGetOrCreateActionButton(UIView *headerView) {
-    SPKProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kSPKProfileHeaderActionButtonAssocKey);
-    if (![button isKindOfClass:[SPKProfileHeaderActionButton class]]) {
-        button = SPKProfileBuildHeaderActionButton(headerView);
+static MGProfileHeaderActionButton *MGProfileGetOrCreateActionButton(UIView *headerView) {
+    MGProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kMGProfileHeaderActionButtonAssocKey);
+    if (![button isKindOfClass:[MGProfileHeaderActionButton class]]) {
+        button = MGProfileBuildHeaderActionButton(headerView);
         objc_setAssociatedObject(headerView,
-                                 kSPKProfileHeaderActionButtonAssocKey,
+                                 kMGProfileHeaderActionButtonAssocKey,
                                  button,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     } else if (button.sourceObject != headerView) {
@@ -303,15 +303,15 @@ static SPKProfileHeaderActionButton *SPKProfileGetOrCreateActionButton(UIView *h
     return button;
 }
 
-static void SPKProfileCollectTrailingControls(UIView *view, UIView *headerView, NSMutableArray<NSValue *> *out) {
+static void MGProfileCollectTrailingControls(UIView *view, UIView *headerView, NSMutableArray<NSValue *> *out) {
     if (!view || !headerView)
         return;
-    if ([view.accessibilityIdentifier isEqualToString:@"sparkle-profile-action-button"])
+    if ([view.accessibilityIdentifier isEqualToString:@"martygram-profile-action-button"])
         return;
     if (view.hidden)
         return;
 
-    UIView *titleView = objc_getAssociatedObject(headerView, kSPKProfileHeaderTitleViewKey);
+    UIView *titleView = objc_getAssociatedObject(headerView, kMGProfileHeaderTitleViewKey);
     if (titleView && (view == titleView || [view isDescendantOfView:titleView])) {
         return;
     }
@@ -357,7 +357,7 @@ static void SPKProfileCollectTrailingControls(UIView *view, UIView *headerView, 
     }
 
     for (UIView *subview in view.subviews) {
-        SPKProfileCollectTrailingControls(subview, headerView, out);
+        MGProfileCollectTrailingControls(subview, headerView, out);
     }
 }
 
@@ -366,12 +366,12 @@ static void SPKProfileCollectTrailingControls(UIView *view, UIView *headerView, 
 // the rightmost edge (the verified badge sitting next to the username, a
 // re-centered title, etc.) are rejected so the button always tracks the real
 // "..." / bell trailing buttons.
-static CGRect SPKProfileGetTrailingAnchorFrame(UIView *headerView) {
+static CGRect MGProfileGetTrailingAnchorFrame(UIView *headerView) {
     if (!headerView)
         return CGRectZero;
 
     NSMutableArray<NSValue *> *frames = [NSMutableArray array];
-    SPKProfileCollectTrailingControls(headerView, headerView, frames);
+    MGProfileCollectTrailingControls(headerView, headerView, frames);
     if (frames.count == 0)
         return CGRectZero;
 
@@ -393,15 +393,15 @@ static CGRect SPKProfileGetTrailingAnchorFrame(UIView *headerView) {
     return anchor;
 }
 
-static CGRect SPKProfileGetAnyButtonFrame(UIView *view, UIView *headerView, CGRect currentFrame) {
+static CGRect MGProfileGetAnyButtonFrame(UIView *view, UIView *headerView, CGRect currentFrame) {
     if (!view || !headerView)
         return currentFrame;
-    if ([view.accessibilityIdentifier isEqualToString:@"sparkle-profile-action-button"])
+    if ([view.accessibilityIdentifier isEqualToString:@"martygram-profile-action-button"])
         return currentFrame;
     if (view.hidden || view.alpha <= 0.01)
         return currentFrame;
 
-    UIView *titleView = objc_getAssociatedObject(headerView, kSPKProfileHeaderTitleViewKey);
+    UIView *titleView = objc_getAssociatedObject(headerView, kMGProfileHeaderTitleViewKey);
     if (titleView && (view == titleView || [view isDescendantOfView:titleView])) {
         return currentFrame;
     }
@@ -420,19 +420,19 @@ static CGRect SPKProfileGetAnyButtonFrame(UIView *view, UIView *headerView, CGRe
     }
 
     for (UIView *subview in view.subviews) {
-        CGRect found = SPKProfileGetAnyButtonFrame(subview, headerView, currentFrame);
+        CGRect found = MGProfileGetAnyButtonFrame(subview, headerView, currentFrame);
         if (!CGRectIsEmpty(found))
             return found;
     }
     return currentFrame;
 }
 
-static BOOL SPKProfileIsOwnProfile(id headerView) {
-    id user = SPKProfileResolvedUserFromObject(headerView, 0);
+static BOOL MGProfileIsOwnProfile(id headerView) {
+    id user = MGProfileResolvedUserFromObject(headerView, 0);
     if (!user)
         return NO;
-    NSString *profilePK = SPKProfileUserPK(user);
-    NSString *currentUserPK = [SPKUtils currentUserPK];
+    NSString *profilePK = MGProfileUserPK(user);
+    NSString *currentUserPK = [MGUtils currentUserPK];
     if (profilePK.length > 0 && currentUserPK.length > 0 && [profilePK isEqualToString:currentUserPK]) {
         return YES;
     }
@@ -442,50 +442,50 @@ static BOOL SPKProfileIsOwnProfile(id headerView) {
 // MARK: - Liquid glass background (iOS 26)
 
 // The bubble itself, and the mirroring of IG's neighbouring one, are shared with
-// the feed / inbox header buttons — see SPKChromeGlassMirror.
+// the feed / inbox header buttons — see MGChromeGlassMirror.
 
-static void SPKProfileUpdateGlass(SPKProfileHeaderActionButton *button, UIView *headerView) {
-    if (!button || button.spkGlassUnavailable)
+static void MGProfileUpdateGlass(MGProfileHeaderActionButton *button, UIView *headerView) {
+    if (!button || button.mgGlassUnavailable)
         return;
 
-    UIView *glassView = button.spkGlassView;
+    UIView *glassView = button.mgGlassView;
     if (!glassView) {
-        glassView = SPKChromeGlassMirrorMakeBubble(@"sparkle-profile-action-glass");
+        glassView = MGChromeGlassMirrorMakeBubble(@"martygram-profile-action-glass");
         if (!glassView) {
-            button.spkGlassUnavailable = YES; // iOS < 26: don't retry every layout
+            button.mgGlassUnavailable = YES; // iOS < 26: don't retry every layout
             return;
         }
-        button.spkGlassView = glassView;
+        button.mgGlassView = glassView;
     }
 
-    SPKChromeGlassMirrorAttach(glassView, button);
+    MGChromeGlassMirrorAttach(glassView, button);
 
     // Adopt the bell / more bubble's own effect + ring, and fade with it.
-    SPKChromeGlassMirrorSync(glassView, headerView);
+    MGChromeGlassMirrorSync(glassView, headerView);
 }
 
 // MARK: - Long-username overlap
 
-static UIView *SPKProfileFindTitleView(UIView *view) {
-    if ([view.accessibilityIdentifier isEqualToString:@"sparkle-profile-action-button"])
+static UIView *MGProfileFindTitleView(UIView *view) {
+    if ([view.accessibilityIdentifier isEqualToString:@"martygram-profile-action-button"])
         return nil;
     if ([NSStringFromClass([view class]) containsString:@"TitleView"]) {
         return view;
     }
     for (UIView *subview in view.subviews) {
-        UIView *found = SPKProfileFindTitleView(subview);
+        UIView *found = MGProfileFindTitleView(subview);
         if (found)
             return found;
     }
     return nil;
 }
 
-static UILabel *SPKProfileFindUsernameLabel(UIView *view) {
+static UILabel *MGProfileFindUsernameLabel(UIView *view) {
     if ([view isKindOfClass:[UILabel class]] && [(UILabel *)view text].length > 0) {
         return (UILabel *)view;
     }
     for (UIView *subview in view.subviews) {
-        UILabel *found = SPKProfileFindUsernameLabel(subview);
+        UILabel *found = MGProfileFindUsernameLabel(subview);
         if (found)
             return found;
     }
@@ -497,12 +497,12 @@ static UILabel *SPKProfileFindUsernameLabel(UIView *view) {
 // the title view (and its label) so it ends before us and truncates with "...",
 // mirroring IG's native behaviour when a trailing button is present. Runs after
 // IG's own layout each pass, so short names are left untouched / auto-reset.
-static void SPKProfileClampTitleToButton(UIView *headerView, CGFloat buttonMinX) {
+static void MGProfileClampTitleToButton(UIView *headerView, CGFloat buttonMinX) {
     if (!headerView || buttonMinX <= 1.0)
         return;                            // no button / not positioned yet
     CGFloat limitX = buttonMinX - 8.0;     // clean gap before our button
 
-    UIView *titleView = SPKProfileFindTitleView(headerView);
+    UIView *titleView = MGProfileFindTitleView(headerView);
     if (!titleView)
         return;
 
@@ -515,7 +515,7 @@ static void SPKProfileClampTitleToButton(UIView *headerView, CGFloat buttonMinX)
         titleView.clipsToBounds = YES;
     }
 
-    UILabel *label = SPKProfileFindUsernameLabel(titleView);
+    UILabel *label = MGProfileFindUsernameLabel(titleView);
     if (label) {
         CGRect labelInHeader = [label convertRect:label.bounds toView:headerView];
         CGFloat labelOverflow = CGRectGetMaxX(labelInHeader) - limitX;
@@ -528,44 +528,44 @@ static void SPKProfileClampTitleToButton(UIView *headerView, CGFloat buttonMinX)
     }
 }
 
-static void SPKProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered, BOOL reconfigure) {
-    if (![SPKUtils getBoolPref:@"profile_action_btn"]) {
-        SPKProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kSPKProfileHeaderActionButtonAssocKey);
+static void MGProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered, BOOL reconfigure) {
+    if (![MGUtils getBoolPref:@"profile_action_btn"]) {
+        MGProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kMGProfileHeaderActionButtonAssocKey);
         if (button) {
             button.hidden = YES;
             [button removeFromSuperview];
-            objc_setAssociatedObject(button, kSPKProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         return;
     }
 
-    BOOL ownProfile = titleIsCentered || SPKProfileIsOwnProfile(headerView);
+    BOOL ownProfile = titleIsCentered || MGProfileIsOwnProfile(headerView);
 
     // Completely remove the action button from the own profile
     if (ownProfile) {
-        SPKProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kSPKProfileHeaderActionButtonAssocKey);
+        MGProfileHeaderActionButton *button = objc_getAssociatedObject(headerView, kMGProfileHeaderActionButtonAssocKey);
         if (button) {
             button.hidden = YES;
             [button removeFromSuperview];
-            objc_setAssociatedObject(button, kSPKProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         return;
     }
 
     // For other profiles: manual positioning on the right side
-    SPKProfileHeaderActionButton *button = SPKProfileGetOrCreateActionButton(headerView);
+    MGProfileHeaderActionButton *button = MGProfileGetOrCreateActionButton(headerView);
     button.fallbackToCurrentUser = NO;
 
     // Rebuilding the menu/context is expensive; only do it when explicitly asked
     // (initial configure / source change) or before the button has ever been set
     // up. High-frequency triggers (layout, scroll-collapse) just reposition.
-    if (reconfigure || !button.spkDidConfigure) {
-        SPKConfigureProfileActionButton(button);
+    if (reconfigure || !button.mgDidConfigure) {
+        MGConfigureProfileActionButton(button);
     }
 
     if (button.hidden) {
         [button removeFromSuperview];
-        objc_setAssociatedObject(button, kSPKProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGProfileLastExpectedFrameKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
 
@@ -576,21 +576,21 @@ static void SPKProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered
     // Keep the Liquid Glass bubble in sync with IG's buttons every layout pass.
     // Done before any early-return below so the bubble still fades while our
     // position is stable (the glass alpha changes with scroll, our frame may not).
-    SPKProfileUpdateGlass(button, headerView);
+    MGProfileUpdateGlass(button, headerView);
 
     CGFloat w = CGRectGetWidth(headerView.bounds);
     CGFloat h = CGRectGetHeight(headerView.bounds);
     if (w < 60.0 || h < 20.0)
         return;
 
-    CGFloat btnW = kSPKProfileActionButtonWidth;
-    CGFloat btnH = kSPKProfileActionButtonHeight;
+    CGFloat btnW = kMGProfileActionButtonWidth;
+    CGFloat btnH = kMGProfileActionButtonHeight;
 
     CGFloat x;
     CGFloat centerY;
 
     // Other profiles: place on RIGHT side relative to existing buttons
-    CGRect anchorFrame = SPKProfileGetTrailingAnchorFrame(headerView);
+    CGRect anchorFrame = MGProfileGetTrailingAnchorFrame(headerView);
     BOOL placedFromAnchor = NO;
 
     if (!CGRectIsEmpty(anchorFrame)) {
@@ -608,7 +608,7 @@ static void SPKProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered
         placedFromAnchor = (x >= w * 0.5);
     }
 
-    NSValue *lastVal = objc_getAssociatedObject(button, kSPKProfileLastExpectedFrameKey);
+    NSValue *lastVal = objc_getAssociatedObject(button, kMGProfileLastExpectedFrameKey);
     CGRect lastFrame = lastVal ? [lastVal CGRectValue] : CGRectZero;
 
     if (!placedFromAnchor) {
@@ -621,10 +621,10 @@ static void SPKProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered
             // Keep the good frame, but still re-clamp the title against it: IG
             // re-expands the username every layout pass, so without this the name
             // would run back under the button once we stop repositioning.
-            SPKProfileClampTitleToButton(headerView, CGRectGetMinX(lastFrame));
+            MGProfileClampTitleToButton(headerView, CGRectGetMinX(lastFrame));
             return;
         }
-        CGRect anyBtnFrame = SPKProfileGetAnyButtonFrame(headerView, headerView, CGRectZero);
+        CGRect anyBtnFrame = MGProfileGetAnyButtonFrame(headerView, headerView, CGRectZero);
         if (!CGRectIsEmpty(anyBtnFrame) && CGRectGetMidX(anyBtnFrame) >= w * 0.5) {
             centerY = CGRectGetMidY(anyBtnFrame);
         } else {
@@ -641,14 +641,14 @@ static void SPKProfilePlaceActionButton(UIView *headerView, BOOL titleIsCentered
     // not its stale live frame — so truncation tracks the button in the SAME pass
     // it moves (e.g. when More morphs into the wider Follow button and back). Runs
     // before the early-return since IG re-expands the title every layout pass.
-    SPKProfileClampTitleToButton(headerView, CGRectGetMinX(expectedFrame));
+    MGProfileClampTitleToButton(headerView, CGRectGetMinX(expectedFrame));
 
     if (button.superview == headerView && CGRectEqualToRect(expectedFrame, lastFrame)) {
         return; // Avoid layout churn and layout resetting mid-animation
     }
 
     button.frame = expectedFrame;
-    objc_setAssociatedObject(button, kSPKProfileLastExpectedFrameKey, [NSValue valueWithCGRect:expectedFrame], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGProfileLastExpectedFrameKey, [NSValue valueWithCGRect:expectedFrame], OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [headerView bringSubviewToFront:button];
 }
 
@@ -656,13 +656,13 @@ static void (*orig_profileHeaderConfigure)(id, SEL, id, id, id, BOOL);
 
 static void hooked_configureProfileHeaderView(id self, SEL _cmd, id titleView, id leftButtons, id rightButtons, BOOL titleIsCentered) {
     // For own profile, inject our button into leftButtons array
-    BOOL ownProfile = titleIsCentered || SPKProfileIsOwnProfile(self);
+    BOOL ownProfile = titleIsCentered || MGProfileIsOwnProfile(self);
 
-    if (ownProfile && [SPKUtils getBoolPref:@"profile_action_btn"]) {
+    if (ownProfile && [MGUtils getBoolPref:@"profile_action_btn"]) {
         // Create our button as a proper UIBarButtonItem or view for injection
-        SPKProfileHeaderActionButton *button = SPKProfileGetOrCreateActionButton((UIView *)self);
+        MGProfileHeaderActionButton *button = MGProfileGetOrCreateActionButton((UIView *)self);
         button.fallbackToCurrentUser = YES;
-        SPKConfigureProfileActionButton(button);
+        MGConfigureProfileActionButton(button);
 
         if (!button.hidden) {
             // Inject into leftButtons array (after the + button)
@@ -679,24 +679,24 @@ static void hooked_configureProfileHeaderView(id self, SEL _cmd, id titleView, i
     orig_profileHeaderConfigure(self, _cmd, titleView, leftButtons, rightButtons, titleIsCentered);
 
     // Save titleView so our layout scanner can ignore it and its subviews
-    objc_setAssociatedObject(self, kSPKProfileHeaderTitleViewKey, titleView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, kMGProfileHeaderTitleViewKey, titleView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     // Save titleIsCentered state for use in layoutSubviews
-    objc_setAssociatedObject(self, kSPKProfileTitleIsCenteredKey, @(titleIsCentered), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, kMGProfileTitleIsCenteredKey, @(titleIsCentered), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     UIView *header = (UIView *)self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        SPKProfilePlaceActionButton(header, titleIsCentered, YES);
+        MGProfilePlaceActionButton(header, titleIsCentered, YES);
     });
 }
 
-static void SPKProfileReplaceActionButtonFromHeader(id headerSelf) {
+static void MGProfileReplaceActionButtonFromHeader(id headerSelf) {
     if (![headerSelf isKindOfClass:[UIView class]])
         return;
     // Use saved titleIsCentered state from configure hook
-    NSNumber *savedTitleIsCentered = objc_getAssociatedObject(headerSelf, kSPKProfileTitleIsCenteredKey);
+    NSNumber *savedTitleIsCentered = objc_getAssociatedObject(headerSelf, kMGProfileTitleIsCenteredKey);
     BOOL titleIsCentered = savedTitleIsCentered ? savedTitleIsCentered.boolValue : NO;
-    SPKProfilePlaceActionButton((UIView *)headerSelf, titleIsCentered, NO);
+    MGProfilePlaceActionButton((UIView *)headerSelf, titleIsCentered, NO);
 }
 
 static void (*orig_profileHeaderLayoutSubviews)(id, SEL);
@@ -704,15 +704,15 @@ static void (*orig_profileHeaderLayoutSubviews)(id, SEL);
 static void hooked_profileHeaderLayoutSubviews(id self, SEL _cmd) {
     if (orig_profileHeaderLayoutSubviews)
         orig_profileHeaderLayoutSubviews(self, _cmd);
-    SPKProfileReplaceActionButtonFromHeader(self);
+    MGProfileReplaceActionButtonFromHeader(self);
 }
 
 static BOOL hooksInstalled = NO;
 static BOOL retryScheduled = NO;
 static NSInteger installAttempts = 0;
 
-extern "C" void SPKInstallProfileActionButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"profile_action_btn"])
+extern "C" void MGInstallProfileActionButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"profile_action_btn"])
         return;
 
     static dispatch_once_t onceToken;
@@ -727,15 +727,15 @@ extern "C" void SPKInstallProfileActionButtonHooksIfEnabled(void) {
         if (!headerClass)
             headerClass = objc_getClass("IGProfileNavigationHeaderView");
         if (!headerClass) {
-            SPKLog(@"ProfileBtn", @"Install target unavailable attempt=%ld", (long)installAttempts);
-            if (!retryScheduled && installAttempts < kSPKProfileActionButtonMaxInstallAttempts) {
+            MGLog(@"ProfileBtn", @"Install target unavailable attempt=%ld", (long)installAttempts);
+            if (!retryScheduled && installAttempts < kMGProfileActionButtonMaxInstallAttempts) {
                 retryScheduled = YES;
                 dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.75 * NSEC_PER_SEC)),
                                dispatch_get_main_queue(), ^{
-                                   @synchronized([SPKProfileHeaderActionButton class]) {
+                                   @synchronized([MGProfileHeaderActionButton class]) {
                                        retryScheduled = NO;
                                    }
-                                   SPKInstallProfileActionButtonHooksIfEnabled();
+                                   MGInstallProfileActionButtonHooksIfEnabled();
                                });
             }
             return;
@@ -756,7 +756,7 @@ extern "C" void SPKInstallProfileActionButtonHooksIfEnabled(void) {
         }
 
         hooksInstalled = configureHooked || layoutHooked;
-        SPKLog(@"ProfileBtn", @"Install class=%@ configure=%@ layout=%@ installed=%@",
+        MGLog(@"ProfileBtn", @"Install class=%@ configure=%@ layout=%@ installed=%@",
                NSStringFromClass(headerClass),
                configureHooked ? @"YES" : @"NO",
                layoutHooked ? @"YES" : @"NO",

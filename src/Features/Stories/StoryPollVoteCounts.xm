@@ -2,30 +2,30 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/UI/MGChrome.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 // ─── Constants & Types ──────────────────────────────────────────────
 
-static const char kSPKCellSectionControllerAssocKey = 0;
-static const char kSPKOverlayPollViewsAssocKey = 0;
+static const char kMGCellSectionControllerAssocKey = 0;
+static const char kMGOverlayPollViewsAssocKey = 0;
 
 // Register a poll sticker against its enclosing overlay so the overlay's
 // layoutSubviews can re-apply vote badges to just that view, instead of
 // walking the entire overlay subtree on every layout pass (the overwhelmingly
 // common case is a story with no poll at all).
-static void SPKRegisterPollViewWithOverlay(UIView *pollView) {
+static void MGRegisterPollViewWithOverlay(UIView *pollView) {
     Class overlayClass = NSClassFromString(@"IGStoryFullscreenOverlayView");
     if (!overlayClass)
         return;
     for (UIView *view = pollView.superview; view; view = view.superview) {
         if (![view isKindOfClass:overlayClass])
             continue;
-        NSHashTable *pollViews = objc_getAssociatedObject(view, &kSPKOverlayPollViewsAssocKey);
+        NSHashTable *pollViews = objc_getAssociatedObject(view, &kMGOverlayPollViewsAssocKey);
         if (!pollViews) {
             pollViews = [NSHashTable weakObjectsHashTable];
-            objc_setAssociatedObject(view, &kSPKOverlayPollViewsAssocKey, pollViews, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(view, &kMGOverlayPollViewsAssocKey, pollViews, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         if (![pollViews containsObject:pollView])
             [pollViews addObject:pollView];
@@ -35,27 +35,27 @@ static void SPKRegisterPollViewWithOverlay(UIView *pollView) {
 
 // ─── Customization ──────────────────────────────────────────────────
 // Adjust these values to customize the badge position and size.
-#define kSPKPollBadgePaddingHorizontal 12.0
-#define kSPKPollBadgePaddingVertical 6.0
-#define kSPKPollBadgeMarginRight -6.0
+#define kMGPollBadgePaddingHorizontal 12.0
+#define kMGPollBadgePaddingVertical 6.0
+#define kMGPollBadgeMarginRight -6.0
 // Set to 0.0 to center vertically, or a positive/negative value to offset from the center
-#define kSPKPollBadgeCenterYOffset -18.0
+#define kMGPollBadgeCenterYOffset -18.0
 
 // ─── Badge View ─────────────────────────────────────────────────────
 
-// The vote badge is Sparkle UI, so it honours "Hide UI on Capture" like every
+// The vote badge is MartyGram UI, so it honours "Hide UI on Capture" like every
 // other injected overlay: both the pill and its text live inside an
-// SPKChromeCanvas, whose content is excluded from screenshots and recordings.
+// MGChromeCanvas, whose content is excluded from screenshots and recordings.
 // Nothing is drawn on the container itself — that sits outside the secure
 // canvas and would survive the redaction.
-@interface SPKStoryPollVoteBadge : UIView
+@interface MGStoryPollVoteBadge : UIView
 @property (nonatomic, strong, readonly) UILabel *label;
 @property (nonatomic, strong, readonly) UIView *pill;
 - (instancetype)initWithFont:(UIFont *)font textColor:(UIColor *)textColor pillColor:(UIColor *)pillColor;
 @end
 
-@implementation SPKStoryPollVoteBadge {
-    SPKChromeCanvas *_canvas;
+@implementation MGStoryPollVoteBadge {
+    MGChromeCanvas *_canvas;
 }
 
 - (instancetype)initWithFont:(UIFont *)font textColor:(UIColor *)textColor pillColor:(UIColor *)pillColor {
@@ -69,7 +69,7 @@ static void SPKRegisterPollViewWithOverlay(UIView *pollView) {
     self.userInteractionEnabled = NO;
     self.clipsToBounds = NO;
 
-    _canvas = [SPKChromeCanvas new];
+    _canvas = [MGChromeCanvas new];
     _canvas.userInteractionEnabled = NO;
     [self addSubview:_canvas];
 
@@ -113,7 +113,7 @@ static void SPKRegisterPollViewWithOverlay(UIView *pollView) {
 
 // ─── Utilities ──────────────────────────────────────────────────────
 
-static id SPKCallMaybe(id object, NSString *selectorName) {
+static id MGCallMaybe(id object, NSString *selectorName) {
     if (!object || selectorName.length == 0)
         return nil;
     SEL selector = NSSelectorFromString(selectorName);
@@ -126,7 +126,7 @@ static id SPKCallMaybe(id object, NSString *selectorName) {
     }
 }
 
-static id SPKKVCMaybe(id object, NSString *key) {
+static id MGKVCMaybe(id object, NSString *key) {
     if (!object || key.length == 0)
         return nil;
     @try {
@@ -136,7 +136,7 @@ static id SPKKVCMaybe(id object, NSString *key) {
     }
 }
 
-static NSArray *SPKArrayIvar(id object, const char *name) {
+static NSArray *MGArrayIvar(id object, const char *name) {
     if (!object || !name)
         return nil;
     for (Class cls = [object class]; cls && cls != [NSObject class]; cls = class_getSuperclass(cls)) {
@@ -155,7 +155,7 @@ static NSArray *SPKArrayIvar(id object, const char *name) {
 
 // ─── Label & String Handling ────────────────────────────────────────
 
-static BOOL SPKStoryPollStickerIsEditing(UIView *view) {
+static BOOL MGStoryPollStickerIsEditing(UIView *view) {
     for (UIResponder *responder = view; responder; responder = responder.nextResponder) {
         NSString *className = NSStringFromClass([responder class]);
         if ([className containsString:@"StoryPostCaptureEditing"] ||
@@ -169,11 +169,11 @@ static BOOL SPKStoryPollStickerIsEditing(UIView *view) {
 
 // ─── Data Extraction ────────────────────────────────────────────────
 
-static NSInteger SPKStoryPollTallyCount(id tally) {
+static NSInteger MGStoryPollTallyCount(id tally) {
     if ([tally respondsToSelector:@selector(integerValue)])
         return [tally integerValue];
     for (NSString *selectorName in @[ @"totalCount", @"count", @"countValue", @"voteCount", @"pollVotersCount" ]) {
-        id value = SPKCallMaybe(tally, selectorName) ?: SPKKVCMaybe(tally, selectorName);
+        id value = MGCallMaybe(tally, selectorName) ?: MGKVCMaybe(tally, selectorName);
         if ([value respondsToSelector:@selector(integerValue)]) {
             return [value integerValue];
         }
@@ -182,34 +182,34 @@ static NSInteger SPKStoryPollTallyCount(id tally) {
 }
 
 // Returns the IGAPIStoryPollTappableObject -> IGAPIPollSticker -> tallies
-static id SPKStoryPollAuthoritativeSticker(id media, id viewModel) {
-    NSArray *storyPolls = SPKCallMaybe(media, @"_private_storyPolls") ?: SPKKVCMaybe(media, @"_private_storyPolls");
+static id MGStoryPollAuthoritativeSticker(id media, id viewModel) {
+    NSArray *storyPolls = MGCallMaybe(media, @"_private_storyPolls") ?: MGKVCMaybe(media, @"_private_storyPolls");
     if (![storyPolls isKindOfClass:[NSArray class]] || storyPolls.count == 0) {
-        storyPolls = SPKCallMaybe(media, @"storyPolls") ?: SPKKVCMaybe(media, @"storyPolls");
+        storyPolls = MGCallMaybe(media, @"storyPolls") ?: MGKVCMaybe(media, @"storyPolls");
     }
     if (![storyPolls isKindOfClass:[NSArray class]] || storyPolls.count == 0)
         return nil;
 
-    id viewPollValue = SPKCallMaybe(viewModel, @"pollId") ?: SPKKVCMaybe(viewModel, @"pollId");
+    id viewPollValue = MGCallMaybe(viewModel, @"pollId") ?: MGKVCMaybe(viewModel, @"pollId");
     NSString *viewPollID = [viewPollValue description];
 
     for (id storyPoll in storyPolls) {
-        id sticker = SPKCallMaybe(storyPoll, @"pollSticker") ?: SPKKVCMaybe(storyPoll, @"pollSticker");
+        id sticker = MGCallMaybe(storyPoll, @"pollSticker") ?: MGKVCMaybe(storyPoll, @"pollSticker");
         if (!sticker)
             continue;
         if (viewPollID.length == 0)
             return sticker;
-        id stickerPollValue = SPKCallMaybe(sticker, @"pollId") ?: SPKKVCMaybe(sticker, @"pollId");
+        id stickerPollValue = MGCallMaybe(sticker, @"pollId") ?: MGKVCMaybe(sticker, @"pollId");
         NSString *stickerPollID = [stickerPollValue description];
         if ([stickerPollID isEqualToString:viewPollID])
             return sticker;
     }
 
     id first = storyPolls.firstObject;
-    return SPKCallMaybe(first, @"pollSticker") ?: SPKKVCMaybe(first, @"pollSticker");
+    return MGCallMaybe(first, @"pollSticker") ?: MGKVCMaybe(first, @"pollSticker");
 }
 
-static id SPKFindMediaForPollView(UIView *pollView) {
+static id MGFindMediaForPollView(UIView *pollView) {
     // Check if any parent cell has an associated section controller.
     UICollectionViewCell *parentCell = nil;
     UIView *current = pollView;
@@ -222,9 +222,9 @@ static id SPKFindMediaForPollView(UIView *pollView) {
     }
 
     if (parentCell) {
-        id sectionController = objc_getAssociatedObject(parentCell, &kSPKCellSectionControllerAssocKey);
+        id sectionController = objc_getAssociatedObject(parentCell, &kMGCellSectionControllerAssocKey);
         if (sectionController) {
-            id media = SPKCallMaybe(sectionController, @"currentStoryItem") ?: SPKCallMaybe(sectionController, @"model");
+            id media = MGCallMaybe(sectionController, @"currentStoryItem") ?: MGCallMaybe(sectionController, @"model");
             if (media)
                 return media;
         }
@@ -233,7 +233,7 @@ static id SPKFindMediaForPollView(UIView *pollView) {
     // 2. Fallback: traverse responder chain
     for (UIResponder *responder = pollView; responder; responder = responder.nextResponder) {
         for (NSString *selectorName in @[ @"media", @"igMedia", @"storyMedia", @"storyItem", @"item", @"feedItem" ]) {
-            id media = SPKCallMaybe(responder, selectorName) ?: SPKKVCMaybe(responder, selectorName);
+            id media = MGCallMaybe(responder, selectorName) ?: MGKVCMaybe(responder, selectorName);
             if (media && media != responder)
                 return media;
         }
@@ -242,10 +242,10 @@ static id SPKFindMediaForPollView(UIView *pollView) {
     return nil;
 }
 
-static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *optionViews) {
-    if (![SPKUtils getBoolPref:@"stories_poll_vote_counts"])
+static void MGApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *optionViews) {
+    if (![MGUtils getBoolPref:@"stories_poll_vote_counts"])
         return;
-    if (!pollView.window || SPKStoryPollStickerIsEditing(pollView)) {
+    if (!pollView.window || MGStoryPollStickerIsEditing(pollView)) {
         for (UIView *subview in pollView.subviews) {
             if (subview.tag >= 998800 && subview.tag < 998900)
                 subview.hidden = YES;
@@ -253,15 +253,15 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
         return;
     }
 
-    id media = SPKFindMediaForPollView(pollView);
+    id media = MGFindMediaForPollView(pollView);
     if (!media)
         return;
 
-    id viewModel = SPKCallMaybe(pollView, @"pollSticker") ?: SPKCallMaybe(pollView, @"igapiStickerModel") ?
-                                                                                                          : SPKCallMaybe(pollView, @"exportModel");
-    id model = SPKStoryPollAuthoritativeSticker(media, viewModel) ?: viewModel;
+    id viewModel = MGCallMaybe(pollView, @"pollSticker") ?: MGCallMaybe(pollView, @"igapiStickerModel") ?
+                                                                                                          : MGCallMaybe(pollView, @"exportModel");
+    id model = MGStoryPollAuthoritativeSticker(media, viewModel) ?: viewModel;
 
-    NSArray *tallies = SPKCallMaybe(model, @"tallies") ?: SPKKVCMaybe(model, @"tallies");
+    NSArray *tallies = MGCallMaybe(model, @"tallies") ?: MGKVCMaybe(model, @"tallies");
     if (![tallies isKindOfClass:[NSArray class]] || tallies.count == 0) {
         for (UIView *subview in pollView.subviews) {
             if (subview.tag >= 998800 && subview.tag < 998900)
@@ -277,23 +277,23 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
     for (NSUInteger index = 0; index < count; index++) {
         UIView *optionView = optionViews[index];
 
-        NSInteger votes = SPKStoryPollTallyCount(tallies[index]);
+        NSInteger votes = MGStoryPollTallyCount(tallies[index]);
         NSString *formattedVotes = [formatter stringFromNumber:@(votes)] ?: [NSString stringWithFormat:@"%td", votes];
 
         // Use a unique tag for each option view's badge
         NSInteger badgeTag = 998800 + index;
         UIView *existing = [pollView viewWithTag:badgeTag];
-        SPKStoryPollVoteBadge *badge = [existing isKindOfClass:[SPKStoryPollVoteBadge class]] ? (SPKStoryPollVoteBadge *)existing : nil;
+        MGStoryPollVoteBadge *badge = [existing isKindOfClass:[MGStoryPollVoteBadge class]] ? (MGStoryPollVoteBadge *)existing : nil;
         if (!badge) {
             [existing removeFromSuperview];
             // Poll stickers always render on a light card, so pin the badge to the
             // dark-mode variant (dark pill + light text) regardless of the user's
             // system appearance — otherwise it's low-contrast in dark mode.
             UITraitCollection *darkTraits = [UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark];
-            badge = [[SPKStoryPollVoteBadge alloc]
+            badge = [[MGStoryPollVoteBadge alloc]
                 initWithFont:[UIFont boldSystemFontOfSize:12]
-                   textColor:[[SPKUtils SPKColor_InstagramPrimaryText] resolvedColorWithTraitCollection:darkTraits]
-                   pillColor:[[SPKUtils SPKColor_InstagramTertiaryBackground] resolvedColorWithTraitCollection:darkTraits]];
+                   textColor:[[MGUtils MGColor_InstagramPrimaryText] resolvedColorWithTraitCollection:darkTraits]
+                   pillColor:[[MGUtils MGColor_InstagramTertiaryBackground] resolvedColorWithTraitCollection:darkTraits]];
             badge.tag = badgeTag;
             [pollView addSubview:badge];
         }
@@ -302,8 +302,8 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
         badge.label.text = formattedVotes;
 
         CGSize badgeSize = [badge.label sizeThatFits:CGSizeMake(CGFLOAT_MAX, CGFLOAT_MAX)];
-        badgeSize.width = ceil(badgeSize.width) + kSPKPollBadgePaddingHorizontal;
-        badgeSize.height = ceil(badgeSize.height) + kSPKPollBadgePaddingVertical;
+        badgeSize.width = ceil(badgeSize.width) + kMGPollBadgePaddingHorizontal;
+        badgeSize.height = ceil(badgeSize.height) + kMGPollBadgePaddingVertical;
 
         // Enforce perfect circle if the width is smaller than the height (e.g. for single digits)
         badgeSize.width = MAX(badgeSize.width, badgeSize.height);
@@ -311,8 +311,8 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
         // Convert optionView bounds to pollView coordinate space so we aren't clipped by the optionView
         CGRect optionFrame = [optionView convertRect:optionView.bounds toView:pollView];
 
-        CGFloat badgeX = CGRectGetMaxX(optionFrame) - badgeSize.width - kSPKPollBadgeMarginRight;
-        CGFloat badgeY = CGRectGetMidY(optionFrame) - (badgeSize.height / 2.0) + kSPKPollBadgeCenterYOffset;
+        CGFloat badgeX = CGRectGetMaxX(optionFrame) - badgeSize.width - kMGPollBadgeMarginRight;
+        CGFloat badgeY = CGRectGetMidY(optionFrame) - (badgeSize.height / 2.0) + kMGPollBadgeCenterYOffset;
 
         badge.frame = CGRectMake(badgeX, badgeY, badgeSize.width, badgeSize.height);
         // Rounding goes on the pill INSIDE the secure canvas, never on the
@@ -349,14 +349,14 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
 
 // ─── Hooks ──────────────────────────────────────────────────────────
 
-%group SPKStoryPollVoteCountsHooks
+%group MGStoryPollVoteCountsHooks
 
 // Bind section controller to cell so child views can easily access the current story item.
 %hook IGStoryFullscreenSectionController
 - (id)cellForItemAtIndex:(NSInteger)index {
     UICollectionViewCell *cell = %orig;
     if (cell)
-        objc_setAssociatedObject(cell, &kSPKCellSectionControllerAssocKey, self, OBJC_ASSOCIATION_ASSIGN);
+        objc_setAssociatedObject(cell, &kMGCellSectionControllerAssocKey, self, OBJC_ASSOCIATION_ASSIGN);
     return cell;
 }
 %end
@@ -365,7 +365,7 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
 - (id)cellForItemAtIndex:(NSInteger)index {
     UICollectionViewCell *cell = %orig;
     if (cell)
-        objc_setAssociatedObject(cell, &kSPKCellSectionControllerAssocKey, self, OBJC_ASSOCIATION_ASSIGN);
+        objc_setAssociatedObject(cell, &kMGCellSectionControllerAssocKey, self, OBJC_ASSOCIATION_ASSIGN);
     return cell;
 }
 %end
@@ -374,11 +374,11 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
 %hook IGPollStickerV2View
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews");
-    NSArray *options = SPKArrayIvar(self, "_optionViews");
+    MG_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews");
+    NSArray *options = MGArrayIvar(self, "_optionViews");
     if (options.count > 0) {
-        SPKApplyStoryPollVoteCounts((UIView *)self, options);
-        SPKRegisterPollViewWithOverlay((UIView *)self);
+        MGApplyStoryPollVoteCounts((UIView *)self, options);
+        MGRegisterPollViewWithOverlay((UIView *)self);
     }
 }
 %end
@@ -387,12 +387,12 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
 %hook IGPollStickerView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews2");
-    NSArray *options = SPKArrayIvar(self, "_optionViews") ?: SPKArrayIvar(self, "_voteOptionViews") ?
-                                                                                                    : SPKArrayIvar(self, "_options");
+    MG_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews2");
+    NSArray *options = MGArrayIvar(self, "_optionViews") ?: MGArrayIvar(self, "_voteOptionViews") ?
+                                                                                                    : MGArrayIvar(self, "_options");
     if (options.count > 0) {
-        SPKApplyStoryPollVoteCounts((UIView *)self, options);
-        SPKRegisterPollViewWithOverlay((UIView *)self);
+        MGApplyStoryPollVoteCounts((UIView *)self, options);
+        MGRegisterPollViewWithOverlay((UIView *)self);
     }
 }
 %end
@@ -405,32 +405,32 @@ static void SPKApplyStoryPollVoteCounts(UIView *pollView, NSArray<UIView *> *opt
 %hook IGStoryFullscreenOverlayView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews3");
-    NSHashTable *pollViews = objc_getAssociatedObject(self, &kSPKOverlayPollViewsAssocKey);
+    MG_PERF_SCOPE(@"StoryPollVoteCounts.layoutSubviews3");
+    NSHashTable *pollViews = objc_getAssociatedObject(self, &kMGOverlayPollViewsAssocKey);
     if (pollViews.count == 0)
         return;
 
     for (UIView *pollView in pollViews.allObjects) {
         if (!pollView.superview)
             continue;
-        NSArray *options = SPKArrayIvar(pollView, "_optionViews") ?: SPKArrayIvar(pollView, "_voteOptionViews") ?
-                                                                                                                : SPKArrayIvar(pollView, "_options");
+        NSArray *options = MGArrayIvar(pollView, "_optionViews") ?: MGArrayIvar(pollView, "_voteOptionViews") ?
+                                                                                                                : MGArrayIvar(pollView, "_options");
         if (options.count > 0)
-            SPKApplyStoryPollVoteCounts(pollView, options);
+            MGApplyStoryPollVoteCounts(pollView, options);
     }
 }
 %end
 
-%end // group SPKStoryPollVoteCountsHooks
+%end // group MGStoryPollVoteCountsHooks
 
 #pragma mark - Entry Point
 
-extern "C" void SPKInstallStoryPollVoteCountsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"stories_poll_vote_counts"])
+extern "C" void MGInstallStoryPollVoteCountsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"stories_poll_vote_counts"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKStoryPollVoteCountsHooks);
+        %init(MGStoryPollVoteCountsHooks);
     });
 }

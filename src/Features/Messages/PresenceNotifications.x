@@ -1,6 +1,6 @@
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
-#import "../../Shared/Messages/SPKPresenceTracking.h"
+#import "../../Shared/Messages/MGPresenceTracking.h"
 #import "../../Utils.h"
 
 #import <UserNotifications/UserNotifications.h>
@@ -9,13 +9,13 @@
 // implementation writes the new value, since that stored value is what the rest of
 // the UI is drawn from. Only done for users we would actually notify about: this
 // runs for everyone Instagram streams presence for.
-static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
-    if (!SPKPresenceNotificationsEnabled() || !SPKPresenceAppliesToUser(userPk))
+static NSNumber *MGPresenceSamplePriorState(NSString *userPk) {
+    if (!MGPresenceNotificationsEnabled() || !MGPresenceAppliesToUser(userPk))
         return nil;
-    return SPKPresenceIGActiveStateForPK(userPk);
+    return MGPresenceIGActiveStateForPK(userPk);
 }
 
-// Installed unconditionally: SPKPresenceHandleUpdate re-reads the pref on every
+// Installed unconditionally: MGPresenceHandleUpdate re-reads the pref on every
 // update, so the toggle takes effect without a restart. Presence is high-traffic,
 // so the funnel bails on the disabled/untracked case before doing any work.
 %hook IGPresenceManager
@@ -27,12 +27,12 @@ static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
                         capabilities:(unsigned long long)capabilities
                        correlationId:(id)correlationId
                        isCloseFriend:(BOOL)isCloseFriend {
-    NSString *userPk = SPKStringFromValue(pk);
-    NSNumber *prior = SPKPresenceSamplePriorState(userPk);
+    NSString *userPk = MGStringFromValue(pk);
+    NSNumber *prior = MGPresenceSamplePriorState(userPk);
     %orig;
-    SPKLog(@"Presence", @"[Sparkle Presence] raw update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
+    MGLog(@"Presence", @"[MartyGram Presence] raw update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
            userPk, isActive, lastActivityAtMs, prior ?: @"unknown");
-    SPKPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
+    MGPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
 }
 
 %end
@@ -47,7 +47,7 @@ static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
 //
 // The selector for it was renamed once already, so both spellings are carried and
 // probed independently rather than assumed to be the same build's.
-%group SPKPresenceUPC
+%group MGPresenceUPC
 
 %hook IGPresenceManager
 
@@ -56,19 +56,19 @@ static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
                                 lastActivityAtMs:(double)lastActivityAtMs
                                     capabilities:(unsigned long long)capabilities
                                    correlationId:(id)correlationId {
-    NSString *userPk = SPKStringFromValue(pk);
-    NSNumber *prior = SPKPresenceSamplePriorState(userPk);
+    NSString *userPk = MGStringFromValue(pk);
+    NSNumber *prior = MGPresenceSamplePriorState(userPk);
     %orig;
-    SPKLog(@"Presence", @"[Sparkle Presence] raw upc update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
+    MGLog(@"Presence", @"[MartyGram Presence] raw upc update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
            userPk, isActive, lastActivityAtMs, prior ?: @"unknown");
-    SPKPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
+    MGPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
 }
 
 %end
 
 %end
 
-%group SPKPresenceUnified
+%group MGPresenceUnified
 
 %hook IGPresenceManager
 
@@ -77,12 +77,12 @@ static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
                                          lastActivityAtMs:(double)lastActivityAtMs
                                              capabilities:(unsigned long long)capabilities
                                             correlationId:(id)correlationId {
-    NSString *userPk = SPKStringFromValue(pk);
-    NSNumber *prior = SPKPresenceSamplePriorState(userPk);
+    NSString *userPk = MGStringFromValue(pk);
+    NSNumber *prior = MGPresenceSamplePriorState(userPk);
     %orig;
-    SPKLog(@"Presence", @"[Sparkle Presence] raw unified update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
+    MGLog(@"Presence", @"[MartyGram Presence] raw unified update pk=%@ isActive=%d lastActivityAtMs=%f igPrior=%@",
            userPk, isActive, lastActivityAtMs, prior ?: @"unknown");
-    SPKPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
+    MGPresenceHandleUpdate(userPk, isActive, lastActivityAtMs, prior);
 }
 
 %end
@@ -94,7 +94,7 @@ static NSNumber *SPKPresenceSamplePriorState(NSString *userPk) {
 // dictionary keyed by pk. Collecting every IGDirectTypingStatus found underneath is
 // version-proof. Keep the thread id with the sender: tracking is user-based, but
 // notification copy must still distinguish a group burst from a 1:1 burst.
-static void SPKPresenceCollectTypingStatuses(id node,
+static void MGPresenceCollectTypingStatuses(id node,
                                              NSMutableDictionary<NSString *, NSDictionary *> *out,
                                              NSUInteger depth,
                                              NSString *inheritedThreadID) {
@@ -106,10 +106,10 @@ static void SPKPresenceCollectTypingStatuses(id node,
         IGDirectTypingStatus *status = node;
         if (!status.isActive)
             return;
-        NSString *pk = SPKStringFromValue(status.userPk);
+        NSString *pk = MGStringFromValue(status.userPk);
         if (pk.length == 0)
             return;
-        NSString *threadID = SPKStringFromValue(status.threadId);
+        NSString *threadID = MGStringFromValue(status.threadId);
         if (threadID.length == 0)
             threadID = inheritedThreadID;
         NSDate *sentDate = [status.sentDate isKindOfClass:NSDate.class] ? status.sentDate : nil;
@@ -130,42 +130,42 @@ static void SPKPresenceCollectTypingStatuses(id node,
         [(NSDictionary *)node enumerateKeysAndObjectsUsingBlock:^(id key, id value, __unused BOOL *stop) {
             NSString *nextThreadID = inheritedThreadID;
             if (depth == 0) {
-                NSString *candidate = SPKStringFromValue(key);
+                NSString *candidate = MGStringFromValue(key);
                 if (candidate.length > 0)
                     nextThreadID = candidate;
             }
-            SPKPresenceCollectTypingStatuses(value, out, depth + 1, nextThreadID);
+            MGPresenceCollectTypingStatuses(value, out, depth + 1, nextThreadID);
         }];
         return;
     }
     if ([node isKindOfClass:NSArray.class] || [node isKindOfClass:NSSet.class]) {
         for (id value in (id<NSFastEnumeration>)node)
-            SPKPresenceCollectTypingStatuses(value, out, depth + 1, inheritedThreadID);
+            MGPresenceCollectTypingStatuses(value, out, depth + 1, inheritedThreadID);
     }
 }
 
-static void SPKPresenceHandleTypingStore(id store,
+static void MGPresenceHandleTypingStore(id store,
                                          NSString *updatedThreadID,
                                          id updatedStatuses,
                                          NSString *source) {
-    if (!SPKPresenceNotificationsEnabled())
+    if (!MGPresenceNotificationsEnabled())
         return;
 
     NSMutableDictionary<NSString *, NSDictionary *> *active = [NSMutableDictionary dictionary];
-    SPKPresenceCollectTypingStatuses(store, active, 0, nil);
+    MGPresenceCollectTypingStatuses(store, active, 0, nil);
     // Some builds notify listeners with the per-thread value before publishing the
     // same value through the copied dictionary. Preserve the explicit thread id so
     // group activity is not lost in that window.
-    SPKPresenceCollectTypingStatuses(updatedStatuses, active, 0, updatedThreadID);
+    MGPresenceCollectTypingStatuses(updatedStatuses, active, 0, updatedThreadID);
 
     NSUInteger threadCount = [store isKindOfClass:NSDictionary.class] ? [(NSDictionary *)store count] : 0;
-    SPKLog(@"Presence", @"[Sparkle Presence] typing snapshot source=%@ threads=%lu typing=%lu updatedThread=%@ updatedClass=%@",
+    MGLog(@"Presence", @"[MartyGram Presence] typing snapshot source=%@ threads=%lu typing=%lu updatedThread=%@ updatedClass=%@",
            source ?: @"unknown",
            (unsigned long)threadCount,
            (unsigned long)active.count,
            updatedThreadID ?: @"none",
            updatedStatuses ? NSStringFromClass([updatedStatuses class]) : @"nil");
-    SPKPresenceHandleTypingSnapshot(active);
+    MGPresenceHandleTypingSnapshot(active);
 }
 
 // Typing state is replaced wholesale on every change, so the setter is the single
@@ -176,15 +176,15 @@ static void SPKPresenceHandleTypingStore(id store,
 
 - (void)setThreadIdToTypingStatuses:(NSDictionary *)statuses {
     %orig;
-    SPKPresenceHandleTypingStore(statuses, nil, nil, @"store");
+    MGPresenceHandleTypingStore(statuses, nil, nil, @"store");
 }
 
 - (id)updatedTypingStatusesForThreadId:(id)threadIDValue {
     id statuses = %orig;
-    if (SPKPresenceNotificationsEnabled()) {
-        NSString *threadID = SPKStringFromValue(threadIDValue);
+    if (MGPresenceNotificationsEnabled()) {
+        NSString *threadID = MGStringFromValue(threadIDValue);
         NSDictionary *store = self.threadIdToTypingStatuses;
-        SPKPresenceHandleTypingStore(store, threadID, statuses, @"thread");
+        MGPresenceHandleTypingStore(store, threadID, statuses, @"thread");
     }
     return statuses;
 }
@@ -200,7 +200,7 @@ static void SPKPresenceHandleTypingStore(id store,
 
 - (void)userNotificationCenter:(id)center willPresentNotification:(UNNotification *)notification withCompletionHandler:(void (^)(UNNotificationPresentationOptions))handler {
     NSDictionary *userInfo = notification.request.content.userInfo;
-    if ([userInfo isKindOfClass:NSDictionary.class] && [userInfo[kSPKPresenceNotificationMarker] boolValue]) {
+    if ([userInfo isKindOfClass:NSDictionary.class] && [userInfo[kMGPresenceNotificationMarker] boolValue]) {
         if (handler)
             handler(UNNotificationPresentationOptionNone);
         return;
@@ -210,36 +210,36 @@ static void SPKPresenceHandleTypingStore(id store,
 
 %end
 
-void SPKInstallPresenceNotificationsHooksIfEnabled(void) {
+void MGInstallPresenceNotificationsHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (!%c(IGPresenceManager)) {
-            SPKLog(@"Presence", @"[Sparkle Presence] IGPresenceManager unavailable, activity notifications inactive");
+            MGLog(@"Presence", @"[MartyGram Presence] IGPresenceManager unavailable, activity notifications inactive");
             return;
         }
         %init;
         SEL upcSelector = @selector(handleUPCRealtimePresenceUpdateForUserPk:isActive:lastActivityAtMs:capabilities:correlationId:);
         if ([%c(IGPresenceManager) instancesRespondToSelector:upcSelector]) {
-            %init(SPKPresenceUPC);
-            SPKLog(@"Presence", @"[Sparkle Presence] UPC realtime path present, hooked");
+            %init(MGPresenceUPC);
+            MGLog(@"Presence", @"[MartyGram Presence] UPC realtime path present, hooked");
         }
         SEL unifiedSelector = @selector(_unifiedPresenceDidReceiveRealtimeUpdateForUserPk:isActive:lastActivityAtMs:capabilities:correlationId:);
         if ([%c(IGPresenceManager) instancesRespondToSelector:unifiedSelector]) {
-            %init(SPKPresenceUnified);
-            SPKLog(@"Presence", @"[Sparkle Presence] Unified realtime path present, hooked");
+            %init(MGPresenceUnified);
+            MGLog(@"Presence", @"[MartyGram Presence] Unified realtime path present, hooked");
         }
         if (!%c(IGDirectTypingStatusService)) {
-            SPKLog(@"Presence", @"[Sparkle Presence] IGDirectTypingStatusService unavailable, typing notifications inactive");
+            MGLog(@"Presence", @"[MartyGram Presence] IGDirectTypingStatusService unavailable, typing notifications inactive");
         }
-        SPKPresenceNoteStreamStarted();
+        MGPresenceNoteStreamStarted();
         // Foregrounding is followed by IG replaying presence it already knew, which
         // should seed rather than notify.
         [NSNotificationCenter.defaultCenter addObserverForName:UIApplicationDidBecomeActiveNotification
                                                         object:nil
                                                          queue:NSOperationQueue.mainQueue
                                                     usingBlock:^(__unused NSNotification *note) {
-                                                        SPKPresenceNoteStreamStarted();
+                                                        MGPresenceNoteStreamStarted();
                                                     }];
-        SPKLog(@"Presence", @"[Sparkle Presence] Installed presence hooks, currentUserPK=%@", [SPKUtils currentUserPK]);
+        MGLog(@"Presence", @"[MartyGram Presence] Installed presence hooks, currentUserPK=%@", [MGUtils currentUserPK]);
     });
 }

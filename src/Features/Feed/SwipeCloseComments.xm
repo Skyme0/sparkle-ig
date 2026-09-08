@@ -3,45 +3,45 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-static char kSPKSwipeCloseCommentsInstalledKey;
-static char kSPKSwipeCloseCommentsTargetKey;
+static char kMGSwipeCloseCommentsInstalledKey;
+static char kMGSwipeCloseCommentsTargetKey;
 
-static NSString *const kSPKSwipeCloseCommentsDirectionKey = @"general_comments_swipe_close_direction";
-static NSString *const kSPKSwipeCloseCommentsDirectionLeft = @"left";
-static NSString *const kSPKSwipeCloseCommentsDirectionRight = @"right";
-static NSString *const kSPKSwipeCloseCommentsDirectionBoth = @"both";
+static NSString *const kMGSwipeCloseCommentsDirectionKey = @"general_comments_swipe_close_direction";
+static NSString *const kMGSwipeCloseCommentsDirectionLeft = @"left";
+static NSString *const kMGSwipeCloseCommentsDirectionRight = @"right";
+static NSString *const kMGSwipeCloseCommentsDirectionBoth = @"both";
 
-typedef NS_OPTIONS(NSUInteger, SPKSwipeCloseCommentsDirection) {
-    SPKSwipeCloseCommentsDirectionLeft = 1 << 0,
-    SPKSwipeCloseCommentsDirectionRight = 1 << 1,
+typedef NS_OPTIONS(NSUInteger, MGSwipeCloseCommentsDirection) {
+    MGSwipeCloseCommentsDirectionLeft = 1 << 0,
+    MGSwipeCloseCommentsDirectionRight = 1 << 1,
 };
 
-static CGFloat const kSPKCommentsSwipeMinimumHorizontalDistance = 8.0;
-static CGFloat const kSPKCommentsSwipeCommitProgress = 0.3;
-static CGFloat const kSPKCommentsSwipeVelocityCommitMinimumDistance = 70.0;
-static CGFloat const kSPKCommentsSwipeCommitVelocity = 800.0;
+static CGFloat const kMGCommentsSwipeMinimumHorizontalDistance = 8.0;
+static CGFloat const kMGCommentsSwipeCommitProgress = 0.3;
+static CGFloat const kMGCommentsSwipeVelocityCommitMinimumDistance = 70.0;
+static CGFloat const kMGCommentsSwipeCommitVelocity = 800.0;
 
-static SPKSwipeCloseCommentsDirection SPKSwipeCloseCommentsDirectionFromPref(void) {
-    NSString *value = [SPKUtils getStringPref:kSPKSwipeCloseCommentsDirectionKey];
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionLeft]) {
-        return SPKSwipeCloseCommentsDirectionLeft;
+static MGSwipeCloseCommentsDirection MGSwipeCloseCommentsDirectionFromPref(void) {
+    NSString *value = [MGUtils getStringPref:kMGSwipeCloseCommentsDirectionKey];
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionLeft]) {
+        return MGSwipeCloseCommentsDirectionLeft;
     }
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionRight]) {
-        return SPKSwipeCloseCommentsDirectionRight;
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionRight]) {
+        return MGSwipeCloseCommentsDirectionRight;
     }
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionBoth]) {
-        return SPKSwipeCloseCommentsDirectionLeft | SPKSwipeCloseCommentsDirectionRight;
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionBoth]) {
+        return MGSwipeCloseCommentsDirectionLeft | MGSwipeCloseCommentsDirectionRight;
     }
-    return SPKSwipeCloseCommentsDirectionLeft | SPKSwipeCloseCommentsDirectionRight;
+    return MGSwipeCloseCommentsDirectionLeft | MGSwipeCloseCommentsDirectionRight;
 }
 
-static NSString *SPKCommentsSwipeDescribe(id object) {
+static NSString *MGCommentsSwipeDescribe(id object) {
     if (!object)
         return @"nil";
     return [NSString stringWithFormat:@"%@<%p>", NSStringFromClass([object class]), object];
 }
 
-static NSString *SPKCommentsSwipeStateName(UIGestureRecognizerState state) {
+static NSString *MGCommentsSwipeStateName(UIGestureRecognizerState state) {
     switch (state) {
     case UIGestureRecognizerStatePossible:
         return @"possible";
@@ -60,27 +60,27 @@ static NSString *SPKCommentsSwipeStateName(UIGestureRecognizerState state) {
     }
 }
 
-static CGFloat SPKCommentsSwipeSignedHorizontalProgress(CGFloat translationX, SPKSwipeCloseCommentsDirection direction) {
-    if ((direction & SPKSwipeCloseCommentsDirectionLeft) && translationX < 0.0) {
+static CGFloat MGCommentsSwipeSignedHorizontalProgress(CGFloat translationX, MGSwipeCloseCommentsDirection direction) {
+    if ((direction & MGSwipeCloseCommentsDirectionLeft) && translationX < 0.0) {
         return -translationX;
     }
-    if ((direction & SPKSwipeCloseCommentsDirectionRight) && translationX > 0.0) {
+    if ((direction & MGSwipeCloseCommentsDirectionRight) && translationX > 0.0) {
         return translationX;
     }
     return 0.0;
 }
 
-static CGFloat SPKCommentsSwipeSignedHorizontalVelocity(CGFloat velocityX, SPKSwipeCloseCommentsDirection direction) {
-    if ((direction & SPKSwipeCloseCommentsDirectionLeft) && velocityX < 0.0) {
+static CGFloat MGCommentsSwipeSignedHorizontalVelocity(CGFloat velocityX, MGSwipeCloseCommentsDirection direction) {
+    if ((direction & MGSwipeCloseCommentsDirectionLeft) && velocityX < 0.0) {
         return -velocityX;
     }
-    if ((direction & SPKSwipeCloseCommentsDirectionRight) && velocityX > 0.0) {
+    if ((direction & MGSwipeCloseCommentsDirectionRight) && velocityX > 0.0) {
         return velocityX;
     }
     return 0.0;
 }
 
-static NSNumber *SPKCommentsSwipeNumberFromSelector(id object, SEL selector) {
+static NSNumber *MGCommentsSwipeNumberFromSelector(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector])
         return nil;
     @try {
@@ -91,7 +91,7 @@ static NSNumber *SPKCommentsSwipeNumberFromSelector(id object, SEL selector) {
     }
 }
 
-static NSNumber *SPKCommentsSwipeUnsignedNumberFromSelector(id object, SEL selector) {
+static NSNumber *MGCommentsSwipeUnsignedNumberFromSelector(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector])
         return nil;
     @try {
@@ -102,7 +102,7 @@ static NSNumber *SPKCommentsSwipeUnsignedNumberFromSelector(id object, SEL selec
     }
 }
 
-static NSNumber *SPKCommentsSwipeBoolNumberFromSelector(id object, SEL selector) {
+static NSNumber *MGCommentsSwipeBoolNumberFromSelector(id object, SEL selector) {
     if (!object || ![object respondsToSelector:selector])
         return nil;
     @try {
@@ -113,11 +113,11 @@ static NSNumber *SPKCommentsSwipeBoolNumberFromSelector(id object, SEL selector)
     }
 }
 
-static BOOL SPKCommentsSwipeStringLooksCommentRelated(NSString *value) {
+static BOOL MGCommentsSwipeStringLooksCommentRelated(NSString *value) {
     return [value rangeOfString:@"comment" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
-static BOOL SPKCommentsSwipeStringLooksShareRelated(NSString *value) {
+static BOOL MGCommentsSwipeStringLooksShareRelated(NSString *value) {
     if (value.length == 0)
         return NO;
     NSArray<NSString *> *patterns = @[
@@ -136,42 +136,42 @@ static BOOL SPKCommentsSwipeStringLooksShareRelated(NSString *value) {
     return NO;
 }
 
-static BOOL SPKCommentsSwipeViewTreeLooksShareRelated(UIView *view, NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
+static BOOL MGCommentsSwipeViewTreeLooksShareRelated(UIView *view, NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
     if (!view || depth > 8 || *visitedCount > 180) {
         return NO;
     }
     *visitedCount += 1;
 
     NSString *className = NSStringFromClass([view class]);
-    if (SPKCommentsSwipeStringLooksShareRelated(className)) {
+    if (MGCommentsSwipeStringLooksShareRelated(className)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view class %@", className];
         return YES;
     }
 
     NSString *identifier = view.accessibilityIdentifier;
-    if (SPKCommentsSwipeStringLooksShareRelated(identifier)) {
+    if (MGCommentsSwipeStringLooksShareRelated(identifier)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view accessibilityIdentifier %@", identifier];
         return YES;
     }
 
     NSString *label = view.accessibilityLabel;
-    if (SPKCommentsSwipeStringLooksShareRelated(label)) {
+    if (MGCommentsSwipeStringLooksShareRelated(label)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view accessibilityLabel %@", label];
         return YES;
     }
 
     UIResponder *responder = view.nextResponder;
-    if (responder && SPKCommentsSwipeStringLooksShareRelated(NSStringFromClass([responder class]))) {
+    if (responder && MGCommentsSwipeStringLooksShareRelated(NSStringFromClass([responder class]))) {
         if (reason)
             *reason = [NSString stringWithFormat:@"nextResponder %@", NSStringFromClass([responder class])];
         return YES;
     }
 
     for (UIView *subview in view.subviews) {
-        if (SPKCommentsSwipeViewTreeLooksShareRelated(subview, depth + 1, visitedCount, reason)) {
+        if (MGCommentsSwipeViewTreeLooksShareRelated(subview, depth + 1, visitedCount, reason)) {
             return YES;
         }
     }
@@ -179,34 +179,34 @@ static BOOL SPKCommentsSwipeViewTreeLooksShareRelated(UIView *view, NSUInteger d
     return NO;
 }
 
-static BOOL SPKCommentsSwipeControllerTreeLooksShareRelated(UIViewController *controller, NSUInteger depth, NSString **reason) {
+static BOOL MGCommentsSwipeControllerTreeLooksShareRelated(UIViewController *controller, NSUInteger depth, NSString **reason) {
     if (!controller || depth > 5) {
         return NO;
     }
 
     NSString *className = NSStringFromClass([controller class]);
-    if (SPKCommentsSwipeStringLooksShareRelated(className)) {
+    if (MGCommentsSwipeStringLooksShareRelated(className)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"controller class %@", className];
         return YES;
     }
 
     NSString *title = controller.title;
-    if (SPKCommentsSwipeStringLooksShareRelated(title)) {
+    if (MGCommentsSwipeStringLooksShareRelated(title)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"controller title %@", title];
         return YES;
     }
 
     for (UIViewController *child in controller.childViewControllers) {
-        if (SPKCommentsSwipeControllerTreeLooksShareRelated(child, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeLooksShareRelated(child, depth + 1, reason)) {
             return YES;
         }
     }
 
     UIViewController *presented = controller.presentedViewController;
     if (presented && presented != controller) {
-        if (SPKCommentsSwipeControllerTreeLooksShareRelated(presented, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeLooksShareRelated(presented, depth + 1, reason)) {
             return YES;
         }
     }
@@ -214,42 +214,42 @@ static BOOL SPKCommentsSwipeControllerTreeLooksShareRelated(UIViewController *co
     return NO;
 }
 
-static BOOL SPKCommentsSwipeViewTreeLooksCommentRelated(UIView *view, NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
+static BOOL MGCommentsSwipeViewTreeLooksCommentRelated(UIView *view, NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
     if (!view || depth > 8 || *visitedCount > 180) {
         return NO;
     }
     *visitedCount += 1;
 
     NSString *className = NSStringFromClass([view class]);
-    if (SPKCommentsSwipeStringLooksCommentRelated(className)) {
+    if (MGCommentsSwipeStringLooksCommentRelated(className)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view class %@", className];
         return YES;
     }
 
     NSString *identifier = view.accessibilityIdentifier;
-    if (SPKCommentsSwipeStringLooksCommentRelated(identifier)) {
+    if (MGCommentsSwipeStringLooksCommentRelated(identifier)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view accessibilityIdentifier %@", identifier];
         return YES;
     }
 
     NSString *label = view.accessibilityLabel;
-    if (SPKCommentsSwipeStringLooksCommentRelated(label)) {
+    if (MGCommentsSwipeStringLooksCommentRelated(label)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"view accessibilityLabel %@", label];
         return YES;
     }
 
     UIResponder *responder = view.nextResponder;
-    if (responder && SPKCommentsSwipeStringLooksCommentRelated(NSStringFromClass([responder class]))) {
+    if (responder && MGCommentsSwipeStringLooksCommentRelated(NSStringFromClass([responder class]))) {
         if (reason)
             *reason = [NSString stringWithFormat:@"nextResponder %@", NSStringFromClass([responder class])];
         return YES;
     }
 
     for (UIView *subview in view.subviews) {
-        if (SPKCommentsSwipeViewTreeLooksCommentRelated(subview, depth + 1, visitedCount, reason)) {
+        if (MGCommentsSwipeViewTreeLooksCommentRelated(subview, depth + 1, visitedCount, reason)) {
             return YES;
         }
     }
@@ -257,34 +257,34 @@ static BOOL SPKCommentsSwipeViewTreeLooksCommentRelated(UIView *view, NSUInteger
     return NO;
 }
 
-static BOOL SPKCommentsSwipeControllerTreeLooksCommentRelated(UIViewController *controller, NSUInteger depth, NSString **reason) {
+static BOOL MGCommentsSwipeControllerTreeLooksCommentRelated(UIViewController *controller, NSUInteger depth, NSString **reason) {
     if (!controller || depth > 5) {
         return NO;
     }
 
     NSString *className = NSStringFromClass([controller class]);
-    if (SPKCommentsSwipeStringLooksCommentRelated(className)) {
+    if (MGCommentsSwipeStringLooksCommentRelated(className)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"controller class %@", className];
         return YES;
     }
 
     NSString *title = controller.title;
-    if (SPKCommentsSwipeStringLooksCommentRelated(title)) {
+    if (MGCommentsSwipeStringLooksCommentRelated(title)) {
         if (reason)
             *reason = [NSString stringWithFormat:@"controller title %@", title];
         return YES;
     }
 
     for (UIViewController *child in controller.childViewControllers) {
-        if (SPKCommentsSwipeControllerTreeLooksCommentRelated(child, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeLooksCommentRelated(child, depth + 1, reason)) {
             return YES;
         }
     }
 
     UIViewController *presented = controller.presentedViewController;
     if (presented && presented != controller) {
-        if (SPKCommentsSwipeControllerTreeLooksCommentRelated(presented, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeLooksCommentRelated(presented, depth + 1, reason)) {
             return YES;
         }
     }
@@ -292,7 +292,7 @@ static BOOL SPKCommentsSwipeControllerTreeLooksCommentRelated(UIViewController *
     return NO;
 }
 
-static UIView *SPKCommentsSwipeContentView(UIViewController *controller) {
+static UIView *MGCommentsSwipeContentView(UIViewController *controller) {
     UIView *root = controller.view;
     if ([root.accessibilityIdentifier isEqualToString:@"ig-partial-modal-sheet-view-controller-content"]) {
         return root;
@@ -310,7 +310,7 @@ static UIView *SPKCommentsSwipeContentView(UIViewController *controller) {
     return root;
 }
 
-static UIView *SPKCommentsSwipeSheetContainerView(UIViewController *controller, UIView *contentView) {
+static UIView *MGCommentsSwipeSheetContainerView(UIViewController *controller, UIView *contentView) {
     if (!controller)
         return contentView;
 
@@ -345,7 +345,7 @@ static UIView *SPKCommentsSwipeSheetContainerView(UIViewController *controller, 
                                : root;
 }
 
-static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controller, UIView *sheetView) {
+static CGFloat MGCommentsSwipeDismissDistanceForView(UIViewController *controller, UIView *sheetView) {
     CGRect rootFrame = [controller.view convertRect:controller.view.bounds toView:nil];
     CGRect sheetFrame = [sheetView convertRect:sheetView.bounds toView:nil];
     CGFloat screenHeight = CGRectGetHeight(rootFrame);
@@ -357,16 +357,16 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
     return MAX(distanceToMoveTopBelowScreen, 180.0);
 }
 
-@interface SPKSwipeCloseCommentsTarget : NSObject <UIGestureRecognizerDelegate>
+@interface MGSwipeCloseCommentsTarget : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, weak) UIViewController *controller;
-@property (nonatomic) SPKSwipeCloseCommentsDirection direction;
+@property (nonatomic) MGSwipeCloseCommentsDirection direction;
 @property (nonatomic) BOOL hasLoggedSheetState;
 @property (nonatomic, weak) UIView *activeSheetView;
 @property (nonatomic) CGAffineTransform originalTransform;
 @property (nonatomic) CGFloat activeDismissDistance;
 @end
 
-@implementation SPKSwipeCloseCommentsTarget
+@implementation MGSwipeCloseCommentsTarget
 
 - (void)logSheetStateIfNeededForController:(UIViewController *)controller contentView:(UIView *)contentView {
     if (self.hasLoggedSheetState) {
@@ -374,36 +374,36 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
     }
     self.hasLoggedSheetState = YES;
 
-    SPKLog(@"General", @"[Sparkle CommentsSwipe] Sheet state controller=%@ content=%@ target=%@ sheetOffset=%@ disablePanToClose=%@ disableVerticalPan=%@ shouldSuppressDismiss=%@",
-           SPKCommentsSwipeDescribe(controller),
-           SPKCommentsSwipeDescribe(contentView),
-           SPKCommentsSwipeUnsignedNumberFromSelector(controller, @selector(targetSheetState)) ?: @"n/a",
-           SPKCommentsSwipeNumberFromSelector(controller, @selector(sheetOffset)) ?: @"n/a",
-           SPKCommentsSwipeBoolNumberFromSelector(controller, @selector(disablePanToClose)) ?: @"n/a",
-           SPKCommentsSwipeBoolNumberFromSelector(controller, @selector(disableVerticalPan)) ?: @"n/a",
-           SPKCommentsSwipeBoolNumberFromSelector(controller, @selector(shouldSuppressDismiss)) ?: @"n/a");
+    MGLog(@"General", @"[MartyGram CommentsSwipe] Sheet state controller=%@ content=%@ target=%@ sheetOffset=%@ disablePanToClose=%@ disableVerticalPan=%@ shouldSuppressDismiss=%@",
+           MGCommentsSwipeDescribe(controller),
+           MGCommentsSwipeDescribe(contentView),
+           MGCommentsSwipeUnsignedNumberFromSelector(controller, @selector(targetSheetState)) ?: @"n/a",
+           MGCommentsSwipeNumberFromSelector(controller, @selector(sheetOffset)) ?: @"n/a",
+           MGCommentsSwipeBoolNumberFromSelector(controller, @selector(disablePanToClose)) ?: @"n/a",
+           MGCommentsSwipeBoolNumberFromSelector(controller, @selector(disableVerticalPan)) ?: @"n/a",
+           MGCommentsSwipeBoolNumberFromSelector(controller, @selector(shouldSuppressDismiss)) ?: @"n/a");
 }
 
 - (void)handlePan:(UIPanGestureRecognizer *)gesture {
     UIView *contentView = gesture.view;
-    UIViewController *controller = self.controller ?: [SPKUtils viewControllerForView:contentView];
+    UIViewController *controller = self.controller ?: [MGUtils viewControllerForView:contentView];
     CGPoint translation = [gesture translationInView:contentView];
     CGPoint velocity = [gesture velocityInView:contentView];
 
-    CGFloat verticalTranslation = SPKCommentsSwipeSignedHorizontalProgress(translation.x, self.direction);
-    CGFloat verticalVelocity = SPKCommentsSwipeSignedHorizontalVelocity(velocity.x, self.direction);
+    CGFloat verticalTranslation = MGCommentsSwipeSignedHorizontalProgress(translation.x, self.direction);
+    CGFloat verticalVelocity = MGCommentsSwipeSignedHorizontalVelocity(velocity.x, self.direction);
 
     if (gesture.state == UIGestureRecognizerStateBegan) {
         self.hasLoggedSheetState = NO;
         [self logSheetStateIfNeededForController:controller contentView:contentView];
-        self.activeSheetView = SPKCommentsSwipeSheetContainerView(controller, contentView);
+        self.activeSheetView = MGCommentsSwipeSheetContainerView(controller, contentView);
         self.originalTransform = self.activeSheetView.transform;
-        self.activeDismissDistance = SPKCommentsSwipeDismissDistanceForView(controller, self.activeSheetView);
+        self.activeDismissDistance = MGCommentsSwipeDismissDistanceForView(controller, self.activeSheetView);
         CGRect sheetWindowFrame = [self.activeSheetView convertRect:self.activeSheetView.bounds toView:nil];
         CGRect contentWindowFrame = [contentView convertRect:contentView.bounds toView:nil];
         CGRect rootWindowFrame = [controller.view convertRect:controller.view.bounds toView:nil];
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Interactive begin sheet=%@ sheetFrame=%@ contentFrame=%@ rootFrame=%@ dismissDistance=%.1f originalTransform=%@",
-               SPKCommentsSwipeDescribe(self.activeSheetView),
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Interactive begin sheet=%@ sheetFrame=%@ contentFrame=%@ rootFrame=%@ dismissDistance=%.1f originalTransform=%@",
+               MGCommentsSwipeDescribe(self.activeSheetView),
                NSStringFromCGRect(sheetWindowFrame),
                NSStringFromCGRect(contentWindowFrame),
                NSStringFromCGRect(rootWindowFrame),
@@ -411,7 +411,7 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
                NSStringFromCGAffineTransform(self.originalTransform));
     }
 
-    UIView *sheetView = self.activeSheetView ?: SPKCommentsSwipeSheetContainerView(controller, contentView);
+    UIView *sheetView = self.activeSheetView ?: MGCommentsSwipeSheetContainerView(controller, contentView);
     CGFloat clampedTranslation = MAX(0.0, MIN(verticalTranslation, self.activeDismissDistance));
     CGFloat progress = self.activeDismissDistance > 1.0 ? clampedTranslation / self.activeDismissDistance : 0.0;
 
@@ -420,15 +420,15 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
                      gesture.state == UIGestureRecognizerStateCancelled ||
                      gesture.state == UIGestureRecognizerStateFailed;
     if (shouldLog) {
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Interactive pan state=%@ rawX=%.1f rawVX=%.1f mappedY=%.1f mappedVY=%.1f progress=%.2f controller=%@ sheet=%@",
-               SPKCommentsSwipeStateName(gesture.state),
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Interactive pan state=%@ rawX=%.1f rawVX=%.1f mappedY=%.1f mappedVY=%.1f progress=%.2f controller=%@ sheet=%@",
+               MGCommentsSwipeStateName(gesture.state),
                translation.x,
                velocity.x,
                clampedTranslation,
                verticalVelocity,
                progress,
-               SPKCommentsSwipeDescribe(controller),
-               SPKCommentsSwipeDescribe(sheetView));
+               MGCommentsSwipeDescribe(controller),
+               MGCommentsSwipeDescribe(sheetView));
     }
 
     BOOL finished = gesture.state == UIGestureRecognizerStateEnded ||
@@ -439,8 +439,8 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
         return;
     }
 
-    BOOL distanceCommitted = progress >= kSPKCommentsSwipeCommitProgress;
-    BOOL velocityCommitted = clampedTranslation >= kSPKCommentsSwipeVelocityCommitMinimumDistance && verticalVelocity >= kSPKCommentsSwipeCommitVelocity;
+    BOOL distanceCommitted = progress >= kMGCommentsSwipeCommitProgress;
+    BOOL velocityCommitted = clampedTranslation >= kMGCommentsSwipeVelocityCommitMinimumDistance && verticalVelocity >= kMGCommentsSwipeCommitVelocity;
     BOOL committed = gesture.state == UIGestureRecognizerStateEnded && (distanceCommitted || velocityCommitted);
     if (!committed) {
         [UIView animateWithDuration:0.24
@@ -450,7 +450,7 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
                              sheetView.transform = self.originalTransform;
                          }
                          completion:nil];
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Interactive cancel progress=%.2f translationY=%.1f velocityY=%.1f distanceCommitted=%d velocityCommitted=%d",
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Interactive cancel progress=%.2f translationY=%.1f velocityY=%.1f distanceCommitted=%d velocityCommitted=%d",
                progress,
                clampedTranslation,
                verticalVelocity,
@@ -459,7 +459,7 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
         return;
     }
 
-    SPKLog(@"General", @"[Sparkle CommentsSwipe] Interactive commit progress=%.2f translationY=%.1f velocityY=%.1f distanceCommitted=%d velocityCommitted=%d usingNativeDismiss=1",
+    MGLog(@"General", @"[MartyGram CommentsSwipe] Interactive commit progress=%.2f translationY=%.1f velocityY=%.1f distanceCommitted=%d velocityCommitted=%d usingNativeDismiss=1",
            progress,
            clampedTranslation,
            verticalVelocity,
@@ -494,12 +494,12 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
     CGPoint translation = [pan translationInView:pan.view];
     CGPoint velocity = [pan velocityInView:pan.view];
-    CGFloat allowedProgress = SPKCommentsSwipeSignedHorizontalProgress(translation.x, self.direction);
-    CGFloat allowedVelocity = SPKCommentsSwipeSignedHorizontalVelocity(velocity.x, self.direction);
+    CGFloat allowedProgress = MGCommentsSwipeSignedHorizontalProgress(translation.x, self.direction);
+    CGFloat allowedVelocity = MGCommentsSwipeSignedHorizontalVelocity(velocity.x, self.direction);
     BOOL horizontalEnough = fabs(velocity.x) > fabs(velocity.y) * 1.15 || fabs(translation.x) > fabs(translation.y) * 1.15;
-    BOOL shouldBegin = horizontalEnough && (allowedProgress >= kSPKCommentsSwipeMinimumHorizontalDistance || allowedVelocity > 160.0);
+    BOOL shouldBegin = horizontalEnough && (allowedProgress >= kMGCommentsSwipeMinimumHorizontalDistance || allowedVelocity > 160.0);
 
-    SPKLog(@"General", @"[Sparkle CommentsSwipe] Pan shouldBegin=%d translation=(%.1f, %.1f) velocity=(%.1f, %.1f) allowedProgress=%.1f allowedVelocity=%.1f direction=%lu",
+    MGLog(@"General", @"[MartyGram CommentsSwipe] Pan shouldBegin=%d translation=(%.1f, %.1f) velocity=(%.1f, %.1f) allowedProgress=%.1f allowedVelocity=%.1f direction=%lu",
            shouldBegin,
            translation.x,
            translation.y,
@@ -519,51 +519,51 @@ static CGFloat SPKCommentsSwipeDismissDistanceForView(UIViewController *controll
 
 @end
 
-static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
-    if (![SPKUtils getBoolPref:@"general_comments_swipe_close"]) {
+static void MGInstallSwipeCloseCommentsGesture(UIViewController *controller) {
+    if (![MGUtils getBoolPref:@"general_comments_swipe_close"]) {
         return;
     }
 
-    UIView *contentView = SPKCommentsSwipeContentView(controller);
+    UIView *contentView = MGCommentsSwipeContentView(controller);
     if (!contentView) {
-        SPKWarnLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@: content view not found", SPKCommentsSwipeDescribe(controller));
+        MGWarnLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@: content view not found", MGCommentsSwipeDescribe(controller));
         return;
     }
 
-    if ([objc_getAssociatedObject(contentView, &kSPKSwipeCloseCommentsInstalledKey) boolValue]) {
+    if ([objc_getAssociatedObject(contentView, &kMGSwipeCloseCommentsInstalledKey) boolValue]) {
         return;
     }
 
     NSString *excludedReason = nil;
     NSUInteger excludedVisitedCount = 0;
-    if (SPKCommentsSwipeControllerTreeLooksShareRelated(controller, 0, &excludedReason) ||
-        SPKCommentsSwipeViewTreeLooksShareRelated(contentView, 0, &excludedVisitedCount, &excludedReason)) {
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@ content=%@: share-sheet surface detected reason=%@ visited=%lu",
-               SPKCommentsSwipeDescribe(controller),
-               SPKCommentsSwipeDescribe(contentView),
+    if (MGCommentsSwipeControllerTreeLooksShareRelated(controller, 0, &excludedReason) ||
+        MGCommentsSwipeViewTreeLooksShareRelated(contentView, 0, &excludedVisitedCount, &excludedReason)) {
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@ content=%@: share-sheet surface detected reason=%@ visited=%lu",
+               MGCommentsSwipeDescribe(controller),
+               MGCommentsSwipeDescribe(contentView),
                excludedReason ?: @"unknown",
                (unsigned long)excludedVisitedCount);
         return;
     }
 
     NSString *reason = nil;
-    if (!SPKCommentsSwipeControllerTreeLooksCommentRelated(controller, 0, &reason)) {
+    if (!MGCommentsSwipeControllerTreeLooksCommentRelated(controller, 0, &reason)) {
         NSUInteger visitedCount = 0;
-        if (!SPKCommentsSwipeViewTreeLooksCommentRelated(contentView, 0, &visitedCount, &reason)) {
-            SPKLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@ content=%@: no comment-related controller/view found, visited=%lu",
-                   SPKCommentsSwipeDescribe(controller),
-                   SPKCommentsSwipeDescribe(contentView),
+        if (!MGCommentsSwipeViewTreeLooksCommentRelated(contentView, 0, &visitedCount, &reason)) {
+            MGLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@ content=%@: no comment-related controller/view found, visited=%lu",
+                   MGCommentsSwipeDescribe(controller),
+                   MGCommentsSwipeDescribe(contentView),
                    (unsigned long)visitedCount);
             return;
         }
     }
 
-    SPKSwipeCloseCommentsTarget *target = [[SPKSwipeCloseCommentsTarget alloc] init];
+    MGSwipeCloseCommentsTarget *target = [[MGSwipeCloseCommentsTarget alloc] init];
     target.controller = controller;
-    target.direction = SPKSwipeCloseCommentsDirectionFromPref();
+    target.direction = MGSwipeCloseCommentsDirectionFromPref();
 
     if (target.direction == 0) {
-        SPKWarnLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@: no swipe directions enabled", SPKCommentsSwipeDescribe(controller));
+        MGWarnLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@: no swipe directions enabled", MGCommentsSwipeDescribe(controller));
         return;
     }
 
@@ -572,31 +572,31 @@ static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
     pan.cancelsTouchesInView = NO;
     [contentView addGestureRecognizer:pan];
 
-    objc_setAssociatedObject(contentView, &kSPKSwipeCloseCommentsTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(contentView, &kSPKSwipeCloseCommentsInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(contentView, &kMGSwipeCloseCommentsTargetKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(contentView, &kMGSwipeCloseCommentsInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
-    SPKLog(@"General", @"[Sparkle CommentsSwipe] Installed horizontal pan recognizer on content=%@ controller=%@ directionPref=%@ directionMask=%lu reason=%@ existingGestures=%lu",
-           SPKCommentsSwipeDescribe(contentView),
-           SPKCommentsSwipeDescribe(controller),
-           [SPKUtils getStringPref:kSPKSwipeCloseCommentsDirectionKey] ?: @"both",
+    MGLog(@"General", @"[MartyGram CommentsSwipe] Installed horizontal pan recognizer on content=%@ controller=%@ directionPref=%@ directionMask=%lu reason=%@ existingGestures=%lu",
+           MGCommentsSwipeDescribe(contentView),
+           MGCommentsSwipeDescribe(controller),
+           [MGUtils getStringPref:kMGSwipeCloseCommentsDirectionKey] ?: @"both",
            (unsigned long)target.direction,
            reason ?: @"unknown",
            (unsigned long)contentView.gestureRecognizers.count);
 }
 
-%group SPKSwipeCloseCommentsHooks
+%group MGSwipeCloseCommentsHooks
 
 %hook IGDSDefaultPartialModalSheetViewController
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    SPKInstallSwipeCloseCommentsGesture((UIViewController *)self);
+    MGInstallSwipeCloseCommentsGesture((UIViewController *)self);
 
     __weak UIViewController *weakController = (UIViewController *)self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         UIViewController *controller = weakController;
         if (controller) {
-            SPKInstallSwipeCloseCommentsGesture(controller);
+            MGInstallSwipeCloseCommentsGesture(controller);
         }
     });
 }
@@ -605,13 +605,13 @@ static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
 
 %end
 
-extern "C" void SPKInstallSwipeCloseCommentsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"general_comments_swipe_close"])
+extern "C" void MGInstallSwipeCloseCommentsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"general_comments_swipe_close"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Installing hooks");
-        %init(SPKSwipeCloseCommentsHooks);
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Installing hooks");
+        %init(MGSwipeCloseCommentsHooks);
     });
 }

@@ -8,24 +8,24 @@
 // not exist on IG 410 (iOS 15) where Instagram Plus is absent, so %hook binds
 // nothing there.
 
-static inline BOOL SPKUnlockMessagePreviewEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_unlock_preview"];
+static inline BOOL MGUnlockMessagePreviewEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_unlock_preview"];
 }
 
-%group SPKUnlockMessagePreviewHooks
+%group MGUnlockMessagePreviewHooks
 
 // Demangled: IGConsumerSubsDirectChatPeeks.IGConsumerSubsDirectChatPeekEligibility
 %hook _TtC29IGConsumerSubsDirectChatPeeks39IGConsumerSubsDirectChatPeekEligibility
 
 + (BOOL)isChatPeekFeatureEligibleWithLauncherSet:(id)set consumerSubsService:(id)service {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return YES;
     }
     return %orig;
 }
 
 + (BOOL)isUpsellEligibleWithLauncherSet:(id)set consumerSubsService:(id)service {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return NO;
     }
     return %orig;
@@ -34,14 +34,14 @@ static inline BOOL SPKUnlockMessagePreviewEnabled(void) {
 // IG 442 replaced the launcher set and service arguments with a single session argument. Older
 // builds do not define this selector, so the hook binds nothing there.
 + (BOOL)isUpsellEligibleWithSession:(id)session {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return NO;
     }
     return %orig;
 }
 
 + (BOOL)isThreadEligibleForPreview:(id)preview {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return YES;
     }
     return %orig;
@@ -53,7 +53,7 @@ static inline BOOL SPKUnlockMessagePreviewEnabled(void) {
 %hook _TtC29IGConsumerSubsDirectChatPeeks37IGConsumerSubsDirectChatPeekNuxHelper
 
 + (BOOL)shouldShowNuxOnTapWithLauncherSet:(id)set userSession:(id)session {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return NO;
     }
     return %orig;
@@ -65,7 +65,7 @@ static inline BOOL SPKUnlockMessagePreviewEnabled(void) {
 %hook IGDirectInboxFeatureManager
 
 - (BOOL)_isChatPeekEligibleForThreadId:(id)threadId {
-    if (SPKUnlockMessagePreviewEnabled()) {
+    if (MGUnlockMessagePreviewEnabled()) {
         return YES;
     }
     return %orig;
@@ -75,8 +75,8 @@ static inline BOOL SPKUnlockMessagePreviewEnabled(void) {
 
 %end
 
-void SPKInstallUnlockMessagePreviewHooksIfEnabled(void) {
-    if (!SPKUnlockMessagePreviewEnabled())
+void MGInstallUnlockMessagePreviewHooksIfEnabled(void) {
+    if (!MGUnlockMessagePreviewEnabled())
         return;
 
     // Check if the eligibility class exists in the current Instagram runtime
@@ -86,6 +86,6 @@ void SPKInstallUnlockMessagePreviewHooksIfEnabled(void) {
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKUnlockMessagePreviewHooks);
+        %init(MGUnlockMessagePreviewHooks);
     });
 }

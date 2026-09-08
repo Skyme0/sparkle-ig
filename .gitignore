@@ -61,4 +61,4 @@ plans/
 .cache/
 modules/*
 !modules/OpenInstagramSafariExtension.appex/
-!modules/SPKSideloadFix/
+!modules/MGSideloadFix/

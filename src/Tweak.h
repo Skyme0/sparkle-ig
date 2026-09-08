@@ -1,12 +1,12 @@
 #import <Foundation/Foundation.h>
 
 // * Tweak version *
-extern NSString *SPKVersionString;
+extern NSString *MGVersionString;
 
 // Variables that work across features
-extern __weak id SPKPendingDirectVisualMessageToMarkSeen;
-extern NSString *SPKForcedStorySeenMediaPK;
-extern BOOL SPKForceMarkStoryAsSeen;
-extern BOOL SPKForceStoryAutoAdvance;
+extern __weak id MGPendingDirectVisualMessageToMarkSeen;
+extern NSString *MGForcedStorySeenMediaPK;
+extern BOOL MGForceMarkStoryAsSeen;
+extern BOOL MGForceStoryAutoAdvance;
 
-NSString *SPKStoryMediaIdentifier(id media);
+NSString *MGStoryMediaIdentifier(id media);

@@ -25,31 +25,31 @@
 // not exist on IG 410 (iOS 15) where Instagram Plus is absent, so %hook binds
 // nothing there.
 
-static inline BOOL SPKUnlockStoryPreviewEnabled(void) {
-    return [SPKUtils getBoolPref:@"stories_unlock_preview"];
+static inline BOOL MGUnlockStoryPreviewEnabled(void) {
+    return [MGUtils getBoolPref:@"stories_unlock_preview"];
 }
 
-%group SPKUnlockStoryPreviewHooks
+%group MGUnlockStoryPreviewHooks
 
 // Demangled: IGConsumerSubsStoryPeekEligibility.IGConsumerSubsStoryPeekEligibility
 %hook _TtC34IGConsumerSubsStoryPeekEligibility34IGConsumerSubsStoryPeekEligibility
 
 + (BOOL)isPeekEligibleForEntryPoint:(long long)point viewModelType:(long long)type consumerSubsService:(id)service launcherSet:(id)set {
-    if (SPKUnlockStoryPreviewEnabled()) {
+    if (MGUnlockStoryPreviewEnabled()) {
         return YES;
     }
     return %orig;
 }
 
 + (BOOL)isUpsellPeekEligibleForEntryPoint:(long long)point viewModelType:(long long)type consumerSubsService:(id)service launcherSet:(id)set {
-    if (SPKUnlockStoryPreviewEnabled()) {
+    if (MGUnlockStoryPreviewEnabled()) {
         return NO;
     }
     return %orig;
 }
 
 + (BOOL)isAnyPeekEligibleForEntryPoint:(long long)point viewModelType:(long long)type consumerSubsService:(id)service launcherSet:(id)set {
-    if (SPKUnlockStoryPreviewEnabled()) {
+    if (MGUnlockStoryPreviewEnabled()) {
         return YES;
     }
     return %orig;
@@ -62,8 +62,8 @@ static inline BOOL SPKUnlockStoryPreviewEnabled(void) {
 // Demangled: IGConsumerSubsStoryPeekDirectPlugin.IGConsumerSubsStoryPeekDirectManager
 %hook _TtC35IGConsumerSubsStoryPeekDirectPlugin36IGConsumerSubsStoryPeekDirectManager
 - (void)presentPeekUpsellWithSourceView:(id)view reelPK:(id)pk presenting:(id)presenting onSubscribeToInstagramPlus:(id)onSubscribe onViewProfile:(id)onViewProfile {
-    if (SPKUnlockStoryPreviewEnabled()) {
-        SPKLog(@"Peek", @"[Sparkle] DM peek upsell intercepted, showing real preview");
+    if (MGUnlockStoryPreviewEnabled()) {
+        MGLog(@"Peek", @"[MartyGram] DM peek upsell intercepted, showing real preview");
         [self presentPeekWithSourceView:view reelPK:pk presenting:presenting onTapToOpenStory:nil onViewProfile:onViewProfile];
         return;
     }
@@ -83,16 +83,16 @@ static inline BOOL SPKUnlockStoryPreviewEnabled(void) {
 %hook _TtC29IGConsumerSubsStoryPeekPlugin30IGConsumerSubsStoryPeekManager
 
 - (void)presentPeekWithReelPK:(id)pk source:(id)source pogPosition:(long long)position peekMode:(long long)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    if (SPKUnlockStoryPreviewEnabled() && mode != 0) {
-        SPKLog(@"Peek", @"[Sparkle] peek mode %lld forced to real (reelPK)", mode);
+    if (MGUnlockStoryPreviewEnabled() && mode != 0) {
+        MGLog(@"Peek", @"[MartyGram] peek mode %lld forced to real (reelPK)", mode);
         mode = 0;
     }
     %orig(pk, source, position, mode, context, actions, presenting);
 }
 
 - (void)presentPeekWithViewModel:(id)model source:(id)source pogPosition:(long long)position peekMode:(long long)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    if (SPKUnlockStoryPreviewEnabled() && mode != 0) {
-        SPKLog(@"Peek", @"[Sparkle] peek mode %lld forced to real (viewModel)", mode);
+    if (MGUnlockStoryPreviewEnabled() && mode != 0) {
+        MGLog(@"Peek", @"[MartyGram] peek mode %lld forced to real (viewModel)", mode);
         mode = 0;
     }
     %orig(model, source, position, mode, context, actions, presenting);
@@ -102,12 +102,12 @@ static inline BOOL SPKUnlockStoryPreviewEnabled(void) {
 
 %end
 
-void SPKInstallUnlockStoryPreviewHooksIfEnabled(void) {
-    if (!SPKUnlockStoryPreviewEnabled())
+void MGInstallUnlockStoryPreviewHooksIfEnabled(void) {
+    if (!MGUnlockStoryPreviewEnabled())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKUnlockStoryPreviewHooks);
+        %init(MGUnlockStoryPreviewHooks);
     });
 }

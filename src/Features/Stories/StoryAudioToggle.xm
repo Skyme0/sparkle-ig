@@ -3,59 +3,59 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/Stories/SPKStoryButtonPlacement.h"
-#import "../../Shared/Stories/SPKStoryDynamicRange.h"
-#import "../../Shared/UI/SPKChrome.h"
-#import "../../Shared/i18n/SPKStrings.h"
+#import "../../Shared/Stories/MGStoryButtonPlacement.h"
+#import "../../Shared/Stories/MGStoryDynamicRange.h"
+#import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/i18n/MGStrings.h"
 #import "../../Utils.h"
 #import "StoryAudioToggle.h"
 
-NSNotificationName const SPKStoryAudioTogglePreferenceDidChangeNotification = @"SPKStoryAudioTogglePreferenceDidChangeNotification";
+NSNotificationName const MGStoryAudioTogglePreferenceDidChangeNotification = @"MGStoryAudioTogglePreferenceDidChangeNotification";
 
-static NSString *const kSPKStoryAudioTogglePreferenceKey = @"stories_audio_toggle";
-static NSInteger const kSPKStoryAudioButtonTag = 926004;
-static CGFloat const kSPKStoryAudioButtonSize = 44.0;
-static void *kSPKStoryAudioFooterObserverContext = &kSPKStoryAudioFooterObserverContext;
-static const void *kSPKStoryAudioObservedFooterAssocKey = &kSPKStoryAudioObservedFooterAssocKey;
-static const void *kSPKStoryAudioHasFooterObserverAssocKey = &kSPKStoryAudioHasFooterObserverAssocKey;
-static const void *kSPKStoryAudioLastIconStateAssocKey = &kSPKStoryAudioLastIconStateAssocKey;
-static const void *kSPKStoryAudioAvailabilityAssocKey = &kSPKStoryAudioAvailabilityAssocKey;
-static void *kSPKStoryAudioVolumeObserverContext = &kSPKStoryAudioVolumeObserverContext;
-static long long const kSPKStoryAudioUserToggleReason = 1;
-static long long const kSPKStoryAudioAnnouncerBroadcastReason = 0;
+static NSString *const kMGStoryAudioTogglePreferenceKey = @"stories_audio_toggle";
+static NSInteger const kMGStoryAudioButtonTag = 926004;
+static CGFloat const kMGStoryAudioButtonSize = 44.0;
+static void *kMGStoryAudioFooterObserverContext = &kMGStoryAudioFooterObserverContext;
+static const void *kMGStoryAudioObservedFooterAssocKey = &kMGStoryAudioObservedFooterAssocKey;
+static const void *kMGStoryAudioHasFooterObserverAssocKey = &kMGStoryAudioHasFooterObserverAssocKey;
+static const void *kMGStoryAudioLastIconStateAssocKey = &kMGStoryAudioLastIconStateAssocKey;
+static const void *kMGStoryAudioAvailabilityAssocKey = &kMGStoryAudioAvailabilityAssocKey;
+static void *kMGStoryAudioVolumeObserverContext = &kMGStoryAudioVolumeObserverContext;
+static long long const kMGStoryAudioUserToggleReason = 1;
+static long long const kMGStoryAudioAnnouncerBroadcastReason = 0;
 
 extern "C" void MSHookMessageEx(Class cls, SEL sel, IMP replacement, IMP *result);
 
-typedef NS_ENUM(NSInteger, SPKStoryAudioAvailability) {
-    SPKStoryAudioAvailabilityUnknown = 0,
-    SPKStoryAudioAvailabilityUnavailable,
-    SPKStoryAudioAvailabilityAvailable,
+typedef NS_ENUM(NSInteger, MGStoryAudioAvailability) {
+    MGStoryAudioAvailabilityUnknown = 0,
+    MGStoryAudioAvailabilityUnavailable,
+    MGStoryAudioAvailabilityAvailable,
 };
 
-typedef NS_ENUM(NSInteger, SPKStoryAudioIconState) {
-    SPKStoryAudioIconStatePlaying = 0,
-    SPKStoryAudioIconStateMuted,
-    SPKStoryAudioIconStateNoVolume,
+typedef NS_ENUM(NSInteger, MGStoryAudioIconState) {
+    MGStoryAudioIconStatePlaying = 0,
+    MGStoryAudioIconStateMuted,
+    MGStoryAudioIconStateNoVolume,
 };
 
-static void SPKStoryAudioRefreshAllOverlays(void);
-static void SPKStoryAudioInstallButton(UIView *overlayView);
-static BOOL SPKStoryAudioSystemVolumeIsZero(void);
-static BOOL SPKStoryAudioReadEnabled(UIView *overlayView);
+static void MGStoryAudioRefreshAllOverlays(void);
+static void MGStoryAudioInstallButton(UIView *overlayView);
+static BOOL MGStoryAudioSystemVolumeIsZero(void);
+static BOOL MGStoryAudioReadEnabled(UIView *overlayView);
 
-static __weak UIViewController *sSPKStoryAudioActiveViewer = nil;
-static __weak id sSPKStoryAudioScopedAnnouncer = nil;
-static BOOL sSPKStoryAudioHasCapturedGlobalState = NO;
-static BOOL sSPKStoryAudioCapturedGlobalEnabled = NO;
-static BOOL sSPKStoryAudioHasCapturedStickyState = NO;
-static long long sSPKStoryAudioCapturedStickyState = 0;
-static BOOL sSPKStoryAudioDidOverrideGlobalState = NO;
+static __weak UIViewController *sMGStoryAudioActiveViewer = nil;
+static __weak id sMGStoryAudioScopedAnnouncer = nil;
+static BOOL sMGStoryAudioHasCapturedGlobalState = NO;
+static BOOL sMGStoryAudioCapturedGlobalEnabled = NO;
+static BOOL sMGStoryAudioHasCapturedStickyState = NO;
+static long long sMGStoryAudioCapturedStickyState = 0;
+static BOOL sMGStoryAudioDidOverrideGlobalState = NO;
 
-static BOOL SPKStoryAudioReadBoolIvar(id object, const char *name, BOOL *value) {
+static BOOL MGStoryAudioReadBoolIvar(id object, const char *name, BOOL *value) {
     Ivar ivar = object ? class_getInstanceVariable([object class], name) : NULL;
     if (!ivar || !value)
         return NO;
@@ -64,7 +64,7 @@ static BOOL SPKStoryAudioReadBoolIvar(id object, const char *name, BOOL *value) 
     return YES;
 }
 
-static BOOL SPKStoryAudioWriteBoolIvar(id object, const char *name, BOOL value) {
+static BOOL MGStoryAudioWriteBoolIvar(id object, const char *name, BOOL value) {
     Ivar ivar = object ? class_getInstanceVariable([object class], name) : NULL;
     if (!ivar)
         return NO;
@@ -73,7 +73,7 @@ static BOOL SPKStoryAudioWriteBoolIvar(id object, const char *name, BOOL value) 
     return YES;
 }
 
-static BOOL SPKStoryAudioReadIntegerIvar(id object, const char *name, long long *value) {
+static BOOL MGStoryAudioReadIntegerIvar(id object, const char *name, long long *value) {
     Ivar ivar = object ? class_getInstanceVariable([object class], name) : NULL;
     if (!ivar || !value)
         return NO;
@@ -82,7 +82,7 @@ static BOOL SPKStoryAudioReadIntegerIvar(id object, const char *name, long long 
     return YES;
 }
 
-static BOOL SPKStoryAudioWriteIntegerIvar(id object, const char *name, long long value) {
+static BOOL MGStoryAudioWriteIntegerIvar(id object, const char *name, long long value) {
     Ivar ivar = object ? class_getInstanceVariable([object class], name) : NULL;
     if (!ivar)
         return NO;
@@ -91,7 +91,7 @@ static BOOL SPKStoryAudioWriteIntegerIvar(id object, const char *name, long long
     return YES;
 }
 
-static id SPKStoryAudioGlobalAnnouncer(void) {
+static id MGStoryAudioGlobalAnnouncer(void) {
     Class announcerClass = NSClassFromString(@"IGAudioStatusAnnouncer");
     SEL sharedSelector = @selector(sharedInstance);
     if (![announcerClass respondsToSelector:sharedSelector])
@@ -103,11 +103,11 @@ static id SPKStoryAudioGlobalAnnouncer(void) {
     }
 }
 
-static BOOL SPKStoryAudioGlobalEnabled(id announcer, BOOL *enabled) {
+static BOOL MGStoryAudioGlobalEnabled(id announcer, BOOL *enabled) {
     // Snapshot the same backing state that the scoped override mutates. The
     // sound-behavior query can report a computed default that differs from the
     // currently mounted feed/story players, which would restore the wrong state.
-    if (SPKStoryAudioReadBoolIvar(announcer, "_audioEnabled", enabled))
+    if (MGStoryAudioReadBoolIvar(announcer, "_audioEnabled", enabled))
         return YES;
 
     SEL selector = @selector(isAudioEnabledForSoundBehavior:);
@@ -121,108 +121,108 @@ static BOOL SPKStoryAudioGlobalEnabled(id announcer, BOOL *enabled) {
     return NO;
 }
 
-static void SPKStoryAudioBroadcastGlobalState(id announcer, BOOL enabled) {
+static void MGStoryAudioBroadcastGlobalState(id announcer, BOOL enabled) {
     SEL selector = @selector(audioStatusDidChangeIsAudioEnabled:forReason:);
     for (const char *ivarName : { "_announcerForDefaultBehaviors", "_announcerForIgnoreUserPreferenceAndMatchDeviceState" }) {
-        id subAnnouncer = [SPKUtils getIvarForObj:announcer name:ivarName];
+        id subAnnouncer = [MGUtils getIvarForObj:announcer name:ivarName];
         if (![subAnnouncer respondsToSelector:selector])
             continue;
         @try {
             ((void (*)(id, SEL, BOOL, long long))objc_msgSend)(subAnnouncer,
                                                               selector,
                                                               enabled,
-                                                              kSPKStoryAudioAnnouncerBroadcastReason);
+                                                              kMGStoryAudioAnnouncerBroadcastReason);
         } @catch (__unused NSException *exception) {
         }
     }
 }
 
-static void SPKStoryAudioEndScopedSession(UIViewController *viewerController);
+static void MGStoryAudioEndScopedSession(UIViewController *viewerController);
 
-static void SPKStoryAudioBeginScopedSession(UIViewController *viewerController) {
-    if (!viewerController || ![SPKUtils getBoolPref:kSPKStoryAudioTogglePreferenceKey])
+static void MGStoryAudioBeginScopedSession(UIViewController *viewerController) {
+    if (!viewerController || ![MGUtils getBoolPref:kMGStoryAudioTogglePreferenceKey])
         return;
-    if (sSPKStoryAudioHasCapturedGlobalState && sSPKStoryAudioActiveViewer == viewerController)
+    if (sMGStoryAudioHasCapturedGlobalState && sMGStoryAudioActiveViewer == viewerController)
         return;
-    if (sSPKStoryAudioHasCapturedGlobalState)
-        SPKStoryAudioEndScopedSession(sSPKStoryAudioActiveViewer);
+    if (sMGStoryAudioHasCapturedGlobalState)
+        MGStoryAudioEndScopedSession(sMGStoryAudioActiveViewer);
 
-    id announcer = SPKStoryAudioGlobalAnnouncer();
+    id announcer = MGStoryAudioGlobalAnnouncer();
     BOOL enabled = NO;
-    if (!announcer || !SPKStoryAudioGlobalEnabled(announcer, &enabled))
+    if (!announcer || !MGStoryAudioGlobalEnabled(announcer, &enabled))
         return;
 
-    sSPKStoryAudioActiveViewer = viewerController;
-    sSPKStoryAudioScopedAnnouncer = announcer;
-    sSPKStoryAudioHasCapturedGlobalState = YES;
-    sSPKStoryAudioCapturedGlobalEnabled = enabled;
-    sSPKStoryAudioHasCapturedStickyState = SPKStoryAudioReadIntegerIvar(announcer,
+    sMGStoryAudioActiveViewer = viewerController;
+    sMGStoryAudioScopedAnnouncer = announcer;
+    sMGStoryAudioHasCapturedGlobalState = YES;
+    sMGStoryAudioCapturedGlobalEnabled = enabled;
+    sMGStoryAudioHasCapturedStickyState = MGStoryAudioReadIntegerIvar(announcer,
                                                                         "_stickySoundState",
-                                                                        &sSPKStoryAudioCapturedStickyState);
-    sSPKStoryAudioDidOverrideGlobalState = NO;
+                                                                        &sMGStoryAudioCapturedStickyState);
+    sMGStoryAudioDidOverrideGlobalState = NO;
 }
 
-static BOOL SPKStoryAudioSetScopedGlobalState(UIView *overlayView, BOOL enabled) {
-    if (!sSPKStoryAudioHasCapturedGlobalState) {
-        UIViewController *viewerController = [SPKUtils nearestViewControllerForView:overlayView];
-        SPKStoryAudioBeginScopedSession(viewerController);
+static BOOL MGStoryAudioSetScopedGlobalState(UIView *overlayView, BOOL enabled) {
+    if (!sMGStoryAudioHasCapturedGlobalState) {
+        UIViewController *viewerController = [MGUtils nearestViewControllerForView:overlayView];
+        MGStoryAudioBeginScopedSession(viewerController);
     }
-    if (!sSPKStoryAudioHasCapturedGlobalState)
+    if (!sMGStoryAudioHasCapturedGlobalState)
         return NO;
 
-    id announcer = sSPKStoryAudioScopedAnnouncer;
-    if (!announcer || !SPKStoryAudioWriteBoolIvar(announcer, "_audioEnabled", enabled))
+    id announcer = sMGStoryAudioScopedAnnouncer;
+    if (!announcer || !MGStoryAudioWriteBoolIvar(announcer, "_audioEnabled", enabled))
         return NO;
 
-    SPKStoryAudioWriteIntegerIvar(announcer, "_stickySoundState", enabled ? 2 : 1);
-    sSPKStoryAudioDidOverrideGlobalState = YES;
-    SPKStoryAudioBroadcastGlobalState(announcer, enabled);
-    return SPKStoryAudioReadEnabled(overlayView) == enabled;
+    MGStoryAudioWriteIntegerIvar(announcer, "_stickySoundState", enabled ? 2 : 1);
+    sMGStoryAudioDidOverrideGlobalState = YES;
+    MGStoryAudioBroadcastGlobalState(announcer, enabled);
+    return MGStoryAudioReadEnabled(overlayView) == enabled;
 }
 
-static void SPKStoryAudioEndScopedSession(UIViewController *viewerController) {
-    if (!sSPKStoryAudioHasCapturedGlobalState ||
-        (viewerController && sSPKStoryAudioActiveViewer && viewerController != sSPKStoryAudioActiveViewer)) {
+static void MGStoryAudioEndScopedSession(UIViewController *viewerController) {
+    if (!sMGStoryAudioHasCapturedGlobalState ||
+        (viewerController && sMGStoryAudioActiveViewer && viewerController != sMGStoryAudioActiveViewer)) {
         return;
     }
 
-    id announcer = sSPKStoryAudioScopedAnnouncer;
-    if (sSPKStoryAudioDidOverrideGlobalState && announcer) {
-        BOOL wroteEnabled = SPKStoryAudioWriteBoolIvar(announcer,
+    id announcer = sMGStoryAudioScopedAnnouncer;
+    if (sMGStoryAudioDidOverrideGlobalState && announcer) {
+        BOOL wroteEnabled = MGStoryAudioWriteBoolIvar(announcer,
                                                        "_audioEnabled",
-                                                       sSPKStoryAudioCapturedGlobalEnabled);
-        if (sSPKStoryAudioHasCapturedStickyState) {
-            SPKStoryAudioWriteIntegerIvar(announcer,
+                                                       sMGStoryAudioCapturedGlobalEnabled);
+        if (sMGStoryAudioHasCapturedStickyState) {
+            MGStoryAudioWriteIntegerIvar(announcer,
                                           "_stickySoundState",
-                                          sSPKStoryAudioCapturedStickyState);
+                                          sMGStoryAudioCapturedStickyState);
         }
         if (wroteEnabled)
-            SPKStoryAudioBroadcastGlobalState(announcer, sSPKStoryAudioCapturedGlobalEnabled);
+            MGStoryAudioBroadcastGlobalState(announcer, sMGStoryAudioCapturedGlobalEnabled);
     }
 
-    sSPKStoryAudioActiveViewer = nil;
-    sSPKStoryAudioScopedAnnouncer = nil;
-    sSPKStoryAudioHasCapturedGlobalState = NO;
-    sSPKStoryAudioHasCapturedStickyState = NO;
-    sSPKStoryAudioDidOverrideGlobalState = NO;
+    sMGStoryAudioActiveViewer = nil;
+    sMGStoryAudioScopedAnnouncer = nil;
+    sMGStoryAudioHasCapturedGlobalState = NO;
+    sMGStoryAudioHasCapturedStickyState = NO;
+    sMGStoryAudioDidOverrideGlobalState = NO;
 }
 
-static void SPKStoryAudioUpdateCapturedGlobalStateForExternalChange(id announcer) {
-    if (!sSPKStoryAudioHasCapturedGlobalState || !sSPKStoryAudioDidOverrideGlobalState ||
-        !announcer || announcer != sSPKStoryAudioScopedAnnouncer) {
+static void MGStoryAudioUpdateCapturedGlobalStateForExternalChange(id announcer) {
+    if (!sMGStoryAudioHasCapturedGlobalState || !sMGStoryAudioDidOverrideGlobalState ||
+        !announcer || announcer != sMGStoryAudioScopedAnnouncer) {
         return;
     }
 
     BOOL enabled = NO;
-    if (!SPKStoryAudioGlobalEnabled(announcer, &enabled))
+    if (!MGStoryAudioGlobalEnabled(announcer, &enabled))
         return;
-    sSPKStoryAudioCapturedGlobalEnabled = enabled;
-    sSPKStoryAudioHasCapturedStickyState = SPKStoryAudioReadIntegerIvar(announcer,
+    sMGStoryAudioCapturedGlobalEnabled = enabled;
+    sMGStoryAudioHasCapturedStickyState = MGStoryAudioReadIntegerIvar(announcer,
                                                                         "_stickySoundState",
-                                                                        &sSPKStoryAudioCapturedStickyState);
+                                                                        &sMGStoryAudioCapturedStickyState);
 }
 
-static NSHashTable<UIView *> *SPKStoryAudioLiveOverlays(void) {
+static NSHashTable<UIView *> *MGStoryAudioLiveOverlays(void) {
     static NSHashTable<UIView *> *table;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -231,7 +231,7 @@ static NSHashTable<UIView *> *SPKStoryAudioLiveOverlays(void) {
     return table;
 }
 
-static id SPKStoryAudioObjectForSelector(id target, NSString *selectorName) {
+static id MGStoryAudioObjectForSelector(id target, NSString *selectorName) {
     if (!target || !selectorName.length)
         return nil;
 
@@ -246,7 +246,7 @@ static id SPKStoryAudioObjectForSelector(id target, NSString *selectorName) {
     }
 }
 
-static NSNumber *SPKStoryAudioBoolForSelector(id target, NSString *selectorName) {
+static NSNumber *MGStoryAudioBoolForSelector(id target, NSString *selectorName) {
     if (!target || !selectorName.length)
         return nil;
 
@@ -268,7 +268,7 @@ static NSNumber *SPKStoryAudioBoolForSelector(id target, NSString *selectorName)
                 if ([value respondsToSelector:@selector(boolValue)])
                     return @([value boolValue]);
 
-                id number = SPKStoryAudioObjectForSelector(value, @"asNumber");
+                id number = MGStoryAudioObjectForSelector(value, @"asNumber");
                 if ([number respondsToSelector:@selector(boolValue)])
                     return @([number boolValue]);
                 return nil;
@@ -286,41 +286,41 @@ static NSNumber *SPKStoryAudioBoolForSelector(id target, NSString *selectorName)
     }
 }
 
-static UIView *SPKStoryAudioActiveMediaView(UIView *overlayView) {
+static UIView *MGStoryAudioActiveMediaView(UIView *overlayView) {
     if (!overlayView)
         return nil;
 
-    id mediaView = [SPKUtils getIvarForObj:overlayView name:"_mediaView"];
+    id mediaView = [MGUtils getIvarForObj:overlayView name:"_mediaView"];
     if ([mediaView isKindOfClass:[UIView class]])
         return (UIView *)mediaView;
 
-    id sectionController = SPKStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
-    mediaView = SPKStoryAudioObjectForSelector(sectionController, @"mediaView");
+    id sectionController = MGStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
+    mediaView = MGStoryAudioObjectForSelector(sectionController, @"mediaView");
     return [mediaView isKindOfClass:[UIView class]] ? (UIView *)mediaView : nil;
 }
 
-static id SPKStoryAudioSectionContextForOverlay(UIView *overlayView) {
+static id MGStoryAudioSectionContextForOverlay(UIView *overlayView) {
     if (!overlayView)
         return nil;
 
-    id context = SPKStoryAudioObjectForSelector(overlayView, @"currentSectionContext");
+    id context = MGStoryAudioObjectForSelector(overlayView, @"currentSectionContext");
     if (!context)
-        context = SPKStoryAudioObjectForSelector(overlayView, @"sectionContext");
+        context = MGStoryAudioObjectForSelector(overlayView, @"sectionContext");
     return context;
 }
 
-static id SPKStoryAudioSectionControllerForOverlay(UIView *overlayView) {
+static id MGStoryAudioSectionControllerForOverlay(UIView *overlayView) {
     if (!overlayView)
         return nil;
 
-    id sectionController = SPKStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
+    id sectionController = MGStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
     if ([sectionController respondsToSelector:@selector(audioEnabled)] ||
         [sectionController respondsToSelector:@selector(setAudioEnabled:reason:)]) {
         return sectionController;
     }
 
-    id context = SPKStoryAudioSectionContextForOverlay(overlayView);
-    id mediaController = SPKStoryAudioObjectForSelector(context, @"mediaController");
+    id context = MGStoryAudioSectionContextForOverlay(overlayView);
+    id mediaController = MGStoryAudioObjectForSelector(context, @"mediaController");
     if ([mediaController respondsToSelector:@selector(audioEnabled)] ||
         [mediaController respondsToSelector:@selector(setAudioEnabled:reason:)]) {
         return mediaController;
@@ -329,9 +329,9 @@ static id SPKStoryAudioSectionControllerForOverlay(UIView *overlayView) {
     return nil;
 }
 
-static id SPKStoryAudioCoordinatorForOverlay(UIView *overlayView) {
-    id context = SPKStoryAudioSectionContextForOverlay(overlayView);
-    id coordinator = SPKStoryAudioObjectForSelector(context, @"audioCoordinator");
+static id MGStoryAudioCoordinatorForOverlay(UIView *overlayView) {
+    id context = MGStoryAudioSectionContextForOverlay(overlayView);
+    id coordinator = MGStoryAudioObjectForSelector(context, @"audioCoordinator");
     if ([coordinator respondsToSelector:@selector(audioEnabled)] ||
         [coordinator respondsToSelector:@selector(setAudioEnabled:reason:mediaView:)]) {
         return coordinator;
@@ -339,133 +339,133 @@ static id SPKStoryAudioCoordinatorForOverlay(UIView *overlayView) {
     return nil;
 }
 
-static id SPKStoryAudioViewerAudioStateForOverlay(UIView *overlayView) {
-    id context = SPKStoryAudioSectionContextForOverlay(overlayView);
-    id viewerContext = SPKStoryAudioObjectForSelector(context, @"viewerContext");
-    id audioState = SPKStoryAudioObjectForSelector(viewerContext, @"audioState");
+static id MGStoryAudioViewerAudioStateForOverlay(UIView *overlayView) {
+    id context = MGStoryAudioSectionContextForOverlay(overlayView);
+    id viewerContext = MGStoryAudioObjectForSelector(context, @"viewerContext");
+    id audioState = MGStoryAudioObjectForSelector(viewerContext, @"audioState");
     return [audioState respondsToSelector:@selector(audioEnabled)] ? audioState : nil;
 }
 
-static SPKStoryAudioAvailability SPKStoryAudioAvailabilityForMediaView(UIView *mediaView, NSUInteger depth) {
+static MGStoryAudioAvailability MGStoryAudioAvailabilityForMediaView(UIView *mediaView, NSUInteger depth) {
     if (!mediaView)
-        return SPKStoryAudioAvailabilityUnknown;
+        return MGStoryAudioAvailabilityUnknown;
 
-    NSNumber *audioAvailable = SPKStoryAudioBoolForSelector(mediaView, @"isAudioAvailable");
+    NSNumber *audioAvailable = MGStoryAudioBoolForSelector(mediaView, @"isAudioAvailable");
     if (audioAvailable)
-        return audioAvailable.boolValue ? SPKStoryAudioAvailabilityAvailable : SPKStoryAudioAvailabilityUnavailable;
+        return audioAvailable.boolValue ? MGStoryAudioAvailabilityAvailable : MGStoryAudioAvailabilityUnavailable;
 
     NSString *className = NSStringFromClass(mediaView.class);
     if ([className containsString:@"PhotoWithMusic"])
-        return SPKStoryAudioAvailabilityAvailable;
+        return MGStoryAudioAvailabilityAvailable;
     if ([className containsString:@"StoryPhotoView"])
-        return SPKStoryAudioAvailabilityUnavailable;
+        return MGStoryAudioAvailabilityUnavailable;
 
     if (depth < 3) {
         for (UIView *subview in mediaView.subviews) {
-            SPKStoryAudioAvailability availability = SPKStoryAudioAvailabilityForMediaView(subview, depth + 1);
-            if (availability != SPKStoryAudioAvailabilityUnknown)
+            MGStoryAudioAvailability availability = MGStoryAudioAvailabilityForMediaView(subview, depth + 1);
+            if (availability != MGStoryAudioAvailabilityUnknown)
                 return availability;
         }
     }
 
-    return SPKStoryAudioAvailabilityUnknown;
+    return MGStoryAudioAvailabilityUnknown;
 }
 
-static id SPKStoryAudioCurrentStoryItem(UIView *overlayView, UIView *mediaView) {
-    id storyItem = SPKStoryAudioObjectForSelector(overlayView, @"currentStoryItem");
+static id MGStoryAudioCurrentStoryItem(UIView *overlayView, UIView *mediaView) {
+    id storyItem = MGStoryAudioObjectForSelector(overlayView, @"currentStoryItem");
     if (storyItem)
         return storyItem;
 
-    id itemContext = SPKStoryAudioObjectForSelector(overlayView, @"currentStoryItemContext");
-    storyItem = SPKStoryAudioObjectForSelector(itemContext, @"storyItem");
+    id itemContext = MGStoryAudioObjectForSelector(overlayView, @"currentStoryItemContext");
+    storyItem = MGStoryAudioObjectForSelector(itemContext, @"storyItem");
     if (storyItem)
         return storyItem;
 
-    id sectionController = SPKStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
-    storyItem = SPKStoryAudioObjectForSelector(sectionController, @"currentStoryItem");
+    id sectionController = MGStoryAudioObjectForSelector(overlayView, @"mediaOverlayDelegate");
+    storyItem = MGStoryAudioObjectForSelector(sectionController, @"currentStoryItem");
     if (storyItem)
         return storyItem;
 
-    return SPKStoryAudioObjectForSelector(mediaView, @"item");
+    return MGStoryAudioObjectForSelector(mediaView, @"item");
 }
 
-static SPKStoryAudioAvailability SPKStoryAudioAvailabilityForStoryItem(id storyItem) {
+static MGStoryAudioAvailability MGStoryAudioAvailabilityForStoryItem(id storyItem) {
     if (!storyItem)
-        return SPKStoryAudioAvailabilityUnknown;
+        return MGStoryAudioAvailabilityUnknown;
 
-    id media = SPKStoryAudioObjectForSelector(storyItem, @"media");
+    id media = MGStoryAudioObjectForSelector(storyItem, @"media");
     NSArray *candidates = media && media != storyItem ? @[ storyItem, media ] : @[ storyItem ];
     for (id candidate in candidates) {
-        NSNumber *hasAudio = SPKStoryAudioBoolForSelector(candidate, @"hasAudio");
+        NSNumber *hasAudio = MGStoryAudioBoolForSelector(candidate, @"hasAudio");
         if (hasAudio)
-            return hasAudio.boolValue ? SPKStoryAudioAvailabilityAvailable : SPKStoryAudioAvailabilityUnavailable;
+            return hasAudio.boolValue ? MGStoryAudioAvailabilityAvailable : MGStoryAudioAvailabilityUnavailable;
 
-        id video = SPKStoryAudioObjectForSelector(candidate, @"video");
-        hasAudio = SPKStoryAudioBoolForSelector(video, @"hasAudio");
+        id video = MGStoryAudioObjectForSelector(candidate, @"video");
+        hasAudio = MGStoryAudioBoolForSelector(video, @"hasAudio");
         if (!hasAudio)
-            hasAudio = SPKStoryAudioBoolForSelector(video, @"audioDetected");
+            hasAudio = MGStoryAudioBoolForSelector(video, @"audioDetected");
         if (!hasAudio)
-            hasAudio = SPKStoryAudioBoolForSelector(candidate, @"audioDetected");
+            hasAudio = MGStoryAudioBoolForSelector(candidate, @"audioDetected");
         if (hasAudio)
-            return hasAudio.boolValue ? SPKStoryAudioAvailabilityAvailable : SPKStoryAudioAvailabilityUnavailable;
+            return hasAudio.boolValue ? MGStoryAudioAvailabilityAvailable : MGStoryAudioAvailabilityUnavailable;
 
-        id photo = SPKStoryAudioObjectForSelector(candidate, @"photo");
+        id photo = MGStoryAudioObjectForSelector(candidate, @"photo");
         if (photo) {
             for (NSString *selectorName in @[ @"audio", @"sundialMusicAsset", @"sundialOriginalAudioAsset", @"musicMetadata" ]) {
-                if (SPKStoryAudioObjectForSelector(candidate, selectorName))
-                    return SPKStoryAudioAvailabilityAvailable;
+                if (MGStoryAudioObjectForSelector(candidate, selectorName))
+                    return MGStoryAudioAvailabilityAvailable;
             }
-            return SPKStoryAudioAvailabilityUnavailable;
+            return MGStoryAudioAvailabilityUnavailable;
         }
     }
 
-    return SPKStoryAudioAvailabilityUnknown;
+    return MGStoryAudioAvailabilityUnknown;
 }
 
-static BOOL SPKStoryAudioShouldHideForOverlay(UIView *overlayView) {
-    NSNumber *nativeAvailability = objc_getAssociatedObject(overlayView, kSPKStoryAudioAvailabilityAssocKey);
+static BOOL MGStoryAudioShouldHideForOverlay(UIView *overlayView) {
+    NSNumber *nativeAvailability = objc_getAssociatedObject(overlayView, kMGStoryAudioAvailabilityAssocKey);
     if (nativeAvailability)
         return !nativeAvailability.boolValue;
 
-    id coordinator = SPKStoryAudioCoordinatorForOverlay(overlayView);
-    NSNumber *forceMuted = SPKStoryAudioBoolForSelector(coordinator, @"isForceMuted");
+    id coordinator = MGStoryAudioCoordinatorForOverlay(overlayView);
+    NSNumber *forceMuted = MGStoryAudioBoolForSelector(coordinator, @"isForceMuted");
     if (forceMuted.boolValue)
         return YES;
 
-    UIView *mediaView = SPKStoryAudioActiveMediaView(overlayView);
-    SPKStoryAudioAvailability availability = SPKStoryAudioAvailabilityForMediaView(mediaView, 0);
-    if (availability == SPKStoryAudioAvailabilityUnavailable)
+    UIView *mediaView = MGStoryAudioActiveMediaView(overlayView);
+    MGStoryAudioAvailability availability = MGStoryAudioAvailabilityForMediaView(mediaView, 0);
+    if (availability == MGStoryAudioAvailabilityUnavailable)
         return YES;
-    if (availability == SPKStoryAudioAvailabilityAvailable)
+    if (availability == MGStoryAudioAvailabilityAvailable)
         return NO;
 
-    availability = SPKStoryAudioAvailabilityForStoryItem(SPKStoryAudioCurrentStoryItem(overlayView, mediaView));
-    return availability != SPKStoryAudioAvailabilityAvailable;
+    availability = MGStoryAudioAvailabilityForStoryItem(MGStoryAudioCurrentStoryItem(overlayView, mediaView));
+    return availability != MGStoryAudioAvailabilityAvailable;
 }
 
-static BOOL SPKStoryAudioReadEnabled(UIView *overlayView) {
-    id coordinator = SPKStoryAudioCoordinatorForOverlay(overlayView);
-    NSNumber *enabled = SPKStoryAudioBoolForSelector(coordinator, @"audioEnabled");
+static BOOL MGStoryAudioReadEnabled(UIView *overlayView) {
+    id coordinator = MGStoryAudioCoordinatorForOverlay(overlayView);
+    NSNumber *enabled = MGStoryAudioBoolForSelector(coordinator, @"audioEnabled");
     if (enabled)
         return enabled.boolValue;
 
-    id sectionController = SPKStoryAudioSectionControllerForOverlay(overlayView);
-    enabled = SPKStoryAudioBoolForSelector(sectionController, @"audioEnabled");
+    id sectionController = MGStoryAudioSectionControllerForOverlay(overlayView);
+    enabled = MGStoryAudioBoolForSelector(sectionController, @"audioEnabled");
     if (enabled)
         return enabled.boolValue;
 
-    id viewerAudioState = SPKStoryAudioViewerAudioStateForOverlay(overlayView);
-    enabled = SPKStoryAudioBoolForSelector(viewerAudioState, @"audioEnabled");
+    id viewerAudioState = MGStoryAudioViewerAudioStateForOverlay(overlayView);
+    enabled = MGStoryAudioBoolForSelector(viewerAudioState, @"audioEnabled");
     if (enabled)
         return enabled.boolValue;
 
-    UIView *mediaView = SPKStoryAudioActiveMediaView(overlayView);
-    enabled = SPKStoryAudioBoolForSelector(mediaView, @"audioEnabled");
+    UIView *mediaView = MGStoryAudioActiveMediaView(overlayView);
+    enabled = MGStoryAudioBoolForSelector(mediaView, @"audioEnabled");
     return enabled.boolValue;
 }
 
-static void SPKStoryAudioSetViewerAudioState(UIView *overlayView, BOOL enabled) {
-    id viewerAudioState = SPKStoryAudioViewerAudioStateForOverlay(overlayView);
+static void MGStoryAudioSetViewerAudioState(UIView *overlayView, BOOL enabled) {
+    id viewerAudioState = MGStoryAudioViewerAudioStateForOverlay(overlayView);
     SEL setter = @selector(setAudioEnabled:);
     if (![viewerAudioState respondsToSelector:setter])
         return;
@@ -476,32 +476,32 @@ static void SPKStoryAudioSetViewerAudioState(UIView *overlayView, BOOL enabled) 
     }
 }
 
-static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
+static BOOL MGStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
     if (!overlayView)
         return NO;
 
-    id coordinator = SPKStoryAudioCoordinatorForOverlay(overlayView);
-    UIView *mediaView = SPKStoryAudioActiveMediaView(overlayView);
+    id coordinator = MGStoryAudioCoordinatorForOverlay(overlayView);
+    UIView *mediaView = MGStoryAudioActiveMediaView(overlayView);
     SEL coordinatorSetter = @selector(setAudioEnabled:reason:mediaView:);
     if ([coordinator respondsToSelector:coordinatorSetter]) {
         @try {
             ((BOOL (*)(id, SEL, BOOL, long long, id))objc_msgSend)(coordinator,
                                                                   coordinatorSetter,
                                                                   enabled,
-                                                                  kSPKStoryAudioUserToggleReason,
+                                                                  kMGStoryAudioUserToggleReason,
                                                                   mediaView);
-            BOOL resolvedAfter = SPKStoryAudioReadEnabled(overlayView);
+            BOOL resolvedAfter = MGStoryAudioReadEnabled(overlayView);
             BOOL applied = resolvedAfter == enabled;
             if (applied)
-                SPKStoryAudioSetViewerAudioState(overlayView, enabled);
+                MGStoryAudioSetViewerAudioState(overlayView, enabled);
             if (!applied && enabled)
-                applied = SPKStoryAudioSetScopedGlobalState(overlayView, YES);
+                applied = MGStoryAudioSetScopedGlobalState(overlayView, YES);
             return applied;
         } @catch (__unused NSException *exception) {
         }
     }
 
-    id softMuteController = [SPKUtils getIvarForObj:overlayView name:"_softMuteController"];
+    id softMuteController = [MGUtils getIvarForObj:overlayView name:"_softMuteController"];
     SEL softMuteSelector = NSSelectorFromString(@"_didTapSoftMuteButton");
     if ([softMuteController respondsToSelector:softMuteSelector]) {
         @try {
@@ -511,7 +511,7 @@ static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
         }
     }
 
-    id sectionController = SPKStoryAudioSectionControllerForOverlay(overlayView);
+    id sectionController = MGStoryAudioSectionControllerForOverlay(overlayView);
     SEL sectionSetter = @selector(setAudioEnabled:reason:);
     if ([sectionController respondsToSelector:sectionSetter]) {
         BOOL usesLegacyAudioPath = coordinator == nil;
@@ -519,8 +519,8 @@ static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
             ((void (*)(id, SEL, BOOL, long long))objc_msgSend)(sectionController,
                                                                sectionSetter,
                                                                enabled,
-                                                               kSPKStoryAudioUserToggleReason);
-            SPKStoryAudioSetViewerAudioState(overlayView, enabled);
+                                                               kMGStoryAudioUserToggleReason);
+            MGStoryAudioSetViewerAudioState(overlayView, enabled);
 
             // Legacy Story playback has no section audio coordinator. Its
             // section setter can update the Story model without updating the
@@ -529,13 +529,13 @@ static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
                 ((void (*)(id, SEL, BOOL, long long))objc_msgSend)(mediaView,
                                                                    sectionSetter,
                                                                    enabled,
-                                                                   kSPKStoryAudioUserToggleReason);
+                                                                   kMGStoryAudioUserToggleReason);
             }
 
             if (usesLegacyAudioPath)
-                SPKStoryAudioSetScopedGlobalState(overlayView, enabled);
+                MGStoryAudioSetScopedGlobalState(overlayView, enabled);
 
-            BOOL resolvedAfter = SPKStoryAudioReadEnabled(overlayView);
+            BOOL resolvedAfter = MGStoryAudioReadEnabled(overlayView);
             return resolvedAfter == enabled;
         } @catch (__unused NSException *exception) {
         }
@@ -547,8 +547,8 @@ static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
             ((void (*)(id, SEL, BOOL, long long))objc_msgSend)(mediaView,
                                                                mediaSetter,
                                                                enabled,
-                                                               kSPKStoryAudioUserToggleReason);
-            SPKStoryAudioSetViewerAudioState(overlayView, enabled);
+                                                               kMGStoryAudioUserToggleReason);
+            MGStoryAudioSetViewerAudioState(overlayView, enabled);
             return YES;
         } @catch (__unused NSException *exception) {
         }
@@ -557,60 +557,60 @@ static BOOL SPKStoryAudioWriteEnabled(UIView *overlayView, BOOL enabled) {
     return NO;
 }
 
-static BOOL SPKStoryAudioSystemVolumeIsZero(void) {
+static BOOL MGStoryAudioSystemVolumeIsZero(void) {
     return [AVAudioSession sharedInstance].outputVolume <= 0.0f;
 }
 
-static SPKStoryAudioIconState SPKStoryAudioCurrentIconState(UIView *overlayView) {
-    if (SPKStoryAudioSystemVolumeIsZero())
-        return SPKStoryAudioIconStateNoVolume;
-    return SPKStoryAudioReadEnabled(overlayView) ? SPKStoryAudioIconStatePlaying : SPKStoryAudioIconStateMuted;
+static MGStoryAudioIconState MGStoryAudioCurrentIconState(UIView *overlayView) {
+    if (MGStoryAudioSystemVolumeIsZero())
+        return MGStoryAudioIconStateNoVolume;
+    return MGStoryAudioReadEnabled(overlayView) ? MGStoryAudioIconStatePlaying : MGStoryAudioIconStateMuted;
 }
 
-static UIView *SPKStoryAudioFooterContainer(UIView *overlayView) {
-    UIView *footerContainer = [SPKUtils getIvarForObj:overlayView name:"_footerContainerView"];
+static UIView *MGStoryAudioFooterContainer(UIView *overlayView) {
+    UIView *footerContainer = [MGUtils getIvarForObj:overlayView name:"_footerContainerView"];
     return [footerContainer isKindOfClass:[UIView class]] ? footerContainer : nil;
 }
 
-static void SPKStoryAudioUpdateButtonAlpha(UIView *overlayView, CGFloat alpha) {
+static void MGStoryAudioUpdateButtonAlpha(UIView *overlayView, CGFloat alpha) {
     for (UIView *subview in overlayView.subviews) {
-        if (subview.tag == kSPKStoryAudioButtonTag) {
+        if (subview.tag == kMGStoryAudioButtonTag) {
             subview.alpha = alpha;
             return;
         }
     }
 }
 
-static void SPKStoryAudioRemoveFooterObserver(UIView *overlayView) {
-    UIView *footerContainer = objc_getAssociatedObject(overlayView, kSPKStoryAudioObservedFooterAssocKey);
-    BOOL hasObserver = [objc_getAssociatedObject(overlayView, kSPKStoryAudioHasFooterObserverAssocKey) boolValue];
+static void MGStoryAudioRemoveFooterObserver(UIView *overlayView) {
+    UIView *footerContainer = objc_getAssociatedObject(overlayView, kMGStoryAudioObservedFooterAssocKey);
+    BOOL hasObserver = [objc_getAssociatedObject(overlayView, kMGStoryAudioHasFooterObserverAssocKey) boolValue];
     if (footerContainer && hasObserver) {
         @try {
-            [footerContainer removeObserver:overlayView forKeyPath:@"alpha" context:kSPKStoryAudioFooterObserverContext];
+            [footerContainer removeObserver:overlayView forKeyPath:@"alpha" context:kMGStoryAudioFooterObserverContext];
         } @catch (__unused NSException *exception) {
         }
     }
 
-    objc_setAssociatedObject(overlayView, kSPKStoryAudioObservedFooterAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(overlayView, kSPKStoryAudioHasFooterObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(overlayView, kMGStoryAudioObservedFooterAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(overlayView, kMGStoryAudioHasFooterObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static void SPKStoryAudioEnsureFooterObserver(UIView *overlayView) {
-    UIView *footerContainer = SPKStoryAudioFooterContainer(overlayView);
-    UIView *observedFooter = objc_getAssociatedObject(overlayView, kSPKStoryAudioObservedFooterAssocKey);
-    BOOL hasObserver = [objc_getAssociatedObject(overlayView, kSPKStoryAudioHasFooterObserverAssocKey) boolValue];
+static void MGStoryAudioEnsureFooterObserver(UIView *overlayView) {
+    UIView *footerContainer = MGStoryAudioFooterContainer(overlayView);
+    UIView *observedFooter = objc_getAssociatedObject(overlayView, kMGStoryAudioObservedFooterAssocKey);
+    BOOL hasObserver = [objc_getAssociatedObject(overlayView, kMGStoryAudioHasFooterObserverAssocKey) boolValue];
 
     if (observedFooter && observedFooter != footerContainer && hasObserver) {
         @try {
-            [observedFooter removeObserver:overlayView forKeyPath:@"alpha" context:kSPKStoryAudioFooterObserverContext];
+            [observedFooter removeObserver:overlayView forKeyPath:@"alpha" context:kMGStoryAudioFooterObserverContext];
         } @catch (__unused NSException *exception) {
         }
         hasObserver = NO;
-        objc_setAssociatedObject(overlayView, kSPKStoryAudioHasFooterObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(overlayView, kMGStoryAudioHasFooterObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (observedFooter != footerContainer) {
-        objc_setAssociatedObject(overlayView, kSPKStoryAudioObservedFooterAssocKey, footerContainer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(overlayView, kMGStoryAudioObservedFooterAssocKey, footerContainer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (footerContainer && !hasObserver) {
@@ -618,47 +618,47 @@ static void SPKStoryAudioEnsureFooterObserver(UIView *overlayView) {
             [footerContainer addObserver:overlayView
                               forKeyPath:@"alpha"
                                  options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew
-                                 context:kSPKStoryAudioFooterObserverContext];
-            objc_setAssociatedObject(overlayView, kSPKStoryAudioHasFooterObserverAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                                 context:kMGStoryAudioFooterObserverContext];
+            objc_setAssociatedObject(overlayView, kMGStoryAudioHasFooterObserverAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         } @catch (__unused NSException *exception) {
         }
     }
 }
 
-static CGRect SPKStoryAudioButtonFrame(UIView *overlayView) {
-    CGRect trailingFrame = SPKStoryFloatingButtonFrame(overlayView, kSPKStoryAudioButtonSize);
+static CGRect MGStoryAudioButtonFrame(UIView *overlayView) {
+    CGRect trailingFrame = MGStoryFloatingButtonFrame(overlayView, kMGStoryAudioButtonSize);
     if (CGRectGetWidth(trailingFrame) <= 0.0 || CGRectGetHeight(trailingFrame) <= 0.0)
         return CGRectZero;
 
     CGFloat leadingInset = MAX(6.0, overlayView.safeAreaInsets.left + 6.0);
-    return CGRectMake(leadingInset, CGRectGetMinY(trailingFrame), kSPKStoryAudioButtonSize, kSPKStoryAudioButtonSize);
+    return CGRectMake(leadingInset, CGRectGetMinY(trailingFrame), kMGStoryAudioButtonSize, kMGStoryAudioButtonSize);
 }
 
-static void SPKStoryAudioRemoveButton(UIView *overlayView) {
-    [[overlayView viewWithTag:kSPKStoryAudioButtonTag] removeFromSuperview];
-    SPKStoryAudioRemoveFooterObserver(overlayView);
+static void MGStoryAudioRemoveButton(UIView *overlayView) {
+    [[overlayView viewWithTag:kMGStoryAudioButtonTag] removeFromSuperview];
+    MGStoryAudioRemoveFooterObserver(overlayView);
 }
 
-static NSString *SPKStoryAudioIconResourceName(SPKStoryAudioIconState state) {
+static NSString *MGStoryAudioIconResourceName(MGStoryAudioIconState state) {
     switch (state) {
-        case SPKStoryAudioIconStateNoVolume:
+        case MGStoryAudioIconStateNoVolume:
             return @"volume_none";
-        case SPKStoryAudioIconStateMuted:
+        case MGStoryAudioIconStateMuted:
             return @"volume_off";
-        case SPKStoryAudioIconStatePlaying:
+        case MGStoryAudioIconStatePlaying:
         default:
             return @"volume";
     }
 }
 
-static void SPKStoryAudioSetButtonIcon(SPKChromeButton *button, SPKStoryAudioIconState state) {
+static void MGStoryAudioSetButtonIcon(MGChromeButton *button, MGStoryAudioIconState state) {
     if (!button)
         return;
 
-    NSString *resourceName = SPKStoryAudioIconResourceName(state);
-    NSNumber *lastIconState = objc_getAssociatedObject(button, kSPKStoryAudioLastIconStateAssocKey);
+    NSString *resourceName = MGStoryAudioIconResourceName(state);
+    NSNumber *lastIconState = objc_getAssociatedObject(button, kMGStoryAudioLastIconStateAssocKey);
     BOOL shouldAnimate = lastIconState && lastIconState.integerValue != state;
-    objc_setAssociatedObject(button, kSPKStoryAudioLastIconStateAssocKey, @(state), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGStoryAudioLastIconStateAssocKey, @(state), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (!shouldAnimate || !button.iconView) {
         [button setIconResource:resourceName pointSize:24.0];
         return;
@@ -689,7 +689,7 @@ static void SPKStoryAudioSetButtonIcon(SPKChromeButton *button, SPKStoryAudioIco
                      completion:nil];
 }
 
-static void SPKStoryAudioAnimateUnavailableTap(SPKChromeButton *button) {
+static void MGStoryAudioAnimateUnavailableTap(MGChromeButton *button) {
     CALayer *iconLayer = button.iconView.layer;
     if (!iconLayer)
         return;
@@ -704,68 +704,68 @@ static void SPKStoryAudioAnimateUnavailableTap(SPKChromeButton *button) {
     animation.animations = @[ wobble ];
     animation.duration = 0.34;
     animation.timingFunction = [CAMediaTimingFunction functionWithName:kCAMediaTimingFunctionEaseInEaseOut];
-    [iconLayer removeAnimationForKey:@"spk_storyAudioUnavailable"];
-    [iconLayer addAnimation:animation forKey:@"spk_storyAudioUnavailable"];
+    [iconLayer removeAnimationForKey:@"mg_storyAudioUnavailable"];
+    [iconLayer addAnimation:animation forKey:@"mg_storyAudioUnavailable"];
 }
 
-static void SPKStoryAudioInstallButton(UIView *overlayView) {
+static void MGStoryAudioInstallButton(UIView *overlayView) {
     if (!overlayView)
         return;
 
-    [SPKStoryAudioLiveOverlays() addObject:overlayView];
-    SPKChromeButton *button = (SPKChromeButton *)[overlayView viewWithTag:kSPKStoryAudioButtonTag];
-    BOOL directVisual = SPKIsDirectVisualViewerAncestor(overlayView);
-    if (![SPKUtils getBoolPref:kSPKStoryAudioTogglePreferenceKey] || directVisual || SPKStoryAudioShouldHideForOverlay(overlayView)) {
-        SPKStoryAudioRemoveButton(overlayView);
+    [MGStoryAudioLiveOverlays() addObject:overlayView];
+    MGChromeButton *button = (MGChromeButton *)[overlayView viewWithTag:kMGStoryAudioButtonTag];
+    BOOL directVisual = MGIsDirectVisualViewerAncestor(overlayView);
+    if (![MGUtils getBoolPref:kMGStoryAudioTogglePreferenceKey] || directVisual || MGStoryAudioShouldHideForOverlay(overlayView)) {
+        MGStoryAudioRemoveButton(overlayView);
         return;
     }
 
-    CGRect frame = SPKStoryAudioButtonFrame(overlayView);
+    CGRect frame = MGStoryAudioButtonFrame(overlayView);
     if (CGRectIsEmpty(frame))
         return;
 
-    if (![button isKindOfClass:[SPKChromeButton class]]) {
+    if (![button isKindOfClass:[MGChromeButton class]]) {
         [button removeFromSuperview];
-        button = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:kSPKStoryAudioButtonSize];
-        button.tag = kSPKStoryAudioButtonTag;
+        button = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:kMGStoryAudioButtonSize];
+        button.tag = kMGStoryAudioButtonTag;
         button.adjustsImageWhenHighlighted = YES;
         button.showsMenuAsPrimaryAction = NO;
         button.clipsToBounds = NO;
-        button.accessibilityLabel = SPKL(@"STORIES_PLAYBACK_AUDIO_TOGGLE_ACCESSIBILITY_LABEL");
-        [button addTarget:overlayView action:@selector(spk_storyAudioButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        button.accessibilityLabel = MGL(@"STORIES_PLAYBACK_AUDIO_TOGGLE_ACCESSIBILITY_LABEL");
+        [button addTarget:overlayView action:@selector(mg_storyAudioButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
         [overlayView addSubview:button];
     }
 
     button.translatesAutoresizingMaskIntoConstraints = YES;
     button.frame = frame;
-    SPKStoryAudioSetButtonIcon(button, SPKStoryAudioCurrentIconState(overlayView));
-    button.accessibilityLabel = SPKL(@"STORIES_PLAYBACK_AUDIO_TOGGLE_ACCESSIBILITY_LABEL");
-    SPKApplyButtonStyle(button, SPKActionButtonSourceDirect);
-    SPKStoryApplyDynamicRangeToButton(button);
+    MGStoryAudioSetButtonIcon(button, MGStoryAudioCurrentIconState(overlayView));
+    button.accessibilityLabel = MGL(@"STORIES_PLAYBACK_AUDIO_TOGGLE_ACCESSIBILITY_LABEL");
+    MGApplyButtonStyle(button, MGActionButtonSourceDirect);
+    MGStoryApplyDynamicRangeToButton(button);
     [overlayView bringSubviewToFront:button];
 
-    SPKStoryAudioEnsureFooterObserver(overlayView);
-    UIView *footerContainer = SPKStoryAudioFooterContainer(overlayView);
-    SPKStoryAudioUpdateButtonAlpha(overlayView, footerContainer ? footerContainer.alpha : 1.0);
+    MGStoryAudioEnsureFooterObserver(overlayView);
+    UIView *footerContainer = MGStoryAudioFooterContainer(overlayView);
+    MGStoryAudioUpdateButtonAlpha(overlayView, footerContainer ? footerContainer.alpha : 1.0);
 }
 
-static void SPKStoryAudioRefreshSectionOverlay(id sectionController) {
-    UIView *overlayView = (UIView *)SPKStoryAudioObjectForSelector(sectionController, @"overlayView");
+static void MGStoryAudioRefreshSectionOverlay(id sectionController) {
+    UIView *overlayView = (UIView *)MGStoryAudioObjectForSelector(sectionController, @"overlayView");
     if (![overlayView isKindOfClass:[UIView class]])
         return;
 
     dispatch_async(dispatch_get_main_queue(), ^{
-        SPKStoryAudioInstallButton(overlayView);
+        MGStoryAudioInstallButton(overlayView);
         [overlayView setNeedsLayout];
     });
 }
 
-static void SPKStoryAudioRefreshAllOverlays(void) {
+static void MGStoryAudioRefreshAllOverlays(void) {
     void (^refresh)(void) = ^{
-        for (UIView *overlayView in SPKStoryAudioLiveOverlays().allObjects) {
+        for (UIView *overlayView in MGStoryAudioLiveOverlays().allObjects) {
             if (!overlayView)
                 continue;
-            SPKStoryAudioInstallButton(overlayView);
+            MGStoryAudioInstallButton(overlayView);
             [overlayView setNeedsLayout];
         }
     };
@@ -777,25 +777,25 @@ static void SPKStoryAudioRefreshAllOverlays(void) {
     }
 }
 
-@interface SPKStoryAudioSystemVolumeObserver : NSObject
+@interface MGStoryAudioSystemVolumeObserver : NSObject
 @end
 
-@implementation SPKStoryAudioSystemVolumeObserver
+@implementation MGStoryAudioSystemVolumeObserver
 - (void)observeValueForKeyPath:(NSString *)keyPath
                       ofObject:(id)object
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context {
     (void)object;
     (void)change;
-    if (context == kSPKStoryAudioVolumeObserverContext && [keyPath isEqualToString:@"outputVolume"]) {
-        SPKStoryAudioRefreshAllOverlays();
+    if (context == kMGStoryAudioVolumeObserverContext && [keyPath isEqualToString:@"outputVolume"]) {
+        MGStoryAudioRefreshAllOverlays();
     }
 }
 @end
 
-static SPKStoryAudioSystemVolumeObserver *sSPKStoryAudioSystemVolumeObserver = nil;
+static MGStoryAudioSystemVolumeObserver *sMGStoryAudioSystemVolumeObserver = nil;
 
-static void SPKStoryAudioRingerStateDidChange(CFNotificationCenterRef center,
+static void MGStoryAudioRingerStateDidChange(CFNotificationCenterRef center,
                                                void *observer,
                                                CFNotificationName name,
                                                const void *object,
@@ -805,47 +805,47 @@ static void SPKStoryAudioRingerStateDidChange(CFNotificationCenterRef center,
     (void)name;
     (void)object;
     (void)userInfo;
-    SPKStoryAudioRefreshAllOverlays();
+    MGStoryAudioRefreshAllOverlays();
 }
 
-static void SPKStoryAudioRegisterSystemAudioObservers(void) {
+static void MGStoryAudioRegisterSystemAudioObservers(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        sSPKStoryAudioSystemVolumeObserver = [SPKStoryAudioSystemVolumeObserver new];
+        sMGStoryAudioSystemVolumeObserver = [MGStoryAudioSystemVolumeObserver new];
         @try {
-            [[AVAudioSession sharedInstance] addObserver:sSPKStoryAudioSystemVolumeObserver
+            [[AVAudioSession sharedInstance] addObserver:sMGStoryAudioSystemVolumeObserver
                                               forKeyPath:@"outputVolume"
                                                  options:NSKeyValueObservingOptionNew
-                                                 context:kSPKStoryAudioVolumeObserverContext];
+                                                 context:kMGStoryAudioVolumeObserverContext];
         } @catch (__unused NSException *exception) {
         }
 
         CFNotificationCenterAddObserver(CFNotificationCenterGetDarwinNotifyCenter(),
                                          NULL,
-                                         SPKStoryAudioRingerStateDidChange,
+                                         MGStoryAudioRingerStateDidChange,
                                          CFSTR("com.apple.springboard.ringerstate"),
                                          NULL,
                                          CFNotificationSuspensionBehaviorDeliverImmediately);
     });
 }
 
-static void (*orig_SPKStoryAudioUpdateMuteButton)(id, SEL, BOOL, BOOL) = NULL;
-static void SPKStoryAudioUpdateMuteButton(id self, SEL selector, BOOL assetHasAudio, BOOL forceMuted) {
-    if (orig_SPKStoryAudioUpdateMuteButton)
-        orig_SPKStoryAudioUpdateMuteButton(self, selector, assetHasAudio, forceMuted);
+static void (*orig_MGStoryAudioUpdateMuteButton)(id, SEL, BOOL, BOOL) = NULL;
+static void MGStoryAudioUpdateMuteButton(id self, SEL selector, BOOL assetHasAudio, BOOL forceMuted) {
+    if (orig_MGStoryAudioUpdateMuteButton)
+        orig_MGStoryAudioUpdateMuteButton(self, selector, assetHasAudio, forceMuted);
 
     UIView *overlayView = [self isKindOfClass:[UIView class]] ? (UIView *)self : nil;
     if (!overlayView)
         return;
 
     objc_setAssociatedObject(overlayView,
-                             kSPKStoryAudioAvailabilityAssocKey,
+                             kMGStoryAudioAvailabilityAssocKey,
                              @(assetHasAudio && !forceMuted),
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKStoryAudioInstallButton(overlayView);
+    MGStoryAudioInstallButton(overlayView);
 }
 
-static void SPKStoryAudioInstallNativeAvailabilityHook(void) {
+static void MGStoryAudioInstallNativeAvailabilityHook(void) {
     Class overlayClass = NSClassFromString(@"IGStoryFullscreenOverlayView");
     SEL selector = NSSelectorFromString(@"updateMuteButtonForPlayerAssetHasAudio:isForceMuted:");
     if (!overlayClass || !class_getInstanceMethod(overlayClass, selector)) {
@@ -854,50 +854,50 @@ static void SPKStoryAudioInstallNativeAvailabilityHook(void) {
 
     MSHookMessageEx(overlayClass,
                     selector,
-                    (IMP)SPKStoryAudioUpdateMuteButton,
-                    (IMP *)&orig_SPKStoryAudioUpdateMuteButton);
+                    (IMP)MGStoryAudioUpdateMuteButton,
+                    (IMP *)&orig_MGStoryAudioUpdateMuteButton);
 }
 
-%group SPKStoryAudioToggleHooks
+%group MGStoryAudioToggleHooks
 
 %hook IGAudioStatusAnnouncer
 - (void)_announceForDeviceStateChangesIfNeededForAudioEnabled:(BOOL)enabled reason:(long long)reason {
     %orig(enabled, reason);
-    SPKStoryAudioUpdateCapturedGlobalStateForExternalChange(self);
+    MGStoryAudioUpdateCapturedGlobalStateForExternalChange(self);
 }
 %end
 
 %hook IGStoryViewerViewController
 - (void)viewDidAppear:(BOOL)animated {
     %orig(animated);
-    SPKStoryAudioBeginScopedSession((UIViewController *)self);
+    MGStoryAudioBeginScopedSession((UIViewController *)self);
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     %orig(animated);
-    SPKStoryAudioEndScopedSession((UIViewController *)self);
+    MGStoryAudioEndScopedSession((UIViewController *)self);
 }
 %end
 
 %hook IGStoryFullscreenOverlayView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoryAudioToggle.layoutSubviews");
-    SPKStoryAudioInstallButton((UIView *)self);
+    MG_PERF_SCOPE(@"StoryAudioToggle.layoutSubviews");
+    MGStoryAudioInstallButton((UIView *)self);
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath
                       ofObject:(id)object
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context {
-    if (context == kSPKStoryAudioFooterObserverContext && [keyPath isEqualToString:@"alpha"]) {
+    if (context == kMGStoryAudioFooterObserverContext && [keyPath isEqualToString:@"alpha"]) {
         CGFloat alpha = 1.0;
         id newAlphaValue = change[NSKeyValueChangeNewKey];
         if ([newAlphaValue respondsToSelector:@selector(floatValue)])
             alpha = [newAlphaValue floatValue];
         else if ([object isKindOfClass:[UIView class]])
             alpha = ((UIView *)object).alpha;
-        SPKStoryAudioUpdateButtonAlpha((UIView *)self, alpha);
+        MGStoryAudioUpdateButtonAlpha((UIView *)self, alpha);
         return;
     }
 
@@ -905,27 +905,27 @@ static void SPKStoryAudioInstallNativeAvailabilityHook(void) {
 }
 
 - (void)dealloc {
-    SPKStoryAudioRemoveFooterObserver((UIView *)self);
+    MGStoryAudioRemoveFooterObserver((UIView *)self);
     %orig;
 }
 
-%new - (void)spk_storyAudioButtonTapped:(UIButton *)sender {
-    if (![SPKUtils getBoolPref:kSPKStoryAudioTogglePreferenceKey])
+%new - (void)mg_storyAudioButtonTapped:(UIButton *)sender {
+    if (![MGUtils getBoolPref:kMGStoryAudioTogglePreferenceKey])
         return;
 
     UIView *overlayView = (UIView *)self;
-    if (SPKStoryAudioSystemVolumeIsZero()) {
-        if ([sender isKindOfClass:[SPKChromeButton class]])
-            SPKStoryAudioAnimateUnavailableTap((SPKChromeButton *)sender);
+    if (MGStoryAudioSystemVolumeIsZero()) {
+        if ([sender isKindOfClass:[MGChromeButton class]])
+            MGStoryAudioAnimateUnavailableTap((MGChromeButton *)sender);
         UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
         [feedback selectionChanged];
         return;
     }
 
-    BOOL storyAudioEnabled = SPKStoryAudioReadEnabled(overlayView);
+    BOOL storyAudioEnabled = MGStoryAudioReadEnabled(overlayView);
     BOOL wanted = !storyAudioEnabled;
-    BOOL applied = SPKStoryAudioWriteEnabled(overlayView, wanted);
-    SPKStoryAudioRefreshAllOverlays();
+    BOOL applied = MGStoryAudioWriteEnabled(overlayView, wanted);
+    MGStoryAudioRefreshAllOverlays();
     if (!applied)
         return;
 
@@ -937,41 +937,41 @@ static void SPKStoryAudioInstallNativeAvailabilityHook(void) {
 %hook IGStoryFullscreenSectionController
 - (void)setAudioEnabled:(BOOL)enabled reason:(long long)reason {
     %orig(enabled, reason);
-    SPKStoryAudioRefreshSectionOverlay(self);
+    MGStoryAudioRefreshSectionOverlay(self);
 }
 
 - (void)didUpdateToObject:(id)object {
-    UIView *overlayView = (UIView *)SPKStoryAudioObjectForSelector(self, @"overlayView");
-    objc_setAssociatedObject(overlayView, kSPKStoryAudioAvailabilityAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIView *overlayView = (UIView *)MGStoryAudioObjectForSelector(self, @"overlayView");
+    objc_setAssociatedObject(overlayView, kMGStoryAudioAvailabilityAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     %orig(object);
-    SPKStoryAudioRefreshSectionOverlay(self);
+    MGStoryAudioRefreshSectionOverlay(self);
 }
 
 - (void)didSelectItemAtIndex:(long long)index {
-    UIView *overlayView = (UIView *)SPKStoryAudioObjectForSelector(self, @"overlayView");
-    objc_setAssociatedObject(overlayView, kSPKStoryAudioAvailabilityAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIView *overlayView = (UIView *)MGStoryAudioObjectForSelector(self, @"overlayView");
+    objc_setAssociatedObject(overlayView, kMGStoryAudioAvailabilityAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     %orig(index);
-    SPKStoryAudioRefreshSectionOverlay(self);
+    MGStoryAudioRefreshSectionOverlay(self);
 }
 %end
 
 %end
 
-void SPKInstallStoryAudioToggleHooksIfEnabled(void) {
+void MGInstallStoryAudioToggleHooksIfEnabled(void) {
     // Install independently of the preference because Stories preferences may
     // be account-scoped and can be toggled while an overlay is already alive.
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKStoryAudioRegisterSystemAudioObservers();
-        SPKStoryAudioInstallNativeAvailabilityHook();
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKStoryAudioTogglePreferenceDidChangeNotification
+        MGStoryAudioRegisterSystemAudioObservers();
+        MGStoryAudioInstallNativeAvailabilityHook();
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGStoryAudioTogglePreferenceDidChangeNotification
                                                             object:nil
                                                              queue:[NSOperationQueue mainQueue]
                                                         usingBlock:^(__unused NSNotification *notification) {
-                                                            if (![SPKUtils getBoolPref:kSPKStoryAudioTogglePreferenceKey])
-                                                                SPKStoryAudioEndScopedSession(nil);
-                                                            SPKStoryAudioRefreshAllOverlays();
+                                                            if (![MGUtils getBoolPref:kMGStoryAudioTogglePreferenceKey])
+                                                                MGStoryAudioEndScopedSession(nil);
+                                                            MGStoryAudioRefreshAllOverlays();
                                                         }];
-        %init(SPKStoryAudioToggleHooks);
+        %init(MGStoryAudioToggleHooks);
     });
 }

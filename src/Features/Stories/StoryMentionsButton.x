@@ -4,60 +4,60 @@
 
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Stories/SPKStoryDynamicRange.h"
-#import "../../Shared/Stories/SPKStoryMentions.h"
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/Stories/MGStoryDynamicRange.h"
+#import "../../Shared/Stories/MGStoryMentions.h"
+#import "../../Shared/UI/MGChrome.h"
 #import "../../Tweak.h"
 #import "../../Utils.h"
-#import "SPKStrings.h"
+#import "MGStrings.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKApplyButtonStyle(UIButton *button, NSInteger source);
+void MGApplyButtonStyle(UIButton *button, NSInteger source);
 #ifdef __cplusplus
 }
 #endif
 
-static NSString *const kSPKStoryMentionsBarIconResource = @"mention";
-static NSInteger const kSPKActionButtonSourceDirect = 4;
-static NSInteger const kSPKStoryMentionsButtonTag = 926002;
+static NSString *const kMGStoryMentionsBarIconResource = @"mention";
+static NSInteger const kMGActionButtonSourceDirect = 4;
+static NSInteger const kMGStoryMentionsButtonTag = 926002;
 
 // Deliberately outside the [921341, 926003] capture-hiding tag range: the badge
 // lives inside the button's own redaction canvas, so the generic tag-based
 // interception must not also claim it.
-static NSInteger const kSPKStoryMentionsBadgeTag = 927001;
-static NSUInteger const kSPKStoryMentionsBadgeMaximum = 99;
-static CGFloat const kSPKStoryMentionsBadgeHeight = 16.0;
+static NSInteger const kMGStoryMentionsBadgeTag = 927001;
+static NSUInteger const kMGStoryMentionsBadgeMaximum = 99;
+static CGFloat const kMGStoryMentionsBadgeHeight = 16.0;
 // Pulled in from the button's top-trailing corner so the badge sits on the
 // bubble and overlaps the glyph, rather than floating off the circle's edge.
-static CGFloat const kSPKStoryMentionsBadgeInset = 3.0;
+static CGFloat const kMGStoryMentionsBadgeInset = 3.0;
 
-static const void *kSPKStoryMentionsBadgeCountKey = &kSPKStoryMentionsBadgeCountKey;
+static const void *kMGStoryMentionsBadgeCountKey = &kMGStoryMentionsBadgeCountKey;
 
-extern void SPKPresentStoryMentionsSheet(UIView *overlayView);
+extern void MGPresentStoryMentionsSheet(UIView *overlayView);
 
-static inline BOOL SPKStoryMentionsButtonEnabled(void) {
-    return [SPKUtils getBoolPref:@"stories_mentions_btn"];
+static inline BOOL MGStoryMentionsButtonEnabled(void) {
+    return [MGUtils getBoolPref:@"stories_mentions_btn"];
 }
 
-static inline BOOL SPKStoryMentionsCountBadgeEnabled(void) {
-    return [SPKUtils getBoolPref:@"stories_mentions_count_badge"];
+static inline BOOL MGStoryMentionsCountBadgeEnabled(void) {
+    return [MGUtils getBoolPref:@"stories_mentions_count_badge"];
 }
 
-static void SPKPlayButtonTappedHaptic(void) {
+static void MGPlayButtonTappedHaptic(void) {
     UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
     [feedback selectionChanged];
 }
 
-static UIButton *SPKStorySeenButtonWithTag(UIView *container, NSInteger tag) {
+static UIButton *MGStorySeenButtonWithTag(UIView *container, NSInteger tag) {
     UIView *existing = [container viewWithTag:tag];
-    if ([existing isKindOfClass:SPKChromeButton.class]) {
+    if ([existing isKindOfClass:MGChromeButton.class]) {
         return (UIButton *)existing;
     }
     [existing removeFromSuperview];
 
-    SPKChromeButton *button = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
+    MGChromeButton *button = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
     button.tag = tag;
     button.adjustsImageWhenHighlighted = YES;
     button.showsMenuAsPrimaryAction = NO;
@@ -66,10 +66,10 @@ static UIButton *SPKStorySeenButtonWithTag(UIView *container, NSInteger tag) {
     return button;
 }
 
-static void SPKSetSeenButtonImage(UIButton *button, UIImage *image) {
+static void MGSetSeenButtonImage(UIButton *button, UIImage *image) {
     UIImage *templatedImage = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-    if ([button isKindOfClass:SPKChromeButton.class]) {
-        SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+    if ([button isKindOfClass:MGChromeButton.class]) {
+        MGChromeButton *chromeButton = (MGChromeButton *)button;
         chromeButton.iconView.image = templatedImage;
         chromeButton.iconTint = UIColor.whiteColor;
         [button setImage:nil forState:UIControlStateNormal];
@@ -80,58 +80,58 @@ static void SPKSetSeenButtonImage(UIButton *button, UIImage *image) {
 
 // MARK: - Count badge
 
-static NSString *SPKStoryMentionsLocalizedNumber(NSUInteger value) {
+static NSString *MGStoryMentionsLocalizedNumber(NSUInteger value) {
     static NSNumberFormatter *formatter;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         formatter = [[NSNumberFormatter alloc] init];
         formatter.numberStyle = NSNumberFormatterDecimalStyle;
         formatter.usesGroupingSeparator = NO;
-        formatter.locale = [NSLocale localeWithLocaleIdentifier:[SPKStrings activeLanguage]];
+        formatter.locale = [NSLocale localeWithLocaleIdentifier:[MGStrings activeLanguage]];
     });
     return [formatter stringFromNumber:@(value)] ?: [NSString stringWithFormat:@"%lu", (unsigned long)value];
 }
 
-static NSString *SPKStoryMentionsBadgeText(NSUInteger count) {
-    NSUInteger displayed = MIN(count, kSPKStoryMentionsBadgeMaximum);
-    NSString *number = SPKStoryMentionsLocalizedNumber(displayed);
-    if (count <= kSPKStoryMentionsBadgeMaximum)
+static NSString *MGStoryMentionsBadgeText(NSUInteger count) {
+    NSUInteger displayed = MIN(count, kMGStoryMentionsBadgeMaximum);
+    NSString *number = MGStoryMentionsLocalizedNumber(displayed);
+    if (count <= kMGStoryMentionsBadgeMaximum)
         return number;
-    return [NSString stringWithFormat:SPKL(@"STORIES_MENTIONS_COUNT_BADGE_OVERFLOW_FORMAT"), number];
+    return [NSString stringWithFormat:MGL(@"STORIES_MENTIONS_COUNT_BADGE_OVERFLOW_FORMAT"), number];
 }
 
 /// Places the count badge inside the button's capture canvas so it is redacted
 /// with the glyph when "Hide UI on Capture" is on. Runs from the overlay's
 /// layout pass, so it exits early whenever the rendered count is unchanged.
-static void SPKUpdateStoryMentionsBadge(UIButton *button, NSUInteger count) {
-    if (![button isKindOfClass:SPKChromeButton.class])
+static void MGUpdateStoryMentionsBadge(UIButton *button, NSUInteger count) {
+    if (![button isKindOfClass:MGChromeButton.class])
         return;
-    SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+    MGChromeButton *chromeButton = (MGChromeButton *)button;
 
-    BOOL showBadge = SPKStoryMentionsCountBadgeEnabled() && count > 0;
-    UILabel *badge = (UILabel *)[chromeButton viewWithTag:kSPKStoryMentionsBadgeTag];
+    BOOL showBadge = MGStoryMentionsCountBadgeEnabled() && count > 0;
+    UILabel *badge = (UILabel *)[chromeButton viewWithTag:kMGStoryMentionsBadgeTag];
 
     if (!showBadge) {
         if (badge) {
             [badge removeFromSuperview];
-            objc_setAssociatedObject(chromeButton, kSPKStoryMentionsBadgeCountKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(chromeButton, kMGStoryMentionsBadgeCountKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         return;
     }
 
-    NSNumber *rendered = objc_getAssociatedObject(chromeButton, kSPKStoryMentionsBadgeCountKey);
+    NSNumber *rendered = objc_getAssociatedObject(chromeButton, kMGStoryMentionsBadgeCountKey);
     if (badge && rendered && rendered.unsignedIntegerValue == count)
         return;
 
     if (!badge) {
         badge = [UILabel new];
-        badge.tag = kSPKStoryMentionsBadgeTag;
+        badge.tag = kMGStoryMentionsBadgeTag;
         badge.translatesAutoresizingMaskIntoConstraints = NO;
         badge.textAlignment = NSTextAlignmentCenter;
         badge.font = [UIFont systemFontOfSize:10.0 weight:UIFontWeightBold];
         badge.textColor = UIColor.whiteColor;
-        badge.backgroundColor = [SPKUtils SPKColor_InstagramBlue];
-        badge.layer.cornerRadius = kSPKStoryMentionsBadgeHeight / 2.0;
+        badge.backgroundColor = [MGUtils MGColor_InstagramBlue];
+        badge.layer.cornerRadius = kMGStoryMentionsBadgeHeight / 2.0;
         badge.layer.masksToBounds = YES;
         badge.adjustsFontSizeToFitWidth = YES;
         badge.minimumScaleFactor = 0.7;
@@ -144,42 +144,42 @@ static void SPKUpdateStoryMentionsBadge(UIButton *button, NSUInteger count) {
         // canvas re-parents its children once the secure layer materialises.
         UIView *anchor = chromeButton.chromeAnchorView;
         [NSLayoutConstraint activateConstraints:@[
-            [badge.topAnchor constraintEqualToAnchor:anchor.topAnchor constant:kSPKStoryMentionsBadgeInset],
-            [badge.trailingAnchor constraintEqualToAnchor:anchor.trailingAnchor constant:-kSPKStoryMentionsBadgeInset],
-            [badge.widthAnchor constraintGreaterThanOrEqualToConstant:kSPKStoryMentionsBadgeHeight],
-            [badge.heightAnchor constraintEqualToConstant:kSPKStoryMentionsBadgeHeight]
+            [badge.topAnchor constraintEqualToAnchor:anchor.topAnchor constant:kMGStoryMentionsBadgeInset],
+            [badge.trailingAnchor constraintEqualToAnchor:anchor.trailingAnchor constant:-kMGStoryMentionsBadgeInset],
+            [badge.widthAnchor constraintGreaterThanOrEqualToConstant:kMGStoryMentionsBadgeHeight],
+            [badge.heightAnchor constraintEqualToConstant:kMGStoryMentionsBadgeHeight]
         ]];
     }
 
-    badge.text = SPKStoryMentionsBadgeText(count);
-    objc_setAssociatedObject(chromeButton, kSPKStoryMentionsBadgeCountKey, @(count), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    badge.text = MGStoryMentionsBadgeText(count);
+    objc_setAssociatedObject(chromeButton, kMGStoryMentionsBadgeCountKey, @(count), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // MARK: - Button
 
-static void SPKApplyStoryMentionsButtonStyle(UIButton *button) {
+static void MGApplyStoryMentionsButtonStyle(UIButton *button) {
     if (!button)
         return;
-    SPKApplyButtonStyle(button, kSPKActionButtonSourceDirect);
-    SPKStoryApplyDynamicRangeToButton(button);
+    MGApplyButtonStyle(button, kMGActionButtonSourceDirect);
+    MGStoryApplyDynamicRangeToButton(button);
 }
 
-void SPKRemoveStoryMentionsButton(UIView *overlayView) {
-    UIButton *mentionsButton = (UIButton *)[overlayView viewWithTag:kSPKStoryMentionsButtonTag];
+void MGRemoveStoryMentionsButton(UIView *overlayView) {
+    UIButton *mentionsButton = (UIButton *)[overlayView viewWithTag:kMGStoryMentionsButtonTag];
     [mentionsButton removeFromSuperview];
 }
 
-void SPKUpdateStoryMentionsButton(UIView *overlayView, CGFloat x, CGFloat y, CGFloat size) {
-    NSUInteger mentionCount = SPKStoryMentionCountForOverlay(overlayView);
-    BOOL showMentionsButton = SPKStoryMentionsButtonEnabled() && mentionCount > 0;
-    UIButton *mentionsButton = (UIButton *)[overlayView viewWithTag:kSPKStoryMentionsButtonTag];
+void MGUpdateStoryMentionsButton(UIView *overlayView, CGFloat x, CGFloat y, CGFloat size) {
+    NSUInteger mentionCount = MGStoryMentionCountForOverlay(overlayView);
+    BOOL showMentionsButton = MGStoryMentionsButtonEnabled() && mentionCount > 0;
+    UIButton *mentionsButton = (UIButton *)[overlayView viewWithTag:kMGStoryMentionsButtonTag];
 
     if (showMentionsButton && !mentionsButton) {
-        mentionsButton = SPKStorySeenButtonWithTag(overlayView, kSPKStoryMentionsButtonTag);
-        [mentionsButton addTarget:overlayView action:@selector(spk_storyMentionsButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        mentionsButton = MGStorySeenButtonWithTag(overlayView, kMGStoryMentionsButtonTag);
+        [mentionsButton addTarget:overlayView action:@selector(mg_storyMentionsButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
 
-        UIImage *mentionsImage = [SPKAssetUtils instagramIconNamed:kSPKStoryMentionsBarIconResource pointSize:24.0];
-        SPKSetSeenButtonImage(mentionsButton, mentionsImage);
+        UIImage *mentionsImage = [MGAssetUtils instagramIconNamed:kMGStoryMentionsBarIconResource pointSize:24.0];
+        MGSetSeenButtonImage(mentionsButton, mentionsImage);
     } else if (!showMentionsButton && mentionsButton) {
         [mentionsButton removeFromSuperview];
         mentionsButton = nil;
@@ -187,35 +187,35 @@ void SPKUpdateStoryMentionsButton(UIView *overlayView, CGFloat x, CGFloat y, CGF
 
     if (!showMentionsButton || !mentionsButton)
         return;
-    SPKApplyStoryMentionsButtonStyle(mentionsButton);
-    SPKUpdateStoryMentionsBadge(mentionsButton, mentionCount);
+    MGApplyStoryMentionsButtonStyle(mentionsButton);
+    MGUpdateStoryMentionsBadge(mentionsButton, mentionCount);
 
     // The badge itself is hidden from assistive tech; the count reaches VoiceOver
     // as the button's value instead, which reads uncapped and without the badge's
     // overflow marker.
     mentionsButton.isAccessibilityElement = YES;
-    mentionsButton.accessibilityLabel = SPKL(@"STORIES_STORY_MENTIONS_MENTIONS_TEXT");
-    mentionsButton.accessibilityValue = SPKStoryMentionsLocalizedNumber(mentionCount);
+    mentionsButton.accessibilityLabel = MGL(@"STORIES_STORY_MENTIONS_MENTIONS_TEXT");
+    mentionsButton.accessibilityValue = MGStoryMentionsLocalizedNumber(mentionCount);
 
     mentionsButton.frame = CGRectMake(x, y, size, size);
     [overlayView bringSubviewToFront:mentionsButton];
 }
 
-%group SPKStoryMentionsButtonHooks
+%group MGStoryMentionsButtonHooks
 
 %hook IGStoryFullscreenOverlayView
-%new - (void)spk_storyMentionsButtonTapped:(UIButton *)sender {
+%new - (void)mg_storyMentionsButtonTapped:(UIButton *)sender {
 (void)sender;
-SPKPlayButtonTappedHaptic();
-SPKPresentStoryMentionsSheet((UIView *)self);
+MGPlayButtonTappedHaptic();
+MGPresentStoryMentionsSheet((UIView *)self);
 }
 %end
 
 %end
 
-void SPKInstallStoryMentionsButtonHooksIfNeeded(void) {
+void MGInstallStoryMentionsButtonHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKStoryMentionsButtonHooks);
+        %init(MGStoryMentionsButtonHooks);
     });
 }

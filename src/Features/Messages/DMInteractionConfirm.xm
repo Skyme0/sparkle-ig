@@ -1,36 +1,36 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKMarkDirectThreadSeenAfterReaction(id source);
+void MGMarkDirectThreadSeenAfterReaction(id source);
 #ifdef __cplusplus
 }
 #endif
 
 #pragma mark - Hook group
 
-%group SPKDMInteractionConfirmHooks
+%group MGDMInteractionConfirmHooks
 
 // ─── Double-tap like ────────────────────────────────────────────────
 
 %hook IGDirectMessageSectionController
 
 - (void)messageCellDidDoubleTap:(id)cell {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_double_tap"]) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_double_tap"]) {
         %orig;
-        SPKMarkDirectThreadSeenAfterReaction(self);
+        MGMarkDirectThreadSeenAfterReaction(self);
         return;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             %orig;
-            SPKMarkDirectThreadSeenAfterReaction(self);
+            MGMarkDirectThreadSeenAfterReaction(self);
         }
-                   title:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_DOUBLE_TAP_MESSAGE")
-                 message:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_DOUBLE_TAP_MESSAGE_CONFIRMATION_MESSAGE")];
+                   title:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_DOUBLE_TAP_MESSAGE")
+                 message:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_DOUBLE_TAP_MESSAGE_CONFIRMATION_MESSAGE")];
 }
 
 %end
@@ -51,30 +51,30 @@ void SPKMarkDirectThreadSeenAfterReaction(id source);
 %hook IGDirectMessageReactionSelectionViewController
 
 - (void)reactionContainerView:(id)containerView didSelectEmojiAtIndex:(NSInteger)index {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_reaction"]) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_reaction"]) {
         %orig;
-        SPKMarkDirectThreadSeenAfterReaction(self);
+        MGMarkDirectThreadSeenAfterReaction(self);
         return;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             %orig;
-            SPKMarkDirectThreadSeenAfterReaction(self);
+            MGMarkDirectThreadSeenAfterReaction(self);
         }
-                   title:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_REACTION_MESSAGE")
-                 message:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_REACT_MESSAGE_CONFIRMATION_MESSAGE")];
+                   title:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_REACTION_MESSAGE")
+                 message:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_REACT_MESSAGE_CONFIRMATION_MESSAGE")];
 }
 
 %end
 
-%end // group SPKDMInteractionConfirmHooks
+%end // group MGDMInteractionConfirmHooks
 
 #pragma mark - Entry point
 
-extern "C" void SPKInstallDMInteractionConfirmHooksIfEnabled(void) {
+extern "C" void MGInstallDMInteractionConfirmHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDMInteractionConfirmHooks);
+        %init(MGDMInteractionConfirmHooks);
     });
 }

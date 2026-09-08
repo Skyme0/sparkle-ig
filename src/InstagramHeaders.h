@@ -44,18 +44,18 @@
 @end
 
 @interface IGExploreGridViewController : IGViewController
-- (void)spk_updateExploreGridVisibility;
+- (void)mg_updateExploreGridVisibility;
 @end
 
 @interface IGExploreViewController : IGViewController
-- (void)spk_updateExploreShimmerVisibility;
+- (void)mg_updateExploreShimmerVisibility;
 @end
 
 @interface UIImage ()
 - (NSString *)ig_imageName;
 @end
 
-// Built only by ivar injection -- see SPKUtils spk_userReferenceForUser:. The
+// Built only by ivar injection -- see MGUtils mg_userReferenceForUser:. The
 // factory methods you would expect (+user:, +username:, ...) are Swift-only and
 // throw "unrecognized selector sent to class", so they are deliberately absent.
 @interface IGUserReference : NSObject
@@ -101,7 +101,7 @@
 // Mirrors Instagram's IGTabBarViewRepresentable. Every bar implementation (the
 // classic IGTabBar, IGNativeTabBar and the iOS 26 Liquid Glass bar) conforms to
 // it, so the tab bar view can be driven without caring which one is installed.
-@protocol SPKTabBarViewRepresentable <NSObject>
+@protocol MGTabBarViewRepresentable <NSObject>
 @property (readonly, nonatomic) NSArray *buttons;
 - (void)addTabButton:(id)button;
 - (void)clearTabButtons;
@@ -327,7 +327,7 @@
 @end
 
 // Real superclass is IGViewController; UIViewController is enough for the
-// appearance callbacks Sparkle hooks here.
+// appearance callbacks MartyGram hooks here.
 @interface IGStoryViewerViewController : UIViewController
 @end
 
@@ -341,7 +341,7 @@
 @end
 
 // Full-screen viewer for permanent DM media (camera-roll photos/videos, chat-menu
-// media). Sparkle installs its action button here; see AggregatedMediaActionButton.xm.
+// media). MartyGram installs its action button here; see AggregatedMediaActionButton.xm.
 @interface IGDirectAggregatedMediaViewerViewController : UIViewController
 - (void)scrollViewDidEndDecelerating:(id)scrollView;
 @end
@@ -374,7 +374,7 @@
 @end
 
 // Presence poll timer owned by IGPresenceManager. IG picks the interval at
-// session setup; Sparkle updates the stored interval and restarts this timer
+// session setup; MartyGram updates the stored interval and restarts this timer
 // when the active account's accuracy settings change.
 @interface IGPresencePeriodicScheduler : NSObject
 - (id)initWithIntervalInSeconds:(unsigned long long)seconds block:(id)block;
@@ -431,8 +431,8 @@
 @end
 
 // The follow controller ships as an Objective-C class on older builds and as a Swift class on newer
-// ones. Both expose this, so Sparkle asks whichever is present through a shared shape.
-@protocol SPKFollowControlling <NSObject>
+// ones. Both expose this, so MartyGram asks whichever is present through a shared shape.
+@protocol MGFollowControlling <NSObject>
 @property (nonatomic, readonly) BOOL canShowRelationshipSheetWhenFollowing;
 // Set by the surfaces whose follow control turns into a Message button once the account is
 // followed. Only newer builds expose it to the Objective-C runtime.
@@ -481,7 +481,7 @@
 @end
 
 // Collection section-header view used for the "Who viewed this story" label in
-// the viewer list — we pin the Sparkle viewer-search button to its trailing edge.
+// the viewer list — we pin the MartyGram viewer-search button to its trailing edge.
 @interface IGLabelSupplementaryView : UICollectionReusableView
 @end
 
@@ -874,7 +874,7 @@
 @property (readonly, nonatomic) id stickerController;
 - (void)didAddSticker:(id)sticker;
 - (void)setEditingControlsOverlayViewHidden:(_Bool)hidden animated:(_Bool)animated;
-/// Composition playback. Used to quiet the canvas while a Sparkle sheet covers it,
+/// Composition playback. Used to quiet the canvas while a MartyGram sheet covers it,
 /// since IG's overFullScreen tray presentation leaves the editor mounted and live.
 - (void)pause;
 - (void)play;
@@ -1012,7 +1012,7 @@ typedef FLEXAlertAction *_Nonnull (^FLEXAlertActionHandler)(void (^handler)(NSAr
 // resolved by name at runtime and messaged through this contract. Mirrors
 // IGFollowButtonConforming; the control is a UIControl, not a UIButton, and it
 // renders its own attributed title, so setTitle:forState: does not exist on it.
-@protocol SPKIGFollowButtonConforming <NSObject>
+@protocol MGIGFollowButtonConforming <NSObject>
 - (instancetype)initWithViewConfiguration:(id)configuration;
 - (void)setViewConfiguration:(id)configuration;
 @property (nonatomic) long long buttonState;

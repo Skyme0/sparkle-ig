@@ -1,34 +1,34 @@
 #import "../../InstagramHeaders.h"
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 
-%group SPKChangeThemeConfirmHooks
+%group MGChangeThemeConfirmHooks
 
 %hook IGDirectThreadThemePickerViewController
 - (void)themeNewPickerSectionController:(id)arg1 didSelectTheme:(id)arg2 atIndex:(NSInteger)arg3 {
-    if ([SPKUtils getBoolPref:@"msgs_confirm_theme_change"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm change direct theme triggered");
+    if ([MGUtils getBoolPref:@"msgs_confirm_theme_change"]) {
+        MGLog(@"General", @"[MartyGram] Confirm change direct theme triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
-                     message:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
+                     message:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
 }
 - (void)themePickerSectionController:(id)arg1 didSelectThemeId:(id)arg2 {
-    if ([SPKUtils getBoolPref:@"msgs_confirm_theme_change"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm change direct theme triggered");
+    if ([MGUtils getBoolPref:@"msgs_confirm_theme_change"]) {
+        MGLog(@"General", @"[MartyGram] Confirm change direct theme triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
-                     message:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
+                     message:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -37,15 +37,15 @@
 
 %hook IGDirectThreadThemeKitSwift.IGDirectThreadThemePreviewController
 - (void)primaryButtonTapped {
-    if ([SPKUtils getBoolPref:@"msgs_confirm_theme_change"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm change direct theme triggered");
+    if ([MGUtils getBoolPref:@"msgs_confirm_theme_change"]) {
+        MGLog(@"General", @"[MartyGram] Confirm change direct theme triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
-                     message:SPKL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_CONFIRM_CHANGE_CHAT_THEME_TEXT")
+                     message:MGL(@"MESSAGES_CHANGE_THEME_CONFIRM_APPLY_THEME_CHAT_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -54,12 +54,12 @@
 
 %end
 
-void SPKInstallChangeThemeConfirmHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_theme_change"])
+void MGInstallChangeThemeConfirmHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_theme_change"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKChangeThemeConfirmHooks);
+        %init(MGChangeThemeConfirmHooks);
     });
 }

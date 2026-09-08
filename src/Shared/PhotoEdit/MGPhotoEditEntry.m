@@ -1,0 +1,184 @@
+#import "MGStrings.h"
+#import "MGPhotoEditEntry.h"
+#import "../../Utils.h"
+#import "../Gallery/MGGallerySaveMetadata.h"
+#import "../MediaTrim/MGTrimSaveCoordinator.h"
+#import "../UI/MGNotificationCenter.h"
+#import "MGPhotoEditorViewController.h"
+
+@interface MGPhotoEditEntry () <NSURLSessionDownloadDelegate>
+@property (nonatomic, strong, nullable) NSURLSession *session;
+@property (nonatomic, strong, nullable) NSURLSessionDownloadTask *task;
+@property (nonatomic, strong, nullable) MGNotificationPillView *prepPill;
+@property (nonatomic, weak) UIViewController *presenter;
+@property (nonatomic, strong, nullable) MGGallerySaveMetadata *metadata;
+@property (nonatomic, copy, nullable) NSString *tempPath;
+@property (nonatomic, assign) BOOL cancelled;
+@property (nonatomic, strong, nullable) MGPhotoEditEntry *selfRetain;
+@end
+
+@implementation MGPhotoEditEntry
+
++ (void)beginEditAndSaveForMediaObject:(id)mediaObject
+                              photoURL:(NSURL *)photoURL
+                              metadata:(MGGallerySaveMetadata *)metadata
+                             presenter:(UIViewController *)presenter {
+    if (!presenter)
+        return;
+    if (!photoURL) {
+        MGNotify(@"mg.photoedit.entry", MGL(@"PHOTO_EDIT_PHOTO_EDIT_ENTRY_NO_PHOTO_EDIT_TEXT"), nil, @"error_filled",
+                  MGNotificationToneError);
+        return;
+    }
+
+    MGPhotoEditEntry *entry = [[self alloc] init];
+    entry.presenter = presenter;
+    entry.metadata = metadata;
+    entry.selfRetain = entry; // keep alive across the async flow
+
+    // A local file (e.g. gallery / already-downloaded) needs no fetch.
+    if (photoURL.isFileURL) {
+        UIImage *image = [UIImage imageWithContentsOfFile:photoURL.path];
+        if (!image) {
+            MGNotify(@"mg.photoedit.entry", MGL(@"GALLERY_GALLERY_CANNOT_EDIT_TEXT"),
+                      MGL(@"PHOTO_EDIT_PHOTO_EDIT_ENTRY_IMAGE_UNAVAILABLE_TEXT"), @"error_filled", MGNotificationToneError);
+            [entry finish];
+            return;
+        }
+        [entry presentEditorWithImage:image];
+        return;
+    }
+
+    [entry downloadPhotoURL:photoURL];
+}
+
+#pragma mark - Download
+
+- (void)downloadPhotoURL:(NSURL *)url {
+    __weak typeof(self) weakSelf = self;
+    self.prepPill = [[MGNotificationCenter shared] beginUnmanagedProgressWithTitle:MGL(@"PHOTO_EDIT_PHOTO_EDIT_ENTRY_PREPARING_PHOTO_TEXT")
+                                                                           onCancel:^{
+                                                                               [MGTrimSaveCoordinator confirmCancelThen:^{
+                                                                                   __strong typeof(weakSelf) self = weakSelf;
+                                                                                   self.cancelled = YES;
+                                                                                   [self.task cancel];
+                                                                                   [self.prepPill dismiss];
+                                                                                   self.prepPill = nil;
+                                                                                   [self cleanupAndFinish];
+                                                                               }];
+                                                                           }];
+
+    self.session = [NSURLSession sessionWithConfiguration:[NSURLSessionConfiguration defaultSessionConfiguration]
+                                                 delegate:self
+                                            delegateQueue:nil];
+    self.task = [self.session downloadTaskWithURL:url];
+    [self.task resume];
+}
+
+- (void)URLSession:(NSURLSession *)session
+                 downloadTask:(NSURLSessionDownloadTask *)downloadTask
+                 didWriteData:(int64_t)bytesWritten
+            totalBytesWritten:(int64_t)totalBytesWritten
+    totalBytesExpectedToWrite:(int64_t)totalBytesExpectedToWrite {
+    if (totalBytesExpectedToWrite <= 0)
+        return;
+    float p = (float)totalBytesWritten / (float)totalBytesExpectedToWrite;
+    dispatch_async(dispatch_get_main_queue(), ^{
+        [self.prepPill setProgress:MAX(0.0f, MIN(1.0f, p)) animated:YES];
+    });
+}
+
+- (void)URLSession:(NSURLSession *)session
+                 downloadTask:(NSURLSessionDownloadTask *)downloadTask
+    didFinishDownloadingToURL:(NSURL *)location {
+    NSString *dest = [NSTemporaryDirectory() stringByAppendingPathComponent:
+                                                 [NSString stringWithFormat:@"MGEditSrc-%@.jpg", NSUUID.UUID.UUIDString]];
+    [[NSFileManager defaultManager] removeItemAtPath:dest error:nil];
+    if ([[NSFileManager defaultManager] moveItemAtPath:location.path toPath:dest error:nil]) {
+        self.tempPath = dest;
+    }
+}
+
+- (void)URLSession:(NSURLSession *)session
+                    task:(NSURLSessionTask *)task
+    didCompleteWithError:(NSError *)error {
+    dispatch_async(dispatch_get_main_queue(), ^{
+        if (self.cancelled)
+            return;
+        UIImage *image = self.tempPath ? [UIImage imageWithContentsOfFile:self.tempPath] : nil;
+        if (error || !image) {
+            [self.prepPill showError:error.localizedDescription ?: MGL(@"PHOTO_EDIT_PHOTO_EDIT_ENTRY_COULD_NOT_DOWNLOAD_PHOTO_TEXT")];
+            self.prepPill = nil;
+            [self cleanupAndFinish];
+            return;
+        }
+        [self.prepPill dismiss];
+        self.prepPill = nil;
+        [self presentEditorWithImage:image];
+    });
+}
+
+#pragma mark - Editor
+
+- (void)presentEditorWithImage:(UIImage *)image {
+    UIViewController *presenter = self.presenter;
+    if (!presenter) {
+        [self cleanupAndFinish];
+        return;
+    }
+    MGPhotoEditorConfiguration *config = [MGPhotoEditorConfiguration freeformConfiguration];
+    config.doneOptions = @[
+        [MGPhotoEditorDoneOption optionWithTitle:MGL(@"FEED_COMMENT_ACTIONS_SAVE_PHOTOS_TEXT")
+                                       identifier:@"photos"
+                                         iconName:@"download"],
+        [MGPhotoEditorDoneOption optionWithTitle:MGL(@"ALERT_ACTION_SHARE")
+                                       identifier:@"share"
+                                         iconName:@"share"],
+        [MGPhotoEditorDoneOption optionWithTitle:MGL(@"FEED_COMMENT_ACTIONS_COPY_TEXT")
+                                       identifier:@"clipboard"
+                                         iconName:@"copy"],
+        [MGPhotoEditorDoneOption optionWithTitle:MGL(@"FEED_COMMENT_ACTIONS_SAVE_GALLERY_TEXT")
+                                       identifier:@"gallery"
+                                         iconName:@"martygram_gallery"],
+    ];
+    __weak typeof(self) weakSelf = self;
+    [MGPhotoEditorViewController presentWithSourceImage:image
+                                           configuration:config
+                                                    from:presenter
+                                   destinationCompletion:^(UIImage *edited, NSString *destinationTag) {
+                                       __strong typeof(weakSelf) self = weakSelf;
+                                       if (!self)
+                                           return;
+                                       // Cancel is signalled as a nil image (destination mode), so the entry is
+                                       // always released whether the user saves or backs out.
+                                       if (!edited) {
+                                           [self cleanupAndFinish];
+                                           return;
+                                       }
+                                       [MGTrimSaveCoordinator routeEditedImage:edited
+                                                                  toDestination:(destinationTag ?: @"gallery")
+                                                                                metadata:self.metadata
+                                                                      presenter:self.presenter
+                                                                     completion:^(BOOL ok) {
+                                                                         [self cleanupAndFinish];
+                                                                     }];
+                                   }];
+}
+
+#pragma mark - Lifecycle
+
+- (void)cleanupAndFinish {
+    if (self.tempPath) {
+        [[NSFileManager defaultManager] removeItemAtPath:self.tempPath error:nil];
+        self.tempPath = nil;
+    }
+    [self finish];
+}
+
+- (void)finish {
+    [self.session finishTasksAndInvalidate];
+    self.session = nil;
+    self.selfRetain = nil; // allow deallocation
+}
+
+@end

@@ -3,19 +3,19 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-typedef NS_ENUM(NSInteger, SPKAssetCatalogSource) {
-    SPKAssetCatalogSourceAutomatic = 0,
-    SPKAssetCatalogSourceFBSharedFramework = 1,
-    SPKAssetCatalogSourceMainApp = 2,
+typedef NS_ENUM(NSInteger, MGAssetCatalogSource) {
+    MGAssetCatalogSourceAutomatic = 0,
+    MGAssetCatalogSourceFBSharedFramework = 1,
+    MGAssetCatalogSourceMainApp = 2,
 };
 
-typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
-    SPKResolvedImageSourceAutomatic = 0,
-    SPKResolvedImageSourceInstagramIcon = 1,
-    SPKResolvedImageSourceSystemSymbol = 2,
+typedef NS_ENUM(NSInteger, MGResolvedImageSource) {
+    MGResolvedImageSourceAutomatic = 0,
+    MGResolvedImageSourceInstagramIcon = 1,
+    MGResolvedImageSourceSystemSymbol = 2,
 };
 
-@interface SPKAssetUtils : NSObject
+@interface MGAssetUtils : NSObject
 
 + (nullable UIImage *)instagramIconNamed:(NSString *)name;
 + (nullable UIImage *)instagramIconNamed:(NSString *)name pointSize:(CGFloat)pointSize;
@@ -23,7 +23,7 @@ typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
 
 + (nullable UIImage *)instagramIconNamed:(NSString *)name
                                pointSize:(CGFloat)pointSize
-                                  source:(SPKAssetCatalogSource)source
+                                  source:(MGAssetCatalogSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 // Icon for a UIMenu / UIAction / UIContextualAction slot. Loads the pristine
@@ -45,14 +45,14 @@ typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
 + (nullable UIImage *)resolvedImageNamed:(NSString *)name
                                pointSize:(CGFloat)pointSize
                                   weight:(UIImageSymbolWeight)weight
-                                  source:(SPKResolvedImageSource)source
+                                  source:(MGResolvedImageSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 + (nullable UIImage *)resolvedImageNamed:(nullable NSString *)name
                       fallbackSystemName:(nullable NSString *)fallbackSystemName
                                pointSize:(CGFloat)pointSize
                                   weight:(UIImageSymbolWeight)weight
-                                  source:(SPKResolvedImageSource)source
+                                  source:(MGResolvedImageSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 // Resolves a name (shorthand alias like "carousel"/"action", or a raw

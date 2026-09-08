@@ -1,24 +1,24 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-%group SPKDisableScrollingReelsHooks
+%group MGDisableScrollingReelsHooks
 
 %hook IGUnifiedVideoCollectionView
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"DisableScrollingReels.didMoveToWindow");
+    MG_PERF_SCOPE(@"DisableScrollingReels.didMoveToWindow");
 
-    if ([SPKUtils getBoolPref:@"reels_disable_scrolling"]) {
-        SPKLog(@"General", @"[Sparkle] Disabling scrolling reels");
+    if ([MGUtils getBoolPref:@"reels_disable_scrolling"]) {
+        MGLog(@"General", @"[MartyGram] Disabling scrolling reels");
 
         self.scrollEnabled = false;
     }
 }
 
 - (void)setScrollEnabled:(BOOL)arg1 {
-    if ([SPKUtils getBoolPref:@"reels_disable_scrolling"]) {
-        SPKLog(@"General", @"[Sparkle] Disabling scrolling reels");
+    if ([MGUtils getBoolPref:@"reels_disable_scrolling"]) {
+        MGLog(@"General", @"[MartyGram] Disabling scrolling reels");
 
         return %orig(NO);
     }
@@ -30,7 +30,7 @@
 // Disable auto-scrolling reels
 %hook _TtC19IGSundialAutoScroll19IGSundialAutoScroll
 - (void)setIsEnabled:(BOOL)enabled {
-    if ([SPKUtils getBoolPref:@"reels_disable_scrolling"]) {
+    if ([MGUtils getBoolPref:@"reels_disable_scrolling"]) {
         %orig(NO);
     } else {
         %orig(enabled);
@@ -40,12 +40,12 @@
 
 %end
 
-void SPKInstallDisableScrollingReelsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"reels_disable_scrolling"])
+void MGInstallDisableScrollingReelsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"reels_disable_scrolling"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDisableScrollingReelsHooks);
+        %init(MGDisableScrollingReelsHooks);
     });
 }

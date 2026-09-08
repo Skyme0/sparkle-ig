@@ -2,37 +2,37 @@
 #import "../../Tweak.h"
 #import "../../Utils.h"
 
-static inline BOOL SPKUnlimitedReplayEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_manual_visual_seen"];
+static inline BOOL MGUnlimitedReplayEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_manual_visual_seen"];
 }
 
-static inline BOOL SPKShouldBlockDMStoryAutoAdvance(void) {
-    return [SPKUtils getBoolPref:@"msgs_stop_visual_auto_advance"];
+static inline BOOL MGShouldBlockDMStoryAutoAdvance(void) {
+    return [MGUtils getBoolPref:@"msgs_stop_visual_auto_advance"];
 }
 
-static inline BOOL SPKShouldPassThroughManualDirectSeen(id message) {
-    return (message && SPKPendingDirectVisualMessageToMarkSeen && message == SPKPendingDirectVisualMessageToMarkSeen);
+static inline BOOL MGShouldPassThroughManualDirectSeen(id message) {
+    return (message && MGPendingDirectVisualMessageToMarkSeen && message == MGPendingDirectVisualMessageToMarkSeen);
 }
 
-%group SPKDisableDMStorySeenHooks
+%group MGDisableDMStorySeenHooks
 
 %hook IGDirectVisualMessageViewerEventHandler
 - (void)visualMessageViewerController:(id)arg1 didBeginPlaybackForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
-    if (!SPKUnlimitedReplayEnabled()) {
+    if (!MGUnlimitedReplayEnabled()) {
         return %orig;
     }
 
-    if (SPKShouldPassThroughManualDirectSeen(arg2)) {
+    if (MGShouldPassThroughManualDirectSeen(arg2)) {
         return %orig;
     }
 }
 
 - (void)visualMessageViewerController:(id)arg1 didEndPlaybackForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 mediaCurrentTime:(CGFloat)arg4 forNavType:(NSInteger)arg5 {
-    if (!SPKUnlimitedReplayEnabled()) {
+    if (!MGUnlimitedReplayEnabled()) {
         return %orig;
     }
 
-    if (SPKShouldPassThroughManualDirectSeen(arg2)) {
+    if (MGShouldPassThroughManualDirectSeen(arg2)) {
         return %orig;
     }
 }
@@ -44,7 +44,7 @@ static inline BOOL SPKShouldPassThroughManualDirectSeen(id message) {
 // the eye button still advance normally.
 %hook IGDirectVisualMessageViewerController
 - (void)storyPlayerMediaViewDidPlayToEnd:(id)arg1 {
-    if (SPKShouldBlockDMStoryAutoAdvance()) {
+    if (MGShouldBlockDMStoryAutoAdvance()) {
         return;
     }
 
@@ -54,14 +54,14 @@ static inline BOOL SPKShouldPassThroughManualDirectSeen(id message) {
 
 %end
 
-void SPKInstallDisableDMStorySeenHooksIfNeeded(void) {
-    if (![SPKUtils getBoolPref:@"msgs_manual_visual_seen"] &&
-        ![SPKUtils getBoolPref:@"msgs_stop_visual_auto_advance"]) {
+void MGInstallDisableDMStorySeenHooksIfNeeded(void) {
+    if (![MGUtils getBoolPref:@"msgs_manual_visual_seen"] &&
+        ![MGUtils getBoolPref:@"msgs_stop_visual_auto_advance"]) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDisableDMStorySeenHooks);
+        %init(MGDisableDMStorySeenHooks);
     });
 }

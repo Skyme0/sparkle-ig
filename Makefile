@@ -9,9 +9,9 @@ endif
 
 include $(THEOS)/makefiles/common.mk
 
-TWEAK_NAME = Sparkle
+TWEAK_NAME = MartyGram
 
-$(TWEAK_NAME)_FILES = $(shell find src -type f \( -iname \*.x -o -iname \*.xm -o -iname \*.m -o -iname \*.swift \)) modules/SPKSideloadFix/fishhook/fishhook.c
+$(TWEAK_NAME)_FILES = $(shell find src -type f \( -iname \*.x -o -iname \*.xm -o -iname \*.m -o -iname \*.swift \)) modules/MGSideloadFix/fishhook/fishhook.c
 $(TWEAK_NAME)_FRAMEWORKS = UIKit Foundation CoreGraphics Photos CoreServices SystemConfiguration SafariServices Security QuartzCore AVFoundation AVKit CoreData LocalAuthentication ImageIO UniformTypeIdentifiers Accelerate VisionKit UserNotifications
 $(TWEAK_NAME)_PRIVATE_FRAMEWORKS = Preferences
 $(TWEAK_NAME)_LIBRARIES = sqlite3
@@ -26,25 +26,25 @@ ifneq ($(DEV),1)
 $(TWEAK_NAME)_CFLAGS += -O2 -DNDEBUG
 $(TWEAK_NAME)_LDFLAGS += -Wl,-S
 else
-$(TWEAK_NAME)_CFLAGS += -DSPK_DEV=1
+$(TWEAK_NAME)_CFLAGS += -DMG_DEV=1
 endif
 
 $(TWEAK_NAME)_CXXFLAGS += -std=c++11
 
-# Attach Sparkle's resource bundle to the tweak package. Theos relocates this
+# Attach MartyGram's resource bundle to the tweak package. Theos relocates this
 # path automatically for rootless packages. FFmpeg frameworks are added after
 # staging because their install names must be rewritten and signed first.
-$(TWEAK_NAME)_BUNDLE_NAME = Sparkle
+$(TWEAK_NAME)_BUNDLE_NAME = MartyGram
 $(TWEAK_NAME)_BUNDLE_INSTALL_PATH = /Library/Application Support
-$(TWEAK_NAME)_BUNDLE_RESOURCE_DIRS = resources/Sparkle.bundle
+$(TWEAK_NAME)_BUNDLE_RESOURCE_DIRS = resources/MartyGram.bundle
 
 include $(THEOS_MAKE_PATH)/tweak.mk
 
-# SPARKLE_NO_FFMPEG=1 stages the localization catalogs without the FFmpeg
+# MARTYGRAM_NO_FFMPEG=1 stages the localization catalogs without the FFmpeg
 # frameworks, for builds that deliberately ship no media encoding support.
 after-stage::
-ifeq ($(SPARKLE_NO_FFMPEG),1)
-	@echo "SPARKLE_NO_FFMPEG=1: skipping FFmpeg framework staging"
+ifeq ($(MARTYGRAM_NO_FFMPEG),1)
+	@echo "MARTYGRAM_NO_FFMPEG=1: skipping FFmpeg framework staging"
 else
-	@tools/stage-sparkle-bundle.sh "$(THEOS_STAGING_DIR)/Library/Application Support/Sparkle.bundle" --augment-ffmpeg
+	@tools/stage-martygram-bundle.sh "$(THEOS_STAGING_DIR)/Library/Application Support/MartyGram.bundle" --augment-ffmpeg
 endif

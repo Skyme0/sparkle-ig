@@ -2,19 +2,19 @@
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/UI/MGChrome.h"
 #import "../../Utils.h"
 
-static NSString *const kSPKInstantsAllowScreenshotPref = @"instants_allow_screenshot";
+static NSString *const kMGInstantsAllowScreenshotPref = @"instants_allow_screenshot";
 
-static BOOL SPKInstantsAllowScreenshotEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKInstantsAllowScreenshotPref];
+static BOOL MGInstantsAllowScreenshotEnabled(void) {
+    return [MGUtils getBoolPref:kMGInstantsAllowScreenshotPref];
 }
 
 // class_getName + strstr rather than NSStringFromClass + containsString:. This
 // runs once per view controller per walk, and the NSString version allocated and
 // did a locale-aware search every time.
-static inline BOOL SPKInstantsClassIsQuickSnap(Class cls) {
+static inline BOOL MGInstantsClassIsQuickSnap(Class cls) {
     const char *name = cls ? class_getName(cls) : NULL;
     return name && strstr(name, "QuickSnap") != NULL;
 }
@@ -23,19 +23,19 @@ static inline BOOL SPKInstantsClassIsQuickSnap(Class cls) {
 // by any of its ancestors*, so recursing into it from every node re-walks the
 // same modal subtree once per node - exponential in nav depth. Follow it only
 // from the controller that actually presented it.
-static BOOL SPKInstantsViewControllerTreeContainsQuickSnap(UIViewController *controller) {
+static BOOL MGInstantsViewControllerTreeContainsQuickSnap(UIViewController *controller) {
     if (!controller)
         return NO;
-    if (SPKInstantsClassIsQuickSnap(controller.class))
+    if (MGInstantsClassIsQuickSnap(controller.class))
         return YES;
     for (UIViewController *child in controller.childViewControllers) {
-        if (SPKInstantsViewControllerTreeContainsQuickSnap(child))
+        if (MGInstantsViewControllerTreeContainsQuickSnap(child))
             return YES;
     }
     UIViewController *presented = controller.presentedViewController;
     if (presented.presentingViewController != controller)
         return NO;
-    return SPKInstantsViewControllerTreeContainsQuickSnap(presented);
+    return MGInstantsViewControllerTreeContainsQuickSnap(presented);
 }
 
 // The bypass check sits behind hooks on NSNotificationCenter and UIScreen, both
@@ -43,18 +43,18 @@ static BOOL SPKInstantsViewControllerTreeContainsQuickSnap(UIViewController *con
 // fraction of a second. An Instant cannot appear and be screenshotted inside that
 // window, and the walk touches UIKit - which means it must not run off the main
 // thread at all, and notifications are posted from every thread there is.
-static const CFTimeInterval kSPKInstantsBypassTTL = 0.2;
-static BOOL spkInstantsBypassCached = NO;
-static CFTimeInterval spkInstantsBypassCachedAt = 0;
+static const CFTimeInterval kMGInstantsBypassTTL = 0.2;
+static BOOL mgInstantsBypassCached = NO;
+static CFTimeInterval mgInstantsBypassCachedAt = 0;
 
-static BOOL SPKInstantsScreenshotBypassComputeOnMain(void) {
-    if (!SPKInstantsAllowScreenshotEnabled())
+static BOOL MGInstantsScreenshotBypassComputeOnMain(void) {
+    if (!MGInstantsAllowScreenshotEnabled())
         return NO;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:UIWindowScene.class])
             continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-            if (SPKInstantsViewControllerTreeContainsQuickSnap(window.rootViewController)) {
+            if (MGInstantsViewControllerTreeContainsQuickSnap(window.rootViewController)) {
                 return YES;
             }
         }
@@ -62,20 +62,20 @@ static BOOL SPKInstantsScreenshotBypassComputeOnMain(void) {
     return NO;
 }
 
-static BOOL SPKInstantsScreenshotBypassActive(void) {
+static BOOL MGInstantsScreenshotBypassActive(void) {
     if (!NSThread.isMainThread)
-        return spkInstantsBypassCached;
+        return mgInstantsBypassCached;
 
     CFTimeInterval now = CACurrentMediaTime();
-    if (now - spkInstantsBypassCachedAt < kSPKInstantsBypassTTL)
-        return spkInstantsBypassCached;
+    if (now - mgInstantsBypassCachedAt < kMGInstantsBypassTTL)
+        return mgInstantsBypassCached;
 
-    spkInstantsBypassCachedAt = now;
-    spkInstantsBypassCached = SPKInstantsScreenshotBypassComputeOnMain();
-    return spkInstantsBypassCached;
+    mgInstantsBypassCachedAt = now;
+    mgInstantsBypassCached = MGInstantsScreenshotBypassComputeOnMain();
+    return mgInstantsBypassCached;
 }
 
-static BOOL SPKInstantsIsScreenshotCoverText(NSString *text) {
+static BOOL MGInstantsIsScreenshotCoverText(NSString *text) {
     if (![text isKindOfClass:NSString.class] || text.length == 0)
         return NO;
     NSString *lower = text.lowercaseString;
@@ -84,7 +84,7 @@ static BOOL SPKInstantsIsScreenshotCoverText(NSString *text) {
            [lower containsString:@"only meant to be replayed once"];
 }
 
-static UIView *SPKInstantsTopAncestorBelowWindow(UIView *view) {
+static UIView *MGInstantsTopAncestorBelowWindow(UIView *view) {
     UIView *current = view;
     while (current.superview && ![current.superview isKindOfClass:UIWindow.class]) {
         current = current.superview;
@@ -92,7 +92,7 @@ static UIView *SPKInstantsTopAncestorBelowWindow(UIView *view) {
     return current.superview ? current : nil;
 }
 
-static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
+static UITextField *MGInstantsSecureTextFieldAncestor(UIView *view) {
     UIView *parent = view.superview;
     while (parent) {
         if ([parent isKindOfClass:UITextField.class])
@@ -102,11 +102,11 @@ static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
     return nil;
 }
 
-%group SPKInstantsAllowScreenshotHooks
+%group MGInstantsAllowScreenshotHooks
 
 %hook UIScreen
 - (BOOL)isCaptured {
-    if (SPKInstantsScreenshotBypassActive())
+    if (MGInstantsScreenshotBypassActive())
         return NO;
     return %orig;
 }
@@ -120,14 +120,14 @@ static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
 // navigation depth and froze the app after a few screens.
 - (void)postNotificationName:(NSNotificationName)name object:(id)object userInfo:(NSDictionary *)userInfo {
     if ([name isEqualToString:UIApplicationUserDidTakeScreenshotNotification] &&
-        SPKInstantsScreenshotBypassActive())
+        MGInstantsScreenshotBypassActive())
         return;
     %orig;
 }
 
 - (void)postNotificationName:(NSNotificationName)name object:(id)object {
     if ([name isEqualToString:UIApplicationUserDidTakeScreenshotNotification] &&
-        SPKInstantsScreenshotBypassActive())
+        MGInstantsScreenshotBypassActive())
         return;
     %orig;
 }
@@ -135,7 +135,7 @@ static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
 
 %hook UITextField
 - (void)setSecureTextEntry:(BOOL)secureTextEntry {
-    if (secureTextEntry && SPKInstantsScreenshotBypassActive() && !SPKChromeCanvasOwnsSecureField((UITextField *)self)) {
+    if (secureTextEntry && MGInstantsScreenshotBypassActive() && !MGChromeCanvasOwnsSecureField((UITextField *)self)) {
         %orig(NO);
         return;
     }
@@ -148,18 +148,18 @@ static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
     %orig;
     // Text check first (cheap string scan, almost always false) — avoids the
     // expensive pref read + VC-tree walk for every label in the app.
-    if (!SPKInstantsIsScreenshotCoverText(text) || !SPKInstantsScreenshotBypassActive())
+    if (!MGInstantsIsScreenshotCoverText(text) || !MGInstantsScreenshotBypassActive())
         return;
     UILabel *label = (UILabel *)self;
-    UIView *cover = SPKInstantsTopAncestorBelowWindow(label) ?: label.superview ?
+    UIView *cover = MGInstantsTopAncestorBelowWindow(label) ?: label.superview ?
                                                                                 : label;
     cover.hidden = YES;
     cover.alpha = 0.0;
     label.hidden = YES;
     label.alpha = 0.0;
 
-    UITextField *secureField = SPKInstantsSecureTextFieldAncestor(cover);
-    if (secureField.secureTextEntry && !SPKChromeCanvasOwnsSecureField(secureField)) {
+    UITextField *secureField = MGInstantsSecureTextFieldAncestor(cover);
+    if (secureField.secureTextEntry && !MGChromeCanvasOwnsSecureField(secureField)) {
         secureField.secureTextEntry = NO;
     }
 }
@@ -167,10 +167,10 @@ static UITextField *SPKInstantsSecureTextFieldAncestor(UIView *view) {
 
 %end
 
-extern "C" void SPKInstallInstantsAllowScreenshotHooksIfEnabled(void) {
+extern "C" void MGInstallInstantsAllowScreenshotHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKInstantsAllowScreenshotHooks);
-        SPKLog(@"Instants", @"[Sparkle] Instants allow screenshot hooks installed");
+        %init(MGInstantsAllowScreenshotHooks);
+        MGLog(@"Instants", @"[MartyGram] Instants allow screenshot hooks installed");
     });
 }

@@ -1,6 +1,6 @@
-# Sparkle Features
+# MartyGram Features
 
-A complete catalog of Sparkle's options, grouped to mirror the in-app settings.
+A complete catalog of MartyGram's options, grouped to mirror the in-app settings.
 
 Most toggles take effect immediately. Options that rebuild Instagram UI are
 marked **(restart)** and prompt for a relaunch when changed.
@@ -9,15 +9,15 @@ marked **(restart)** and prompt for a relaunch when changed.
 
 ## Localization
 
-- **Language** *(restart)*: Use the Translate button in the top-right of Sparkle Settings to open the language sheet. Sparkle ships English, and with nothing else installed English is the selection. Installing a language pack adds it to the same list, with how much of it is translated, and brings back a System Default row that follows Instagram first, then the device language, then English.
+- **Language** *(restart)*: Use the Translate button in the top-right of MartyGram Settings to open the language sheet. MartyGram ships English, and with nothing else installed English is the selection. Installing a language pack adds it to the same list, with how much of it is translated, and brings back a System Default row that follows Instagram first, then the device language, then English.
 - The choice is device-wide, applies to every Instagram account after restart, and falls back to English when a language or individual string is unavailable.
-- Sparkle-owned dates use the selected language's ordering, punctuation, and month names while retaining the device's 12/24-hour clock preference across Action Button menus, Gallery, Downloads, media details, logs, and diagnostics.
+- MartyGram-owned dates use the selected language's ordering, punctuation, and month names while retaining the device's 12/24-hour clock preference across Action Button menus, Gallery, Downloads, media details, logs, and diagnostics.
 - Built-in collapsible Action Button section names follow the selected language. A section name explicitly customized by the user remains verbatim.
 - **Import Language Pack**: Installs community translations from `.zip` archives, each containing a `<code>.lproj` folder. Several archives can be picked at once. Importing makes a language available without selecting it; the new entries appear in the list above, and switching is an explicit tap. Re-importing replaces the pack for that language, and swiping a language left removes it. An imported pack takes precedence over a shipped catalog of the same language, so a translator can preview corrections in place.
 - **Export English Strings**: Shares the English catalog as a `.zip`, the file a new translation starts from.
-- **Report a Translation Issue**: Opens the translation issue form, with the language prefilled when Sparkle is running in an imported one.
+- **Report a Translation Issue**: Opens the translation issue form, with the language prefilled when MartyGram is running in an imported one.
 - **Contribute a Translation**: Opens the translation guide, for correcting a language or starting a new one.
-- Translation quality: English is the only hand-written catalog and the only one Sparkle ships. The 16 community catalogs live in the repository as installable packs rather than in the app. They were machine translated and have not been reviewed by native speakers, so some strings read unnaturally or describe a setting inaccurately. A language ships with Sparkle once a native speaker has reviewed it.
+- Translation quality: English is the only hand-written catalog and the only one MartyGram ships. The 16 community catalogs live in the repository as installable packs rather than in the app. They were machine translated and have not been reviewed by native speakers, so some strings read unnaturally or describe a setting inaccurately. A language ships with MartyGram once a native speaker has reviewed it.
 
 ---
 
@@ -51,7 +51,7 @@ marked **(restart)** and prompt for a relaunch when changed.
 - **Confirm Comment Like**.
 - **Hide Comment Shopping**: Removes commerce carousels in comment threads.
 - **Hide Gifts Button**: Removes the Gifts shortcut from the comment composer and lets the input use the freed space.
-- **Upload Photos from Gallery**: Long-press the composer's photo button to attach an image from your Sparkle Gallery (a normal tap still opens Instagram's photo picker).
+- **Upload Photos from Gallery**: Long-press the composer's photo button to attach an image from your MartyGram Gallery (a normal tap still opens Instagram's photo picker).
 - Comment options apply everywhere comments appear (feed, reels, etc.).
 
 ### Storage
@@ -60,12 +60,12 @@ marked **(restart)** and prompt for a relaunch when changed.
 
 ### App
 - **App Icon**: Choose an alternate icon from those exposed by the installed Instagram bundle.
-- **Open Menu Icon**: Choose the glyph shown on every action button whose default tap action is **Open Menu**. A single global choice (not per-surface), picked from the same unified icon picker used everywhere else. Defaults to the Sparkle action glyph.
+- **Open Menu Icon**: Choose the glyph shown on every action button whose default tap action is **Open Menu**. A single global choice (not per-surface), picked from the same unified icon picker used everywhere else. Defaults to the MartyGram action glyph.
 - **Disable App Haptics**: Turns off in-app haptics and vibrations.
 
 ### Accounts
 - **Per-Account Settings**:
-  - Gives each logged-in Instagram account its own Sparkle preferences. A newly seen account inherits your current settings until you change something. Switching accounts in-app applies the right set immediately. **(restart)**
+  - Gives each logged-in Instagram account its own MartyGram preferences. A newly seen account inherits your current settings until you change something. Switching accounts in-app applies the right set immediately. **(restart)**
   - Some settings stay shared accross accounts. A **How It Works** button lists the shared features in-app.
 
 ---
@@ -73,7 +73,7 @@ marked **(restart)** and prompt for a relaunch when changed.
 ## Interface
 
 ### Notifications
-Per-feature control of the Sparkle notification pill and its haptics. See **Notifications** below.
+Per-feature control of the MartyGram notification pill and its haptics. See **Notifications** below.
 
 ### Tabs
 - **Tab Editor**: A single screen for the whole tab bar, with a live preview of the bar you are building. Every change is staged and committed together with one Apply action and restart prompt. **(restart)**
@@ -85,15 +85,15 @@ Per-feature control of the Sparkle notification pill and its haptics. See **Noti
   - **Swipe Between Tabs**: follow Instagram, force on, or force off.
   - **Saved** is its own entry in the list, and it is offered in the **Custom layout only**: Default and Classic are Instagram's own arrangements, which it changes between releases. Instagram has no Saved surface of its own, so Saved borrows the slot of a hidden tab: turn one of the five Instagram tabs off and Saved can be switched on, then dragged anywhere in the bar. That keeps the bar at five tabs maximum. The whole tab bar setup is shared by every account on the device.
   - **Single Tab Mode** is its own section, always listed and greyed out until it applies.
-    - **Hide Tab Bar** takes the bar away once the configuration leaves a single tab, for a clean single-surface interface. It is offered only where Sparkle Settings stays reachable without the tab bar long-press: with **Messages** (long-press the new message button) or with **Feed** while the **Feed Header Button** is on. Any other single tab keeps the bar, so you cannot hide your way out of Sparkle.
-    - **Messages Header Button** adds the Sparkle shortcut to the left of the Messages navigation bar, for when Messages is the tab that is left.
+    - **Hide Tab Bar** takes the bar away once the configuration leaves a single tab, for a clean single-surface interface. It is offered only where MartyGram Settings stays reachable without the tab bar long-press: with **Messages** (long-press the new message button) or with **Feed** while the **Feed Header Button** is on. Any other single tab keeps the bar, so you cannot hide your way out of MartyGram.
+    - **Messages Header Button** adds the MartyGram shortcut to the left of the Messages navigation bar, for when Messages is the tab that is left.
   - Leaving the editor keeps your changes staged instead of prompting: come back and they are still there, with Apply waiting. **Discard Changes** puts everything back to the configuration in use, and **Reset to Instagram Default** stages the stock layout. Neither writes anything until you apply.
-- Settings access is safeguarded elsewhere too: if Quick Settings Access is on but the Home tab is hidden (or taken by the Gallery shortcut), the long-press to open Sparkle Settings automatically moves to another visible tab.
+- Settings access is safeguarded elsewhere too: if Quick Settings Access is on but the Home tab is hidden (or taken by the Gallery shortcut), the long-press to open MartyGram Settings automatically moves to another visible tab.
 
 ### Appearance
 - **App Font**: Replaces Instagram's typeface with a font you import. **(restart)**
-  - Import `.otf`, `.ttf`, or `.ttc` files with the **+** button. A specimen card at the top shows the selected font at a readable size across Regular, Medium, and Bold, so a family missing a real bold is obvious before you commit to it; each row below is set in its own typeface. Files live inside Sparkle, so uninstalling takes them with it.
-  - The replacement covers both Instagram's own text and UIKit's, so the app, its alerts and keyboard, and Sparkle's own screens all follow. Only the *face* is replaced and never the size, so Dynamic Type and any text Instagram sizes specially keep working.
+  - Import `.otf`, `.ttf`, or `.ttc` files with the **+** button. A specimen card at the top shows the selected font at a readable size across Regular, Medium, and Bold, so a family missing a real bold is obvious before you commit to it; each row below is set in its own typeface. Files live inside MartyGram, so uninstalling takes them with it.
+  - The replacement covers both Instagram's own text and UIKit's, so the app, its alerts and keyboard, and MartyGram's own screens all follow. Only the *face* is replaced and never the size, so Dynamic Type and any text Instagram sizes specially keep working.
   - Left alone on purpose: Instagram's logo, the story text tool's fonts, and column-aligned numerals (timers, view counts), which would break or misalign if swapped.
   - A font family is matched per weight, so bold text stays bold if the family ships a bold face, and falls back to the nearest weight it does ship. Italic requests fall back to the upright face when there is no italic.
   - Restart to apply everywhere: text already on screen keeps the font it was built with. Deleting the last file of the font in use falls back to the default.
@@ -105,10 +105,10 @@ Per-feature control of the Sparkle notification pill and its haptics. See **Noti
 - **Open Clipboard Link**: Long-press the Explore tab to open an Instagram URL from the clipboard. When the Reels slot shows Saved, post and reel links use the same native single-post push as the Gallery so deep links do not disturb the tab destination.
 
 ### Capture
-- **Hide UI on Capture**: Redacts Sparkle overlay buttons and labels (action button, seen/mentions buttons, poll vote-count badges, etc.) from screenshots, screen recordings, and mirroring.
+- **Hide UI on Capture**: Redacts MartyGram overlay buttons and labels (action button, seen/mentions buttons, poll vote-count badges, etc.) from screenshots, screen recordings, and mirroring.
 
 ### Liquid Glass *(iOS 26+)*
-- **Liquid Glass**: Force-enables Instagram's native Liquid Glass UI for accounts/devices that don't already have it. **(restart)** Only ever forces it *on*; turning it off never suppresses Liquid Glass that Instagram already renders natively (server-rollout accounts) or that Sparkle's own screens (Gallery, Settings, etc.) pick up automatically from iOS 26: so Sparkle's UI never looks inconsistent with Instagram's regardless of this switch.
+- **Liquid Glass**: Force-enables Instagram's native Liquid Glass UI for accounts/devices that don't already have it. **(restart)** Only ever forces it *on*; turning it off never suppresses Liquid Glass that Instagram already renders natively (server-rollout accounts) or that MartyGram's own screens (Gallery, Settings, etc.) pick up automatically from iOS 26: so MartyGram's UI never looks inconsistent with Instagram's regardless of this switch.
 - **Progressive Blur**: Restores the native progressive navigation bar blur on scroll. Requires iOS 26 (relies on `UIScrollEdgeEffect`).
 - **Tab Bar Behavior**: Controls how the floating Liquid Glass tab bar behaves while scrolling.
 
@@ -129,13 +129,13 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 - **Section icons**: Picking a section or submenu icon (including Bulk) opens the unified icon picker: a single searchable grid of the installed Instagram bundle's icons. There is no separate "shortcuts" row: your current icon is resolved and highlighted directly in the list. The same picker powers the App Icon and Open Menu Icon choosers.
 
 ### Header Shortcut
-- **Feed Header Button** **(restart)**: Adds a Sparkle button to the home feed header, to the left of the notifications heart. In the classic tab layout (create button moved to the bottom bar) it docks on the far left instead, and it scrolls/fades away with Instagram's own header buttons.
-- **Default Tap Action**: Tap runs the chosen action — **Open Menu** (default, button shows the Sparkle glyph) or jump straight to one destination (button mirrors that destination's icon). A long-press always opens the menu.
-- **Destinations**: A sub-page to pick which sheets the button can open — **Sparkle Settings**, **Profile Analyzer**, **Gallery**, **Deleted Messages**, **Downloads**. Enable one for a direct tap or several to choose from the long-press menu. Changes apply when you return to the feed (no restart).
+- **Feed Header Button** **(restart)**: Adds a MartyGram button to the home feed header, to the left of the notifications heart. In the classic tab layout (create button moved to the bottom bar) it docks on the far left instead, and it scrolls/fades away with Instagram's own header buttons.
+- **Default Tap Action**: Tap runs the chosen action — **Open Menu** (default, button shows the MartyGram glyph) or jump straight to one destination (button mirrors that destination's icon). A long-press always opens the menu.
+- **Destinations**: A sub-page to pick which sheets the button can open — **MartyGram Settings**, **Profile Analyzer**, **Gallery**, **Deleted Messages**, **Downloads**. Enable one for a direct tap or several to choose from the long-press menu. Changes apply when you return to the feed (no restart).
 
 ### Layout
 - **Main Feed**: `For You` or `Following`. Following mode forces the chronological feed, keeps pagination and cold starts on that source, and removes the For You picker entry. **(restart)**
-- **Disable App Icon Gesture**: Stops the feed header logo long-press from opening Instagram's app icon picker (Sparkle has its own under Settings).
+- **Disable App Icon Gesture**: Stops the feed header logo long-press from opening Instagram's app icon picker (MartyGram has its own under Settings).
 - **Hide Stories Tray**, **Hide Entire Feed**, **Hide Suggested Posts**, **Hide Suggested Accounts**, **Hide Suggested Reels**, **Hide Suggested Threads**.
 - **Hide Repost Button**: Removes the repost button from posts. **(restart)**
 
@@ -179,12 +179,12 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 
 ### Creation
 - **Allow Videos in Photo Sticker**: Allows selecting video files in addition to photos when using the native photo sticker in Stories.
-- **Show Gallery Upload Button**: Adds a direct **Sparkle Gallery** button in the photo sticker picker to attach media saved in Sparkle as stickers.
+- **Show Gallery Upload Button**: Adds a direct **MartyGram Gallery** button in the photo sticker picker to attach media saved in MartyGram as stickers.
 - **Use Detailed Color Picker**: Long-press the eyedropper for finer text-color control.
 
 ### Other
 - **Story Audio Button**: Adds an animated speaker button above the bottom Story bar for Story media with playable audio. Tap it to mute or unmute Story playback without changing Feed or Reels audio. It distinguishes playing, muted, and zero system volume; at zero volume, tapping gives selection feedback and animates the icon without changing playback or device volume.
-- **Search Viewer List**: Adds a search button to your own story's viewer list. Tapping it fetches the complete viewer list and opens a sheet where you can search by username or name; use a native top-bar menu to filter by who you follow, who you do not follow, people who do not follow you, or starred viewers; and star viewers for persistent quick lookup. Starred viewers follow the per-account setting scope. A fully Sparkle-native alternative to the Instagram Plus viewer search.
+- **Search Viewer List**: Adds a search button to your own story's viewer list. Tapping it fetches the complete viewer list and opens a sheet where you can search by username or name; use a native top-bar menu to filter by who you follow, who you do not follow, people who do not follow you, or starred viewers; and star viewers for persistent quick lookup. Starred viewers follow the per-account setting scope. A fully MartyGram-native alternative to the Instagram Plus viewer search.
 - **Hide Story Midcards**: Removes the "Join a trending" / "Add Yours" promo cards from the stories tray. 
 - **Hide Recent Highlights**: Removes resurfaced highlights, the stories Instagram serves once you have watched every unseen story. They are dropped in three places, because the story tray, tapping forward and swiping sideways each read a different list: from the tray, so they no longer appear as rings; from the viewer's own reel list, so tapping forward past the last story no longer walks into them; and from the viewer's data store, so swiping to the next person does not reach them either. Opening a highlight yourself from a profile is unaffected.
 - **Show Story Mentions**: Adds a mentions button listing mentioned users. Each account appears once no matter how many mention stickers point at it, and the story's own author is left out of the list. Tapping a user opens their real profile over the story viewer instead of closing it, so swiping back or tapping the back button returns you straight to the story. The follow button beside each account is Instagram's own control, showing Follow, Following, Requested, or Follow back.
@@ -224,7 +224,7 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 
 ### Action Button
 - **Messages Action Button**, **Default Tap Action**, **Configure Actions**: For visual messages.
-- **Also Show on Chat Media**: Extends the action button to the full-screen viewer for permanent chat media — camera-roll photos and videos opened from a thread or the chat's shared-media grid. Replaces Instagram's native Save button, so media can be downloaded to Photos, the Sparkle Gallery, copied, shared, etc. Chat videos honor the **Download Video Quality** setting: when set to *Always Ask* the quality picker offers the video's full DASH ladder, same as feed/reels. Requires the Messages Action Button toggle.
+- **Also Show on Chat Media**: Extends the action button to the full-screen viewer for permanent chat media — camera-roll photos and videos opened from a thread or the chat's shared-media grid. Replaces Instagram's native Save button, so media can be downloaded to Photos, the MartyGram Gallery, copied, shared, etc. Chat videos honor the **Download Video Quality** setting: when set to *Always Ask* the quality picker offers the video's full DASH ladder, same as feed/reels. Requires the Messages Action Button toggle.
 
 ### Messaging
 - **Unlock Message Preview (not available in v410.1.0)**: Unlocks the Instagram Plus "Message Preview" (chat peeks) — long-pressing a chat shows the real preview instead of the blurred upgrade upsell.
@@ -237,8 +237,8 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 - **Activity Notifications**: Master switch. Notifies you when a tracked user comes online, goes offline, starts typing, or reads a message you sent. An in-app pill while Instagram is open, a system notification while it is backgrounded.
 - **Online / Offline / Typing / Read**: Pick which events notify you. Online and Read are on by default. Activity events use the neutral info pill style. Typing fires when a tracked user starts typing in any chat they share with you, once per burst rather than on every keystroke pause. Read fires only when that user's seen cursor advances across one of your outgoing messages. Typing and Read include the group name in both the pill and system notification when the event came from a group chat.
 - **Notify Outside the App**: Sends a system notification when Instagram is not in front, so typing and read receipts that happen while you are elsewhere still reach you. On by default. While you are in the app the in-app pill is used instead, so nothing is filed twice. Instagram only tracks who is online while it is open, so online and offline are always reported as a pill inside the app.
-- **Tracked Users**: Only users on this list are tracked. The list is always isolated by Instagram account, even when Sparkle's general Per-Account Settings option is off. Add users from the list or with **Track Activity** in a 1:1 chat. Rules are per user, so the same tracked person can generate typing and read events from a group chat too.
-- **Activity Diagnostics**: Shows a live ONLINE, OFFLINE, or NO DATA result for each tracked user, the last activity age when available, and proof that the accurate-status scheduler and grace hooks were installed and exercised. Refresh rereads Instagram's store; Clear resets Sparkle's transition memory and cooldowns without deleting Instagram's live presence data.
+- **Tracked Users**: Only users on this list are tracked. The list is always isolated by Instagram account, even when MartyGram's general Per-Account Settings option is off. Add users from the list or with **Track Activity** in a 1:1 chat. Rules are per user, so the same tracked person can generate typing and read events from a group chat too.
+- **Activity Diagnostics**: Shows a live ONLINE, OFFLINE, or NO DATA result for each tracked user, the last activity age when available, and proof that the accurate-status scheduler and grace hooks were installed and exercised. Refresh rereads Instagram's store; Clear resets MartyGram's transition memory and cooldowns without deleting Instagram's live presence data.
 - **Accurate Active Status**: Drops the grace period Instagram keeps someone marked as active for and shortens its native presence refresh, so the native green dot turns off when they actually leave rather than minutes later. Independent of the notification switches: it changes Instagram's own UI whether or not anybody is tracked. Changes apply immediately, including after switching accounts. The grace period is not exposed on 410.1.0, where only the shorter refresh applies.
 - **Refresh Interval**: How often activity is refreshed while Accurate Active Status is on, from 10 to 300 seconds (default 20). Shorter is quicker to update and uses more battery. Changing it retimes Instagram's running presence scheduler immediately.
 - Activity only arrives while Instagram is running. Backgrounding it keeps events coming for as long as iOS leaves the app alive, and they stop entirely once it is suspended; there is no background keepalive. Instagram also only reports activity for people it shares presence with. Repeated reports in the same direction are rate limited per user, but an online event never suppresses the following offline event, or vice versa.
@@ -281,7 +281,7 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 - _Where an Instagram build cannot nest menu rows, both rows fall back to listing the same actions in a sheet._
 
 ### Media
-- **Send Photo from Gallery**: Adds a "Send Photo" option to the composer plus (+) menu that sends a photo from the Sparkle Gallery into the chat. **(restart)**
+- **Send Photo from Gallery**: Adds a "Send Photo" option to the composer plus (+) menu that sends a photo from the MartyGram Gallery into the chat. **(restart)**
 - **Show GIF Title**: Long-press a GIF or sticker message for its name and the channel that uploaded it, then tap to copy the name. Direct stores no name for a GIF, so the row reads "Looking up GIF title" for a moment and fills itself in when Giphy answers; afterwards that GIF resolves instantly for the rest of the session. Off by default, and nothing is requested until you open a GIF's menu. **(restart)**
 
 ### Confirmation
@@ -302,8 +302,8 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 - **Disable Instants Creation**: Hard-blocks the Instant shutter (photo and video); the shutter is darkened and capture is blocked, with an optional notification + haptic. Received Instants still work.
 - **Skip Camera After Instants**: Skips the camera page Instagram opens after viewing the last Instant.
 - **Disable Camera Control**: Stops the hardware Camera Control button (iPhone 16/17) from taking an Instant. Only available on devices that have Camera Control.
-- **Camera View Button**: Adds one Sparkle button to the Instants camera view, in the slot the action button uses in the viewer, wearing the glyph set by **Open Menu Icon** in General settings. Its menu has three groups: upload a photo or video from **Photos / Gallery / Files** (see below); **Browse Saved Instants**; and **Instants Settings**.
-- **Upload a photo**: The picked photo opens in the Sparkle photo editor in locked-square mode, so you frame it exactly as it will be sent. Tap the shutter to send it.
+- **Camera View Button**: Adds one MartyGram button to the Instants camera view, in the slot the action button uses in the viewer, wearing the glyph set by **Open Menu Icon** in General settings. Its menu has three groups: upload a photo or video from **Photos / Gallery / Files** (see below); **Browse Saved Instants**; and **Instants Settings**.
+- **Upload a photo**: The picked photo opens in the MartyGram photo editor in locked-square mode, so you frame it exactly as it will be sent. Tap the shutter to send it.
 - **Upload a video**: The picked video opens in the trim editor, capped at the 6 second Instant length and pre-framed to the square, so it is ready to send without opening the crop editor (open it to reframe). Press and hold the shutter to record it, exactly as you would a live Instant: the clip plays into the camera from its first frame the moment you hold, and holds still on that frame until then, so the take always starts at the beginning of the clip rather than mid-playback.
 - **Browse Saved Instants**: Lists everyone you have saved Instants from, with a count per user. Picking one navigates to the Gallery filtered to that user's Instants (across folders), titled with their username and with a back chevron to the list; filter and search are dropped there, since the screen already is the filter. Behind the Gallery lock when one is set.
 
@@ -335,10 +335,10 @@ On systems without Liquid Glass, the tab bar section is replaced by a focused to
 
 ## Gallery
 
-Sparkle's built-in media library: a private, on-device gallery with folders,
+MartyGram's built-in media library: a private, on-device gallery with folders,
 metadata, search, and an optional passcode/biometric lock. Media saved through
 the action buttons or media preview lands here. Gallery data, deleted-message
-logs, and Profile Analyzer data live locally under `Documents/Sparkle/`.
+logs, and Profile Analyzer data live locally under `Documents/MartyGram/`.
 
 ### Access
 - **Open Gallery**: Opens the Gallery from settings.
@@ -351,7 +351,7 @@ logs, and Profile Analyzer data live locally under `Documents/Sparkle/`.
 - **Folder chips**: Subfolders appear as a horizontally-scrolling chip strip above the media.
 - **Source & username overlays**: Grid items can show the source-type icon and `@username` (toggleable; username shows at lower densities). Video/audio items show a duration label.
 - **Grid / list view** and **sort / filter** controls in the bottom toolbar.
-- **Picker sheets**: Anywhere Sparkle asks you to choose saved media — Direct uploads, the comment composer, Instants, story stickers — you get the same browser as the Gallery itself: folder chips with item counts, grid/list toggle, pinch density, sort, filter, and search with a **This Folder** / **All Folders** scope. Folders open in place with a back button rather than stacking sheets, and your scroll position is restored when you come back out. An empty sheet explains itself rather than showing a bare grid. Picking an item whose file has since gone missing reports it instead of failing silently. Multi-select pickers show the running count on the **Add** button.
+- **Picker sheets**: Anywhere MartyGram asks you to choose saved media — Direct uploads, the comment composer, Instants, story stickers — you get the same browser as the Gallery itself: folder chips with item counts, grid/list toggle, pinch density, sort, filter, and search with a **This Folder** / **All Folders** scope. Folders open in place with a back button rather than stacking sheets, and your scroll position is restored when you come back out. An empty sheet explains itself rather than showing a bare grid. Picking an item whose file has since gone missing reports it instead of failing silently. Multi-select pickers show the running count on the **Add** button.
 - **Item actions**: Each item's menu can **Open Story / Reel / Post** (the label and link match the saved source: posts and reels open on their own page over the Gallery, so you return straight to where you were when done, and the `instagram.com/p/...` or `instagram.com/reel/...` permalink is kept as a fallback; stories open `instagram.com/stories/...`) and **Open Profile** (opens the real profile over the Gallery the same way; older items saved without an account attached are looked up once and remembered, so every later open is instant), plus favorite, rename, move, share, **Trim** (videos and audio), **Edit** (photos: see Editing), and delete.
 - **Select Text in Photos**: Static image previews get the same text recognition and floating controls as the media preview (see Media Preview & Menu), following the same toggle. Animated GIF/WebP previews and unsupported iOS versions skip analysis.
 
@@ -369,7 +369,7 @@ logs, and Profile Analyzer data live locally under `Documents/Sparkle/`.
 ### Importing
 - **Import Media**: Bring media into the Gallery from the Files app — images, GIFs, videos, and audio — with full editable metadata. Picked files land in a queue you can review before committing: each row previews the file (tap the thumbnail for a full-screen preview) and opens a details form to set its **display name**, **username**, **source**, **date**, and, under **Advanced**, the user/media IDs, shortcode, permalink, pixel size, and duration. **Paste link to autofill** fills the form from a copied Instagram link. A **Shared details** row applies the same values to every queued file that you haven't edited individually, so a batch from one account only needs filling in once. Files are imported into the Gallery folder you opened Settings from.
 - **Queue persistence**: The queue survives leaving the screen and app relaunches — picked files are staged on disk, so a half-filled batch is never lost. Entries are cleared as they import, or via swipe / **Clear Queue**.
-- **Regram Media Vault import**: Coming from Regram? Pick your exported folder, `MediaVault.zip`, or the full `Regram-Data.zip` and Sparkle reads the vault's database directly, enqueueing every file with its metadata already filled in — source, username, dates, dimensions, and favorites — mapped onto Sparkle's own sources. Everything stays editable before import. (ZIP64 archives, which is what macOS and the Files app produce, are supported.)
+- **Regram Media Vault import**: Coming from Regram? Pick your exported folder, `MediaVault.zip`, or the full `Regram-Data.zip` and MartyGram reads the vault's database directly, enqueueing every file with its metadata already filled in — source, username, dates, dimensions, and favorites — mapped onto MartyGram's own sources. Everything stays editable before import. (ZIP64 archives, which is what macOS and the Files app produce, are supported.)
 
 ### Gallery Settings
 - **Pinch to Zoom**: Enables grid density pinching.
@@ -404,7 +404,7 @@ Every surface has the same **Filter Mode**: `All` saves everything except what y
   - **Excluded / Selected Chats**: Manageable from the list itself (add by username, which resolves your 1:1 thread with them) or from the visual message viewer's action menu (*Toggle Chat Auto-Save*). Groups can only be added from the viewer.
 - **Instants**: Auto-saves instants as you open them. Keyed by **username**, since a resolved snap carries no author id — which also means the list can be curated by typing a username, with no lookup needed.
   - **Excluded / Selected Users**: Manageable from the list itself (add by username) or from the Instants action menu (*Toggle Instant Auto-Save*), which adds or removes the author of the instant on screen. Turning it on re-checks the instant you're looking at, so the current one is saved without tapping forward.
-- **Save To**: `Sparkle Gallery` keeps auto-saved media inside the tweak; `Photos App` saves it to your system photo library (iOS asks for photo library permission the first time). The skip-if-already-saved check follows the destination you pick, so switching destinations re-saves items the new one doesn't have yet — and deleting an item from its destination lets it be saved again next time you view it.
+- **Save To**: `MartyGram Gallery` keeps auto-saved media inside the tweak; `Photos App` saves it to your system photo library (iOS asks for photo library permission the first time). The skip-if-already-saved check follows the destination you pick, so switching destinations re-saves items the new one doesn't have yet — and deleting an item from its destination lets it be saved again next time you view it.
 - **Photo Quality** / **Video Quality**: Quality tier for auto-saved media. `Default` takes Instagram's ready-to-play file — fastest, no re-encode per item; `High` merges DASH video + audio for best quality at the cost of an FFmpeg pass per item (**requires FFmpegKit**). Auto-save never prompts, so there is no `Always Ask`.
 - **Keep in Download History**: Auto-saves are pruned from the download history once saved. Enable to keep them listed.
 - **Notifications**: Feedback is per viewing session, not per item — tapping through twenty stories costs two toasts, not forty. All of it is configured under *Notifications › Auto-Save*, where each toast can be a pill, haptic-only, or silent:
@@ -413,14 +413,14 @@ Every surface has the same **Filter Mode**: `All` saves everything except what y
   - *Auto-Save Still Working*: only when you leave the viewer while items are mid-flight (typically `High` video quality muxing DASH audio), explaining why the summary hasn't arrived yet.
 
 ### Behavior
-- **Detect Duplicate Downloads**: Skips media already saved: Gallery checks are exact by persistent media identity; Photos checks cover saves Sparkle recorded while tracking is enabled. Existing Photos-library items cannot be discovered retroactively.
+- **Detect Duplicate Downloads**: Skips media already saved: Gallery checks are exact by persistent media identity; Photos checks cover saves MartyGram recorded while tracking is enabled. Existing Photos-library items cannot be discovered retroactively.
 - **Parallel Downloads**: Limits concurrent download work from 1–4 (default 2) across direct saves, carousel items, conversions, and DASH merge pipelines.
 - **History Limit**: Caps saved download actions at a configurable history limit (default 300 entries).
 - **Save to Custom Album**: Toggles saving Photos-destination downloads to a specific custom album in the iOS Photos app.
-- **Album Name**: Configures the title of the custom Photos album (defaults to "Sparkle", disabled when the toggle is off). If empty, saving falls back to the default Recents camera roll.
+- **Album Name**: Configures the title of the custom Photos album (defaults to "MartyGram", disabled when the toggle is off). If empty, saving falls back to the default Recents camera roll.
 
 ### Storage
-- Each download keeps a **staged copy on disk** so its history entry stays previewable on tap; this staged data (plus staged source/preview scratch) is what the **Storage Usage → Downloads** figure counts. Clearing a download from history — via **Clear Finished Downloads**, a swipe-delete, or the history-limit trim — frees its staged copy automatically. Media already saved to Photos or the Gallery is never affected. On launch, Sparkle also sweeps any **orphaned** staged leftovers no longer tied to a history entry (interrupted downloads, crash leftovers, or backlog from older builds), so the cache stays bounded by your history without any manual step.
+- Each download keeps a **staged copy on disk** so its history entry stays previewable on tap; this staged data (plus staged source/preview scratch) is what the **Storage Usage → Downloads** figure counts. Clearing a download from history — via **Clear Finished Downloads**, a swipe-delete, or the history-limit trim — frees its staged copy automatically. Media already saved to Photos or the Gallery is never affected. On launch, MartyGram also sweeps any **orphaned** staged leftovers no longer tied to a history entry (interrupted downloads, crash leftovers, or backlog from older builds), so the cache stays bounded by your history without any manual step.
 
 ### Quality
 - **Fetch 4K Images**: Mimics a desktop web browser to retrieve 4K/high-resolution image candidates from the web version of the Instagram API (fetched on-demand when downloading, copying, or displaying the quality picker — including downloads and copies started from the full-screen media preview).
@@ -459,14 +459,14 @@ can't be analyzed because a single scan would hit Instagram's rate limits.
   - **Profile Updates**: username, name, or profile-picture changes for tracked accounts.
   - Each category badges the number of changes you haven't looked at yet; inside, unseen changes are grouped under **Latest** above previously-seen ones under **Previous**. Opening a category clears its badge.
   - **Swipe any change to delete it** once you've seen it: the entry is dropped from the stored history and the category's count drops to match. Only that entry goes; the rest of the history and your snapshots are untouched.
-- Each list supports search, sorting (A–Z / Z–A / default), tapping a row to open the profile, and an inline follow button with live follow-state resolution. The button is Instagram's own control, so it matches the app exactly and shows **Follow**, **Following**, **Requested**, and **Follow back**. Because it is Instagram's, its label follows Instagram's language rather than Sparkle's.
+- Each list supports search, sorting (A–Z / Z–A / default), tapping a row to open the profile, and an inline follow button with live follow-state resolution. The button is Instagram's own control, so it matches the app exactly and shows **Follow**, **Following**, **Requested**, and **Follow back**. Because it is Instagram's, its label follows Instagram's language rather than MartyGram's.
 
 ### Tracking
 - **Track Visited Profiles**: Records the profiles you open so you can review who you visit most (with first/last-seen and a visit count). Most-recent, most-visited, and alphabetical sorts; swipe to remove an entry, or clear the whole history from the list's **More** menu. Stored locally.
 
 ### Maintenance
 - **Reset Profile Analyzer Data**: Deletes all stored snapshots, the change history, and visited-profile history.
-- **Refresh Profile Pictures**: Avatars self-heal: when a stored CDN URL has expired, Sparkle silently re-resolves a fresh one from Instagram, so simply reopening a list restores missing pictures. A list's **More** menu force-refreshes them all, and individual placeholders can be tapped to retry. Profile pictures are a shared cache managed under **Data & Settings › Storage**.
+- **Refresh Profile Pictures**: Avatars self-heal: when a stored CDN URL has expired, MartyGram silently re-resolves a fresh one from Instagram, so simply reopening a list restores missing pictures. A list's **More** menu force-refreshes them all, and individual placeholders can be tapped to retry. Profile pictures are a shared cache managed under **Data & Settings › Storage**.
 
 ### Notifications
 - **Profile Analyzer Complete**: Pill + haptic when an analysis finishes (toggleable under Notifications).
@@ -475,7 +475,7 @@ can't be analyzed because a single scan would hit Instagram's rate limits.
 
 ## Notifications
 
-The Sparkle notification pill is configurable.
+The MartyGram notification pill is configurable.
 
 ### Appearance
 - **Glow**: Glow effect around notifications.
@@ -500,13 +500,13 @@ clearing, and more.
 - **Open FLEX Now**, **Three-finger Hold**, **Open on App Launch**, **Open on App Focus**. Requires `libFLEX.dylib` to be bundled (build the ipa with `--flex` flag or install `libFLEX.dylib` if jailbroken).
 
 ### Tweak
-- **Quick Settings Access**: Long-press the Home tab to open Sparkle Settings. **(restart)** If the Home tab is hidden or claimed by the Gallery shortcut, the long-press automatically falls back to another visible tab so Settings is always reachable. Additionally, you can long-press the new message composer button in DMs to open Sparkle Settings (when the tab bar is hidden).
+- **Quick Settings Access**: Long-press the Home tab to open MartyGram Settings. **(restart)** If the Home tab is hidden or claimed by the Gallery shortcut, the long-press automatically falls back to another visible tab so Settings is always reachable. Additionally, you can long-press the new message composer button in DMs to open MartyGram Settings (when the tab bar is hidden).
 - **Shortcut Haptics**: Light haptic feedback when opening Settings / Gallery.
 - **Show Settings on App Launch**.
 - **Disable All Settings**: Master kill switch; only Settings access remains. **(restart)**
 - **Show Onboarding**: Replays the first-run introduction sheet at any time.
 - **Show What's New**: Replays this release's What's New sheet at any time.
-- **Reset Safe Startup Mode**: Clears Sparkle's failed-launch counters and re-enables feature hooks after the launch failsafe kicked in.
+- **Reset Safe Startup Mode**: Clears MartyGram's failed-launch counters and re-enables feature hooks after the launch failsafe kicked in.
 
 ### Settings Lock
 - **Enable Settings Passcode Lock** + **Change Settings Passcode**: Uses an independent keychain-backed passcode and Face ID / Touch ID unlock. Protects full Settings and topic sheets opened from action buttons; Settings remains unlocked until its modal is dismissed.
@@ -521,7 +521,7 @@ clearing, and more.
 ## Data & Settings
 
 ### Storage
-- **Storage Usage**: Total on-device space used by all Sparkle data, with a per-feature breakdown (Gallery, Downloads, Deleted Messages, Profile Analyzer, the shared Profile Pictures cache, and imported Fonts). Includes **Clear Cached Profile Pictures**, which frees the app-wide avatar cache (pictures re-download as needed). Instagram's own cache is not included.
+- **Storage Usage**: Total on-device space used by all MartyGram data, with a per-feature breakdown (Gallery, Downloads, Deleted Messages, Profile Analyzer, the shared Profile Pictures cache, and imported Fonts). Includes **Clear Cached Profile Pictures**, which frees the app-wide avatar cache (pictures re-download as needed). Instagram's own cache is not included.
 
 ### Backup & Transfer
 - **Export / Import**: Export/import any combination of **Settings**, **Gallery** media + metadata, **Deleted Messages**, and **Profile Analyzer** data to a single `.zip` file. Media Recovery Cache assets are intentionally excluded until they belong to an unsent message. Imports also accept backups re-compressed by Files, iCloud, or desktop tools.

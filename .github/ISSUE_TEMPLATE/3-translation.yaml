@@ -9,14 +9,14 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Sparkle ships English only. Every other language is a community catalog,
+        MartyGram ships English only. Every other language is a community catalog,
         and none has been reviewed by a native speaker yet, so corrections are
         expected rather than exceptional.
 
 
         A correction needs no justification: if it reads wrong to you as a
         speaker of that language, it is wrong. If you would rather fix it
-        directly, [TRANSLATING.md](https://github.com/efibalogh/sparkle-ig/blob/main/TRANSLATING.md)
+        directly, [TRANSLATING.md](https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md)
         is a three-step loop that needs no build.
   - type: input
     id: language
@@ -43,7 +43,7 @@ body:
     id: location
     attributes:
       label: Where does it appear?
-      description: The screen or path in Sparkle, so the string can be found.
+      description: The screen or path in MartyGram, so the string can be found.
       placeholder: e.g. Settings > Downloads > Media Quality, the first footer
     validations:
       required: false
@@ -51,7 +51,7 @@ body:
     id: current
     attributes:
       label: Current text
-      description: Copy or screenshot what Sparkle shows today.
+      description: Copy or screenshot what MartyGram shows today.
     validations:
       required: false
   - type: textarea

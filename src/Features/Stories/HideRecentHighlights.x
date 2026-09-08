@@ -42,10 +42,10 @@
 // highlight rather than eating a real story. Every hook self-gates on the pref
 // at call time, so the toggle takes effect without a restart.
 
-static NSString *const kSPKHighlightRewindPrefix = @"highlightRewind:";
-static NSInteger const kSPKHighlightTrayViewModelType = 11;
+static NSString *const kMGHighlightRewindPrefix = @"highlightRewind:";
+static NSInteger const kMGHighlightTrayViewModelType = 11;
 
-static BOOL SPKIsResurfacedHighlightTrayItem(id obj) {
+static BOOL MGIsResurfacedHighlightTrayItem(id obj) {
     Class trayViewModelClass = objc_getClass("IGStoryTrayViewModel");
     if (trayViewModelClass == nil || ![obj isKindOfClass:trayViewModelClass])
         return NO;
@@ -53,7 +53,7 @@ static BOOL SPKIsResurfacedHighlightTrayItem(id obj) {
     @try {
         NSNumber *type = [obj valueForKey:@"type"];
         if ([type isKindOfClass:[NSNumber class]] &&
-            [type isEqual:@(kSPKHighlightTrayViewModelType)])
+            [type isEqual:@(kMGHighlightTrayViewModelType)])
             return YES;
     } @catch (__unused NSException *exception) {
         // "type" is resolved dynamically, so an Instagram-side rename throws
@@ -66,7 +66,7 @@ static BOOL SPKIsResurfacedHighlightTrayItem(id obj) {
 
         NSString *identifier = [[obj diffIdentifier] description];
         if ([identifier isKindOfClass:[NSString class]] &&
-            [identifier hasPrefix:kSPKHighlightRewindPrefix])
+            [identifier hasPrefix:kMGHighlightRewindPrefix])
             return YES;
     } @catch (__unused NSException *exception) {
     }
@@ -77,8 +77,8 @@ static BOOL SPKIsResurfacedHighlightTrayItem(id obj) {
 // The tray rebuilds often and most rebuilds contain no highlights at all, so
 // scan before allocating and hand back the original array unchanged when there
 // is nothing to strip.
-static id SPKTrayItemsWithoutHighlights(id items) {
-    if (![SPKUtils getBoolPref:@"stories_hide_recent_highlights"] ||
+static id MGTrayItemsWithoutHighlights(id items) {
+    if (![MGUtils getBoolPref:@"stories_hide_recent_highlights"] ||
         ![items isKindOfClass:[NSArray class]])
         return items;
 
@@ -86,7 +86,7 @@ static id SPKTrayItemsWithoutHighlights(id items) {
 
     BOOL hasHighlight = NO;
     for (id obj in objects) {
-        if (SPKIsResurfacedHighlightTrayItem(obj)) {
+        if (MGIsResurfacedHighlightTrayItem(obj)) {
             hasHighlight = YES;
             break;
         }
@@ -96,65 +96,65 @@ static id SPKTrayItemsWithoutHighlights(id items) {
 
     NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:objects.count];
     for (id obj in objects) {
-        if (!SPKIsResurfacedHighlightTrayItem(obj))
+        if (!MGIsResurfacedHighlightTrayItem(obj))
             [filtered addObject:obj];
     }
 
-    SPKLog(@"Stories", @"[Sparkle] Removed %lu resurfaced highlights from the story tray",
+    MGLog(@"Stories", @"[MartyGram] Removed %lu resurfaced highlights from the story tray",
            (unsigned long)(objects.count - filtered.count));
 
     return [filtered copy];
 }
 
-%group SPKHideRecentHighlightsInFeedHooks
+%group MGHideRecentHighlightsInFeedHooks
 
 %hook IGInFeedStoryTrayDataSource
 
 - (id)allItemsForTrayUsingCachedValue:(BOOL)cached {
-    return SPKTrayItemsWithoutHighlights(%orig(cached));
+    return MGTrayItemsWithoutHighlights(%orig(cached));
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsInFeedHooks
+%end // group MGHideRecentHighlightsInFeedHooks
 
-%group SPKHideRecentHighlightsMainHooks
+%group MGHideRecentHighlightsMainHooks
 
 // Swift class on modern Instagram, so the runtime name is the mangled _TtC form.
 %hook _TtC25IGMainStoryTrayDataSource25IGMainStoryTrayDataSource
 
 - (id)allItemsForTrayUsingCachedValue:(BOOL)cached {
-    return SPKTrayItemsWithoutHighlights(%orig(cached));
+    return MGTrayItemsWithoutHighlights(%orig(cached));
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsMainHooks
+%end // group MGHideRecentHighlightsMainHooks
 
-%group SPKHideRecentHighlightsLegacyMainHooks
+%group MGHideRecentHighlightsLegacyMainHooks
 
 // Pre-Swift name for the same data source, still present on older Instagram.
 %hook IGMainStoryTrayDataSource
 
 - (id)allItemsForTrayUsingCachedValue:(BOOL)cached {
-    return SPKTrayItemsWithoutHighlights(%orig(cached));
+    return MGTrayItemsWithoutHighlights(%orig(cached));
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsLegacyMainHooks
+%end // group MGHideRecentHighlightsLegacyMainHooks
 
-%group SPKHideRecentHighlightsFollowingHooks
+%group MGHideRecentHighlightsFollowingHooks
 
 %hook IGFollowingStoryTrayDataSource
 
 - (id)allItemsForTrayUsingCachedValue:(BOOL)cached {
-    return SPKTrayItemsWithoutHighlights(%orig(cached));
+    return MGTrayItemsWithoutHighlights(%orig(cached));
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsFollowingHooks
+%end // group MGHideRecentHighlightsFollowingHooks
 
 #pragma mark - Story viewer
 
@@ -170,23 +170,23 @@ static id SPKTrayItemsWithoutHighlights(id items) {
 // is specific to this resurfacing feature, so a highlight opened deliberately
 // from a profile (a different reelPK namespace) can never match. Matching on
 // type == 5 instead would be wrong: that value covers highlights generally.
-static NSString *const kSPKHighlightRewindReelPrefix = @"highlightRewind:";
+static NSString *const kMGHighlightRewindReelPrefix = @"highlightRewind:";
 
-static BOOL SPKStringHasRewindPrefix(id value) {
+static BOOL MGStringHasRewindPrefix(id value) {
     return [value isKindOfClass:[NSString class]] &&
-           [(NSString *)value hasPrefix:kSPKHighlightRewindReelPrefix];
+           [(NSString *)value hasPrefix:kMGHighlightRewindReelPrefix];
 }
 
-static BOOL SPKIsResurfacedHighlightViewModel(id model) {
+static BOOL MGIsResurfacedHighlightViewModel(id model) {
     @try {
         if ([model respondsToSelector:@selector(reelPK)] &&
-            SPKStringHasRewindPrefix([model reelPK]))
+            MGStringHasRewindPrefix([model reelPK]))
             return YES;
 
         // Fallback for older Instagram, where the reel identifier may not be
         // exposed as reelPK. The diffIdentifier carries the same namespace.
         if ([model respondsToSelector:@selector(diffIdentifier)] &&
-            SPKStringHasRewindPrefix([[model diffIdentifier] description]))
+            MGStringHasRewindPrefix([[model diffIdentifier] description]))
             return YES;
     } @catch (__unused NSException *exception) {
     }
@@ -196,8 +196,8 @@ static BOOL SPKIsResurfacedHighlightViewModel(id model) {
 
 // `logging` is off for the getter: it is read constantly, and one line per read
 // would bury everything else in the log.
-static id SPKViewerItemsWithoutHighlightsLogging(id items, BOOL logging) {
-    if (![SPKUtils getBoolPref:@"stories_hide_recent_highlights"] ||
+static id MGViewerItemsWithoutHighlightsLogging(id items, BOOL logging) {
+    if (![MGUtils getBoolPref:@"stories_hide_recent_highlights"] ||
         ![items isKindOfClass:[NSArray class]])
         return items;
 
@@ -205,7 +205,7 @@ static id SPKViewerItemsWithoutHighlightsLogging(id items, BOOL logging) {
 
     BOOL hasHighlight = NO;
     for (id model in models) {
-        if (SPKIsResurfacedHighlightViewModel(model)) {
+        if (MGIsResurfacedHighlightViewModel(model)) {
             hasHighlight = YES;
             break;
         }
@@ -215,7 +215,7 @@ static id SPKViewerItemsWithoutHighlightsLogging(id items, BOOL logging) {
 
     NSMutableArray *filtered = [NSMutableArray arrayWithCapacity:models.count];
     for (id model in models) {
-        if (!SPKIsResurfacedHighlightViewModel(model))
+        if (!MGIsResurfacedHighlightViewModel(model))
             [filtered addObject:model];
     }
 
@@ -224,33 +224,33 @@ static id SPKViewerItemsWithoutHighlightsLogging(id items, BOOL logging) {
     // rather than presenting an empty viewer.
     if (filtered.count == 0) {
         if (logging)
-            SPKLog(@"Stories",
-                   @"[Sparkle] All reels are resurfaced highlights, leaving viewer intact");
+            MGLog(@"Stories",
+                   @"[MartyGram] All reels are resurfaced highlights, leaving viewer intact");
         return models;
     }
 
     if (logging)
-        SPKLog(@"Stories", @"[Sparkle] Removed %lu resurfaced highlights from the story viewer",
+        MGLog(@"Stories", @"[MartyGram] Removed %lu resurfaced highlights from the story viewer",
                (unsigned long)(models.count - filtered.count));
 
     return [filtered copy];
 }
 
-static id SPKViewerItemsWithoutHighlights(id items) {
-    return SPKViewerItemsWithoutHighlightsLogging(items, YES);
+static id MGViewerItemsWithoutHighlights(id items) {
+    return MGViewerItemsWithoutHighlightsLogging(items, YES);
 }
 
-%group SPKHideRecentHighlightsViewerHooks
+%group MGHideRecentHighlightsViewerHooks
 
 %hook IGStoryViewerViewController
 
 - (void)applyModelItems:(id)items animated:(BOOL)animated completion:(id)completion {
-    %orig(SPKViewerItemsWithoutHighlights(items), animated, completion);
+    %orig(MGViewerItemsWithoutHighlights(items), animated, completion);
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsViewerHooks
+%end // group MGHideRecentHighlightsViewerHooks
 
 #pragma mark - Viewer paging store
 
@@ -273,33 +273,33 @@ static id SPKViewerItemsWithoutHighlights(id items) {
 // -modelItems, so the adapter, the section controllers and the dedupe set all see
 // the same trimmed list.
 
-%group SPKHideRecentHighlightsViewerStoreHooks
+%group MGHideRecentHighlightsViewerStoreHooks
 
 %hook IGStoryViewerDataStore
 
 - (void)replaceModelItems:(id)items {
-    %orig(SPKViewerItemsWithoutHighlights(items));
+    %orig(MGViewerItemsWithoutHighlights(items));
 }
 
 - (id)modelItems {
-    return SPKViewerItemsWithoutHighlightsLogging(%orig, NO);
+    return MGViewerItemsWithoutHighlightsLogging(%orig, NO);
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsViewerStoreHooks
+%end // group MGHideRecentHighlightsViewerStoreHooks
 
-%group SPKHideRecentHighlightsViewerStoreMaxCountHooks
+%group MGHideRecentHighlightsViewerStoreMaxCountHooks
 
 %hook IGStoryViewerDataStore
 
 - (void)replaceModelItems:(id)items maxCount:(long long)count {
-    %orig(SPKViewerItemsWithoutHighlights(items), count);
+    %orig(MGViewerItemsWithoutHighlights(items), count);
 }
 
 %end
 
-%end // group SPKHideRecentHighlightsViewerStoreMaxCountHooks
+%end // group MGHideRecentHighlightsViewerStoreMaxCountHooks
 
 #pragma mark - Model item accessor discovery
 
@@ -317,10 +317,10 @@ static id SPKViewerItemsWithoutHighlights(id items) {
 // redundant - the same predicate runs on the way in and on the way out, so
 // indices computed from a read match the list that was stored.
 
-typedef void (*SPKModelItemsSetter)(id, SEL, id);
-typedef id (*SPKModelItemsGetter)(id, SEL);
+typedef void (*MGModelItemsSetter)(id, SEL, id);
+typedef id (*MGModelItemsGetter)(id, SEL);
 
-static NSMutableDictionary<NSString *, NSValue *> *SPKModelItemsOriginals(void) {
+static NSMutableDictionary<NSString *, NSValue *> *MGModelItemsOriginals(void) {
     static NSMutableDictionary<NSString *, NSValue *> *originals;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -329,33 +329,33 @@ static NSMutableDictionary<NSString *, NSValue *> *SPKModelItemsOriginals(void) 
     return originals;
 }
 
-static void SPKModelItemsSetterReplacement(id self, SEL _cmd, id items) {
-    NSValue *boxed = SPKModelItemsOriginals()[NSStringFromSelector(_cmd)];
-    SPKModelItemsSetter original = (SPKModelItemsSetter)[boxed pointerValue];
+static void MGModelItemsSetterReplacement(id self, SEL _cmd, id items) {
+    NSValue *boxed = MGModelItemsOriginals()[NSStringFromSelector(_cmd)];
+    MGModelItemsSetter original = (MGModelItemsSetter)[boxed pointerValue];
     if (original == NULL)
         return;
 
-    original(self, _cmd, SPKViewerItemsWithoutHighlights(items));
+    original(self, _cmd, MGViewerItemsWithoutHighlights(items));
 }
 
-static id SPKModelItemsGetterReplacement(id self, SEL _cmd) {
-    NSValue *boxed = SPKModelItemsOriginals()[NSStringFromSelector(_cmd)];
-    SPKModelItemsGetter original = (SPKModelItemsGetter)[boxed pointerValue];
+static id MGModelItemsGetterReplacement(id self, SEL _cmd) {
+    NSValue *boxed = MGModelItemsOriginals()[NSStringFromSelector(_cmd)];
+    MGModelItemsGetter original = (MGModelItemsGetter)[boxed pointerValue];
     if (original == NULL)
         return nil;
 
-    return SPKViewerItemsWithoutHighlightsLogging(original(self, _cmd), NO);
+    return MGViewerItemsWithoutHighlightsLogging(original(self, _cmd), NO);
 }
 
 // Does this method name refer to the viewer's reel list? Covers both the
 // "ModelItems" spelling used by the setters and the bare "modelItems" getter.
-static BOOL SPKNameRefersToModelItems(NSString *name) {
+static BOOL MGNameRefersToModelItems(NSString *name) {
     return [name rangeOfString:@"modelitems"
                        options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
-static BOOL SPKIsModelItemsSetter(Method method) {
-    if (!SPKNameRefersToModelItems(NSStringFromSelector(method_getName(method))))
+static BOOL MGIsModelItemsSetter(Method method) {
+    if (!MGNameRefersToModelItems(NSStringFromSelector(method_getName(method))))
         return NO;
 
     // self, _cmd, and exactly one argument.
@@ -375,8 +375,8 @@ static BOOL SPKIsModelItemsSetter(Method method) {
     return takesObject;
 }
 
-static BOOL SPKIsModelItemsGetter(Method method) {
-    if (!SPKNameRefersToModelItems(NSStringFromSelector(method_getName(method))))
+static BOOL MGIsModelItemsGetter(Method method) {
+    if (!MGNameRefersToModelItems(NSStringFromSelector(method_getName(method))))
         return NO;
 
     // self and _cmd only.
@@ -390,7 +390,7 @@ static BOOL SPKIsModelItemsGetter(Method method) {
     return returnsObject;
 }
 
-static void SPKInstallModelItemsAccessorHooks(Class viewerClass) {
+static void MGInstallModelItemsAccessorHooks(Class viewerClass) {
     unsigned int count = 0;
     Method *methods = class_copyMethodList(viewerClass, &count);
     if (methods == NULL)
@@ -398,16 +398,16 @@ static void SPKInstallModelItemsAccessorHooks(Class viewerClass) {
 
     NSUInteger hooked = 0;
     for (unsigned int i = 0; i < count; i++) {
-        BOOL isSetter = SPKIsModelItemsSetter(methods[i]);
-        BOOL isGetter = !isSetter && SPKIsModelItemsGetter(methods[i]);
+        BOOL isSetter = MGIsModelItemsSetter(methods[i]);
+        BOOL isGetter = !isSetter && MGIsModelItemsGetter(methods[i]);
         if (!isSetter && !isGetter)
             continue;
 
         SEL selector = method_getName(methods[i]);
         NSString *name = NSStringFromSelector(selector);
 
-        IMP replacement = isSetter ? (IMP)SPKModelItemsSetterReplacement
-                                   : (IMP)SPKModelItemsGetterReplacement;
+        IMP replacement = isSetter ? (IMP)MGModelItemsSetterReplacement
+                                   : (IMP)MGModelItemsGetterReplacement;
         IMP original = NULL;
         MSHookMessageEx(viewerClass, selector, replacement, &original);
 
@@ -415,68 +415,68 @@ static void SPKInstallModelItemsAccessorHooks(Class viewerClass) {
             // Log the miss rather than skipping silently: a candidate that
             // matched but failed to bind is exactly the kind of gap that looks
             // like "the fix does nothing" on device.
-            SPKLog(@"Stories", @"[Sparkle] Failed to hook story viewer -%@", name);
+            MGLog(@"Stories", @"[MartyGram] Failed to hook story viewer -%@", name);
             continue;
         }
 
-        SPKModelItemsOriginals()[name] = [NSValue valueWithPointer:original];
+        MGModelItemsOriginals()[name] = [NSValue valueWithPointer:original];
         hooked++;
-        SPKLog(@"Stories", @"[Sparkle] Hooked story viewer list %@ -%@",
+        MGLog(@"Stories", @"[MartyGram] Hooked story viewer list %@ -%@",
                isSetter ? @"setter" : @"getter", name);
     }
     free(methods);
 
     if (hooked == 0)
-        SPKLog(@"Stories", @"[Sparkle] Found no story viewer list accessor to hook");
+        MGLog(@"Stories", @"[MartyGram] Found no story viewer list accessor to hook");
 }
 
-void SPKInstallHideRecentHighlightsHooksIfEnabled(void) {
+void MGInstallHideRecentHighlightsHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         BOOL installedAny = NO;
 
         if (objc_getClass("IGInFeedStoryTrayDataSource") != nil) {
-            %init(SPKHideRecentHighlightsInFeedHooks);
+            %init(MGHideRecentHighlightsInFeedHooks);
             installedAny = YES;
         }
         if (objc_getClass("_TtC25IGMainStoryTrayDataSource25IGMainStoryTrayDataSource") != nil) {
-            %init(SPKHideRecentHighlightsMainHooks);
+            %init(MGHideRecentHighlightsMainHooks);
             installedAny = YES;
         }
         if (objc_getClass("IGMainStoryTrayDataSource") != nil) {
-            %init(SPKHideRecentHighlightsLegacyMainHooks);
+            %init(MGHideRecentHighlightsLegacyMainHooks);
             installedAny = YES;
         }
         if (objc_getClass("IGFollowingStoryTrayDataSource") != nil) {
-            %init(SPKHideRecentHighlightsFollowingHooks);
+            %init(MGHideRecentHighlightsFollowingHooks);
             installedAny = YES;
         }
 
         if (!installedAny)
-            SPKLog(@"Stories", @"[Sparkle] No story tray data source found, skipping tray hooks");
+            MGLog(@"Stories", @"[MartyGram] No story tray data source found, skipping tray hooks");
 
         // The paging store is what stops the swipe to the next person.
         Class storeClass = objc_getClass("IGStoryViewerDataStore");
         if (storeClass != nil) {
-            %init(SPKHideRecentHighlightsViewerStoreHooks);
+            %init(MGHideRecentHighlightsViewerStoreHooks);
 
             if (class_getInstanceMethod(storeClass,
                                         @selector(replaceModelItems:maxCount:)) != NULL)
-                %init(SPKHideRecentHighlightsViewerStoreMaxCountHooks);
+                %init(MGHideRecentHighlightsViewerStoreMaxCountHooks);
         } else {
-            SPKLog(@"Stories", @"[Sparkle] No story viewer data store found, skipping swipe hooks");
+            MGLog(@"Stories", @"[MartyGram] No story viewer data store found, skipping swipe hooks");
         }
 
         // The viewer hooks are the ones that stop the tap-forward.
         Class viewerClass = objc_getClass("IGStoryViewerViewController");
         if (viewerClass != nil) {
-            SPKInstallModelItemsAccessorHooks(viewerClass);
+            MGInstallModelItemsAccessorHooks(viewerClass);
 
             // applyModelItems:animated:completion: has a different shape, so it
             // is bound by name and only where it exists.
             if (class_getInstanceMethod(
                     viewerClass, @selector(applyModelItems:animated:completion:)) != NULL)
-                %init(SPKHideRecentHighlightsViewerHooks);
+                %init(MGHideRecentHighlightsViewerHooks);
         }
     });
 }

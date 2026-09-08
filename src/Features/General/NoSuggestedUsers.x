@@ -1,33 +1,33 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-static inline BOOL SPKHideFeedSuggestedUsers(void) {
-    return [SPKUtils getBoolPref:@"general_hide_suggested_users_feed"];
+static inline BOOL MGHideFeedSuggestedUsers(void) {
+    return [MGUtils getBoolPref:@"general_hide_suggested_users_feed"];
 }
 
-static inline BOOL SPKHideProfileSuggestedUsers(void) {
-    return [SPKUtils getBoolPref:@"general_hide_suggested_users_profile"];
+static inline BOOL MGHideProfileSuggestedUsers(void) {
+    return [MGUtils getBoolPref:@"general_hide_suggested_users_profile"];
 }
 
-static inline BOOL SPKHideActivitySuggestedUsers(void) {
-    return [SPKUtils getBoolPref:@"general_hide_suggested_users_activity"];
+static inline BOOL MGHideActivitySuggestedUsers(void) {
+    return [MGUtils getBoolPref:@"general_hide_suggested_users_activity"];
 }
 
-static inline BOOL SPKHideFollowListSuggestedUsers(void) {
-    return [SPKUtils getBoolPref:@"general_hide_suggested_users_follow_lists"];
+static inline BOOL MGHideFollowListSuggestedUsers(void) {
+    return [MGUtils getBoolPref:@"general_hide_suggested_users_follow_lists"];
 }
 
-static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
-    return [SPKUtils getBoolPref:@"general_hide_suggested_users_subscriptions"];
+static inline BOOL MGHideSubscriptionSuggestedUsers(void) {
+    return [MGUtils getBoolPref:@"general_hide_suggested_users_subscriptions"];
 }
 
-%group SPKNoSuggestedUsersHooks
+%group MGNoSuggestedUsersHooks
 
 // "Welcome to instagram" suggested users in feed
 %hook IGSuggestedUnitViewModel
 - (id)initWithAYMFModel:(id)arg1 headerViewModel:(id)arg2 {
-    if (SPKHideFeedSuggestedUsers()) {
-        SPKLog(@"General", @"[Sparkle] Hiding suggested users: main feed welcome section");
+    if (MGHideFeedSuggestedUsers()) {
+        MGLog(@"General", @"[MartyGram] Hiding suggested users: main feed welcome section");
 
         return nil;
     }
@@ -38,8 +38,8 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 
 %hook IGSuggestionsUnitViewModel
 - (id)initWithAYMFModel:(id)arg1 headerViewModel:(id)arg2 {
-    if (SPKHideFeedSuggestedUsers()) {
-        SPKLog(@"General", @"[Sparkle] Hiding suggested users: main feed welcome section");
+    if (MGHideFeedSuggestedUsers()) {
+        MGLog(@"General", @"[MartyGram] Hiding suggested users: main feed welcome section");
 
         return nil;
     }
@@ -57,9 +57,9 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
     for (id obj in originalObjs) {
         BOOL shouldHide = NO;
 
-        if (SPKHideProfileSuggestedUsers()) {
+        if (MGHideProfileSuggestedUsers()) {
             if ([obj isKindOfClass:%c(IGProfileChainingModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: profile header");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: profile header");
 
                 shouldHide = YES;
             }
@@ -88,8 +88,8 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
         if ([obj isKindOfClass:%c(IGLabelItemViewModel)]) {
             // Suggested for you
             if ([[obj valueForKey:@"tag"] intValue] == 2) { // 2 == Suggested Users
-                if (SPKHideActivitySuggestedUsers()) {
-                    SPKLog(@"General", @"[Sparkle] Hiding suggested users (header: activity feed)");
+                if (MGHideActivitySuggestedUsers()) {
+                    MGLog(@"General", @"[MartyGram] Hiding suggested users (header: activity feed)");
 
                     shouldHide = YES;
                 }
@@ -98,8 +98,8 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 
         // Suggested user
         else if ([obj isKindOfClass:%c(IGDiscoverPeopleItemConfiguration)]) {
-            if (SPKHideActivitySuggestedUsers()) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: (user: activity feed)");
+            if (MGHideActivitySuggestedUsers()) {
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: (user: activity feed)");
 
                 shouldHide = YES;
             }
@@ -107,8 +107,8 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 
         // "See all" button
         else if ([obj isKindOfClass:%c(IGSeeAllItemConfiguration)]) {
-            if (SPKHideActivitySuggestedUsers()) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: (see all: activity feed)");
+            if (MGHideActivitySuggestedUsers()) {
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: (see all: activity feed)");
 
                 shouldHide = YES;
             }
@@ -133,11 +133,11 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
     for (IGStoryTrayViewModel *obj in originalObjs) {
         BOOL shouldHide = NO;
 
-        if (SPKHideFollowListSuggestedUsers()) {
+        if (MGHideFollowListSuggestedUsers()) {
 
             // Suggested user
             if ([obj isKindOfClass:%c(IGDiscoverPeopleItemConfiguration)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: follow list suggested user");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: follow list suggested user");
 
                 shouldHide = YES;
             }
@@ -154,7 +154,7 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 
             // See all suggested users
             else if ([obj isKindOfClass:%c(IGSeeAllItemConfiguration)] && ((IGSeeAllItemConfiguration *)obj).destination == 4) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: follow list suggested user");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: follow list suggested user");
 
                 shouldHide = YES;
             }
@@ -178,9 +178,9 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
     for (IGStoryTrayViewModel *obj in originalObjs) {
         BOOL shouldHide = NO;
 
-        if (SPKHideFollowListSuggestedUsers()) {
+        if (MGHideFollowListSuggestedUsers()) {
             if ([obj isKindOfClass:%c(IGFindUsersViewController)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: find users segmented tab");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: find users segmented tab");
 
                 shouldHide = YES;
             }
@@ -199,7 +199,7 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 // Suggested subscriptions
 %hook IGFanClubSuggestedUsersDataSource
 - (id)initWithUserSession:(id)arg1 delegate:(id)arg2 {
-    if (SPKHideSubscriptionSuggestedUsers()) {
+    if (MGHideSubscriptionSuggestedUsers()) {
         return nil;
     }
 
@@ -217,11 +217,11 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
     for (IGStoryTrayViewModel *obj in originalObjs) {
         BOOL shouldHide = NO;
 
-        if (SPKHideActivitySuggestedUsers()) {
+        if (MGHideActivitySuggestedUsers()) {
 
             // Suggested user
             if ([obj isKindOfClass:%c(IGDiscoverPeopleItemConfiguration)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: follow list suggested user");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: follow list suggested user");
 
                 shouldHide = YES;
             }
@@ -262,7 +262,7 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
     NSOrderedSet *allActions = [arg3 copy];
     NSOrderedSet *overflowActions = [arg4 copy];
 
-    if (SPKHideProfileSuggestedUsers()) {
+    if (MGHideProfileSuggestedUsers()) {
         NSPredicate *predicate = [NSPredicate predicateWithFormat:@"NOT (SELF IN %@)", @[ @(3) ]];
 
         // Actions sets
@@ -283,19 +283,19 @@ static inline BOOL SPKHideSubscriptionSuggestedUsers(void) {
 
 %end
 
-void SPKInstallNoSuggestedUsersHooksIfEnabled(void) {
-    if (!SPKHideFeedSuggestedUsers() &&
-        !SPKHideProfileSuggestedUsers() &&
-        !SPKHideActivitySuggestedUsers() &&
-        !SPKHideFollowListSuggestedUsers() &&
-        !SPKHideSubscriptionSuggestedUsers()) {
+void MGInstallNoSuggestedUsersHooksIfEnabled(void) {
+    if (!MGHideFeedSuggestedUsers() &&
+        !MGHideProfileSuggestedUsers() &&
+        !MGHideActivitySuggestedUsers() &&
+        !MGHideFollowListSuggestedUsers() &&
+        !MGHideSubscriptionSuggestedUsers()) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKNoSuggestedUsersHooks,
-                       IGSuggestionsUnitViewModel = SPKResolveIGClass(@"IGSuggestionsUnit.IGSuggestionsUnitViewModel", @"IGSuggestionsUnitViewModel"),
-                       IGProfileHeaderView = SPKResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView"));
+        %init(MGNoSuggestedUsersHooks,
+                       IGSuggestionsUnitViewModel = MGResolveIGClass(@"IGSuggestionsUnit.IGSuggestionsUnitViewModel", @"IGSuggestionsUnitViewModel"),
+                       IGProfileHeaderView = MGResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView"));
     });
 }

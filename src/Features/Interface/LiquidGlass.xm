@@ -1,19 +1,19 @@
 #import <objc/runtime.h>
 #import <substrate.h>
 
-#include "../../../modules/SPKSideloadFix/fishhook/fishhook.h"
-#import "../../Settings/SPKPreferences.h"
+#include "../../../modules/MGSideloadFix/fishhook/fishhook.h"
+#import "../../Settings/MGPreferences.h"
 #import "../../Utils.h"
 
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Wundeclared-selector"
 
-typedef BOOL (*SPK_BOOL_MSG)(id self, SEL _cmd);
-typedef void (*SPK_VOID_MSG)(id self, SEL _cmd);
-typedef void (*SPK_SET_CGFLOAT_MSG)(id self, SEL _cmd, CGFloat value);
+typedef BOOL (*MG_BOOL_MSG)(id self, SEL _cmd);
+typedef void (*MG_VOID_MSG)(id self, SEL _cmd);
+typedef void (*MG_SET_CGFLOAT_MSG)(id self, SEL _cmd, CGFloat value);
 
-static BOOL SPKIsLiquidGlassEnabled(void) {
-    return [SPKUtils spk_isLiquidGlassEffectivelyEnabled];
+static BOOL MGIsLiquidGlassEnabled(void) {
+    return [MGUtils mg_isLiquidGlassEffectivelyEnabled];
 }
 
 // MARK: - Experiment-helper overrides (IG 433+)
@@ -24,14 +24,14 @@ static BOOL SPKIsLiquidGlassEnabled(void) {
 // IG's own QE-override path and propagates consistently to the nav chrome /
 // follow button, unlike swizzling individual getters.
 
-static Class SPKLiquidGlassNavHelperClass(void) {
+static Class MGLiquidGlassNavHelperClass(void) {
     Class c = objc_getClass("_TtC29IGLiquidGlassExperimentHelper39IGLiquidGlassNavigationExperimentHelper");
     if (!c)
         c = NSClassFromString(@"IGLiquidGlassExperimentHelper.IGLiquidGlassNavigationExperimentHelper");
     return c;
 }
 
-static id SPKLiquidGlassSharedSingleton(Class cls) {
+static id MGLiquidGlassSharedSingleton(Class cls) {
     if (cls && [cls respondsToSelector:@selector(shared)]) {
         return ((id (*)(id, SEL))objc_msgSend)(cls, @selector(shared));
     }
@@ -40,7 +40,7 @@ static id SPKLiquidGlassSharedSingleton(Class cls) {
 
 // Calls a "-(void)overrideXxx:" setter, adapting to whether the first argument
 // is a scalar BOOL or a boxed object (Bool? bridges to NSNumber *).
-static void SPKLiquidGlassCallOverrideBool(id target, SEL sel, BOOL value) {
+static void MGLiquidGlassCallOverrideBool(id target, SEL sel, BOOL value) {
     if (!target || ![target respondsToSelector:sel])
         return;
     Method m = class_getInstanceMethod([target class], sel);
@@ -57,16 +57,16 @@ static void SPKLiquidGlassCallOverrideBool(id target, SEL sel, BOOL value) {
 // Force the navigation Liquid Glass experiment on, matching the gate values
 // observed on a server-enabled account (isEnabled=YES, everything else left at
 // its natural value).
-extern "C" void SPKApplyLiquidGlassExperimentOverridesIfEnabled(void) {
-    if (!SPKIsLiquidGlassEnabled())
+extern "C" void MGApplyLiquidGlassExperimentOverridesIfEnabled(void) {
+    if (!MGIsLiquidGlassEnabled())
         return;
-    id nav = SPKLiquidGlassSharedSingleton(SPKLiquidGlassNavHelperClass());
+    id nav = MGLiquidGlassSharedSingleton(MGLiquidGlassNavHelperClass());
     if (!nav) {
-        SPKLog(@"LiquidGlass", @"NavExperimentHelper unavailable; override skipped");
+        MGLog(@"LiquidGlass", @"NavExperimentHelper unavailable; override skipped");
         return;
     }
-    SPKLiquidGlassCallOverrideBool(nav, @selector(overrideIsEnabled:), YES);
-    SPKLog(@"LiquidGlass", @"Applied NavExperimentHelper overrideIsEnabled:YES");
+    MGLiquidGlassCallOverrideBool(nav, @selector(overrideIsEnabled:), YES);
+    MGLog(@"LiquidGlass", @"Applied NavExperimentHelper overrideIsEnabled:YES");
 }
 
 // MARK: - UIScrollEdgeEffect declaration
@@ -78,19 +78,19 @@ extern "C" void SPKApplyLiquidGlassExperimentOverridesIfEnabled(void) {
 
 // MARK: - Native button experiment
 
-static SPK_BOOL_MSG orig_swizzleToggle_isEnabled;
+static MG_BOOL_MSG orig_swizzleToggle_isEnabled;
 static BOOL hook_swizzleToggle_isEnabled(id self, SEL _cmd) {
-    return SPKIsLiquidGlassEnabled() ? YES : (orig_swizzleToggle_isEnabled ? orig_swizzleToggle_isEnabled(self, _cmd) : NO);
+    return MGIsLiquidGlassEnabled() ? YES : (orig_swizzleToggle_isEnabled ? orig_swizzleToggle_isEnabled(self, _cmd) : NO);
 }
 
-static SPK_BOOL_MSG orig_navigationExperiment_isEnabled;
+static MG_BOOL_MSG orig_navigationExperiment_isEnabled;
 static BOOL hook_navigationExperiment_isEnabled(id self, SEL _cmd) {
-    return SPKIsLiquidGlassEnabled() ? YES : (orig_navigationExperiment_isEnabled ? orig_navigationExperiment_isEnabled(self, _cmd) : NO);
+    return MGIsLiquidGlassEnabled() ? YES : (orig_navigationExperiment_isEnabled ? orig_navigationExperiment_isEnabled(self, _cmd) : NO);
 }
 
-static SPK_BOOL_MSG orig_navigationExperiment_isHomeFeedHeaderEnabled;
+static MG_BOOL_MSG orig_navigationExperiment_isHomeFeedHeaderEnabled;
 static BOOL hook_navigationExperiment_isHomeFeedHeaderEnabled(id self, SEL _cmd) {
-    return SPKIsLiquidGlassEnabled() ? YES : (orig_navigationExperiment_isHomeFeedHeaderEnabled ? orig_navigationExperiment_isHomeFeedHeaderEnabled(self, _cmd) : NO);
+    return MGIsLiquidGlassEnabled() ? YES : (orig_navigationExperiment_isHomeFeedHeaderEnabled ? orig_navigationExperiment_isHomeFeedHeaderEnabled(self, _cmd) : NO);
 }
 
 // MARK: - Native surface feature symbols
@@ -102,45 +102,45 @@ static BOOL (*orig_IGTabBarHomecomingWithFloatingTabEnabled)(void);
 static BOOL (*orig_IGTabBarViewPointFixEnabled)(void);
 static NSInteger (*orig_IGTabBarStyleForLauncherSet)(NSInteger launcherSet);
 
-#define SPK_LIQUID_GLASS_BOOL_FISHHOOK(name)                                         \
+#define MG_LIQUID_GLASS_BOOL_FISHHOOK(name)                                         \
     static BOOL hook_##name(void) {                                                  \
-        return SPKIsLiquidGlassEnabled() ? YES : (orig_##name ? orig_##name() : NO); \
+        return MGIsLiquidGlassEnabled() ? YES : (orig_##name ? orig_##name() : NO); \
     }
 
-SPK_LIQUID_GLASS_BOOL_FISHHOOK(IGFloatingTabBarEnabled)
-SPK_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarDynamicSizingEnabled)
-SPK_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarEnhancedDynamicSizingEnabled)
-SPK_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarHomecomingWithFloatingTabEnabled)
-SPK_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarViewPointFixEnabled)
+MG_LIQUID_GLASS_BOOL_FISHHOOK(IGFloatingTabBarEnabled)
+MG_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarDynamicSizingEnabled)
+MG_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarEnhancedDynamicSizingEnabled)
+MG_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarHomecomingWithFloatingTabEnabled)
+MG_LIQUID_GLASS_BOOL_FISHHOOK(IGTabBarViewPointFixEnabled)
 
 static NSInteger hook_IGTabBarStyleForLauncherSet(NSInteger launcherSet) {
-    return SPKIsLiquidGlassEnabled() ? 1 : (orig_IGTabBarStyleForLauncherSet ? orig_IGTabBarStyleForLauncherSet(launcherSet) : launcherSet);
+    return MGIsLiquidGlassEnabled() ? 1 : (orig_IGTabBarStyleForLauncherSet ? orig_IGTabBarStyleForLauncherSet(launcherSet) : launcherSet);
 }
 
 // MARK: - Tab bar scroll state
 
-typedef NS_ENUM(NSInteger, SPKLiquidGlassTabBarMode) {
-    SPKLiquidGlassTabBarModeDefault = 0,
-    SPKLiquidGlassTabBarModeFixed,
-    SPKLiquidGlassTabBarModeHide,
+typedef NS_ENUM(NSInteger, MGLiquidGlassTabBarMode) {
+    MGLiquidGlassTabBarModeDefault = 0,
+    MGLiquidGlassTabBarModeFixed,
+    MGLiquidGlassTabBarModeHide,
 };
 
-static SPKLiquidGlassTabBarMode SPKCurrentLiquidGlassTabBarMode(void) {
-    NSString *mode = [SPKUtils getStringPref:kSPKPrefInterfaceLiquidGlassTabBarMode];
+static MGLiquidGlassTabBarMode MGCurrentLiquidGlassTabBarMode(void) {
+    NSString *mode = [MGUtils getStringPref:kMGPrefInterfaceLiquidGlassTabBarMode];
     if ([mode isEqualToString:@"fixed"])
-        return SPKLiquidGlassTabBarModeFixed;
+        return MGLiquidGlassTabBarModeFixed;
     if ([mode isEqualToString:@"hide"])
-        return SPKLiquidGlassTabBarModeHide;
-    return SPKLiquidGlassTabBarModeDefault;
+        return MGLiquidGlassTabBarModeHide;
+    return MGLiquidGlassTabBarModeDefault;
 }
 
-static const void *kSPKLiquidGlassTabBarHiddenKey = &kSPKLiquidGlassTabBarHiddenKey;
+static const void *kMGLiquidGlassTabBarHiddenKey = &kMGLiquidGlassTabBarHiddenKey;
 
-static void SPKApplyLiquidGlassTabBarHiddenState(UIView *bar, BOOL hidden) {
-    NSNumber *current = objc_getAssociatedObject(bar, kSPKLiquidGlassTabBarHiddenKey);
+static void MGApplyLiquidGlassTabBarHiddenState(UIView *bar, BOOL hidden) {
+    NSNumber *current = objc_getAssociatedObject(bar, kMGLiquidGlassTabBarHiddenKey);
     if (current && current.boolValue == hidden)
         return;
-    objc_setAssociatedObject(bar, kSPKLiquidGlassTabBarHiddenKey, @(hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(bar, kMGLiquidGlassTabBarHiddenKey, @(hidden), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     CGFloat dropY = CGRectGetHeight(bar.bounds) + 40.0;
     [UIView animateWithDuration:0.28
@@ -157,15 +157,15 @@ static void SPKApplyLiquidGlassTabBarHiddenState(UIView *bar, BOOL hidden) {
 
 static void (*orig_tabBar_setScaleProgress)(id self, SEL _cmd, double progress);
 static void hook_tabBar_setScaleProgress(id self, SEL _cmd, double progress) {
-    SPKLiquidGlassTabBarMode mode = SPKIsLiquidGlassEnabled() ? SPKCurrentLiquidGlassTabBarMode() : SPKLiquidGlassTabBarModeDefault;
-    if (mode == SPKLiquidGlassTabBarModeFixed) {
-        SPKApplyLiquidGlassTabBarHiddenState((UIView *)self, NO);
+    MGLiquidGlassTabBarMode mode = MGIsLiquidGlassEnabled() ? MGCurrentLiquidGlassTabBarMode() : MGLiquidGlassTabBarModeDefault;
+    if (mode == MGLiquidGlassTabBarModeFixed) {
+        MGApplyLiquidGlassTabBarHiddenState((UIView *)self, NO);
         progress = 0.0;
-    } else if (mode == SPKLiquidGlassTabBarModeHide) {
-        SPKApplyLiquidGlassTabBarHiddenState((UIView *)self, progress > 0.05);
+    } else if (mode == MGLiquidGlassTabBarModeHide) {
+        MGApplyLiquidGlassTabBarHiddenState((UIView *)self, progress > 0.05);
         progress = 0.0;
     } else {
-        SPKApplyLiquidGlassTabBarHiddenState((UIView *)self, NO);
+        MGApplyLiquidGlassTabBarHiddenState((UIView *)self, NO);
     }
     if (orig_tabBar_setScaleProgress)
         orig_tabBar_setScaleProgress(self, _cmd, progress);
@@ -173,8 +173,8 @@ static void hook_tabBar_setScaleProgress(id self, SEL _cmd, double progress) {
 
 static void (*orig_tabBar_scaleDownWithInteraction)(id self, SEL _cmd, id interaction);
 static void hook_tabBar_scaleDownWithInteraction(id self, SEL _cmd, id interaction) {
-    SPKLiquidGlassTabBarMode mode = SPKIsLiquidGlassEnabled() ? SPKCurrentLiquidGlassTabBarMode() : SPKLiquidGlassTabBarModeDefault;
-    if (mode != SPKLiquidGlassTabBarModeDefault)
+    MGLiquidGlassTabBarMode mode = MGIsLiquidGlassEnabled() ? MGCurrentLiquidGlassTabBarMode() : MGLiquidGlassTabBarModeDefault;
+    if (mode != MGLiquidGlassTabBarModeDefault)
         return;
     if (orig_tabBar_scaleDownWithInteraction)
         orig_tabBar_scaleDownWithInteraction(self, _cmd, interaction);
@@ -182,7 +182,7 @@ static void hook_tabBar_scaleDownWithInteraction(id self, SEL _cmd, id interacti
 
 // MARK: - Direct inbox separator workaround
 
-static Class SPKDirectInboxNavigationHeaderViewClass(void) {
+static Class MGDirectInboxNavigationHeaderViewClass(void) {
     Class cls = objc_getClass("IGDirectInboxNavigationHeaderView");
     if (!cls) {
         cls = objc_getClass("IGDirectInboxNavigationHeaderView.IGDirectInboxNavigationHeaderView");
@@ -190,7 +190,7 @@ static Class SPKDirectInboxNavigationHeaderViewClass(void) {
     return cls;
 }
 
-static UIView *SPKDirectInboxHeaderSeparatorView(id headerView) {
+static UIView *MGDirectInboxHeaderSeparatorView(id headerView) {
     if (![headerView isKindOfClass:UIView.class])
         return nil;
 
@@ -206,44 +206,44 @@ static UIView *SPKDirectInboxHeaderSeparatorView(id headerView) {
     return (subviews.count == 2 || height <= 3.0) ? candidate : nil;
 }
 
-static void SPKRemoveDirectInboxHeaderSeparator(id headerView) {
-    if (!SPKIsLiquidGlassEnabled())
+static void MGRemoveDirectInboxHeaderSeparator(id headerView) {
+    if (!MGIsLiquidGlassEnabled())
         return;
-    UIView *separator = SPKDirectInboxHeaderSeparatorView(headerView);
+    UIView *separator = MGDirectInboxHeaderSeparatorView(headerView);
     separator.alpha = 0.0;
     separator.hidden = YES;
     [separator removeFromSuperview];
 }
 
-static SPK_VOID_MSG orig_directInboxHeader_layoutSubviews;
+static MG_VOID_MSG orig_directInboxHeader_layoutSubviews;
 static void hook_directInboxHeader_layoutSubviews(id self, SEL _cmd) {
     if (orig_directInboxHeader_layoutSubviews)
         orig_directInboxHeader_layoutSubviews(self, _cmd);
-    SPKRemoveDirectInboxHeaderSeparator(self);
+    MGRemoveDirectInboxHeaderSeparator(self);
 }
 
-static SPK_VOID_MSG orig_directInboxHeader_didMoveToWindow;
+static MG_VOID_MSG orig_directInboxHeader_didMoveToWindow;
 static void hook_directInboxHeader_didMoveToWindow(id self, SEL _cmd) {
     if (orig_directInboxHeader_didMoveToWindow)
         orig_directInboxHeader_didMoveToWindow(self, _cmd);
-    SPKRemoveDirectInboxHeaderSeparator(self);
+    MGRemoveDirectInboxHeaderSeparator(self);
 }
 
-static SPK_SET_CGFLOAT_MSG orig_directInboxHeader_setSeparatorAlpha;
+static MG_SET_CGFLOAT_MSG orig_directInboxHeader_setSeparatorAlpha;
 static void hook_directInboxHeader_setSeparatorAlpha(id self, SEL _cmd, CGFloat alpha) {
     if (orig_directInboxHeader_setSeparatorAlpha) {
-        orig_directInboxHeader_setSeparatorAlpha(self, _cmd, SPKIsLiquidGlassEnabled() ? 0.0 : alpha);
+        orig_directInboxHeader_setSeparatorAlpha(self, _cmd, MGIsLiquidGlassEnabled() ? 0.0 : alpha);
     }
-    SPKRemoveDirectInboxHeaderSeparator(self);
+    MGRemoveDirectInboxHeaderSeparator(self);
 }
 
-static void SPKHookInstanceMethodIfPresent(Class cls, SEL selector, IMP replacement, IMP *original) {
+static void MGHookInstanceMethodIfPresent(Class cls, SEL selector, IMP replacement, IMP *original) {
     if (cls && class_getInstanceMethod(cls, selector)) {
         MSHookMessageEx(cls, selector, replacement, original);
     }
 }
 
-extern "C" void SPKInstallLiquidGlassHooksIfEnabled(void) {
+extern "C" void MGInstallLiquidGlassHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         // The tab bar reshape (floating pill) is shape-only and works on any
@@ -258,11 +258,11 @@ extern "C" void SPKInstallLiquidGlassHooksIfEnabled(void) {
                                         {"IGTabBarStyleForLauncherSet", (void *)hook_IGTabBarStyleForLauncherSet, (void **)&orig_IGTabBarStyleForLauncherSet},
                                     },
                                     6);
-        SPKLog(@"LiquidGlass", @"Surface fishhook result=%d", result);
+        MGLog(@"LiquidGlass", @"Surface fishhook result=%d", result);
 
         Class cls = objc_getClass("IGLiquidGlassInteractiveTabBar");
-        SPKHookInstanceMethodIfPresent(cls, @selector(setScaleProgress:), (IMP)hook_tabBar_setScaleProgress, (IMP *)&orig_tabBar_setScaleProgress);
-        SPKHookInstanceMethodIfPresent(cls, @selector(scaleDownWithInteraction:), (IMP)hook_tabBar_scaleDownWithInteraction, (IMP *)&orig_tabBar_scaleDownWithInteraction);
+        MGHookInstanceMethodIfPresent(cls, @selector(setScaleProgress:), (IMP)hook_tabBar_setScaleProgress, (IMP *)&orig_tabBar_setScaleProgress);
+        MGHookInstanceMethodIfPresent(cls, @selector(scaleDownWithInteraction:), (IMP)hook_tabBar_scaleDownWithInteraction, (IMP *)&orig_tabBar_scaleDownWithInteraction);
 
         // The remaining hooks force IG's Liquid Glass *material* onto the nav
         // chrome — back / Follow buttons, profile tab chips, feed header, DM
@@ -271,28 +271,28 @@ extern "C" void SPKInstallLiquidGlassHooksIfEnabled(void) {
         // install them where the glass material actually exists (iOS 26+); on
         // older systems the pref means "Pill-Shaped Tab Bar", nothing more.
         if (!SYSTEM_VERSION_GREATER_THAN_OR_EQUAL_TO(@"26.0")) {
-            SPKLog(@"LiquidGlass", @"Pre-iOS 26: tab bar pill only, skipping chrome glass hooks");
+            MGLog(@"LiquidGlass", @"Pre-iOS 26: tab bar pill only, skipping chrome glass hooks");
             return;
         }
 
         cls = objc_getClass("IGLiquidGlassSwizzle.IGLiquidGlassSwizzleToggle");
-        SPKHookInstanceMethodIfPresent(cls, @selector(isEnabled), (IMP)hook_swizzleToggle_isEnabled, (IMP *)&orig_swizzleToggle_isEnabled);
+        MGHookInstanceMethodIfPresent(cls, @selector(isEnabled), (IMP)hook_swizzleToggle_isEnabled, (IMP *)&orig_swizzleToggle_isEnabled);
 
         cls = objc_getClass("IGLiquidGlassExperimentHelper.IGLiquidGlassNavigationExperimentHelper");
-        SPKHookInstanceMethodIfPresent(cls, @selector(isEnabled), (IMP)hook_navigationExperiment_isEnabled, (IMP *)&orig_navigationExperiment_isEnabled);
-        SPKHookInstanceMethodIfPresent(cls, @selector(isHomeFeedHeaderEnabled), (IMP)hook_navigationExperiment_isHomeFeedHeaderEnabled, (IMP *)&orig_navigationExperiment_isHomeFeedHeaderEnabled);
+        MGHookInstanceMethodIfPresent(cls, @selector(isEnabled), (IMP)hook_navigationExperiment_isEnabled, (IMP *)&orig_navigationExperiment_isEnabled);
+        MGHookInstanceMethodIfPresent(cls, @selector(isHomeFeedHeaderEnabled), (IMP)hook_navigationExperiment_isHomeFeedHeaderEnabled, (IMP *)&orig_navigationExperiment_isHomeFeedHeaderEnabled);
 
-        cls = SPKDirectInboxNavigationHeaderViewClass();
-        SPKHookInstanceMethodIfPresent(cls, @selector(layoutSubviews), (IMP)hook_directInboxHeader_layoutSubviews, (IMP *)&orig_directInboxHeader_layoutSubviews);
-        SPKHookInstanceMethodIfPresent(cls, @selector(didMoveToWindow), (IMP)hook_directInboxHeader_didMoveToWindow, (IMP *)&orig_directInboxHeader_didMoveToWindow);
-        SPKHookInstanceMethodIfPresent(cls, @selector(setSeparatorAlpha:), (IMP)hook_directInboxHeader_setSeparatorAlpha, (IMP *)&orig_directInboxHeader_setSeparatorAlpha);
+        cls = MGDirectInboxNavigationHeaderViewClass();
+        MGHookInstanceMethodIfPresent(cls, @selector(layoutSubviews), (IMP)hook_directInboxHeader_layoutSubviews, (IMP *)&orig_directInboxHeader_layoutSubviews);
+        MGHookInstanceMethodIfPresent(cls, @selector(didMoveToWindow), (IMP)hook_directInboxHeader_didMoveToWindow, (IMP *)&orig_directInboxHeader_didMoveToWindow);
+        MGHookInstanceMethodIfPresent(cls, @selector(setSeparatorAlpha:), (IMP)hook_directInboxHeader_setSeparatorAlpha, (IMP *)&orig_directInboxHeader_setSeparatorAlpha);
 
-        SPKApplyLiquidGlassExperimentOverridesIfEnabled();
+        MGApplyLiquidGlassExperimentOverridesIfEnabled();
     });
 }
 
 // MARK: - Progressive Blur Hooks
-%group SPKProgressiveBlurHooks
+%group MGProgressiveBlurHooks
 %hook UIScrollEdgeEffect
 + (void)hide {
     // No-op to prevent globally hiding scroll-edge effects
@@ -308,14 +308,14 @@ extern "C" void SPKInstallLiquidGlassHooksIfEnabled(void) {
 %end
 %end
 
-extern "C" void SPKInstallProgressiveBlurHooksIfEnabled(void) {
+extern "C" void MGInstallProgressiveBlurHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (objc_getClass("UIScrollEdgeEffect")) {
-            %init(SPKProgressiveBlurHooks);
-            SPKLog(@"LiquidGlass", @"SPKProgressiveBlurHooks successfully installed!");
+            %init(MGProgressiveBlurHooks);
+            MGLog(@"LiquidGlass", @"MGProgressiveBlurHooks successfully installed!");
         } else {
-            SPKLog(@"LiquidGlass", @"UIScrollEdgeEffect class not found at runtime, skipping hooks.");
+            MGLog(@"LiquidGlass", @"UIScrollEdgeEffect class not found at runtime, skipping hooks.");
         }
     });
 }

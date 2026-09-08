@@ -1,42 +1,42 @@
 #import "../../Utils.h"
-#import "SPKStrings.h"
+#import "MGStrings.h"
 
-static NSString *const kSPKAudioCallConfirmKey = @"msgs_confirm_audio_call";
-static NSString *const kSPKVideoCallConfirmKey = @"msgs_confirm_video_call";
+static NSString *const kMGAudioCallConfirmKey = @"msgs_confirm_audio_call";
+static NSString *const kMGVideoCallConfirmKey = @"msgs_confirm_video_call";
 
-static BOOL SPKShouldConfirmCall(NSString *key) {
-    return [SPKUtils getBoolPref:key];
+static BOOL MGShouldConfirmCall(NSString *key) {
+    return [MGUtils getBoolPref:key];
 }
 
-%group SPKCallConfirmHooks
+%group MGCallConfirmHooks
 
 %hook IGDirectThreadCallButtonsCoordinator
 // Voice Call
 - (void)_didTapAudioButton {
-    if (SPKShouldConfirmCall(kSPKAudioCallConfirmKey)) {
-        SPKLog(@"General", @"[Sparkle] Call confirm triggered");
+    if (MGShouldConfirmCall(kMGAudioCallConfirmKey)) {
+        MGLog(@"General", @"[MartyGram] Call confirm triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CONFIRMATION_CONFIRM_AUDIO_CALL_TITLE")
-                     message:SPKL(@"MESSAGES_CALL_CONFIRM_START_AUDIO_CALL_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CONFIRMATION_CONFIRM_AUDIO_CALL_TITLE")
+                     message:MGL(@"MESSAGES_CALL_CONFIRM_START_AUDIO_CALL_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
 }
 
 - (void)_didTapAudioButton:(id)arg1 {
-    if (SPKShouldConfirmCall(kSPKAudioCallConfirmKey)) {
-        SPKLog(@"General", @"[Sparkle] Call confirm triggered");
+    if (MGShouldConfirmCall(kMGAudioCallConfirmKey)) {
+        MGLog(@"General", @"[MartyGram] Call confirm triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CONFIRMATION_CONFIRM_AUDIO_CALL_TITLE")
-                     message:SPKL(@"MESSAGES_CALL_CONFIRM_START_AUDIO_CALL_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CONFIRMATION_CONFIRM_AUDIO_CALL_TITLE")
+                     message:MGL(@"MESSAGES_CALL_CONFIRM_START_AUDIO_CALL_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -44,30 +44,30 @@ static BOOL SPKShouldConfirmCall(NSString *key) {
 
 // Video Call
 - (void)_didTapVideoButton {
-    if (SPKShouldConfirmCall(kSPKVideoCallConfirmKey)) {
-        SPKLog(@"General", @"[Sparkle] Call confirm triggered");
+    if (MGShouldConfirmCall(kMGVideoCallConfirmKey)) {
+        MGLog(@"General", @"[MartyGram] Call confirm triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CONFIRMATION_CONFIRM_VIDEO_CALL_TITLE")
-                     message:SPKL(@"MESSAGES_CALL_CONFIRM_START_VIDEO_CALL_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CONFIRMATION_CONFIRM_VIDEO_CALL_TITLE")
+                     message:MGL(@"MESSAGES_CALL_CONFIRM_START_VIDEO_CALL_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
 }
 
 - (void)_didTapVideoButton:(id)arg1 {
-    if (SPKShouldConfirmCall(kSPKVideoCallConfirmKey)) {
-        SPKLog(@"General", @"[Sparkle] Call confirm triggered");
+    if (MGShouldConfirmCall(kMGVideoCallConfirmKey)) {
+        MGLog(@"General", @"[MartyGram] Call confirm triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"MESSAGES_CONFIRMATION_CONFIRM_VIDEO_CALL_TITLE")
-                     message:SPKL(@"MESSAGES_CALL_CONFIRM_START_VIDEO_CALL_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"MESSAGES_CONFIRMATION_CONFIRM_VIDEO_CALL_TITLE")
+                     message:MGL(@"MESSAGES_CALL_CONFIRM_START_VIDEO_CALL_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -76,12 +76,12 @@ static BOOL SPKShouldConfirmCall(NSString *key) {
 
 %end
 
-void SPKInstallCallConfirmHooksIfEnabled(void) {
-    if (!SPKShouldConfirmCall(kSPKAudioCallConfirmKey) && !SPKShouldConfirmCall(kSPKVideoCallConfirmKey))
+void MGInstallCallConfirmHooksIfEnabled(void) {
+    if (!MGShouldConfirmCall(kMGAudioCallConfirmKey) && !MGShouldConfirmCall(kMGVideoCallConfirmKey))
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKCallConfirmHooks);
+        %init(MGCallConfirmHooks);
     });
 }

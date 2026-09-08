@@ -1,11 +1,11 @@
 #import "../../InstagramHeaders.h"
-#import "../../Shared/AutoSave/SPKAutoSave.h"
-#import "../../Shared/Messages/SPKDirectAutoSave.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/AutoSave/MGAutoSave.h"
+#import "../../Shared/Messages/MGDirectAutoSave.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 
 // Its own group: the DM action button's hooks are gated on `msgs_action_btn`, and
 // auto-save must work whether or not that's on.
-%group SPKDirectAutoSaveHooks
+%group MGDirectAutoSaveHooks
 
 %hook IGDirectVisualMessageViewerController
 
@@ -15,12 +15,12 @@
 // to reconfigure itself.
 - (void)storyPlayerMediaViewDidLoad:(id)load loadSource:(id)source networkRequestSummary:(id)summary {
     %orig;
-    SPKDirectAutoSaveConsiderController((UIViewController *)self);
+    MGDirectAutoSaveConsiderController((UIViewController *)self);
 }
 
 - (void)storyPlayerMediaViewDidBeginPlayback:(id)playback {
     %orig;
-    SPKDirectAutoSaveConsiderController((UIViewController *)self);
+    MGDirectAutoSaveConsiderController((UIViewController *)self);
 }
 
 // Leaving the viewer ends the session. The summary may land a while later -- downloads
@@ -28,22 +28,22 @@
 // Gallery duplicate check still stops anything being saved twice.
 - (void)viewDidDisappear:(BOOL)animated {
     %orig;
-    SPKAutoSaveSessionDidEnd();
-    SPKDirectAutoSaveViewerSessionDidEnd();
+    MGAutoSaveSessionDidEnd();
+    MGDirectAutoSaveViewerSessionDidEnd();
 }
 
 %end
 
 %end
 
-// Installed unconditionally: SPKDirectAutoSaveConsiderController re-reads the pref on
+// Installed unconditionally: MGDirectAutoSaveConsiderController re-reads the pref on
 // every call, so gating the install here would instead mean toggling the feature on
 // requires a restart (the installer is dispatch_once).
-void SPKInstallDirectAutoSaveHooksIfEnabled(void) {
+void MGInstallDirectAutoSaveHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKAutoSaveRegisterNotificationIdentifier(kSPKNotificationDirectAutoSave);
-        SPKAutoSaveStartWatching();
-        %init(SPKDirectAutoSaveHooks);
+        MGAutoSaveRegisterNotificationIdentifier(kMGNotificationDirectAutoSave);
+        MGAutoSaveStartWatching();
+        %init(MGDirectAutoSaveHooks);
     });
 }

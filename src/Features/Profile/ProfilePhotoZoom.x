@@ -1,8 +1,8 @@
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/Gallery/SPKGalleryOriginController.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/MediaPreview/SPKFullScreenMediaPlayer.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/Gallery/MGGalleryOriginController.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/MediaPreview/MGFullScreenMediaPlayer.h"
 #import "../../Utils.h"
 #import <objc/runtime.h>
 #import <substrate.h>
@@ -13,7 +13,7 @@
 @interface IGProfilePhotoView : UIView
 @end
 
-static id SPKObjectForSelector(id target, NSString *selectorName) {
+static id MGObjectForSelector(id target, NSString *selectorName) {
     if (!target || !selectorName.length)
         return nil;
 
@@ -24,42 +24,42 @@ static id SPKObjectForSelector(id target, NSString *selectorName) {
     return ((id (*)(id, SEL))objc_msgSend)(target, selector);
 }
 
-static id SPKUserFromViewHierarchy(UIView *view) {
+static id MGUserFromViewHierarchy(UIView *view) {
     if (!view)
         return nil;
 
-    id user = SPKObjectForSelector(view, @"user");
+    id user = MGObjectForSelector(view, @"user");
     if (user && [user respondsToSelector:@selector(username)])
         return user;
 
-    user = SPKObjectForSelector(view, @"userGQL");
+    user = MGObjectForSelector(view, @"userGQL");
     if (user && [user respondsToSelector:@selector(username)])
         return user;
 
-    id profilePicImageView = SPKObjectForSelector(view, @"profilePicImageView");
+    id profilePicImageView = MGObjectForSelector(view, @"profilePicImageView");
     if (!profilePicImageView) {
-        profilePicImageView = [SPKUtils getIvarForObj:view name:"_profilePicImageView"];
+        profilePicImageView = [MGUtils getIvarForObj:view name:"_profilePicImageView"];
     }
-    user = SPKObjectForSelector(profilePicImageView, @"user");
+    user = MGObjectForSelector(profilePicImageView, @"user");
     if (user && [user respondsToSelector:@selector(username)])
         return user;
 
-    UIViewController *ancestorController = [SPKUtils viewControllerForAncestralView:view];
-    user = SPKObjectForSelector(ancestorController, @"user");
+    UIViewController *ancestorController = [MGUtils viewControllerForAncestralView:view];
+    user = MGObjectForSelector(ancestorController, @"user");
     if (user && [user respondsToSelector:@selector(username)])
         return user;
 
-    user = SPKObjectForSelector(ancestorController, @"userGQL");
+    user = MGObjectForSelector(ancestorController, @"userGQL");
     if (user && [user respondsToSelector:@selector(username)])
         return user;
 
     UIResponder *responder = view;
     while ((responder = [responder nextResponder])) {
-        user = SPKObjectForSelector(responder, @"user");
+        user = MGObjectForSelector(responder, @"user");
         if (user && [user respondsToSelector:@selector(username)])
             return user;
 
-        user = SPKObjectForSelector(responder, @"userGQL");
+        user = MGObjectForSelector(responder, @"userGQL");
         if (user && [user respondsToSelector:@selector(username)])
             return user;
     }
@@ -67,7 +67,7 @@ static id SPKUserFromViewHierarchy(UIView *view) {
     return nil;
 }
 
-static NSString *SPKUsernameFromIGUser(id user) {
+static NSString *MGUsernameFromIGUser(id user) {
     if (!user) {
         return nil;
     }
@@ -82,7 +82,7 @@ static NSString *SPKUsernameFromIGUser(id user) {
     return nil;
 }
 
-static NSURL *SPKImageURLFromViewHierarchy(UIView *view) {
+static NSURL *MGImageURLFromViewHierarchy(UIView *view) {
     Class igImageViewClass = NSClassFromString(@"IGImageView");
     if (igImageViewClass && [view isKindOfClass:igImageViewClass]) {
         IGImageView *iv = (IGImageView *)view;
@@ -91,15 +91,15 @@ static NSURL *SPKImageURLFromViewHierarchy(UIView *view) {
         }
     }
     for (UIView *sub in view.subviews) {
-        NSURL *url = SPKImageURLFromViewHierarchy(sub);
+        NSURL *url = MGImageURLFromViewHierarchy(sub);
         if (url)
             return url;
     }
     return nil;
 }
 
-static BOOL SPKShouldInterceptProfileLongPress(UILongPressGestureRecognizer *gesture) {
-    if (![SPKUtils getBoolPref:@"profile_photo_zoom"]) {
+static BOOL MGShouldInterceptProfileLongPress(UILongPressGestureRecognizer *gesture) {
+    if (![MGUtils getBoolPref:@"profile_photo_zoom"]) {
         return NO;
     }
 
@@ -112,24 +112,24 @@ static BOOL SPKShouldInterceptProfileLongPress(UILongPressGestureRecognizer *ges
         return NO;
     }
 
-    id user = SPKUserFromViewHierarchy(view);
-    NSURL *url = [SPKUtils getBestProfilePictureURLForUser:user];
+    id user = MGUserFromViewHierarchy(view);
+    NSURL *url = [MGUtils getBestProfilePictureURLForUser:user];
     if (!url) {
-        url = SPKImageURLFromViewHierarchy(view);
+        url = MGImageURLFromViewHierarchy(view);
     }
     if (!url) {
         return NO;
     }
 
-    NSString *username = SPKUsernameFromIGUser(user);
-    SPKGallerySaveMetadata *meta = [[SPKGallerySaveMetadata alloc] init];
-    meta.source = (int16_t)SPKGallerySourceProfile;
-    [SPKGalleryOriginController populateProfileMetadata:meta username:username user:user];
+    NSString *username = MGUsernameFromIGUser(user);
+    MGGallerySaveMetadata *meta = [[MGGallerySaveMetadata alloc] init];
+    meta.source = (int16_t)MGGallerySourceProfile;
+    [MGGalleryOriginController populateProfileMetadata:meta username:username user:user];
 
-    UIViewController *presentingController = [SPKUtils viewControllerForAncestralView:view];
-    [SPKFullScreenMediaPlayer showRemoteImageURL:url
+    UIViewController *presentingController = [MGUtils viewControllerForAncestralView:view];
+    [MGFullScreenMediaPlayer showRemoteImageURL:url
                                         metadata:meta
-                                  playbackSource:SPKFullScreenPlaybackSourceProfile
+                                  playbackSource:MGFullScreenPlaybackSourceProfile
                                       sourceView:view
                                       controller:presentingController
                                    pausePlayback:nil
@@ -138,8 +138,8 @@ static BOOL SPKShouldInterceptProfileLongPress(UILongPressGestureRecognizer *ges
 }
 
 static void (*orig_coinFlipLongPress)(id, SEL, UILongPressGestureRecognizer *);
-static void SPKHookedCoinFlipLongPress(id self, SEL _cmd, UILongPressGestureRecognizer *gesture) {
-    if (SPKShouldInterceptProfileLongPress(gesture)) {
+static void MGHookedCoinFlipLongPress(id self, SEL _cmd, UILongPressGestureRecognizer *gesture) {
+    if (MGShouldInterceptProfileLongPress(gesture)) {
         return;
     }
 
@@ -148,11 +148,11 @@ static void SPKHookedCoinFlipLongPress(id self, SEL _cmd, UILongPressGestureReco
     }
 }
 
-%group SPKProfilePhotoZoomHooks
+%group MGProfilePhotoZoomHooks
 
 %hook IGProfileAvatarView
 - (void)_profilePictureLongPressed:(UILongPressGestureRecognizer *)gesture {
-    if (SPKShouldInterceptProfileLongPress(gesture)) {
+    if (MGShouldInterceptProfileLongPress(gesture)) {
         return;
     }
 
@@ -162,7 +162,7 @@ static void SPKHookedCoinFlipLongPress(id self, SEL _cmd, UILongPressGestureReco
 
 %hook IGProfilePhotoView
 - (void)_profilePictureLongPress:(UILongPressGestureRecognizer *)gesture {
-    if (SPKShouldInterceptProfileLongPress(gesture)) {
+    if (MGShouldInterceptProfileLongPress(gesture)) {
         return;
     }
 
@@ -172,13 +172,13 @@ static void SPKHookedCoinFlipLongPress(id self, SEL _cmd, UILongPressGestureReco
 
 %end
 
-void SPKInstallProfilePhotoZoomHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"profile_photo_zoom"])
+void MGInstallProfilePhotoZoomHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"profile_photo_zoom"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKProfilePhotoZoomHooks);
+        %init(MGProfilePhotoZoomHooks);
 
         Class coinFlipClass = NSClassFromString(@"IGProfilePhotoCoinFlipUI.IGProfilePhotoCoinFlipView");
         SEL selector = NSSelectorFromString(@"viewLongPressedWithGesture:");
@@ -186,7 +186,7 @@ void SPKInstallProfilePhotoZoomHooksIfEnabled(void) {
         if (coinFlipClass && class_getInstanceMethod(coinFlipClass, selector)) {
             MSHookMessageEx(coinFlipClass,
                             selector,
-                            (IMP)SPKHookedCoinFlipLongPress,
+                            (IMP)MGHookedCoinFlipLongPress,
                             (IMP *)&orig_coinFlipLongPress);
         }
     });

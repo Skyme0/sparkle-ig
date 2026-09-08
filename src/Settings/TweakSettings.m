@@ -1,64 +1,64 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "TweakSettings.h"
 
-#import "Topics/SPKAboutSettingsProvider.h"
-#import "Topics/SPKDataSettingsProvider.h"
-#import "Topics/SPKDownloadsSettingsProvider.h"
-#import "Topics/SPKFeedSettingsProvider.h"
-#import "Topics/SPKGallerySettingsProvider.h"
-#import "Topics/SPKGeneralSettingsProvider.h"
-#import "Topics/SPKInstantsSettingsProvider.h"
-#import "Topics/SPKInterfaceSettingsProvider.h"
-#import "Topics/SPKMessagesSettingsProvider.h"
-#import "Topics/SPKProfileAnalyzerSettingsProvider.h"
-#import "Topics/SPKProfileSettingsProvider.h"
-#import "Topics/SPKReelsSettingsProvider.h"
-#import "Topics/SPKStoriesSettingsProvider.h"
-#import "Topics/SPKToolsSettingsProvider.h"
+#import "Topics/MGAboutSettingsProvider.h"
+#import "Topics/MGDataSettingsProvider.h"
+#import "Topics/MGDownloadsSettingsProvider.h"
+#import "Topics/MGFeedSettingsProvider.h"
+#import "Topics/MGGallerySettingsProvider.h"
+#import "Topics/MGGeneralSettingsProvider.h"
+#import "Topics/MGInstantsSettingsProvider.h"
+#import "Topics/MGInterfaceSettingsProvider.h"
+#import "Topics/MGMessagesSettingsProvider.h"
+#import "Topics/MGProfileAnalyzerSettingsProvider.h"
+#import "Topics/MGProfileSettingsProvider.h"
+#import "Topics/MGReelsSettingsProvider.h"
+#import "Topics/MGStoriesSettingsProvider.h"
+#import "Topics/MGToolsSettingsProvider.h"
 
-@implementation SPKTweakSettings
+@implementation MGTweakSettings
 
 + (NSArray *)sections {
     return @[
         @{
             @"header" : @"",
             @"rows" : @[
-                [SPKGeneralSettingsProvider rootSetting],
-                [SPKInterfaceSettingsProvider rootSetting],
-                [SPKFeedSettingsProvider rootSetting],
-                [SPKStoriesSettingsProvider rootSetting],
-                [SPKReelsSettingsProvider rootSetting],
-                [SPKMessagesSettingsProvider rootSetting],
-                [SPKInstantsSettingsProvider rootSetting],
-                [SPKProfileSettingsProvider rootSetting]
+                [MGGeneralSettingsProvider rootSetting],
+                [MGInterfaceSettingsProvider rootSetting],
+                [MGFeedSettingsProvider rootSetting],
+                [MGStoriesSettingsProvider rootSetting],
+                [MGReelsSettingsProvider rootSetting],
+                [MGMessagesSettingsProvider rootSetting],
+                [MGInstantsSettingsProvider rootSetting],
+                [MGProfileSettingsProvider rootSetting]
             ]
         },
         @{
             @"header" : @"",
             @"rows" : @[
-                [SPKGallerySettingsProvider rootSetting],
-                [SPKDownloadsSettingsProvider rootSetting],
-                [SPKProfileAnalyzerSettingsProvider rootSetting]
+                [MGGallerySettingsProvider rootSetting],
+                [MGDownloadsSettingsProvider rootSetting],
+                [MGProfileAnalyzerSettingsProvider rootSetting]
             ]
         },
         @{
             @"header" : @"",
             @"rows" : @[
-                [SPKToolsSettingsProvider rootSetting],
-                [SPKDataSettingsProvider rootSetting]
+                [MGToolsSettingsProvider rootSetting],
+                [MGDataSettingsProvider rootSetting]
             ]
         },
         @{
             @"header" : @"",
             @"rows" : @[
-                [SPKAboutSettingsProvider rootSetting]
+                [MGAboutSettingsProvider rootSetting]
             ]
         }
     ];
 }
 
 + (NSString *)title {
-    return SPKL(@"ABOUT_INFORMATION_SPARKLE_TITLE");
+    return MGL(@"ABOUT_INFORMATION_MARTYGRAM_TITLE");
 }
 
 @end

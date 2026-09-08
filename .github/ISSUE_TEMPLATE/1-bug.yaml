@@ -16,7 +16,7 @@ body:
           required: true
         - label: >-
             I have made sure this issue is present in the latest version of
-            Sparkle
+            MartyGram
           required: true
         - label: >-
             I am confident that this bug presents unintended behaviour within
@@ -46,9 +46,9 @@ body:
     attributes:
       value: '---'
   - type: input
-    id: info-sparkle-version
+    id: info-martygram-version
     attributes:
-      label: Sparkle Version
+      label: MartyGram Version
       description: This can be found at the bottom of the tweak settings
       placeholder: e.g. v1.0.0
     validations:
@@ -65,7 +65,7 @@ body:
     id: info-install-type
     attributes:
       label: Install Type
-      description: The method used to use to install Sparkle
+      description: The method used to use to install MartyGram
       options:
         - Sideloaded
         - TrollStore

@@ -12,33 +12,33 @@
 // which we can resolve ourselves. No magic enum values, and reversible the moment
 // the pref is off.
 
-static inline BOOL SPKSearchIconRemapActive(void) {
-    return [SPKUtils getBoolPref:@"general_hide_meta_ai_explore"];
+static inline BOOL MGSearchIconRemapActive(void) {
+    return [MGUtils getBoolPref:@"general_hide_meta_ai_explore"];
 }
 
-static BOOL SPKNameIsGenAISearchIcon(NSString *name) {
+static BOOL MGNameIsGenAISearchIcon(NSString *name) {
     return [name isKindOfClass:[NSString class]] &&
            [name containsString:@"gen_ai"] &&
            [name containsString:@"search"];
 }
 
-static NSString *SPKPlainSearchIconName(NSString *genAIName) {
+static NSString *MGPlainSearchIconName(NSString *genAIName) {
     // ig_icon_search_gen_ai_pano_outline_20 -> ig_icon_search_pano_outline_20
     return [genAIName stringByReplacingOccurrencesOfString:@"_gen_ai" withString:@""];
 }
 
-%group SPKSearchBarIconRemapHooks
+%group MGSearchBarIconRemapHooks
 
 %hook UIImage
 
 + (UIImage *)imageNamed:(NSString *)name inBundle:(NSBundle *)bundle compatibleWithTraitCollection:(UITraitCollection *)traitCollection {
     // Name check first (cheap string scan); pref read only for the rare match.
-    if (SPKNameIsGenAISearchIcon(name) && SPKSearchIconRemapActive()) {
-        NSString *plain = SPKPlainSearchIconName(name);
+    if (MGNameIsGenAISearchIcon(name) && MGSearchIconRemapActive()) {
+        NSString *plain = MGPlainSearchIconName(name);
         UIImage *replacement = %orig(plain, bundle, traitCollection)
                                    ?: %orig(plain, nil, traitCollection)
                                       ?
-                                      : [SPKAssetUtils instagramIconNamed:@"search"];
+                                      : [MGAssetUtils instagramIconNamed:@"search"];
         if (replacement)
             return replacement;
     }
@@ -46,12 +46,12 @@ static NSString *SPKPlainSearchIconName(NSString *genAIName) {
 }
 
 + (UIImage *)imageNamed:(NSString *)name inBundle:(NSBundle *)bundle withConfiguration:(UIImageConfiguration *)configuration {
-    if (SPKNameIsGenAISearchIcon(name) && SPKSearchIconRemapActive()) {
-        NSString *plain = SPKPlainSearchIconName(name);
+    if (MGNameIsGenAISearchIcon(name) && MGSearchIconRemapActive()) {
+        NSString *plain = MGPlainSearchIconName(name);
         UIImage *replacement = %orig(plain, bundle, configuration)
                                    ?: %orig(plain, nil, configuration)
                                       ?
-                                      : [SPKAssetUtils instagramIconNamed:@"search"];
+                                      : [MGAssetUtils instagramIconNamed:@"search"];
         if (replacement)
             return replacement;
     }
@@ -59,9 +59,9 @@ static NSString *SPKPlainSearchIconName(NSString *genAIName) {
 }
 
 + (UIImage *)imageNamed:(NSString *)name {
-    if (SPKNameIsGenAISearchIcon(name) && SPKSearchIconRemapActive()) {
-        NSString *plain = SPKPlainSearchIconName(name);
-        UIImage *replacement = %orig(plain) ?: [SPKAssetUtils instagramIconNamed:@"search"];
+    if (MGNameIsGenAISearchIcon(name) && MGSearchIconRemapActive()) {
+        NSString *plain = MGPlainSearchIconName(name);
+        UIImage *replacement = %orig(plain) ?: [MGAssetUtils instagramIconNamed:@"search"];
         if (replacement)
             return replacement;
     }
@@ -72,9 +72,9 @@ static NSString *SPKPlainSearchIconName(NSString *genAIName) {
 
 %end
 
-void SPKInstallSearchBarIconRemapHooksIfNeeded(void) {
+void MGInstallSearchBarIconRemapHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKSearchBarIconRemapHooks);
+        %init(MGSearchBarIconRemapHooks);
     });
 }

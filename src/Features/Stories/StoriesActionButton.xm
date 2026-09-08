@@ -2,24 +2,24 @@
 #import <objc/runtime.h>
 
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
-#import "../../Shared/Stories/SPKStoryButtonPlacement.h"
-#import "../../Shared/Stories/SPKStoryContext.h"
-#import "../../Shared/Stories/SPKStoryDynamicRange.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
+#import "../../Shared/Stories/MGStoryButtonPlacement.h"
+#import "../../Shared/Stories/MGStoryContext.h"
+#import "../../Shared/Stories/MGStoryDynamicRange.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static NSInteger const kSPKStoriesActionButtonTag = 921343;
+static NSInteger const kMGStoriesActionButtonTag = 921343;
 
-static id SPKStorySectionControllerFromOverlay(UIView *overlayView) {
-    SPKStoryContext *sharedContext = SPKStoryContextFromOverlay(overlayView);
+static id MGStorySectionControllerFromOverlay(UIView *overlayView) {
+    MGStoryContext *sharedContext = MGStoryContextFromOverlay(overlayView);
     if (sharedContext.sectionController)
         return sharedContext.sectionController;
     NSArray<NSString *> *delegateSelectors = @[ @"mediaOverlayDelegate", @"retryDelegate", @"tappableOverlayDelegate", @"buttonDelegate" ];
     Class sectionControllerClass = NSClassFromString(@"IGStoryFullscreenSectionController");
 
     for (NSString *selectorName in delegateSelectors) {
-        id delegate = SPKObjectForSelector(overlayView, selectorName);
+        id delegate = MGObjectForSelector(overlayView, selectorName);
         if (!delegate)
             continue;
         if (!sectionControllerClass || [delegate isKindOfClass:sectionControllerClass])
@@ -29,44 +29,44 @@ static id SPKStorySectionControllerFromOverlay(UIView *overlayView) {
     return nil;
 }
 
-static id SPKStoryMediaFromOverlay(UIView *overlayView) {
-    SPKStoryContext *sharedContext = SPKStoryContextFromOverlay(overlayView);
+static id MGStoryMediaFromOverlay(UIView *overlayView) {
+    MGStoryContext *sharedContext = MGStoryContextFromOverlay(overlayView);
     if (sharedContext.media)
         return sharedContext.media;
-    id sectionController = SPKStorySectionControllerFromOverlay(overlayView);
-    id media = SPKObjectForSelector(sectionController, @"currentStoryItem");
+    id sectionController = MGStorySectionControllerFromOverlay(overlayView);
+    id media = MGObjectForSelector(sectionController, @"currentStoryItem");
     if (media)
         return media;
 
-    UIViewController *ancestorController = [SPKUtils viewControllerForAncestralView:overlayView];
-    media = SPKObjectForSelector(ancestorController, @"currentStoryItem");
+    UIViewController *ancestorController = [MGUtils viewControllerForAncestralView:overlayView];
+    media = MGObjectForSelector(ancestorController, @"currentStoryItem");
     return media;
 }
 
-static UIViewController *SPKStoryControllerFromOverlay(UIView *overlayView) {
-    SPKStoryContext *sharedContext = SPKStoryContextFromOverlay(overlayView);
+static UIViewController *MGStoryControllerFromOverlay(UIView *overlayView) {
+    MGStoryContext *sharedContext = MGStoryContextFromOverlay(overlayView);
     if (sharedContext.viewerController)
         return sharedContext.viewerController;
     if (!overlayView)
         return nil;
 
-    id ancestorController = SPKObjectForSelector(overlayView, @"_viewControllerForAncestor");
+    id ancestorController = MGObjectForSelector(overlayView, @"_viewControllerForAncestor");
     if ([ancestorController isKindOfClass:[UIViewController class]]) {
         return (UIViewController *)ancestorController;
     }
 
-    return [SPKUtils nearestViewControllerForView:overlayView];
+    return [MGUtils nearestViewControllerForView:overlayView];
 }
 
-static NSArray *SPKStoryItemsFromCandidate(id candidate) {
+static NSArray *MGStoryItemsFromCandidate(id candidate) {
     if (!candidate)
         return nil;
 
     for (NSString *selectorName in @[ @"items", @"storyItems", @"reelItems", @"mediaItems", @"allItems" ]) {
-        id value = SPKObjectForSelector(candidate, selectorName);
+        id value = MGObjectForSelector(candidate, selectorName);
         if (!value)
-            value = SPKKVCObject(candidate, selectorName);
-        NSArray *items = SPKArrayFromCollection(value);
+            value = MGKVCObject(candidate, selectorName);
+        NSArray *items = MGArrayFromCollection(value);
         if (items.count > 1)
             return items;
     }
@@ -75,7 +75,7 @@ static NSArray *SPKStoryItemsFromCandidate(id candidate) {
     if ([candidate respondsToSelector:cachedSelector]) {
         @try {
             id value = ((id (*)(id, SEL, BOOL))objc_msgSend)(candidate, cachedSelector, YES);
-            NSArray *items = SPKArrayFromCollection(value);
+            NSArray *items = MGArrayFromCollection(value);
             if (items.count > 1)
                 return items;
         } @catch (__unused NSException *exception) {
@@ -90,9 +90,9 @@ static NSArray *SPKStoryItemsFromCandidate(id candidate) {
             const char *typeEncoding = ivar_getTypeEncoding(ivars[i]);
             if (typeEncoding && typeEncoding[0] == '@') {
                 const char *name = ivar_getName(ivars[i]);
-                id value = [SPKUtils getIvarForObj:candidate name:name];
+                id value = [MGUtils getIvarForObj:candidate name:name];
                 if ([value isKindOfClass:[NSArray class]] || [value isKindOfClass:[NSOrderedSet class]] || [value isKindOfClass:[NSSet class]]) {
-                    NSArray *arr = SPKArrayFromCollection(value);
+                    NSArray *arr = MGArrayFromCollection(value);
                     if (arr.count > 1) {
                         free(ivars);
                         return arr;
@@ -106,43 +106,43 @@ static NSArray *SPKStoryItemsFromCandidate(id candidate) {
     return nil;
 }
 
-static id SPKStoryMediaObjectFromCandidate(id candidate) {
+static id MGStoryMediaObjectFromCandidate(id candidate) {
     if (!candidate)
         return nil;
     for (NSString *selectorName in @[ @"media", @"storyItem", @"item", @"mediaItem", @"currentStoryItem" ]) {
-        id value = SPKObjectForSelector(candidate, selectorName);
+        id value = MGObjectForSelector(candidate, selectorName);
         if (!value)
-            value = SPKKVCObject(candidate, selectorName);
+            value = MGKVCObject(candidate, selectorName);
         if (value && value != candidate)
             return value;
     }
     return candidate;
 }
 
-static id SPKStoryBulkMediaFromOverlay(UIView *overlayView) {
-    SPKStoryContext *sharedContext = SPKStoryContextFromOverlay(overlayView);
+static id MGStoryBulkMediaFromOverlay(UIView *overlayView) {
+    MGStoryContext *sharedContext = MGStoryContextFromOverlay(overlayView);
     if (sharedContext.allMedia.count > 1)
         return sharedContext.allMedia;
-    id current = SPKStoryMediaFromOverlay(overlayView);
-    id sectionController = SPKStorySectionControllerFromOverlay(overlayView);
-    UIViewController *controller = SPKStoryControllerFromOverlay(overlayView);
-    id currentViewModel = SPKObjectForSelector(controller, @"currentViewModel") ?: SPKKVCObject(controller, @"currentViewModel");
+    id current = MGStoryMediaFromOverlay(overlayView);
+    id sectionController = MGStorySectionControllerFromOverlay(overlayView);
+    UIViewController *controller = MGStoryControllerFromOverlay(overlayView);
+    id currentViewModel = MGObjectForSelector(controller, @"currentViewModel") ?: MGKVCObject(controller, @"currentViewModel");
 
-    NSString *currentUserPK = SPKStoryUserPKFromMediaObject(current);
+    NSString *currentUserPK = MGStoryUserPKFromMediaObject(current);
 
     for (id candidate in @[ sectionController ?: (id)NSNull.null, currentViewModel ?: (id)NSNull.null, controller ?: (id)NSNull.null ]) {
         if (!candidate || candidate == (id)NSNull.null)
             continue;
-        NSArray *items = SPKStoryItemsFromCandidate(candidate);
+        NSArray *items = MGStoryItemsFromCandidate(candidate);
         if (items.count <= 1)
             continue;
 
         NSMutableArray *resolvedMedia = [NSMutableArray array];
         for (id item in items) {
-            id media = SPKStoryMediaObjectFromCandidate(item);
+            id media = MGStoryMediaObjectFromCandidate(item);
             if (media) {
                 if (currentUserPK) {
-                    NSString *itemUserPK = SPKStoryUserPKFromMediaObject(media);
+                    NSString *itemUserPK = MGStoryUserPKFromMediaObject(media);
                     if ([itemUserPK isEqualToString:currentUserPK]) {
                         [resolvedMedia addObject:media];
                     }
@@ -159,27 +159,27 @@ static id SPKStoryBulkMediaFromOverlay(UIView *overlayView) {
     return current;
 }
 
-static SPKActionButtonContext *SPKStoriesActionContext(UIView *overlayView) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    context.source = SPKActionButtonSourceStories;
+static MGActionButtonContext *MGStoriesActionContext(UIView *overlayView) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    context.source = MGActionButtonSourceStories;
     context.view = overlayView;
-    context.controller = SPKStoryControllerFromOverlay(overlayView);
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceStories);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceStories);
-    context.mediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKStoryMediaFromOverlay(resolvedContext.view);
+    context.controller = MGStoryControllerFromOverlay(overlayView);
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceStories);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceStories);
+    context.mediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGStoryMediaFromOverlay(resolvedContext.view);
     };
-    context.bulkMediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKStoryBulkMediaFromOverlay(resolvedContext.view);
+    context.bulkMediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGStoryBulkMediaFromOverlay(resolvedContext.view);
     };
-    context.currentIndexResolver = ^NSInteger(SPKActionButtonContext *resolvedContext) {
-        SPKStoryContext *sharedContext = SPKStoryContextFromOverlay(resolvedContext.view);
+    context.currentIndexResolver = ^NSInteger(MGActionButtonContext *resolvedContext) {
+        MGStoryContext *sharedContext = MGStoryContextFromOverlay(resolvedContext.view);
         return sharedContext ? sharedContext.currentIndex : 0;
     };
     return context;
 }
 
-static BOOL SPKStoriesActionFrameMatches(UIButton *button, CGRect frame) {
+static BOOL MGStoriesActionFrameMatches(UIButton *button, CGRect frame) {
     if (![button isKindOfClass:[UIButton class]] || button.hidden || !button.superview)
         return NO;
     return ABS(CGRectGetMinX(button.frame) - CGRectGetMinX(frame)) < 0.5 &&
@@ -188,68 +188,68 @@ static BOOL SPKStoriesActionFrameMatches(UIButton *button, CGRect frame) {
            ABS(CGRectGetHeight(button.frame) - CGRectGetHeight(frame)) < 0.5;
 }
 
-static const void *kSPKStoriesActionButtonMediaKey = &kSPKStoriesActionButtonMediaKey;
+static const void *kMGStoriesActionButtonMediaKey = &kMGStoriesActionButtonMediaKey;
 
-static void SPKInstallStoriesActionButton(UIView *overlayView) {
+static void MGInstallStoriesActionButton(UIView *overlayView) {
     if (!overlayView)
         return;
 
-    if (SPKIsDirectVisualViewerAncestor(overlayView)) {
-        UIButton *existing = (UIButton *)[overlayView viewWithTag:kSPKStoriesActionButtonTag];
+    if (MGIsDirectVisualViewerAncestor(overlayView)) {
+        UIButton *existing = (UIButton *)[overlayView viewWithTag:kMGStoriesActionButtonTag];
         [existing removeFromSuperview];
         return;
     }
 
-    UIButton *button = (UIButton *)[overlayView viewWithTag:kSPKStoriesActionButtonTag];
-    if (![SPKUtils getBoolPref:@"stories_action_btn"]) {
+    UIButton *button = (UIButton *)[overlayView viewWithTag:kMGStoriesActionButtonTag];
+    if (![MGUtils getBoolPref:@"stories_action_btn"]) {
         [button removeFromSuperview];
         return;
     }
 
     CGFloat size = 44.0;
-    CGRect expectedFrame = SPKStoryFloatingButtonFrame(overlayView, size);
+    CGRect expectedFrame = MGStoryFloatingButtonFrame(overlayView, size);
     if (CGRectIsEmpty(expectedFrame)) {
         [button removeFromSuperview];
         return;
     }
 
-    id currentMedia = SPKStoryMediaFromOverlay(overlayView);
-    id lastMedia = button ? objc_getAssociatedObject(button, kSPKStoriesActionButtonMediaKey) : nil;
+    id currentMedia = MGStoryMediaFromOverlay(overlayView);
+    id lastMedia = button ? objc_getAssociatedObject(button, kMGStoriesActionButtonMediaKey) : nil;
 
-    if (SPKStoriesActionFrameMatches(button, expectedFrame) && lastMedia == currentMedia)
+    if (MGStoriesActionFrameMatches(button, expectedFrame) && lastMedia == currentMedia)
         return;
 
-    button = SPKActionButtonWithTag(overlayView, kSPKStoriesActionButtonTag);
+    button = MGActionButtonWithTag(overlayView, kMGStoriesActionButtonTag);
     button.translatesAutoresizingMaskIntoConstraints = YES;
-    SPKConfigureActionButton(button, SPKStoriesActionContext(overlayView));
-    objc_setAssociatedObject(button, kSPKStoriesActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGConfigureActionButton(button, MGStoriesActionContext(overlayView));
+    objc_setAssociatedObject(button, kMGStoriesActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     if (button.hidden)
         return;
 
     button.frame = expectedFrame;
-    SPKApplyButtonStyle(button, SPKActionButtonSourceStories);
-    SPKStoryApplyDynamicRangeToButton(button);
+    MGApplyButtonStyle(button, MGActionButtonSourceStories);
+    MGStoryApplyDynamicRangeToButton(button);
 }
 
-%group SPKStoriesActionButtonHooks
+%group MGStoriesActionButtonHooks
 
 %hook IGStoryFullscreenOverlayView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoriesActionButton.layoutSubviews");
-    SPKStorySetActiveOverlay((UIView *)self);
-    SPKInstallStoriesActionButton((UIView *)self);
+    MG_PERF_SCOPE(@"StoriesActionButton.layoutSubviews");
+    MGStorySetActiveOverlay((UIView *)self);
+    MGInstallStoriesActionButton((UIView *)self);
 }
 %end
 
 %hook IGStoryFullscreenHeaderView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoriesActionButton.layoutSubviews2");
+    MG_PERF_SCOPE(@"StoriesActionButton.layoutSubviews2");
     UIView *overlay = [(UIView *)self superview];
     if ([NSStringFromClass(overlay.class) containsString:@"IGStoryFullscreenOverlayView"]) {
-        SPKInstallStoriesActionButton(overlay);
+        MGInstallStoriesActionButton(overlay);
     }
 }
 %end
@@ -260,7 +260,7 @@ static void SPKInstallStoriesActionButton(UIView *overlayView) {
     if (edr) {
         for (UIView *w = (UIView *)self; w; w = w.superview) {
             if ([NSStringFromClass(w.class) containsString:@"IGStoryFullscreenOverlayView"]) {
-                SPKInstallStoriesActionButton(w);
+                MGInstallStoriesActionButton(w);
                 break;
             }
         }
@@ -270,12 +270,12 @@ static void SPKInstallStoriesActionButton(UIView *overlayView) {
 
 %end
 
-extern "C" void SPKInstallStoriesActionButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"stories_action_btn"])
+extern "C" void MGInstallStoriesActionButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"stories_action_btn"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKStoriesActionButtonHooks);
+        %init(MGStoriesActionButtonHooks);
     });
 }

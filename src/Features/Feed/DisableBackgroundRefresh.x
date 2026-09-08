@@ -6,21 +6,21 @@
 #import <objc/runtime.h>
 #import <substrate.h>
 
-static BOOL spkDisableBgRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_disable_bg_refresh"];
+static BOOL mgDisableBgRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_disable_bg_refresh"];
 }
 
-static BOOL spkDisableHomeRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_disable_home_refresh"];
+static BOOL mgDisableHomeRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_disable_home_refresh"];
 }
 
-static BOOL spkDisableReelsRefresh(void) {
-    return [SPKUtils getBoolPref:@"reels_disable_tab_refresh"];
+static BOOL mgDisableReelsRefresh(void) {
+    return [MGUtils getBoolPref:@"reels_disable_tab_refresh"];
 }
 
 // Returns a very large interval when disabled, -1 to keep Instagram's value.
-static double spkOverrideInterval(void) {
-    if (spkDisableBgRefresh())
+static double mgOverrideInterval(void) {
+    if (mgDisableBgRefresh())
         return 999999.0;
     return -1.0;
 }
@@ -30,29 +30,29 @@ static double spkOverrideInterval(void) {
 
 static double (*orig_wsRefresh)(id, SEL, id, id);
 static double new_wsRefresh(id self, SEL _cmd, id launcherSet, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_wsRefresh(self, _cmd, launcherSet, store);
 }
 
 static double (*orig_wsBgRefresh)(id, SEL, id, id);
 static double new_wsBgRefresh(id self, SEL _cmd, id launcherSet, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_wsBgRefresh(self, _cmd, launcherSet, store);
 }
 
 static double (*orig_peakWsRefresh)(id, SEL, double, id, id);
 static double new_peakWsRefresh(id self, SEL _cmd, double interval, id launcherSet, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_peakWsRefresh(self, _cmd, interval, launcherSet, store);
 }
 
 static double (*orig_peakWsBgRefresh)(id, SEL, id, id);
 static double new_peakWsBgRefresh(id self, SEL _cmd, id launcherSet, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_peakWsBgRefresh(self, _cmd, launcherSet, store);
 }
 
-static void SPKInstallRefreshUtilityHooks(void) {
+static void MGInstallRefreshUtilityHooks(void) {
     Class refreshUtilityClass = NSClassFromString(@"IGMainFeedViewModelUtility.IGMainFeedRefreshUtility");
     if (refreshUtilityClass) {
         Class metaClass = object_getClass(refreshUtilityClass);
@@ -85,7 +85,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 // the selector is absent. The real gate on modern IG is the refresh-utility
 // class methods above.
 
-%group SPKBackgroundRefreshHooks
+%group MGBackgroundRefreshHooks
 
 %hook IGMainFeedNetworkSource
 
@@ -115,8 +115,8 @@ static void SPKInstallRefreshUtilityHooks(void) {
                             isInFollowingTab:(BOOL)a24
           useShimmerLoadingWhenNoStoriesTray:(BOOL)a25 {
 
-    double override = spkOverrideInterval();
-    if (spkDisableBgRefresh())
+    double override = mgOverrideInterval();
+    if (mgDisableBgRefresh())
         disable = YES;
     if (override > 0.0) {
         a18 = override;
@@ -129,22 +129,22 @@ static void SPKInstallRefreshUtilityHooks(void) {
 }
 
 - (double)minWarmStartFetchInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)peakMinWarmStartFetchInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)minimumWarmStartBackgroundedInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)peakMinimumWarmStartBackgroundedInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
@@ -153,7 +153,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 %hook IGMainFeedViewController
 
 - (void)hotStartRefresh {
-    if (spkDisableBgRefresh())
+    if (mgDisableBgRefresh())
         return;
     %orig;
 }
@@ -165,7 +165,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 %hook IGTabBarController
 
 - (void)_timelineButtonPressed {
-    if (!spkDisableHomeRefresh()) {
+    if (!mgDisableHomeRefresh()) {
         %orig;
         return;
     }
@@ -205,7 +205,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 }
 
 - (void)_discoverVideoButtonPressed {
-    if (!spkDisableReelsRefresh()) {
+    if (!mgDisableReelsRefresh()) {
         %orig;
         return;
     }
@@ -240,12 +240,12 @@ static void SPKInstallRefreshUtilityHooks(void) {
 // init/getter hooks are dead there — and every override re-checks the pref at
 // call time, so installing early and unconditionally is both correct and cheap.
 %ctor {
-    SPKInstallRefreshUtilityHooks();
-    %init(SPKBackgroundRefreshHooks);
+    MGInstallRefreshUtilityHooks();
+    %init(MGBackgroundRefreshHooks);
 }
 
-// Kept for SPKStartupHooks.m registry compat — now a no-op since the refresh
+// Kept for MGStartupHooks.m registry compat — now a no-op since the refresh
 // hooks install at %ctor / dylib load.
-void SPKInstallBackgroundRefreshHooksIfEnabled(void) {
+void MGInstallBackgroundRefreshHooksIfEnabled(void) {
     // Intentionally empty — hooks installed in %ctor above.
 }

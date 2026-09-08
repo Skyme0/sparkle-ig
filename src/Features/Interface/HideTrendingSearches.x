@@ -1,16 +1,16 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 #import <objc/runtime.h>
 
-static Class gSPKModernExploreChipBarClass = Nil;
+static Class gMGModernExploreChipBarClass = Nil;
 
-static BOOL SPKIsLegacyExploreSearchPillBar(IGDSSegmentedPillBarView *bar) {
+static BOOL MGIsLegacyExploreSearchPillBar(IGDSSegmentedPillBarView *bar) {
     Class exploreViewControllerClass = NSClassFromString(@"IGExploreViewController");
     return exploreViewControllerClass && [[bar delegate] isKindOfClass:exploreViewControllerClass];
 }
 
-static UIView *SPKTrendingSearchesBarForExploreController(IGExploreViewController *controller) {
+static UIView *MGTrendingSearchesBarForExploreController(IGExploreViewController *controller) {
     for (NSString *ivarName in @[ @"_chipBar", @"_nidoPillBar" ]) {
         Ivar ivar = class_getInstanceVariable([controller class], ivarName.UTF8String);
         if (!ivar)
@@ -22,7 +22,7 @@ static UIView *SPKTrendingSearchesBarForExploreController(IGExploreViewControlle
     return nil;
 }
 
-static void SPKHideTrendingSearchesBar(UIView *bar) {
+static void MGHideTrendingSearchesBar(UIView *bar) {
     if (!bar)
         return;
 
@@ -33,51 +33,51 @@ static void SPKHideTrendingSearchesBar(UIView *bar) {
     bar.userInteractionEnabled = NO;
 }
 
-static void SPKApplyTrendingSearchesToExploreController(IGExploreViewController *controller) {
-    UIView *bar = SPKTrendingSearchesBarForExploreController(controller);
+static void MGApplyTrendingSearchesToExploreController(IGExploreViewController *controller) {
+    UIView *bar = MGTrendingSearchesBarForExploreController(controller);
     if (!bar)
         return;
 
-    if ((gSPKModernExploreChipBarClass && [bar isKindOfClass:gSPKModernExploreChipBarClass]) ||
+    if ((gMGModernExploreChipBarClass && [bar isKindOfClass:gMGModernExploreChipBarClass]) ||
         [bar isKindOfClass:NSClassFromString(@"IGDSSegmentedPillBarView")]) {
-        SPKHideTrendingSearchesBar(bar);
+        MGHideTrendingSearchesBar(bar);
     }
 }
 
-static void SPKFindLiveExploreControllers(UIViewController *controller) {
+static void MGFindLiveExploreControllers(UIViewController *controller) {
     if (!controller)
         return;
 
     Class exploreClass = NSClassFromString(@"IGExploreViewController");
     if (exploreClass && [controller isKindOfClass:exploreClass])
-        SPKApplyTrendingSearchesToExploreController((IGExploreViewController *)controller);
+        MGApplyTrendingSearchesToExploreController((IGExploreViewController *)controller);
     if (controller.presentedViewController)
-        SPKFindLiveExploreControllers(controller.presentedViewController);
+        MGFindLiveExploreControllers(controller.presentedViewController);
     for (UIViewController *child in controller.childViewControllers)
-        SPKFindLiveExploreControllers(child);
+        MGFindLiveExploreControllers(child);
 }
 
-%group SPKHideTrendingSearchesLegacyHooks
+%group MGHideTrendingSearchesLegacyHooks
 
 %hook IGDSSegmentedPillBarView
 
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"HideTrendingSearches.didMoveToWindow");
-    if (SPKIsLegacyExploreSearchPillBar(self))
-        SPKHideTrendingSearchesBar(self);
+    MG_PERF_SCOPE(@"HideTrendingSearches.didMoveToWindow");
+    if (MGIsLegacyExploreSearchPillBar(self))
+        MGHideTrendingSearchesBar(self);
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize result = %orig;
-    if (SPKIsLegacyExploreSearchPillBar(self))
+    if (MGIsLegacyExploreSearchPillBar(self))
         result.height = 0.0;
     return result;
 }
 
 - (CGSize)sizeThatFits:(CGSize)size expanded:(BOOL)expanded {
     CGSize result = %orig;
-    if (SPKIsLegacyExploreSearchPillBar(self))
+    if (MGIsLegacyExploreSearchPillBar(self))
         result.height = 0.0;
     return result;
 }
@@ -85,24 +85,24 @@ static void SPKFindLiveExploreControllers(UIViewController *controller) {
 %end
 %end
 
-%group SPKHideTrendingSearchesModernHooks
+%group MGHideTrendingSearchesModernHooks
 
 %hook IGExploreChipBarView
 
 - (void)didMoveToWindow {
     %orig;
     if ([(UIView *)self window])
-        SPKHideTrendingSearchesBar(self);
+        MGHideTrendingSearchesBar(self);
 }
 
 - (void)layoutSubviews {
     %orig;
-    SPKHideTrendingSearchesBar(self);
+    MGHideTrendingSearchesBar(self);
 }
 
 - (void)configureWith:(id)topics {
     %orig;
-    SPKHideTrendingSearchesBar(self);
+    MGHideTrendingSearchesBar(self);
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
@@ -120,46 +120,46 @@ static void SPKFindLiveExploreControllers(UIViewController *controller) {
 %end
 %end
 
-%group SPKHideTrendingSearchesExploreControllerHooks
+%group MGHideTrendingSearchesExploreControllerHooks
 
 %hook IGExploreViewController
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    SPKApplyTrendingSearchesToExploreController(self);
+    MGApplyTrendingSearchesToExploreController(self);
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPKApplyTrendingSearchesToExploreController(self);
+    MGApplyTrendingSearchesToExploreController(self);
 }
 
 %end
 %end
 
-void SPKInstallHideTrendingSearchesHooksIfEnabled(void) {
+void MGInstallHideTrendingSearchesHooksIfEnabled(void) {
     // This feature is intentionally restart-gated. When disabled, no Explore
     // classes are hooked at all, leaving Instagram's chip-bar creation and
     // measurement path completely stock.
-    if (![SPKUtils getBoolPref:@"interface_hide_trending_searches"])
+    if (![MGUtils getBoolPref:@"interface_hide_trending_searches"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideTrendingSearchesLegacyHooks);
-        %init(SPKHideTrendingSearchesExploreControllerHooks);
+        %init(MGHideTrendingSearchesLegacyHooks);
+        %init(MGHideTrendingSearchesExploreControllerHooks);
 
-        gSPKModernExploreChipBarClass = SPKResolveIGClass(@"IGExploreChipBar.IGExploreChipBarView", nil);
-        if (gSPKModernExploreChipBarClass) {
-            %init(SPKHideTrendingSearchesModernHooks,
-                  IGExploreChipBarView = gSPKModernExploreChipBarClass);
+        gMGModernExploreChipBarClass = MGResolveIGClass(@"IGExploreChipBar.IGExploreChipBarView", nil);
+        if (gMGModernExploreChipBarClass) {
+            %init(MGHideTrendingSearchesModernHooks,
+                  IGExploreChipBarView = gMGModernExploreChipBarClass);
         }
 
-        SPKLog(@"General", @"[Sparkle HideTrendingSearches] hooks installed modernChipBar=%@",
-               gSPKModernExploreChipBarClass ? NSStringFromClass(gSPKModernExploreChipBarClass) : @"missing");
+        MGLog(@"General", @"[MartyGram HideTrendingSearches] hooks installed modernChipBar=%@",
+               gMGModernExploreChipBarClass ? NSStringFromClass(gMGModernExploreChipBarClass) : @"missing");
         dispatch_async(dispatch_get_main_queue(), ^{
             for (UIWindow *window in UIApplication.sharedApplication.windows)
-                SPKFindLiveExploreControllers(window.rootViewController);
+                MGFindLiveExploreControllers(window.rootViewController);
         });
     });
 }
