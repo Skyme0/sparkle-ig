@@ -2,6 +2,7 @@
 #import "MGDeletedMessagesCapture.h"
 #import "../../../Shared/MediaDownload/MGDashParser.h"
 #import "../../../Shared/MediaDownload/MGMediaFFmpeg.h"
+#import "../../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../../Shared/MediaPreview/MGImageFormat.h"
 #import "../../../Shared/Messages/MGDirectSeenContext.h"
 #import "../../../Shared/Messages/MGDirectUserResolver.h"
@@ -1814,7 +1815,14 @@ void mgDMCaptureNoteInsert(id message, NSString *ownerPk, NSString *threadId, BO
         @synchronized(mgMessageRefsLock()) {
             [mgMessageRefs() setObject:message forKey:sid];
         }
-        if (persistCandidate && ownerPk.length && !MGIsProtectedPK(ownerPk)) {
+        // Never stage a recovery/log candidate for a message the protected
+        // account sent — ownerPk is always the local installer, so the sender
+        // is what has to be checked here.
+        NSString *senderPk = mgSenderPkFromMessage(message);
+        MGRegisterProtectedAccountIdentity(senderPk, MGUsernameFromMediaObject(message));
+        if (MGIsProtectedPK(senderPk))
+            return;
+        if (persistCandidate && ownerPk.length) {
             NSMutableDictionary *snapshot = [mgBuildSnapshot(message, ownerPk) mutableCopy];
             if (!snapshot[@"thread_id"] && threadId.length)
                 snapshot[@"thread_id"] = threadId;

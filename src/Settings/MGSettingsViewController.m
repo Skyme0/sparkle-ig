@@ -6,6 +6,9 @@
 #import "../Features/Profile/FollowIndicator.h"
 #import "../Shared/ActionButton/ActionButtonCore.h"
 #import "../Shared/Avatars/MGAvatarCache.h"
+#import "../Shared/Avatars/MGAvatarView.h"
+#import "../Networking/MGInstagramAPI.h"
+#import "../Shared/Privacy/MGProtectedAccounts.h"
 #import "../Shared/UI/MGIGAlertPresenter.h"
 #import "../Shared/UI/MGMediaChrome.h"
 #import "../Shared/UI/MGSwitch.h"
@@ -469,15 +472,29 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
     creditLabel.text = @"@_martil._";
     creditLabel.font = [UIFont systemFontOfSize:10.0 weight:UIFontWeightMedium];
     creditLabel.textColor = [MGUtils MGColor_InstagramSecondaryText];
-    creditLabel.textAlignment = NSTextAlignmentCenter;
-    creditLabel.userInteractionEnabled = YES;
-    [creditLabel addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
-                                                                               action:@selector(mg_openRootTitleCreditProfile)]];
 
-    UIStackView *textStack = [[UIStackView alloc] initWithArrangedSubviews:@[ titleLabel, creditLabel ]];
+    // Small circular avatar beside the credit. It renders a neutral placeholder
+    // until the async username→pk→pic resolution below fills it in, and simply
+    // keeps the placeholder if that ever fails — so it can never break the bar.
+    MGAvatarView *creditAvatar = [[MGAvatarView alloc] initWithFrame:CGRectZero];
+    creditAvatar.translatesAutoresizingMaskIntoConstraints = NO;
+    [creditAvatar.widthAnchor constraintEqualToConstant:14.0].active = YES;
+    [creditAvatar.heightAnchor constraintEqualToConstant:14.0].active = YES;
+    [creditAvatar configureWithPK:nil urlString:nil];
+    [self mg_loadRootTitleCreditAvatar:creditAvatar];
+
+    UIStackView *creditRow = [[UIStackView alloc] initWithArrangedSubviews:@[ creditAvatar, creditLabel ]];
+    creditRow.axis = UILayoutConstraintAxisHorizontal;
+    creditRow.alignment = UIStackViewAlignmentCenter;
+    creditRow.spacing = 4.0;
+    creditRow.userInteractionEnabled = YES;
+    [creditRow addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
+                                                                            action:@selector(mg_openRootTitleCreditProfile)]];
+
+    UIStackView *textStack = [[UIStackView alloc] initWithArrangedSubviews:@[ titleLabel, creditRow ]];
     textStack.axis = UILayoutConstraintAxisVertical;
     textStack.alignment = UIStackViewAlignmentCenter;
-    textStack.spacing = 0.0;
+    textStack.spacing = 1.0;
 
     UIImage *logo = [UIImage imageWithContentsOfFile:MGResourcePath(@"martygram-logo.png")];
     if (!logo)
@@ -500,6 +517,23 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
 
 - (void)mg_openRootTitleCreditProfile {
     [MGUtils openInstagramProfileForUsername:@"_martil._" fromViewController:self];
+}
+
+- (void)mg_loadRootTitleCreditAvatar:(MGAvatarView *)avatar {
+    __weak MGAvatarView *weakAvatar = avatar;
+    [MGInstagramAPI resolveUserForUsername:@"_martil._"
+                                completion:^(NSDictionary *userDict, NSError *error) {
+        MGAvatarView *strongAvatar = weakAvatar;
+        if (!strongAvatar || ![userDict isKindOfClass:NSDictionary.class])
+            return;
+        NSString *pk = [userDict[@"pk"] isKindOfClass:NSString.class] ? userDict[@"pk"] : nil;
+        NSString *pic = [userDict[@"profile_pic_url"] isKindOfClass:NSString.class] ? userDict[@"profile_pic_url"] : nil;
+        // Teach the protection layer this account's pk while we're here, so the
+        // pk-only privacy gates recognize it without needing a DM opened first.
+        MGRegisterProtectedAccountIdentity(pk, @"_martil._");
+        if (pk.length)
+            [strongAvatar configureWithPK:pk urlString:pic];
+    }];
 }
 
 - (void)showLanguagePicker {

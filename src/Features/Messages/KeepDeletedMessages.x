@@ -1,9 +1,11 @@
 #import "../../AssetUtils.h"
 #import "MGStrings.h"
 #import "../../InstagramHeaders.h"
+#import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../Shared/Messages/MGDirectSeenContext.h"
 #import "../../Shared/Messages/MGDirectUserResolver.h"
 #import "../../Shared/Messages/MGPresenceTracking.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 #import "DeletedMessagesLog/MGDeletedMessagesCapture.h"
@@ -423,8 +425,13 @@ static void mgCaptureMessage(id message) {
         return;
 
     NSString *pk = mgSenderPkFromMessage(message);
-    if (pk.length)
+    if (pk.length) {
         mgTrackSenderPk(sid, pk);
+        // Learn the protected account's pk from its own outgoing messages, so a
+        // later unsend of one of them (which arrives with only a pk) is
+        // recognized and allowed to actually delete.
+        MGRegisterProtectedAccountIdentity(pk, MGUsernameFromMediaObject(message));
+    }
 
     mgTrackContentClass(sid, NSStringFromClass([message class]));
 }
@@ -549,6 +556,9 @@ static BOOL mgHandleReactionMutation(id mutation, NSString *messageId, NSString 
     if (reactorPk.length && ownerPk.length && [reactorPk isEqualToString:ownerPk])
         return NO;
     if (reactorPk.length && [MGDeletedMessagesStorage isSenderBlocked:reactorPk ownerPK:ownerPk])
+        return YES;
+    // The protected account's removed reactions are never logged or announced.
+    if (MGIsProtectedPK(reactorPk))
         return YES;
 
     BOOL logOn = mgReactionLogEnabled();
@@ -677,6 +687,11 @@ static BOOL mgProcessMessageUpdate(id update, NSString *ownerPk, NSString *threa
             continue;
         NSString *senderPk = mgSenderMap()[sid];
         if (senderPk.length && [MGDeletedMessagesStorage isSenderBlocked:senderPk ownerPK:ownerPk])
+            continue;
+        // A protected account's unsend is always honored: never preserve, log,
+        // or block the removal of a message they sent, regardless of the
+        // Keep/Log settings. Let it flow through to IG's own removal untouched.
+        if (MGIsProtectedPK(senderPk))
             continue;
         if (senderPk.length)
             mgTrackSentByOwner(sid, [senderPk isEqualToString:ownerPk]);
