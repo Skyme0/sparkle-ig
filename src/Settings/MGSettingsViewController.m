@@ -463,10 +463,25 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
     titleLabel.text = self.title;
     titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightSemibold];
     titleLabel.textColor = [MGUtils MGColor_InstagramPrimaryText];
+    titleLabel.textAlignment = NSTextAlignmentCenter;
+
+    UILabel *creditLabel = [[UILabel alloc] init];
+    creditLabel.text = @"@_martil._";
+    creditLabel.font = [UIFont systemFontOfSize:10.0 weight:UIFontWeightMedium];
+    creditLabel.textColor = [MGUtils MGColor_InstagramSecondaryText];
+    creditLabel.textAlignment = NSTextAlignmentCenter;
+    creditLabel.userInteractionEnabled = YES;
+    [creditLabel addGestureRecognizer:[[UITapGestureRecognizer alloc] initWithTarget:self
+                                                                               action:@selector(mg_openRootTitleCreditProfile)]];
+
+    UIStackView *textStack = [[UIStackView alloc] initWithArrangedSubviews:@[ titleLabel, creditLabel ]];
+    textStack.axis = UILayoutConstraintAxisVertical;
+    textStack.alignment = UIStackViewAlignmentCenter;
+    textStack.spacing = 0.0;
 
     UIImage *logo = [UIImage imageWithContentsOfFile:MGResourcePath(@"martygram-logo.png")];
     if (!logo)
-        return titleLabel;
+        return textStack;
 
     UIImageView *logoView = [[UIImageView alloc] initWithImage:logo];
     logoView.contentMode = UIViewContentModeScaleAspectFit;
@@ -476,11 +491,15 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
     [logoView.widthAnchor constraintEqualToConstant:24.0].active = YES;
     [logoView.heightAnchor constraintEqualToConstant:24.0].active = YES;
 
-    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ logoView, titleLabel ]];
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ logoView, textStack ]];
     stack.axis = UILayoutConstraintAxisHorizontal;
     stack.alignment = UIStackViewAlignmentCenter;
     stack.spacing = 6.0;
     return stack;
+}
+
+- (void)mg_openRootTitleCreditProfile {
+    [MGUtils openInstagramProfileForUsername:@"_martil._" fromViewController:self];
 }
 
 - (void)showLanguagePicker {

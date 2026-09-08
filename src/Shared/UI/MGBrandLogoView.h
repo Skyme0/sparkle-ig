@@ -2,8 +2,9 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-/// A premium, reusable vector-drawn MartyGram logo view with built-in twinkling
-/// and breathing micro-animations. It automatically scales to fit its bounds.
+/// A reusable MartyGram logo view (the bundled brand image) with built-in
+/// twinkling and breathing micro-animations. It automatically scales to fit
+/// its bounds.
 @interface MGBrandLogoView : UIView
 
 @property (nonatomic, strong, readonly) UIView *mainStarContainer;

@@ -11,6 +11,7 @@
 #import "../../Shared/UI/MGUserListViewController.h"
 #import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "MGDirectUserResolver.h"
 
 @implementation MGDirectThreadContext
@@ -1070,6 +1071,16 @@ static NSString *MGDirectManualSeenListHelpText(BOOL manualSeenEnabled) {
 }
 
 BOOL MGDirectManualSeenAppliesToSource(id source) {
+    // Protected threads never get a spoofed seen status, regardless of
+    // preference — the point is that this account can't be misled about
+    // whether their messages were actually read. Registering the scope here
+    // (keyed by threadId) also lets other hooks that only ever see a bare
+    // threadId, like Direct auto-save, recognize this thread later.
+    MGDirectThreadContext *protectionContext = MGDirectThreadContextFromSource(source);
+    MGRegisterProtectedScope(protectionContext.threadId, protectionContext.users);
+    if (MGUsersIncludeProtectedAccount(protectionContext.users) || MGIsProtectedScope(protectionContext.threadId))
+        return NO;
+
     BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
     NSArray<NSDictionary *> *threads = MGDirectManualSeenThreadList(manualSeenEnabled);
     if (threads.count == 0)

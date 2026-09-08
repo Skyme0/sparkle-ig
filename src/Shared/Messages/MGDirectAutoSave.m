@@ -16,6 +16,7 @@
 #import "../UI/MGUserListViewController.h"
 #import "MGDirectSeenContext.h"
 #import "MGDirectUserResolver.h"
+#import "../Privacy/MGProtectedAccounts.h"
 
 static NSString *const kMGDirectAutoSaveEnabledKey = @"msgs_auto_save";
 
@@ -47,6 +48,8 @@ NSString *MGDirectAutoSaveListTitle(void) {
 }
 
 BOOL MGDirectAutoSaveAppliesToThread(NSString *threadId) {
+    if (MGIsProtectedScope(threadId))
+        return NO;
     return MGAutoSaveFilterApplies(MGDirectAutoSaveFilterConfig(), threadId);
 }
 

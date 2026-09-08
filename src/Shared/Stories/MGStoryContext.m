@@ -10,6 +10,7 @@
 #import "../../Tweak.h"
 #import "../../Utils.h"
 #import "../ActionButton/ActionButtonLookupUtils.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "../Messages/MGDirectUserResolver.h"
 #import "../UI/MGIGAlertPresenter.h"
 #import "../UI/MGNotificationCenter.h"
@@ -614,8 +615,14 @@ BOOL MGStoryManualSeenListContainsUser(NSString *pk, BOOL manualSeenEnabled) {
 }
 
 BOOL MGStoryManualSeenAppliesToContext(MGStoryContext *context) {
-    BOOL manualSeenEnabled = [MGUtils getBoolPref:@"stories_manual_seen"];
     NSString *pk = MGStoryUserPKFromMediaObject(context.media);
+    MGRegisterProtectedAccountIdentity(pk, MGStoryUsernameForContext(context));
+    // A protected account's story always gets marked seen normally — never
+    // silently viewed.
+    if (MGIsProtectedPK(pk))
+        return NO;
+
+    BOOL manualSeenEnabled = [MGUtils getBoolPref:@"stories_manual_seen"];
     BOOL listed = MGStoryManualSeenListContainsUser(pk, manualSeenEnabled);
     return manualSeenEnabled ? !listed : listed;
 }

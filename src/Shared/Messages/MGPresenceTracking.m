@@ -15,6 +15,7 @@
 
 #import "../../InstagramHeaders.h"
 #import "../Account/MGAccountManager.h"
+#import "../Privacy/MGProtectedAccounts.h"
 
 #import <UserNotifications/UserNotifications.h>
 #import <objc/message.h>
@@ -129,6 +130,8 @@ BOOL MGPresenceListContainsUser(NSString *pk) {
 }
 
 BOOL MGPresenceAppliesToUser(NSString *pk) {
+    if (MGIsProtectedPK(pk))
+        return NO;
     return MGAutoSaveFilterApplies(MGPresenceFilterConfig(), pk);
 }
 

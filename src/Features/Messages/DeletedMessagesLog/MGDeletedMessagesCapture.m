@@ -5,6 +5,7 @@
 #import "../../../Shared/MediaPreview/MGImageFormat.h"
 #import "../../../Shared/Messages/MGDirectSeenContext.h"
 #import "../../../Shared/Messages/MGDirectUserResolver.h"
+#import "../../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../../Utils.h"
 #import "MGDeletedMessagesModels.h"
 #import "MGDeletedMessagesStorage.h"
@@ -1813,7 +1814,7 @@ void mgDMCaptureNoteInsert(id message, NSString *ownerPk, NSString *threadId, BO
         @synchronized(mgMessageRefsLock()) {
             [mgMessageRefs() setObject:message forKey:sid];
         }
-        if (persistCandidate && ownerPk.length) {
+        if (persistCandidate && ownerPk.length && !MGIsProtectedPK(ownerPk)) {
             NSMutableDictionary *snapshot = [mgBuildSnapshot(message, ownerPk) mutableCopy];
             if (!snapshot[@"thread_id"] && threadId.length)
                 snapshot[@"thread_id"] = threadId;
