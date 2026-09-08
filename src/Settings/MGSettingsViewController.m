@@ -10,6 +10,7 @@
 #import "../Shared/UI/MGIGAlertPresenter.h"
 #import "../Shared/UI/MGMediaChrome.h"
 #import "../Shared/UI/MGSwitch.h"
+#import "../Shared/MGResourceBundle.h"
 #import "../App/MGCore.h"
 #import "MGOnboardingViewController.h"
 #import "MGLanguagePicker.h"
@@ -530,6 +531,37 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
         self.applyRestartItem = nil;
     }
     MGMediaChromeSetTrailingTopBarItems(self.navigationItem, trailingItems);
+
+    // Only the root settings page (identified the same way the language
+    // selector is gated) shows the brand logo next to the title.
+    if (self.showsLanguageSelector && !self.navigationItem.titleView) {
+        self.navigationItem.titleView = [self mg_rootTitleView];
+    }
+}
+
+- (UIView *)mg_rootTitleView {
+    UILabel *titleLabel = [[UILabel alloc] init];
+    titleLabel.text = self.title;
+    titleLabel.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightSemibold];
+    titleLabel.textColor = [MGUtils MGColor_InstagramPrimaryText];
+
+    UIImage *logo = [UIImage imageWithContentsOfFile:MGResourcePath(@"martygram-logo.png")];
+    if (!logo)
+        return titleLabel;
+
+    UIImageView *logoView = [[UIImageView alloc] initWithImage:logo];
+    logoView.contentMode = UIViewContentModeScaleAspectFit;
+    logoView.layer.cornerRadius = 6.0;
+    logoView.clipsToBounds = YES;
+    logoView.translatesAutoresizingMaskIntoConstraints = NO;
+    [logoView.widthAnchor constraintEqualToConstant:24.0].active = YES;
+    [logoView.heightAnchor constraintEqualToConstant:24.0].active = YES;
+
+    UIStackView *stack = [[UIStackView alloc] initWithArrangedSubviews:@[ logoView, titleLabel ]];
+    stack.axis = UILayoutConstraintAxisHorizontal;
+    stack.alignment = UIStackViewAlignmentCenter;
+    stack.spacing = 6.0;
+    return stack;
 }
 
 - (void)showLanguagePicker {
