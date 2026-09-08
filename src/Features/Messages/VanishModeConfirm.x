@@ -1,5 +1,7 @@
 #import "../../Utils.h"
 #import "MGStrings.h"
+#import "../../Shared/Messages/MGDirectSeenContext.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
 
 static inline BOOL MGBlockDisappearingSwipeUpEnabled(void) {
     return [MGUtils getBoolPref:@"msgs_disable_vanish_swipe_up"];
@@ -7,6 +9,13 @@ static inline BOOL MGBlockDisappearingSwipeUpEnabled(void) {
 
 static inline BOOL MGHideVanishScreenshotEnabled(void) {
     return [MGUtils getBoolPref:@"msgs_hide_vanish_screenshot"];
+}
+
+// Never let a protected account's vanish-mode screenshot go unnoticed: stock
+// Instagram's own "screenshot taken" callback fires normally for their
+// thread, regardless of this installer's msgs_hide_vanish_screenshot setting.
+static inline BOOL MGVanishScreenshotHidingAppliesTo(id source) {
+    return MGHideVanishScreenshotEnabled() && !MGUsersIncludeProtectedAccount(MGDirectThreadContextFromSource(source).users);
 }
 
 %group MGShhConfirmHooks
@@ -121,7 +130,7 @@ static inline BOOL MGHideVanishScreenshotEnabled(void) {
 }
 
 - (void)messageListViewControllerDidTakeScreenshot:(id)arg1 isRecording:(BOOL)arg2 productType:(NSInteger)arg3 {
-    if (MGHideVanishScreenshotEnabled()) {
+    if (MGVanishScreenshotHidingAppliesTo(self)) {
         MGLog(@"General", @"[MartyGram] Suppressing vanish screenshot callback (thread controller)");
         return;
     }
@@ -147,7 +156,7 @@ static inline BOOL MGHideVanishScreenshotEnabled(void) {
 }
 
 - (void)messageListViewControllerDidTakeScreenshot:(id)arg1 isRecording:(BOOL)arg2 productType:(NSInteger)arg3 {
-    if (MGHideVanishScreenshotEnabled()) {
+    if (MGVanishScreenshotHidingAppliesTo(self)) {
         MGLog(@"General", @"[MartyGram] Suppressing vanish screenshot callback (thread controller)");
         return;
     }
@@ -158,7 +167,7 @@ static inline BOOL MGHideVanishScreenshotEnabled(void) {
 
 %hook IGDirectMessageListViewController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    if (MGHideVanishScreenshotEnabled()) {
+    if (MGVanishScreenshotHidingAppliesTo(self)) {
         MGLog(@"General", @"[MartyGram] Suppressing vanish screenshot callback (screenshot taken)");
         return;
     }
@@ -167,7 +176,7 @@ static inline BOOL MGHideVanishScreenshotEnabled(void) {
 }
 
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    if (MGHideVanishScreenshotEnabled()) {
+    if (MGVanishScreenshotHidingAppliesTo(self)) {
         MGLog(@"General", @"[MartyGram] Suppressing vanish screenshot callback (active capture)");
         return;
     }
