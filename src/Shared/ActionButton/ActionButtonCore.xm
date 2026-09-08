@@ -31,6 +31,7 @@
 #import "../UI/MGChrome.h"
 #import "../UI/MGIGAlertPresenter.h"
 #import "../UI/MGNotificationCenter.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "ActionButtonCore.h"
 #import "MGActionButtonConfiguration.h"
 #import "MGActionDescriptor.h"
@@ -3838,6 +3839,18 @@ void MGConfigureActionButton(UIButton *button, MGActionButtonContext *context) {
     }
 
     id media = MGResolveMediaForContext(context);
+
+    // The action button is how every "download/save/copy this" path across the
+    // app is reached (Feed, Stories, Instants, DM media, Profile, Audio, ...).
+    // Refusing to configure it at all for a protected account's media is a
+    // single choke point that closes all of those at once, rather than
+    // special-casing each surface that happens to route through here.
+    if (MGIsProtectedUsername(MGUsernameFromMediaObject(media))) {
+        button.hidden = YES;
+        button.menu = nil;
+        return;
+    }
+
     NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
     NSInteger currentIndex = MGResolveCurrentIndexForContext(context);
     NSArray<NSString *> *visibleActions = MGVisibleActionsForContext(context, media, entries, currentIndex);
