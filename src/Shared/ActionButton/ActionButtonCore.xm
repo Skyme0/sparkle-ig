@@ -3845,7 +3845,10 @@ void MGConfigureActionButton(UIButton *button, MGActionButtonContext *context) {
     // Refusing to configure it at all for a protected account's media is a
     // single choke point that closes all of those at once, rather than
     // special-casing each surface that happens to route through here.
-    if (MGIsProtectedUsername(MGUsernameFromMediaObject(media))) {
+    BOOL protectedMedia = context.source == MGActionButtonSourceDirect
+                              ? MGProtectedAccountAppliesToDirectSource(media, context.controller)
+                              : MGIsProtectedUsername(MGUsernameFromMediaObject(media));
+    if (protectedMedia) {
         button.hidden = YES;
         button.menu = nil;
         return;

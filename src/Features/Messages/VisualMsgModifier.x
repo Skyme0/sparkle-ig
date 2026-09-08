@@ -1,4 +1,3 @@
-#import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Utils.h"
 
@@ -15,7 +14,7 @@
     if ([MGUtils getBoolPref:@"msgs_disable_view_once"]) {
         // A protected account's view-once media stays view-once — never upgrade
         // theirs to replayable, so their single-view intent is respected.
-        if (mode == 0 && !MGIsProtectedUsername(MGUsernameFromMediaObject(self))) {
+        if (mode == 0 && !MGProtectedAccountAppliesToDirectSource(self, nil)) {
             mode = 1;
 
             MGLog(@"General", @"[MartyGram] Modifying visual message from read-once to replayable");

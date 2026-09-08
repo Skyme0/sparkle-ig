@@ -84,11 +84,15 @@ void MGDirectAutoSaveConsiderController(UIViewController *controller) {
     NSString *threadId = MGStringFromValue(thread.threadId);
     if (threadId.length == 0)
         return;
+    if (MGProtectedAccountAppliesToDirectSource(nil, controller))
+        return;
     if (!MGDirectAutoSaveAppliesToThread(threadId))
         return;
 
     id media = MGDirectResolvedMediaFromController(controller);
     if (!media)
+        return;
+    if (MGProtectedAccountAppliesToDirectSource(media, controller))
         return;
 
     NSString *username = MGDirectUsernameFromController(controller);

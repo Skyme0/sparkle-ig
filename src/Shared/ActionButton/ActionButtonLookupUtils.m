@@ -596,7 +596,7 @@ static NSString *MGUsernameForSenderPKInObjectGraph(id root, NSString *senderPk,
     return nil;
 }
 
-static NSString *MGDirectSenderPKFromMessage(id message) {
+NSString *MGDirectSenderPKFromMessage(id message) {
     if (!message)
         return nil;
 

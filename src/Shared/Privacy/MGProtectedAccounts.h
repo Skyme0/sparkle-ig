@@ -33,4 +33,11 @@ FOUNDATION_EXPORT BOOL MGIsProtectedPK(NSString *_Nullable pk);
 FOUNDATION_EXPORT void MGRegisterProtectedScope(NSString *_Nullable scopeId, NSArray<NSDictionary *> *_Nullable users);
 FOUNDATION_EXPORT BOOL MGIsProtectedScope(NSString *_Nullable scopeId);
 
+/// Returns YES when a Direct-media payload or its viewer/thread belongs to a
+/// protected account. This deliberately combines username, sender-pk, roster,
+/// and remembered-thread checks because current Instagram visual-message
+/// payloads do not consistently expose all four identifiers.
+FOUNDATION_EXPORT BOOL MGProtectedAccountAppliesToDirectSource(id _Nullable media,
+                                                               id _Nullable contextSource);
+
 NS_ASSUME_NONNULL_END

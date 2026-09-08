@@ -1,5 +1,8 @@
 #import "MGProtectedAccounts.h"
 
+#import "../ActionButton/ActionButtonLookupUtils.h"
+#import "../Messages/MGDirectSeenContext.h"
+
 static NSSet<NSString *> *MGProtectedUsernameSet(void) {
     static NSSet<NSString *> *set;
     static dispatch_once_t onceToken;
@@ -80,4 +83,33 @@ BOOL MGUsersIncludeProtectedAccount(NSArray<NSDictionary *> *users) {
         found = YES;
     }
     return found;
+}
+
+BOOL MGProtectedAccountAppliesToDirectSource(id media, id contextSource) {
+    NSString *username = MGUsernameFromMediaObject(media);
+    NSString *senderPK = MGDirectSenderPKFromMessage(media);
+    if (MGIsProtectedUsername(username)) {
+        MGRegisterProtectedAccountIdentity(senderPK, username);
+        return YES;
+    }
+    if (MGIsProtectedPK(senderPK))
+        return YES;
+
+    MGDirectThreadContext *context = MGDirectThreadContextFromSource(contextSource ?: media);
+    MGRegisterProtectedScope(context.threadId, context.users);
+    if (MGUsersIncludeProtectedAccount(context.users) || MGIsProtectedScope(context.threadId))
+        return YES;
+
+    // The viewer's sender resolver can recover a username through Instagram's
+    // Direct cache even when neither the visual message nor the thread roster
+    // exposes it directly.
+    if ([contextSource isKindOfClass:UIViewController.class]) {
+        NSString *resolvedUsername = MGDirectUsernameFromController((UIViewController *)contextSource);
+        if (MGIsProtectedUsername(resolvedUsername)) {
+            MGRegisterProtectedAccountIdentity(senderPK, resolvedUsername);
+            return YES;
+        }
+    }
+
+    return NO;
 }

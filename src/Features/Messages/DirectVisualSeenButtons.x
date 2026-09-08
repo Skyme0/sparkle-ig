@@ -6,6 +6,7 @@
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
 #import "../../Shared/Messages/MGDirectSeenContext.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Shared/Stories/MGStoryContext.h"
 #import "../../Shared/UI/MGChrome.h"
 #import "../../Tweak.h"
@@ -486,7 +487,8 @@ static void MGInstallDirectSeenButton(UIViewController *controller) {
         return;
 
     UIButton *seenButton = (UIButton *)[overlay viewWithTag:kMGDirectSeenButtonTag];
-    if (!MGShouldShowDirectVisualSeenButton()) {
+    if (!MGShouldShowDirectVisualSeenButton() ||
+        MGProtectedAccountAppliesToDirectSource(MGDirectCurrentMessageFromController(controller), controller)) {
         [seenButton removeFromSuperview];
         return;
     }

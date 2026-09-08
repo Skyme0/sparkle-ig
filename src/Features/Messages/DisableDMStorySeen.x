@@ -1,5 +1,4 @@
 #import "../../InstagramHeaders.h"
-#import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Tweak.h"
 #import "../../Utils.h"
@@ -11,8 +10,8 @@ static inline BOOL MGUnlimitedReplayEnabled(void) {
 // A protected account's visual message always marks seen normally: never
 // suppress the seen callback for a disappearing photo/video they sent, so they
 // get the same "seen" receipt stock Instagram would give them.
-static inline BOOL MGVisualMessageFromProtectedAccount(id visualMessage) {
-    return MGIsProtectedUsername(MGUsernameFromMediaObject(visualMessage));
+static inline BOOL MGVisualMessageFromProtectedAccount(id visualMessage, id viewer) {
+    return MGProtectedAccountAppliesToDirectSource(visualMessage, viewer);
 }
 
 static inline BOOL MGShouldBlockDMStoryAutoAdvance(void) {
@@ -27,7 +26,7 @@ static inline BOOL MGShouldPassThroughManualDirectSeen(id message) {
 
 %hook IGDirectVisualMessageViewerEventHandler
 - (void)visualMessageViewerController:(id)arg1 didBeginPlaybackForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
-    if (!MGUnlimitedReplayEnabled() || MGVisualMessageFromProtectedAccount(arg2)) {
+    if (!MGUnlimitedReplayEnabled() || MGVisualMessageFromProtectedAccount(arg2, arg1)) {
         return %orig;
     }
 
@@ -37,7 +36,7 @@ static inline BOOL MGShouldPassThroughManualDirectSeen(id message) {
 }
 
 - (void)visualMessageViewerController:(id)arg1 didEndPlaybackForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 mediaCurrentTime:(CGFloat)arg4 forNavType:(NSInteger)arg5 {
-    if (!MGUnlimitedReplayEnabled() || MGVisualMessageFromProtectedAccount(arg2)) {
+    if (!MGUnlimitedReplayEnabled() || MGVisualMessageFromProtectedAccount(arg2, arg1)) {
         return %orig;
     }
 
