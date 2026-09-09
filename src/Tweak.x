@@ -18,12 +18,10 @@
 // A protected account's screenshot detection is never disabled, regardless of
 // this installer's msgs_disable_screenshot_detection setting. `subject` is
 // whatever identifying object a given hook has on hand (a visual message, a
-// story viewModel, a controller/session) and is checked three ways: directly
-// (does it resolve to a protected username?), as a Direct thread (does the
-// active/resolvable DM thread include the protected account?), and against
-// whichever story is currently on screen. Hooks that only have a bare
-// controller/session still benefit from the latter two, which don't depend
-// on `subject` resolving to anything itself.
+// story viewModel, a controller/session) and is checked against the current
+// Direct sender plus whichever story is currently on screen. Controller-based
+// checks are deliberately repeated for every event so group-chat swipes cannot
+// leave the decision stuck on the first item.
 static inline BOOL MGScreenshotSubjectIsProtected(id subject) {
     if (MGProtectedAccountAppliesToDirectSource(subject, subject))
         return YES;
@@ -272,7 +270,10 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 // Disable anti-screenshot feature on visual messages
 %hook IGStoryViewerContainerView
 - (void)setShouldBlockScreenshot:(BOOL)arg1 viewModel:(id)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2);
+    BOOL shouldBlock = arg1;
+    if ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(arg2))
+        shouldBlock = NO;
+    %orig(shouldBlock, arg2);
 }
 %end
 
@@ -295,31 +296,11 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 }
 %end
 
-%hook IGDirectVisualMessageScreenshotSafetyLogger
-- (id)initWithUserSession:(id)arg1 entryPoint:(NSInteger)arg2 {
-    if ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(arg1)) {
-        MGLog(@"General", @"[MartyGram] Disable visual message screenshot safety logger");
-        return nil;
-    }
-
-    return %orig;
-}
-%end
-
-%hook IGScreenshotObserver
-- (id)initForController:(id)arg1 {
-    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg1);
-}
-%end
-
-%hook IGScreenshotObserverDelegate
-- (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
-}
-- (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
-}
-%end
+// Keep Instagram's observer and safety logger alive for the viewer lifetime.
+// Removing either during initialization makes that first decision permanent:
+// opening somebody else's group item first would leave nothing to react when
+// the viewer advances to protected media. Suppression happens only in the
+// surrounding per-event controller/service callbacks.
 
 %hook IGDirectMediaViewerViewController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
