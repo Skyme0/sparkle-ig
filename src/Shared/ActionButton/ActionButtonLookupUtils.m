@@ -600,21 +600,36 @@ NSString *MGDirectSenderPKFromMessage(id message) {
     if (!message)
         return nil;
 
-    NSMutableArray *candidates = [NSMutableArray arrayWithObject:message];
-    id envelope = MGObjectForSelector(message, @"message");
-    if (!envelope)
-        envelope = MGKVCObject(message, @"message");
-    if (envelope)
-        [candidates addObject:envelope];
+    NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
+    NSMutableSet<NSValue *> *seen = [NSMutableSet set];
+    MGAppendUniqueObject(queue, seen, message, @"root", 0);
 
-    id metadata = MGObjectForSelector(envelope ?: message, @"metadata");
-    if (!metadata)
-        metadata = MGKVCObject(envelope ?: message, @"metadata");
-    if (metadata)
-        [candidates addObject:metadata];
+    NSUInteger processed = 0;
+    const NSUInteger kMaxNodes = 80;
+    NSArray<NSString *> *nestedKeys = @[
+        @"message", @"messageItem", @"directMessage", @"visualMessage",
+        @"metadata", @"media", @"item", @"currentMessage", @"parentMessage",
+        @"sender", @"senderUser", @"fromUser", @"messageUser", @"author", @"owner", @"user"
+    ];
+    NSSet<NSString *> *userRelationKeys = [NSSet setWithArray:@[
+        @"sender", @"senderUser", @"fromUser", @"messageUser", @"author", @"owner"
+    ]];
 
-    for (id candidate in candidates) {
-        for (NSString *key in @[ @"senderPk", @"senderPK", @"senderId", @"senderID", @"authorPk", @"authorPK", @"userPk", @"userPK" ]) {
+    while (queue.count > 0 && processed < kMaxNodes) {
+        NSDictionary *node = queue.firstObject;
+        [queue removeObjectAtIndex:0];
+        processed++;
+
+        id candidate = node[@"obj"];
+        NSString *path = node[@"path"];
+        NSUInteger depth = [node[@"depth"] unsignedIntegerValue];
+        for (NSString *key in @[
+                 @"senderPk", @"senderPK", @"senderId", @"senderID",
+                 @"senderUserPk", @"senderUserPK", @"senderUserId", @"senderUserID",
+                 @"fromUserPk", @"fromUserPK", @"fromUserId", @"fromUserID",
+                 @"authorPk", @"authorPK", @"authorId", @"authorID",
+                 @"userPk", @"userPK"
+             ]) {
             id value = MGObjectForSelector(candidate, key);
             if (!value)
                 value = MGKVCObject(candidate, key);
@@ -624,9 +639,43 @@ NSString *MGDirectSenderPKFromMessage(id message) {
                 return pk;
             }
         }
+
+        if (depth >= 4)
+            continue;
+
+        for (NSString *key in nestedKeys) {
+            id child = MGObjectForSelector(candidate, key);
+            if (!child)
+                child = MGKVCObject(candidate, key);
+            if (!child)
+                continue;
+
+            if ([userRelationKeys containsObject:key]) {
+                NSString *pk = MGUserPKStringFromObject(child);
+                if (pk.length > 0) {
+                    MGDMTrace(@"senderPk resolved from %@.%@ user object = %@", MGClassName(candidate), key, pk);
+                    return pk;
+                }
+            }
+
+            NSArray *children = MGArrayFromCollection(child);
+            if (children) {
+                NSUInteger index = 0;
+                for (id item in children) {
+                    MGAppendUniqueObject(queue, seen, item,
+                                         [NSString stringWithFormat:@"%@.%@[%lu]", path, key, (unsigned long)index],
+                                         depth + 1);
+                    index++;
+                }
+            } else {
+                MGAppendUniqueObject(queue, seen, child,
+                                     [NSString stringWithFormat:@"%@.%@", path, key],
+                                     depth + 1);
+            }
+        }
     }
 
-    MGDMTrace(@"senderPk not found on currentMessage/message.metadata");
+    MGDMTrace(@"senderPk not found in visual-message graph");
     return nil;
 }
 

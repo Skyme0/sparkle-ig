@@ -22,8 +22,8 @@
 // Direct sender plus whichever story is currently on screen. Controller-based
 // checks are deliberately repeated for every event so group-chat swipes cannot
 // leave the decision stuck on the first item.
-static inline BOOL MGScreenshotSubjectIsProtected(id subject) {
-    if (MGProtectedAccountAppliesToDirectSource(subject, subject))
+static inline BOOL MGScreenshotSubjectIsProtected(id subject, id contextSource) {
+    if (MGProtectedAccountAppliesToDirectSource(subject, contextSource ?: subject))
         return YES;
     MGStoryContext *activeStory = MGStoryContextFromOverlay(MGStoryActiveOverlay());
     if (activeStory && MGIsProtectedUsername(MGStoryUsernameForContext(activeStory)))
@@ -31,9 +31,9 @@ static inline BOOL MGScreenshotSubjectIsProtected(id subject) {
     return NO;
 }
 
-#define VOID_HANDLESCREENSHOT_SUBJECT(orig, subject) \
-    ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(subject)) ? nil : orig;
-#define NONVOID_HANDLESCREENSHOT_SUBJECT(orig, subject) return VOID_HANDLESCREENSHOT_SUBJECT(orig, subject)
+#define VOID_HANDLESCREENSHOT_SUBJECT(orig, subject, contextSource) \
+    ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(subject, contextSource)) ? nil : orig;
+#define NONVOID_HANDLESCREENSHOT_SUBJECT(orig, subject, contextSource) return VOID_HANDLESCREENSHOT_SUBJECT(orig, subject, contextSource)
 
 ///////////////////////////////////////////////////////////
 
@@ -271,7 +271,7 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 %hook IGStoryViewerContainerView
 - (void)setShouldBlockScreenshot:(BOOL)arg1 viewModel:(id)arg2 {
     BOOL shouldBlock = arg1;
-    if ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(arg2))
+    if ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] && !MGScreenshotSubjectIsProtected(arg2, self))
         shouldBlock = NO;
     %orig(shouldBlock, arg2);
 }
@@ -280,19 +280,19 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 // Disable screenshot logging/detection
 %hook IGDirectVisualMessageViewerSession
 - (id)visualMessageViewerController:(id)arg1 didDetectScreenshotForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
-    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2);
+    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2, arg1);
 }
 %end
 
 %hook IGDirectVisualMessageReplayService
 - (id)visualMessageViewerController:(id)arg1 didDetectScreenshotForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
-    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2);
+    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2, arg1);
 }
 %end
 
 %hook IGDirectVisualMessageReportService
 - (id)visualMessageViewerController:(id)arg1 didDetectScreenshotForVisualMessage:(id)arg2 atIndex:(NSInteger)arg3 {
-    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2);
+    NONVOID_HANDLESCREENSHOT_SUBJECT(%orig, arg2, arg1);
 }
 %end
 
@@ -304,37 +304,37 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 
 %hook IGDirectMediaViewerViewController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 %end
 
 %hook IGStoryViewerViewController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 %end
 
 %hook IGSundialFeedViewController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 %end
 
 %hook IGDirectVisualMessageViewerController
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 %end
 
