@@ -15,7 +15,7 @@ static inline BOOL MGHideVanishScreenshotEnabled(void) {
 // Instagram's own "screenshot taken" callback fires normally for their
 // thread, regardless of this installer's msgs_hide_vanish_screenshot setting.
 static inline BOOL MGVanishScreenshotHidingAppliesTo(id source) {
-    return MGHideVanishScreenshotEnabled() && !MGUsersIncludeProtectedAccount(MGDirectThreadContextFromSource(source).users);
+    return MGHideVanishScreenshotEnabled() && !MGProtectedAccountAppliesToDirectSource(nil, source);
 }
 
 %group MGShhConfirmHooks

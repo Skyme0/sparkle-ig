@@ -2053,7 +2053,20 @@ static NSInteger MGResolveCurrentIndexForContext(MGActionButtonContext *context)
 
 static NSArray<MGResolvedMediaEntry *> *MGBulkEntriesForContext(MGActionButtonContext *context) {
     id bulkMedia = MGResolveBulkMediaForContext(context);
-    return MGEntriesFromMedia(bulkMedia);
+    NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(bulkMedia);
+    if (context.source != MGActionButtonSourceDirect)
+        return entries;
+
+    NSMutableArray<MGResolvedMediaEntry *> *allowed = [NSMutableArray arrayWithCapacity:entries.count];
+    for (MGResolvedMediaEntry *entry in entries) {
+        id sourceObject = entry.metadataObject ?: entry.mediaObject;
+        // Bulk entries can come from several senders in the same group. Do not
+        // pass the current controller here: sender identity must come from this
+        // entry itself, never from whichever group message is currently open.
+        if (!MGProtectedAccountAppliesToDirectSource(sourceObject, nil))
+            [allowed addObject:entry];
+    }
+    return allowed;
 }
 
 static NSArray<MGResolvedMediaEntry *> *MGDownloadableEntries(NSArray<MGResolvedMediaEntry *> *entries) {
@@ -2441,8 +2454,7 @@ static BOOL MGIsActionVisible(MGActionButtonContext *context,
         return context.repostHandler != nil;
     }
     if (MGIsBulkChildActionIdentifier(identifier)) {
-        id bulkMedia = MGResolveBulkMediaForContext(context);
-        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
+        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
         if (bulkEntries.count <= 1)
             return NO;
         if (MGIsBulkDownloadActionIdentifier(identifier)) {
@@ -3379,7 +3391,7 @@ BOOL MGExecuteActionIdentifier(NSString *identifier, MGActionButtonContext *cont
     NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
     if (MGIsBulkChildActionIdentifier(identifier)) {
         id bulkMedia = MGResolveBulkMediaForContext(context);
-        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
+        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
         if (bulkEntries.count > 0) {
             media = bulkMedia ?: media;
             entries = bulkEntries;
@@ -3553,7 +3565,7 @@ static NSArray<UIMenuElement *> *MGBuildBulkMenuChildren(MGActionButtonConfigura
                                                           NSString *sectionIconName,
                                                           BOOL collapsible) {
     id bulkMedia = MGResolveBulkMediaForContext(context);
-    NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
+    NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
     if (bulkEntries.count <= 1)
         return @[];
 
@@ -3602,7 +3614,7 @@ static NSArray<UIMenuElement *> *MGBuildBulkMenuChildren(MGActionButtonConfigura
                                                         handler:^(__unused UIAction *action) {
                                                             // Re-resolve at tap time as well, in case the carousel changed.
                                                             id tapBulkMedia = MGResolveBulkMediaForContext(context);
-                                                            NSArray<MGResolvedMediaEntry *> *tapBulkEntries = MGDownloadableEntries(MGEntriesFromMedia(tapBulkMedia));
+                                                            NSArray<MGResolvedMediaEntry *> *tapBulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
                                                             if (tapBulkEntries.count == 0)
                                                                 return;
                                                             NSString *tapBulkUsername = MGResolvedBulkUsernameForContext(context, tapBulkEntries, tapBulkMedia);
@@ -3883,8 +3895,7 @@ void MGConfigureActionButton(UIButton *button, MGActionButtonContext *context) {
                                                                                             topicTitle:context.settingsTitle ?: MGActionButtonTopicTitleForSource(context.source)
                                                                                       supportedActions:context.supportedActions ?: MGActionButtonSupportedActionsForSource(context.source)
                                                                                        defaultSections:MGActionButtonDefaultSectionsForSource(context.source)];
-    id bulkMedia = MGResolveBulkMediaForContext(context);
-    NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
+    NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
     NSString *menuSignature = MGActionButtonMenuSignature(context, configuration, visibleActions, defaultIdentifier, bulkEntries.count);
     NSString *existingSignature = objc_getAssociatedObject(button, kMGActionButtonMenuSignatureAssocKey);
     if ([existingSignature isEqualToString:menuSignature] && button.menu != nil) {

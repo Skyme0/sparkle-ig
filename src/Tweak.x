@@ -25,9 +25,7 @@
 // controller/session still benefit from the latter two, which don't depend
 // on `subject` resolving to anything itself.
 static inline BOOL MGScreenshotSubjectIsProtected(id subject) {
-    if (MGIsProtectedUsername(MGUsernameFromMediaObject(subject)))
-        return YES;
-    if (MGUsersIncludeProtectedAccount(MGDirectThreadContextFromSource(subject).users))
+    if (MGProtectedAccountAppliesToDirectSource(subject, subject))
         return YES;
     MGStoryContext *activeStory = MGStoryContextFromOverlay(MGStoryActiveOverlay());
     if (activeStory && MGIsProtectedUsername(MGStoryUsernameForContext(activeStory)))

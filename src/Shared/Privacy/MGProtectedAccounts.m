@@ -96,8 +96,12 @@ BOOL MGProtectedAccountAppliesToDirectSource(id media, id contextSource) {
         return YES;
 
     MGDirectThreadContext *context = MGDirectThreadContextFromSource(contextSource ?: media);
-    MGRegisterProtectedScope(context.threadId, context.users);
-    if (MGUsersIncludeProtectedAccount(context.users) || MGIsProtectedScope(context.threadId))
+    BOOL rosterIncludesProtectedAccount = MGUsersIncludeProtectedAccount(context.users);
+
+    // Reading the roster above also learns the protected account's PK. In a
+    // group, use that identity only when it matches this message's sender;
+    // membership by itself must not turn protection on for every participant.
+    if (MGIsProtectedPK(senderPK))
         return YES;
 
     // The viewer's sender resolver can recover a username through Instagram's
@@ -109,6 +113,15 @@ BOOL MGProtectedAccountAppliesToDirectSource(id media, id contextSource) {
             MGRegisterProtectedAccountIdentity(senderPK, resolvedUsername);
             return YES;
         }
+    }
+
+    // A one-to-one thread has exactly one remote identity, so its roster/scope
+    // is a safe fallback when a visual-message payload omits sender fields. A
+    // group must stay sender-specific and never enter the thread-wide cache.
+    if (!context.isGroup) {
+        MGRegisterProtectedScope(context.threadId, context.users);
+        if (rosterIncludesProtectedAccount || MGIsProtectedScope(context.threadId))
+            return YES;
     }
 
     return NO;
