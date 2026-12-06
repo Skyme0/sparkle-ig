@@ -2,14 +2,14 @@
 
 // IG 453 rewrote the flag controller in Swift: its flag button argument is
 // non-optional and its ivar lost the leading underscore.
-static BOOL SPKFlagControllerIsSwift = NO;
+static BOOL MGFlagControllerIsSwift = NO;
 
-%group SPKHideFlagButtonHooks
+%group MGHideFlagButtonHooks
 
 %hook IGDirectThreadLabelButtonComponent
 
 - (id)makeLabelButtonWithTintColor:(id)color {
-    if ([SPKUtils getBoolPref:@"msgs_hide_flag_btn"]) {
+    if ([MGUtils getBoolPref:@"msgs_hide_flag_btn"]) {
         return nil;
     }
     return %orig;
@@ -20,7 +20,7 @@ static BOOL SPKFlagControllerIsSwift = NO;
 %hook IGDirectThreadViewRightBarButtonsFeatureController
 
 - (id)labelButtonWithTintColor:(id)color {
-    if ([SPKUtils getBoolPref:@"msgs_hide_flag_btn"]) {
+    if ([MGUtils getBoolPref:@"msgs_hide_flag_btn"]) {
         return nil;
     }
     return %orig;
@@ -31,21 +31,21 @@ static BOOL SPKFlagControllerIsSwift = NO;
 %hook IGDirectThreadFlagController
 
 - (id)initWithUserSession:(id)session threadId:(id)threadId threadIsFlagged:(_Bool)flagged flagButton:(id)button presentingViewController:(id)controller {
-    if ([SPKUtils getBoolPref:@"msgs_hide_flag_btn"]) {
+    if ([MGUtils getBoolPref:@"msgs_hide_flag_btn"]) {
         if ([button isKindOfClass:[UIView class]]) {
             ((UIView *)button).hidden = YES;
         } else if ([button isKindOfClass:[UIBarButtonItem class]]) {
             ((UIBarButtonItem *)button).customView.hidden = YES;
         }
-        return %orig(session, threadId, flagged, SPKFlagControllerIsSwift ? button : nil, controller);
+        return %orig(session, threadId, flagged, MGFlagControllerIsSwift ? button : nil, controller);
     }
     return %orig;
 }
 
 - (void)updateThreadIsFlagged:(_Bool)flagged {
     %orig;
-    if ([SPKUtils getBoolPref:@"msgs_hide_flag_btn"]) {
-        id barBtn = [SPKUtils getIvarForObj:self name:"_flagBarButtonItem"] ?: [SPKUtils getIvarForObj:self name:"flagBarButtonItem"];
+    if ([MGUtils getBoolPref:@"msgs_hide_flag_btn"]) {
+        id barBtn = [MGUtils getIvarForObj:self name:"_flagBarButtonItem"] ?: [MGUtils getIvarForObj:self name:"flagBarButtonItem"];
         if ([barBtn isKindOfClass:[UIBarButtonItem class]]) {
             ((UIBarButtonItem *)barBtn).customView.hidden = YES;
         }
@@ -56,8 +56,8 @@ static BOOL SPKFlagControllerIsSwift = NO;
 
 %end
 
-extern "C" void SPKInstallHideFlagButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"msgs_hide_flag_btn"])
+extern "C" void MGInstallHideFlagButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"msgs_hide_flag_btn"])
         return;
 
     static dispatch_once_t onceToken;
@@ -66,8 +66,8 @@ extern "C" void SPKInstallHideFlagButtonHooksIfEnabled(void) {
         Class flagController = objc_getClass("IGDirectThreadFlagController");
         if (!flagController) {
             flagController = objc_getClass("_TtC28IGDirectThreadFlagController28IGDirectThreadFlagController");
-            SPKFlagControllerIsSwift = flagController != Nil;
+            MGFlagControllerIsSwift = flagController != Nil;
         }
-        %init(SPKHideFlagButtonHooks, IGDirectThreadFlagController = flagController);
+        %init(MGHideFlagButtonHooks, IGDirectThreadFlagController = flagController);
     });
 }

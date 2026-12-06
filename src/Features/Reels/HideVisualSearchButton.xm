@@ -1,19 +1,19 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-static inline BOOL SPKHideReelsVisualSearchEnabled(void) {
-    return [SPKUtils getBoolPref:@"reels_hide_visual_search_btn"];
+static inline BOOL MGHideReelsVisualSearchEnabled(void) {
+    return [MGUtils getBoolPref:@"reels_hide_visual_search_btn"];
 }
 
 // The reels column decides visibility inside its own Swift layout, so the view
 // model answer alone does not keep the button out. Hiding the lazy view before
 // layout runs lets the column close the gap by itself.
-static void SPKHideReelsVisualSearchButton(UIView *ufi) {
-    if (!SPKHideReelsVisualSearchEnabled())
+static void MGHideReelsVisualSearchButton(UIView *ufi) {
+    if (!MGHideReelsVisualSearchEnabled())
         return;
 
     for (NSString *ivarName in @[ @"lazyVisualSearchButton", @"_lazyVisualSearchButton" ]) {
-        id lazyView = [SPKUtils getIvarForObj:ufi name:ivarName.UTF8String];
+        id lazyView = [MGUtils getIvarForObj:ufi name:ivarName.UTF8String];
         if (![lazyView respondsToSelector:@selector(hide)])
             continue;
 
@@ -22,30 +22,30 @@ static void SPKHideReelsVisualSearchButton(UIView *ufi) {
     }
 }
 
-%group SPKHideVisualSearchReelsColumnHooks
+%group MGHideVisualSearchReelsColumnHooks
 
 %hook IGSundialViewerVerticalUFI
 - (void)configureWithViewModel:(id)model {
     %orig;
-    SPKHideReelsVisualSearchButton(self);
+    MGHideReelsVisualSearchButton(self);
 }
 - (void)configureWithMedia:(id)media interactionCountVisibilityHelper:(id)helper {
     %orig;
-    SPKHideReelsVisualSearchButton(self);
+    MGHideReelsVisualSearchButton(self);
 }
 - (void)layoutSubviews {
-    SPKHideReelsVisualSearchButton(self);
+    MGHideReelsVisualSearchButton(self);
     %orig;
 }
 %end
 
 %end
 
-%group SPKHideVisualSearchButtonHooks
+%group MGHideVisualSearchButtonHooks
 
 %hook IGSundialViewerUFIViewModel
 - (BOOL)shouldShowVisualSearchButton {
-    if (SPKHideReelsVisualSearchEnabled()) {
+    if (MGHideReelsVisualSearchEnabled()) {
         return NO;
     }
 
@@ -55,14 +55,14 @@ static void SPKHideReelsVisualSearchButton(UIView *ufi) {
 
 %end
 
-extern "C" void SPKInstallHideVisualSearchButtonHooksIfEnabled(void) {
+extern "C" void MGInstallHideVisualSearchButtonHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideVisualSearchButtonHooks);
+        %init(MGHideVisualSearchButtonHooks);
 
-        Class ufiClass = SPKReelsVerticalUFIClass();
+        Class ufiClass = MGReelsVerticalUFIClass();
         if (ufiClass) {
-            %init(SPKHideVisualSearchReelsColumnHooks, IGSundialViewerVerticalUFI = ufiClass);
+            %init(MGHideVisualSearchReelsColumnHooks, IGSundialViewerVerticalUFI = ufiClass);
         }
     });
 }

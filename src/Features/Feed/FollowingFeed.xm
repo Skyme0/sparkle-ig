@@ -11,11 +11,11 @@
 // IGHomeFeedPickerMenuItem enum value (stable across 410→436).
 static NSInteger const IGHomeFeedPickerMenuItemFollowing = 5;
 
-static BOOL SPKFollowingFeedEnabled(void) {
-    return [[SPKUtils getStringPref:@"feed_mode"] isEqualToString:@"following"];
+static BOOL MGFollowingFeedEnabled(void) {
+    return [[MGUtils getStringPref:@"feed_mode"] isEqualToString:@"following"];
 }
 
-%group SPKFollowingFeedHooks
+%group MGFollowingFeedHooks
 
 #pragma mark - Picker dropdown order
 
@@ -27,7 +27,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
                analyticsModule:(id)analyticsModule
           navigationController:(id)navigationController
     isForYouContentLaneEnabled:(BOOL)forYouEnabled {
-    if (!SPKFollowingFeedEnabled() || ![menuItems isKindOfClass:[NSArray class]])
+    if (!MGFollowingFeedEnabled() || ![menuItems isKindOfClass:[NSArray class]])
         return %orig;
     // Surface "Following" at the top of the picker dropdown.
     NSMutableArray *items = menuItems.mutableCopy;
@@ -43,7 +43,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
 %hook IGUserSession
 
 - (id)selectedMainFeedViewModel {
-    if (SPKFollowingFeedEnabled()) {
+    if (MGFollowingFeedEnabled()) {
         // 453 renamed _followingMainFeedViewModel to followingLaneMainFeedViewModel.
         // Probe both and fall back to %orig, so a future rename degrades instead of
         // throwing an unrecognized selector during launch.
@@ -69,7 +69,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
 // Persisted "preferred content lane" (EU DSA): returning 1 = Following. Kept for
 // versions/paths that read it (not always called on 436).
 - (NSInteger)feedStickyContentLaneSelection {
-    if (!SPKFollowingFeedEnabled())
+    if (!MGFollowingFeedEnabled())
         return %orig;
     return 1;
 }
@@ -104,7 +104,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
                             isInFollowingTab:(BOOL)isInFollowingTab
           useShimmerLoadingWhenNoStoriesTray:(BOOL)useShimmer
                          mainFeedDataFetcher:(id)dataFetcher {
-    if (SPKFollowingFeedEnabled()) {
+    if (MGFollowingFeedEnabled()) {
         paginationSource = @"following";
         isInFollowingTab = YES;
     }
@@ -126,13 +126,13 @@ static BOOL SPKFollowingFeedEnabled(void) {
                       sessionTracker:(id)sessionTracker
                      analyticsModule:(id)analyticsModule
                        useNewUIGraph:(BOOL)useNewGraph {
-    if (SPKFollowingFeedEnabled())
+    if (MGFollowingFeedEnabled())
         paginationSource = @"following";
     return %orig;
 }
 
 - (void)updatePaginationSource:(id)paginationSource nextMaxID:(id)nextMaxID {
-    if (SPKFollowingFeedEnabled())
+    if (MGFollowingFeedEnabled())
         return %orig(@"following", nextMaxID);
     %orig;
 }
@@ -156,7 +156,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
                              paginationSource:(id)paginationSource
                           secondaryFeedFilter:(id)secondaryFeedFilter
                                   vpvdSeenIds:(id)seenIds {
-    if (SPKFollowingFeedEnabled() && [paginationSource isEqual:@"following"]) {
+    if (MGFollowingFeedEnabled() && [paginationSource isEqual:@"following"]) {
         reason = 3;
     }
     return %orig;
@@ -171,7 +171,7 @@ static BOOL SPKFollowingFeedEnabled(void) {
 %hook IGStoryTrayCellViewModel
 
 - (double)avatarSizeAdjustment {
-    if (SPKFollowingFeedEnabled() && [self respondsToSelector:@selector(module)]) {
+    if (MGFollowingFeedEnabled() && [self respondsToSelector:@selector(module)]) {
         NSString *module = ((NSString * (*)(id, SEL)) objc_msgSend)(self, @selector(module));
         if ([module isKindOfClass:[NSString class]] && [module hasPrefix:@"feed_timeline"]) {
             return 28.5;
@@ -184,21 +184,21 @@ static BOOL SPKFollowingFeedEnabled(void) {
 
 %end
 
-extern "C" void SPKInstallFollowingFeedHooksIfEnabled(void) {
+extern "C" void MGInstallFollowingFeedHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        Class picker = SPKResolveIGClass(@"IGHomeFeedPicker.IGHomeFeedPickerMenuController", @"IGHomeFeedPickerMenuController");
-        Class dsa = SPKResolveIGClass(@"IGDSAShared.IGDSAGatingManager", @"IGDSAGatingManager");
-        Class factory = SPKResolveIGClass(@"IGMainFeedDataFetcherKit.IGMainFeedRequestConfigFactory", @"IGMainFeedRequestConfigFactory");
-        Class tray = SPKResolveIGClass(@"IGStoryTrayUIModels.IGStoryTrayCellViewModel", @"IGStoryTrayCellViewModel");
+        Class picker = MGResolveIGClass(@"IGHomeFeedPicker.IGHomeFeedPickerMenuController", @"IGHomeFeedPickerMenuController");
+        Class dsa = MGResolveIGClass(@"IGDSAShared.IGDSAGatingManager", @"IGDSAGatingManager");
+        Class factory = MGResolveIGClass(@"IGMainFeedDataFetcherKit.IGMainFeedRequestConfigFactory", @"IGMainFeedRequestConfigFactory");
+        Class tray = MGResolveIGClass(@"IGStoryTrayUIModels.IGStoryTrayCellViewModel", @"IGStoryTrayCellViewModel");
 
-        SPKLog(@"FollowingFeed", @"installing hooks — picker=%@ dsa=%@ factory=%@ tray=%@ session=%@ viewModel=%@",
+        MGLog(@"FollowingFeed", @"installing hooks — picker=%@ dsa=%@ factory=%@ tray=%@ session=%@ viewModel=%@",
                picker ? @"OK" : @"NIL", dsa ? @"OK" : @"NIL", factory ? @"OK" : @"NIL",
                tray ? @"OK" : @"NIL",
                objc_getClass("IGUserSession") ? @"OK" : @"NIL",
                objc_getClass("IGMainFeedViewModel") ? @"OK" : @"NIL");
 
-        %init(SPKFollowingFeedHooks,
+        %init(MGFollowingFeedHooks,
                        IGHomeFeedPickerMenuController = picker,
                        IGDSAGatingManager = dsa,
                        IGMainFeedRequestConfigFactory = factory,

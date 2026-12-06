@@ -3,16 +3,16 @@
 
 #import <objc/runtime.h>
 
-static NSString *const kSPKHideCommentEmojiBarPref = @"general_comments_hide_emoji_bar";
+static NSString *const kMGHideCommentEmojiBarPref = @"general_comments_hide_emoji_bar";
 
-static inline BOOL SPKHideCommentEmojiBarEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKHideCommentEmojiBarPref];
+static inline BOOL MGHideCommentEmojiBarEnabled(void) {
+    return [MGUtils getBoolPref:kMGHideCommentEmojiBarPref];
 }
 
 // The composer controller reserves a fixed band for the emoji row through its
 // stored emojiSelectionViewHeight, whether or not a row is attached. Zeroing it
 // lets the composer collapse to its own height.
-static void SPKZeroCommentComposerEmojiBarHeight(id controller) {
+static void MGZeroCommentComposerEmojiBarHeight(id controller) {
     if (!controller)
         return;
 
@@ -23,7 +23,7 @@ static void SPKZeroCommentComposerEmojiBarHeight(id controller) {
     *(CGFloat *)((uint8_t *)(__bridge void *)controller + ivar_getOffset(ivar)) = 0.0;
 }
 
-%group SPKHideCommentEmojiBarHooks
+%group MGHideCommentEmojiBarHooks
 
 // The composer controller hands its quick-reaction row (IGEmojiSelectionView) to
 // the composer view through this setter on 410 and current builds. Keeping the
@@ -31,7 +31,7 @@ static void SPKZeroCommentComposerEmojiBarHeight(id controller) {
 %hook IGCommentComposerView
 
 - (void)setEmojiBar:(UIView *)emojiBar {
-    if (!SPKHideCommentEmojiBarEnabled()) {
+    if (!MGHideCommentEmojiBarEnabled()) {
         %orig;
         return;
     }
@@ -51,33 +51,33 @@ static void SPKZeroCommentComposerEmojiBarHeight(id controller) {
 // emojiSelectionViewHeight is a constant assigned in the controller's init, and
 // the comment thread reads it when sizing the composer, so it has to be cleared
 // as soon as init returns. 410 lacks the trailing commentSheetSessionID argument.
-typedef id (*SPKCommentComposerInit9)(id, SEL, id, id, id, id, id, id, id, id, id);
-typedef id (*SPKCommentComposerInit10)(id, SEL, id, id, id, id, id, id, id, id, id, id);
-static SPKCommentComposerInit9 orig_SPKCommentComposerInit9;
-static SPKCommentComposerInit10 orig_SPKCommentComposerInit10;
+typedef id (*MGCommentComposerInit9)(id, SEL, id, id, id, id, id, id, id, id, id);
+typedef id (*MGCommentComposerInit10)(id, SEL, id, id, id, id, id, id, id, id, id, id);
+static MGCommentComposerInit9 orig_MGCommentComposerInit9;
+static MGCommentComposerInit10 orig_MGCommentComposerInit10;
 
-static void SPKCommentComposerControllerDidInit(id controller) {
-    if (!SPKHideCommentEmojiBarEnabled())
+static void MGCommentComposerControllerDidInit(id controller) {
+    if (!MGHideCommentEmojiBarEnabled())
         return;
-    SPKZeroCommentComposerEmojiBarHeight(controller);
+    MGZeroCommentComposerEmojiBarHeight(controller);
 }
 
-static id hook_SPKCommentComposerInit9(id self, SEL _cmd, id session, id media, id loggingDelegate, id presenter, id module, id navigationState, id keyboardObserver, id options, id configurations) {
-    id result = orig_SPKCommentComposerInit9(self, _cmd, session, media, loggingDelegate, presenter, module, navigationState, keyboardObserver, options, configurations);
-    SPKCommentComposerControllerDidInit(result);
+static id hook_MGCommentComposerInit9(id self, SEL _cmd, id session, id media, id loggingDelegate, id presenter, id module, id navigationState, id keyboardObserver, id options, id configurations) {
+    id result = orig_MGCommentComposerInit9(self, _cmd, session, media, loggingDelegate, presenter, module, navigationState, keyboardObserver, options, configurations);
+    MGCommentComposerControllerDidInit(result);
     return result;
 }
 
-static id hook_SPKCommentComposerInit10(id self, SEL _cmd, id session, id media, id loggingDelegate, id presenter, id module, id navigationState, id keyboardObserver, id options, id configurations, id sessionID) {
-    id result = orig_SPKCommentComposerInit10(self, _cmd, session, media, loggingDelegate, presenter, module, navigationState, keyboardObserver, options, configurations, sessionID);
-    SPKCommentComposerControllerDidInit(result);
+static id hook_MGCommentComposerInit10(id self, SEL _cmd, id session, id media, id loggingDelegate, id presenter, id module, id navigationState, id keyboardObserver, id options, id configurations, id sessionID) {
+    id result = orig_MGCommentComposerInit10(self, _cmd, session, media, loggingDelegate, presenter, module, navigationState, keyboardObserver, options, configurations, sessionID);
+    MGCommentComposerControllerDidInit(result);
     return result;
 }
 
-extern "C" void SPKInstallHideCommentEmojiBarHooksIfEnabled(void) {
+extern "C" void MGInstallHideCommentEmojiBarHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideCommentEmojiBarHooks);
+        %init(MGHideCommentEmojiBarHooks);
 
         Class controllerClass = objc_getClass("_TtC17IGCommentComposer27IGCommentComposerController");
         if (!controllerClass)
@@ -86,8 +86,8 @@ extern "C" void SPKInstallHideCommentEmojiBarHooksIfEnabled(void) {
         SEL init10 = @selector(initWithUserSession:media:loggingDelegate:presentingViewController:analyticsModule:navigationState:keyboardObserver:composerOptions:composerConfigurations:commentSheetSessionID:);
         SEL init9 = @selector(initWithUserSession:media:loggingDelegate:presentingViewController:analyticsModule:navigationState:keyboardObserver:composerOptions:composerConfigurations:);
         if (class_getInstanceMethod(controllerClass, init10))
-            MSHookMessageEx(controllerClass, init10, (IMP)hook_SPKCommentComposerInit10, (IMP *)&orig_SPKCommentComposerInit10);
+            MSHookMessageEx(controllerClass, init10, (IMP)hook_MGCommentComposerInit10, (IMP *)&orig_MGCommentComposerInit10);
         if (class_getInstanceMethod(controllerClass, init9))
-            MSHookMessageEx(controllerClass, init9, (IMP)hook_SPKCommentComposerInit9, (IMP *)&orig_SPKCommentComposerInit9);
+            MSHookMessageEx(controllerClass, init9, (IMP)hook_MGCommentComposerInit9, (IMP *)&orig_MGCommentComposerInit9);
     });
 }

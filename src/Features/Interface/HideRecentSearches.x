@@ -16,17 +16,17 @@
 // versions (addItem:, _processRecentlySelectedRecipients:, and the
 // shouldAddToRecents init) via MSHookMessageEx.
 
-static BOOL gSPKHideRecentSearchesActive = NO;
+static BOOL gMGHideRecentSearchesActive = NO;
 
-static BOOL SPKHideRecentSearchesPreferenceEnabled(void) {
-    return [SPKUtils getBoolPref:@"general_hide_recent_searches"];
+static BOOL MGHideRecentSearchesPreferenceEnabled(void) {
+    return [MGUtils getBoolPref:@"general_hide_recent_searches"];
 }
 
 #pragma mark - IGSearchEntityRouter (gate recents at the source)
 
 static id (*orig_searchRouterInit3)(id, SEL, id, id, BOOL) = NULL;
 static id replaced_searchRouterInit3(id self, SEL _cmd, id session, id module, BOOL shouldAddToRecents) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         shouldAddToRecents = NO;
     }
     return orig_searchRouterInit3(self, _cmd, session, module, shouldAddToRecents);
@@ -34,7 +34,7 @@ static id replaced_searchRouterInit3(id self, SEL _cmd, id session, id module, B
 
 static id (*orig_searchRouterInit4)(id, SEL, id, id, BOOL, long long) = NULL;
 static id replaced_searchRouterInit4(id self, SEL _cmd, id session, id module, BOOL shouldAddToRecents, long long mode) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         shouldAddToRecents = NO;
     }
     return orig_searchRouterInit4(self, _cmd, session, module, shouldAddToRecents, mode);
@@ -44,7 +44,7 @@ static id replaced_searchRouterInit4(id self, SEL _cmd, id session, id module, B
 
 static BOOL (*orig_recentStoreAddItem)(id, SEL, id) = NULL;
 static BOOL replaced_recentStoreAddItem(id self, SEL _cmd, id item) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return NO;
     }
     return orig_recentStoreAddItem(self, _cmd, item);
@@ -56,7 +56,7 @@ static BOOL replaced_recentStoreAddItem(id self, SEL _cmd, id item) {
 // remains active for the process lifetime, matching the restart-required row.
 static id (*orig_recentStoreRecentItems)(id, SEL) = NULL;
 static id replaced_recentStoreRecentItems(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return @[];
     }
     return orig_recentStoreRecentItems(self, _cmd);
@@ -64,7 +64,7 @@ static id replaced_recentStoreRecentItems(id self, SEL _cmd) {
 
 static id (*orig_recentStoreAllItems)(id, SEL) = NULL;
 static id replaced_recentStoreAllItems(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return @[];
     }
     return orig_recentStoreAllItems(self, _cmd);
@@ -72,7 +72,7 @@ static id replaced_recentStoreAllItems(id self, SEL _cmd) {
 
 static id (*orig_recentStoreSetOfAllItems)(id, SEL) = NULL;
 static id replaced_recentStoreSetOfAllItems(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return [NSMutableOrderedSet orderedSet];
     }
     return orig_recentStoreSetOfAllItems(self, _cmd);
@@ -86,7 +86,7 @@ static id replaced_recentStoreSetOfAllItems(id self, SEL _cmd) {
 // leaves an already-populated Recent list on screen.
 static id (*orig_blendedStoreRecentItems)(id, SEL) = NULL;
 static id replaced_blendedStoreRecentItems(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return @[];
     }
     return orig_blendedStoreRecentItems(self, _cmd);
@@ -94,7 +94,7 @@ static id replaced_blendedStoreRecentItems(id self, SEL _cmd) {
 
 static id (*orig_blendedStoreRecentAudioItems)(id, SEL) = NULL;
 static id replaced_blendedStoreRecentAudioItems(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return @[];
     }
     return orig_blendedStoreRecentAudioItems(self, _cmd);
@@ -104,7 +104,7 @@ static id replaced_blendedStoreRecentAudioItems(id self, SEL _cmd) {
 
 static void (*orig_directProcessRecents)(id, SEL, id) = NULL;
 static void replaced_directProcessRecents(id self, SEL _cmd, id recipients) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return;
     }
     orig_directProcessRecents(self, _cmd, recipients);
@@ -114,7 +114,7 @@ static void replaced_directProcessRecents(id self, SEL _cmd, id recipients) {
 // hidden for previously-saved entries.
 static BOOL (*orig_directIsEmpty)(id, SEL) = NULL;
 static BOOL replaced_directIsEmpty(id self, SEL _cmd) {
-    if (gSPKHideRecentSearchesActive) {
+    if (gMGHideRecentSearchesActive) {
         return YES;
     }
     return orig_directIsEmpty(self, _cmd);
@@ -122,7 +122,7 @@ static BOOL replaced_directIsEmpty(id self, SEL _cmd) {
 
 #pragma mark - Installation
 
-static Class SPKResolveClass(NSArray<NSString *> *candidateNames) {
+static Class MGResolveClass(NSArray<NSString *> *candidateNames) {
     for (NSString *name in candidateNames) {
         Class cls = NSClassFromString(name);
         if (cls)
@@ -131,7 +131,7 @@ static Class SPKResolveClass(NSArray<NSString *> *candidateNames) {
     return Nil;
 }
 
-static void SPKHookIfPresent(Class cls, NSString *selectorName, IMP replacement, void *origStore) {
+static void MGHookIfPresent(Class cls, NSString *selectorName, IMP replacement, void *origStore) {
     if (!cls)
         return;
     SEL selector = NSSelectorFromString(selectorName);
@@ -140,63 +140,63 @@ static void SPKHookIfPresent(Class cls, NSString *selectorName, IMP replacement,
     MSHookMessageEx(cls, selector, replacement, (IMP *)origStore);
 }
 
-void SPKInstallHideRecentSearchesHooksIfEnabled(void) {
-    if (!SPKHideRecentSearchesPreferenceEnabled())
+void MGInstallHideRecentSearchesHooksIfEnabled(void) {
+    if (!MGHideRecentSearchesPreferenceEnabled())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        gSPKHideRecentSearchesActive = YES;
+        gMGHideRecentSearchesActive = YES;
         // IGSearchEntityRouter — force shouldAddToRecents off in every init variant.
-        Class routerClass = SPKResolveClass(@[
+        Class routerClass = MGResolveClass(@[
             @"IGSearchEntityRouter",
             @"IGSearchEntityRouter.IGSearchEntityRouter",
             @"_TtC20IGSearchEntityRouter20IGSearchEntityRouter",
         ]);
-        SPKHookIfPresent(routerClass,
+        MGHookIfPresent(routerClass,
                          @"initWithUserSession:analyticsModule:shouldAddToRecents:",
                          (IMP)replaced_searchRouterInit3, &orig_searchRouterInit3);
-        SPKHookIfPresent(routerClass,
+        MGHookIfPresent(routerClass,
                          @"initWithUserSession:analyticsModule:shouldAddToRecents:mode:",
                          (IMP)replaced_searchRouterInit4, &orig_searchRouterInit4);
 
         // IGRecentSearchStore — block new entries from being recorded.
-        Class recentStoreClass = SPKResolveClass(@[
+        Class recentStoreClass = MGResolveClass(@[
             @"IGRecentSearchStore",
             @"IGRecentSearchStore.IGRecentSearchStore",
             @"_TtC19IGRecentSearchStore19IGRecentSearchStore",
         ]);
-        SPKHookIfPresent(recentStoreClass, @"addItem:",
+        MGHookIfPresent(recentStoreClass, @"addItem:",
                          (IMP)replaced_recentStoreAddItem, &orig_recentStoreAddItem);
-        SPKHookIfPresent(recentStoreClass, @"recentItems",
+        MGHookIfPresent(recentStoreClass, @"recentItems",
                          (IMP)replaced_recentStoreRecentItems, &orig_recentStoreRecentItems);
-        SPKHookIfPresent(recentStoreClass, @"allItems",
+        MGHookIfPresent(recentStoreClass, @"allItems",
                          (IMP)replaced_recentStoreAllItems, &orig_recentStoreAllItems);
-        SPKHookIfPresent(recentStoreClass, @"setOfAllItems",
+        MGHookIfPresent(recentStoreClass, @"setOfAllItems",
                          (IMP)replaced_recentStoreSetOfAllItems, &orig_recentStoreSetOfAllItems);
 
         // IGBlendedSearchRecentItemsOrderStore — hide the cached list used by
         // the main search null state on current Instagram versions.
-        Class blendedStoreClass = SPKResolveClass(@[
+        Class blendedStoreClass = MGResolveClass(@[
             @"_TtC20IGRecentSearchStores36IGBlendedSearchRecentItemsOrderStore",
             @"IGRecentSearchStores.IGBlendedSearchRecentItemsOrderStore",
         ]);
-        SPKHookIfPresent(blendedStoreClass, @"recentItems",
+        MGHookIfPresent(blendedStoreClass, @"recentItems",
                          (IMP)replaced_blendedStoreRecentItems, &orig_blendedStoreRecentItems);
-        SPKHookIfPresent(blendedStoreClass, @"recentAudioItems",
+        MGHookIfPresent(blendedStoreClass, @"recentAudioItems",
                          (IMP)replaced_blendedStoreRecentAudioItems, &orig_blendedStoreRecentAudioItems);
 
         // IGDirectRecipientRecentSearchStorage — block recent DM recipients.
         // (Still a plain Obj-C class on both 410 and 435.)
-        Class directStorageClass = SPKResolveClass(@[
+        Class directStorageClass = MGResolveClass(@[
             @"IGDirectRecipientRecentSearchStorage",
         ]);
-        SPKHookIfPresent(directStorageClass, @"_processRecentlySelectedRecipients:",
+        MGHookIfPresent(directStorageClass, @"_processRecentlySelectedRecipients:",
                          (IMP)replaced_directProcessRecents, &orig_directProcessRecents);
-        SPKHookIfPresent(directStorageClass, @"isEmpty",
+        MGHookIfPresent(directStorageClass, @"isEmpty",
                          (IMP)replaced_directIsEmpty, &orig_directIsEmpty);
 
-        SPKLog(@"General", @"[Sparkle HideRecentSearches] hooks installed router=%@ recentStore=%@ blendedStore=%@ directStore=%@",
+        MGLog(@"General", @"[MartyGram HideRecentSearches] hooks installed router=%@ recentStore=%@ blendedStore=%@ directStore=%@",
                routerClass ? NSStringFromClass(routerClass) : @"missing",
                recentStoreClass ? NSStringFromClass(recentStoreClass) : @"missing",
                blendedStoreClass ? NSStringFromClass(blendedStoreClass) : @"missing",

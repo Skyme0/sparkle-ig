@@ -10,45 +10,45 @@
 #import "AccurateActiveStatus.h"
 
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Account/SPKAccountManager.h"
+#import "../../Shared/Account/MGAccountManager.h"
 #import "../../Utils.h"
 
 #import <UIKit/UIKit.h>
 #import <objc/runtime.h>
 
-static NSString *const kSPKAccurateStatusKey = @"msgs_presence_accurate_status";
-static NSString *const kSPKRefreshIntervalKey = @"msgs_presence_refresh_interval";
+static NSString *const kMGAccurateStatusKey = @"msgs_presence_accurate_status";
+static NSString *const kMGRefreshIntervalKey = @"msgs_presence_refresh_interval";
 
-static const double kSPKRefreshIntervalDefault = 20.0;
-static const double kSPKRefreshIntervalMin = 10.0;
-static const double kSPKRefreshIntervalMax = 300.0;
+static const double kMGRefreshIntervalDefault = 20.0;
+static const double kMGRefreshIntervalMin = 10.0;
+static const double kMGRefreshIntervalMax = 300.0;
 
-static BOOL sSPKAccurateHooksInstalled = NO;
-static BOOL sSPKSchedulerHookInstalled = NO;
-static BOOL sSPKGraceHookInstalled = NO;
-static BOOL sSPKGraceCacheHookInstalled = NO;
-static NSUInteger sSPKSchedulerInterceptions = 0;
-static unsigned long long sSPKLastOriginalInterval = 0;
-static unsigned long long sSPKLastEffectiveInterval = 0;
-static NSUInteger sSPKGraceOverrideReads = 0;
-static NSUInteger sSPKGraceCacheOverrideReads = 0;
-static NSHashTable *sSPKSchedulers = nil;
-static id sSPKForegroundObserver = nil;
-static id sSPKAccountObserver = nil;
-static char kSPKSchedulerOriginalIntervalKey;
-static char kSPKSchedulerStartedKey;
+static BOOL sMGAccurateHooksInstalled = NO;
+static BOOL sMGSchedulerHookInstalled = NO;
+static BOOL sMGGraceHookInstalled = NO;
+static BOOL sMGGraceCacheHookInstalled = NO;
+static NSUInteger sMGSchedulerInterceptions = 0;
+static unsigned long long sMGLastOriginalInterval = 0;
+static unsigned long long sMGLastEffectiveInterval = 0;
+static NSUInteger sMGGraceOverrideReads = 0;
+static NSUInteger sMGGraceCacheOverrideReads = 0;
+static NSHashTable *sMGSchedulers = nil;
+static id sMGForegroundObserver = nil;
+static id sMGAccountObserver = nil;
+static char kMGSchedulerOriginalIntervalKey;
+static char kMGSchedulerStartedKey;
 
-static unsigned long long SPKPresenceRefreshInterval(void) {
-    double configured = [SPKUtils getDoublePref:kSPKRefreshIntervalKey];
+static unsigned long long MGPresenceRefreshInterval(void) {
+    double configured = [MGUtils getDoublePref:kMGRefreshIntervalKey];
     if (configured <= 0)
-        configured = kSPKRefreshIntervalDefault;
+        configured = kMGRefreshIntervalDefault;
     // This drives a repeating network fetch. A floor prevents an accidental
     // battery and rate-limit problem from masquerading as a more accurate dot.
-    configured = MAX(kSPKRefreshIntervalMin, MIN(kSPKRefreshIntervalMax, configured));
+    configured = MAX(kMGRefreshIntervalMin, MIN(kMGRefreshIntervalMax, configured));
     return (unsigned long long)configured;
 }
 
-static unsigned long long SPKSchedulerStoredInterval(id scheduler) {
+static unsigned long long MGSchedulerStoredInterval(id scheduler) {
     if (!scheduler)
         return 0;
     Ivar intervalIvar = class_getInstanceVariable([scheduler class], "_interval");
@@ -57,7 +57,7 @@ static unsigned long long SPKSchedulerStoredInterval(id scheduler) {
     return *(unsigned long long *)((uint8_t *)(__bridge void *)scheduler + ivar_getOffset(intervalIvar));
 }
 
-static BOOL SPKSchedulerSetStoredInterval(id scheduler, unsigned long long interval) {
+static BOOL MGSchedulerSetStoredInterval(id scheduler, unsigned long long interval) {
     if (!scheduler)
         return NO;
     Ivar intervalIvar = class_getInstanceVariable([scheduler class], "_interval");
@@ -67,44 +67,44 @@ static BOOL SPKSchedulerSetStoredInterval(id scheduler, unsigned long long inter
     return YES;
 }
 
-static unsigned long long SPKEffectiveSchedulerInterval(unsigned long long original) {
-    if (![SPKUtils getBoolPref:kSPKAccurateStatusKey])
+static unsigned long long MGEffectiveSchedulerInterval(unsigned long long original) {
+    if (![MGUtils getBoolPref:kMGAccurateStatusKey])
         return original;
-    return MIN(original, SPKPresenceRefreshInterval());
+    return MIN(original, MGPresenceRefreshInterval());
 }
 
-static void SPKTrackScheduler(id scheduler, unsigned long long originalInterval) {
+static void MGTrackScheduler(id scheduler, unsigned long long originalInterval) {
     if (!scheduler)
         return;
     objc_setAssociatedObject(scheduler,
-                             &kSPKSchedulerOriginalIntervalKey,
+                             &kMGSchedulerOriginalIntervalKey,
                              @(originalInterval),
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    @synchronized(sSPKSchedulers) {
-        [sSPKSchedulers addObject:scheduler];
+    @synchronized(sMGSchedulers) {
+        [sMGSchedulers addObject:scheduler];
     }
 }
 
-static void SPKApplyConfiguredIntervalToScheduler(id scheduler, BOOL restartIfRunning, NSString *reason) {
-    NSNumber *originalNumber = objc_getAssociatedObject(scheduler, &kSPKSchedulerOriginalIntervalKey);
+static void MGApplyConfiguredIntervalToScheduler(id scheduler, BOOL restartIfRunning, NSString *reason) {
+    NSNumber *originalNumber = objc_getAssociatedObject(scheduler, &kMGSchedulerOriginalIntervalKey);
     if (!originalNumber)
         return;
 
     unsigned long long original = originalNumber.unsignedLongLongValue;
-    unsigned long long effective = SPKEffectiveSchedulerInterval(original);
-    unsigned long long current = SPKSchedulerStoredInterval(scheduler);
-    sSPKLastOriginalInterval = original;
+    unsigned long long effective = MGEffectiveSchedulerInterval(original);
+    unsigned long long current = MGSchedulerStoredInterval(scheduler);
+    sMGLastOriginalInterval = original;
     if (current == effective) {
-        sSPKLastEffectiveInterval = effective;
+        sMGLastEffectiveInterval = effective;
         return;
     }
 
-    BOOL wasStarted = [objc_getAssociatedObject(scheduler, &kSPKSchedulerStartedKey) boolValue];
-    if (!SPKSchedulerSetStoredInterval(scheduler, effective)) {
-        SPKLog(@"Presence", @"[Sparkle Presence] scheduler live update unavailable reason=%@", reason ?: @"unknown");
+    BOOL wasStarted = [objc_getAssociatedObject(scheduler, &kMGSchedulerStartedKey) boolValue];
+    if (!MGSchedulerSetStoredInterval(scheduler, effective)) {
+        MGLog(@"Presence", @"[MartyGram Presence] scheduler live update unavailable reason=%@", reason ?: @"unknown");
         return;
     }
-    sSPKLastEffectiveInterval = effective;
+    sMGLastEffectiveInterval = effective;
 
     // The current FBTimer was created from the old interval. Recreate it only
     // when this scheduler had already started; otherwise its eventual -start
@@ -115,46 +115,46 @@ static void SPKApplyConfiguredIntervalToScheduler(id scheduler, BOOL restartIfRu
         [presenceScheduler start];
     }
 
-    SPKLog(@"Presence", @"[Sparkle Presence] scheduler live interval %llus -> %llus reason=%@",
+    MGLog(@"Presence", @"[MartyGram Presence] scheduler live interval %llus -> %llus reason=%@",
            current,
            effective,
            reason ?: @"unknown");
 }
 
-void SPKRefreshAccurateActiveStatusScheduler(void) {
+void MGRefreshAccurateActiveStatusScheduler(void) {
     if (![NSThread isMainThread]) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKRefreshAccurateActiveStatusScheduler();
+            MGRefreshAccurateActiveStatusScheduler();
         });
         return;
     }
 
     NSArray *schedulers = nil;
-    @synchronized(sSPKSchedulers) {
-        schedulers = sSPKSchedulers.allObjects;
+    @synchronized(sMGSchedulers) {
+        schedulers = sMGSchedulers.allObjects;
     }
     for (id scheduler in schedulers)
-        SPKApplyConfiguredIntervalToScheduler(scheduler, YES, @"settings/account refresh");
+        MGApplyConfiguredIntervalToScheduler(scheduler, YES, @"settings/account refresh");
 }
 
-static void SPKAccurateLogGraceOverrideOnce(BOOL cachedGetter) {
+static void MGAccurateLogGraceOverrideOnce(BOOL cachedGetter) {
     static dispatch_once_t valueOnceToken;
     static dispatch_once_t cacheOnceToken;
     dispatch_once(cachedGetter ? &cacheOnceToken : &valueOnceToken, ^{
-        SPKLog(@"Presence", @"[Sparkle Presence] accurate status %@ grace override active",
+        MGLog(@"Presence", @"[MartyGram Presence] accurate status %@ grace override active",
                cachedGetter ? @"cached" : @"direct");
     });
 }
 
-%group SPKAccurateGrace
+%group MGAccurateGrace
 
 %hook IGDirectGatingService
 
 - (long long)activeNowGracePeriod {
-    if (![SPKUtils getBoolPref:kSPKAccurateStatusKey])
+    if (![MGUtils getBoolPref:kMGAccurateStatusKey])
         return %orig;
-    sSPKGraceOverrideReads += 1;
-    SPKAccurateLogGraceOverrideOnce(NO);
+    sMGGraceOverrideReads += 1;
+    MGAccurateLogGraceOverrideOnce(NO);
     return 0;
 }
 
@@ -162,15 +162,15 @@ static void SPKAccurateLogGraceOverrideOnce(BOOL cachedGetter) {
 
 %end
 
-%group SPKAccurateGraceCache
+%group MGAccurateGraceCache
 
 %hook IGDirectGatingService
 
 - (NSNumber *)activeNowGracePeriodCacheValue {
-    if (![SPKUtils getBoolPref:kSPKAccurateStatusKey])
+    if (![MGUtils getBoolPref:kMGAccurateStatusKey])
         return %orig;
-    sSPKGraceCacheOverrideReads += 1;
-    SPKAccurateLogGraceOverrideOnce(YES);
+    sMGGraceCacheOverrideReads += 1;
+    MGAccurateLogGraceOverrideOnce(YES);
     return @0;
 }
 
@@ -178,99 +178,99 @@ static void SPKAccurateLogGraceOverrideOnce(BOOL cachedGetter) {
 
 %end
 
-%group SPKAccurateScheduler
+%group MGAccurateScheduler
 
 %hook IGPresencePeriodicScheduler
 
 - (id)initWithIntervalInSeconds:(unsigned long long)seconds block:(id)block {
-    sSPKSchedulerInterceptions += 1;
-    sSPKLastOriginalInterval = seconds;
+    sMGSchedulerInterceptions += 1;
+    sMGLastOriginalInterval = seconds;
 
-    if (![SPKUtils getBoolPref:kSPKAccurateStatusKey]) {
-        sSPKLastEffectiveInterval = seconds;
-        SPKLog(@"Presence", @"[Sparkle Presence] presence scheduler intercepted interval=%llus accurate=off", seconds);
+    if (![MGUtils getBoolPref:kMGAccurateStatusKey]) {
+        sMGLastEffectiveInterval = seconds;
+        MGLog(@"Presence", @"[MartyGram Presence] presence scheduler intercepted interval=%llus accurate=off", seconds);
         id scheduler = %orig;
-        SPKTrackScheduler(scheduler, seconds);
+        MGTrackScheduler(scheduler, seconds);
         return scheduler;
     }
 
-    unsigned long long configured = SPKPresenceRefreshInterval();
+    unsigned long long configured = MGPresenceRefreshInterval();
     unsigned long long effective = MIN(seconds, configured);
-    sSPKLastEffectiveInterval = effective;
+    sMGLastEffectiveInterval = effective;
     if (effective == seconds) {
-        SPKLog(@"Presence", @"[Sparkle Presence] presence scheduler keeping interval=%llus configured=%llus",
+        MGLog(@"Presence", @"[MartyGram Presence] presence scheduler keeping interval=%llus configured=%llus",
                seconds, configured);
         id scheduler = %orig;
-        SPKTrackScheduler(scheduler, seconds);
+        MGTrackScheduler(scheduler, seconds);
         return scheduler;
     }
 
-    SPKLog(@"Presence", @"[Sparkle Presence] presence scheduler interval %llus -> %llus",
+    MGLog(@"Presence", @"[MartyGram Presence] presence scheduler interval %llus -> %llus",
            seconds, effective);
     id scheduler = %orig(effective, block);
-    SPKTrackScheduler(scheduler, seconds);
+    MGTrackScheduler(scheduler, seconds);
     return scheduler;
 }
 
 - (void)start {
-    SPKApplyConfiguredIntervalToScheduler(self, NO, @"start");
+    MGApplyConfiguredIntervalToScheduler(self, NO, @"start");
     %orig;
-    objc_setAssociatedObject(self, &kSPKSchedulerStartedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, &kMGSchedulerStartedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 - (void)stop {
     %orig;
-    objc_setAssociatedObject(self, &kSPKSchedulerStartedKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, &kMGSchedulerStartedKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 %end
 
 %end
 
-NSString *SPKAccurateActiveStatusDiagnosticsText(void) {
-    BOOL enabled = [SPKUtils getBoolPref:kSPKAccurateStatusKey];
-    unsigned long long configured = SPKPresenceRefreshInterval();
+NSString *MGAccurateActiveStatusDiagnosticsText(void) {
+    BOOL enabled = [MGUtils getBoolPref:kMGAccurateStatusKey];
+    unsigned long long configured = MGPresenceRefreshInterval();
     NSMutableArray<NSString *> *lines = [NSMutableArray arrayWithObjects:
         [NSString stringWithFormat:@"Accurate Active Status: %@", enabled ? @"ON" : @"OFF"],
         [NSString stringWithFormat:@"Configured refresh: %llus", configured],
-        [NSString stringWithFormat:@"Early hooks installed: %@", sSPKAccurateHooksInstalled ? @"YES" : @"NO"],
-        [NSString stringWithFormat:@"Scheduler hook available: %@", sSPKSchedulerHookInstalled ? @"YES" : @"NO"],
+        [NSString stringWithFormat:@"Early hooks installed: %@", sMGAccurateHooksInstalled ? @"YES" : @"NO"],
+        [NSString stringWithFormat:@"Scheduler hook available: %@", sMGSchedulerHookInstalled ? @"YES" : @"NO"],
         nil];
 
-    if (sSPKSchedulerInterceptions > 0) {
+    if (sMGSchedulerInterceptions > 0) {
         [lines addObject:[NSString stringWithFormat:@"Scheduler intercepted: YES (%llus -> %llus, %lu instance%@)",
-                                                   sSPKLastOriginalInterval,
-                                                   sSPKLastEffectiveInterval,
-                                                   (unsigned long)sSPKSchedulerInterceptions,
-                                                   sSPKSchedulerInterceptions == 1 ? @"" : @"s"]];
+                                                   sMGLastOriginalInterval,
+                                                   sMGLastEffectiveInterval,
+                                                   (unsigned long)sMGSchedulerInterceptions,
+                                                   sMGSchedulerInterceptions == 1 ? @"" : @"s"]];
     } else {
         [lines addObject:@"Scheduler intercepted: NO"];
     }
 
-    [lines addObject:[NSString stringWithFormat:@"Grace hook available: %@", sSPKGraceHookInstalled ? @"YES" : @"NO"]];
+    [lines addObject:[NSString stringWithFormat:@"Grace hook available: %@", sMGGraceHookInstalled ? @"YES" : @"NO"]];
     [lines addObject:[NSString stringWithFormat:@"Grace override used: %@ (%lu direct, %lu cached)",
-                                               (sSPKGraceOverrideReads + sSPKGraceCacheOverrideReads) > 0 ? @"YES" : @"NO",
-                                               (unsigned long)sSPKGraceOverrideReads,
-                                               (unsigned long)sSPKGraceCacheOverrideReads]];
-    if (!sSPKGraceCacheHookInstalled && sSPKGraceHookInstalled)
+                                               (sMGGraceOverrideReads + sMGGraceCacheOverrideReads) > 0 ? @"YES" : @"NO",
+                                               (unsigned long)sMGGraceOverrideReads,
+                                               (unsigned long)sMGGraceCacheOverrideReads]];
+    if (!sMGGraceCacheHookInstalled && sMGGraceHookInstalled)
         [lines addObject:@"Cached grace getter: unavailable on this Instagram version"];
 
     return [lines componentsJoinedByString:@"\n"];
 }
 
-void SPKInstallAccurateActiveStatusHooksIfEnabled(void) {
+void MGInstallAccurateActiveStatusHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         Class schedulerClass = %c(IGPresencePeriodicScheduler);
         Class gatingClass = %c(IGDirectGatingService);
 
         if (schedulerClass) {
-            sSPKSchedulers = [NSHashTable weakObjectsHashTable];
-            %init(SPKAccurateScheduler);
-            sSPKSchedulerHookInstalled = YES;
+            sMGSchedulers = [NSHashTable weakObjectsHashTable];
+            %init(MGAccurateScheduler);
+            sMGSchedulerHookInstalled = YES;
 
             NSNotificationCenter *center = [NSNotificationCenter defaultCenter];
-            sSPKForegroundObserver = [center addObserverForName:UIApplicationDidBecomeActiveNotification
+            sMGForegroundObserver = [center addObserverForName:UIApplicationDidBecomeActiveNotification
                                                         object:nil
                                                          queue:NSOperationQueue.mainQueue
                                                     usingBlock:^(__unused NSNotification *note) {
@@ -278,36 +278,36 @@ void SPKInstallAccurateActiveStatusHooksIfEnabled(void) {
                                                         // Run on the next main-loop turn so this read uses that account,
                                                         // rather than the early-launch roster fallback.
                                                         dispatch_async(dispatch_get_main_queue(), ^{
-                                                            [[SPKAccountManager shared] refreshCurrentAccount];
-                                                            SPKRefreshAccurateActiveStatusScheduler();
+                                                            [[MGAccountManager shared] refreshCurrentAccount];
+                                                            MGRefreshAccurateActiveStatusScheduler();
                                                         });
                                                     }];
-            sSPKAccountObserver = [center addObserverForName:SPKAccountDidChangeNotification
+            sMGAccountObserver = [center addObserverForName:MGAccountDidChangeNotification
                                                      object:nil
                                                       queue:NSOperationQueue.mainQueue
                                                  usingBlock:^(__unused NSNotification *note) {
                                                      dispatch_async(dispatch_get_main_queue(), ^{
-                                                         SPKRefreshAccurateActiveStatusScheduler();
+                                                         MGRefreshAccurateActiveStatusScheduler();
                                                      });
                                                  }];
         }
 
         if (gatingClass && [gatingClass instancesRespondToSelector:@selector(activeNowGracePeriod)]) {
-            %init(SPKAccurateGrace);
-            sSPKGraceHookInstalled = YES;
+            %init(MGAccurateGrace);
+            sMGGraceHookInstalled = YES;
         }
 
         if (gatingClass && [gatingClass instancesRespondToSelector:@selector(activeNowGracePeriodCacheValue)]) {
-            %init(SPKAccurateGraceCache);
-            sSPKGraceCacheHookInstalled = YES;
+            %init(MGAccurateGraceCache);
+            sMGGraceCacheHookInstalled = YES;
         }
 
-        sSPKAccurateHooksInstalled = YES;
-        SPKLog(@"Presence", @"[Sparkle Presence] accurate status hooks installed enabled=%d configured=%llus scheduler=%d grace=%d cachedGrace=%d",
-               [SPKUtils getBoolPref:kSPKAccurateStatusKey],
-               SPKPresenceRefreshInterval(),
-               sSPKSchedulerHookInstalled,
-               sSPKGraceHookInstalled,
-               sSPKGraceCacheHookInstalled);
+        sMGAccurateHooksInstalled = YES;
+        MGLog(@"Presence", @"[MartyGram Presence] accurate status hooks installed enabled=%d configured=%llus scheduler=%d grace=%d cachedGrace=%d",
+               [MGUtils getBoolPref:kMGAccurateStatusKey],
+               MGPresenceRefreshInterval(),
+               sMGSchedulerHookInstalled,
+               sMGGraceHookInstalled,
+               sMGGraceCacheHookInstalled);
     });
 }

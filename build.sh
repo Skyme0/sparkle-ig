@@ -7,8 +7,8 @@ CMAKE_OSX_SYSROOT="iphoneos"
 
 ROOT_DIR="$(cd "$(dirname "$0")" && pwd)"
 
-# Sparkle version, read from the control file (single source of truth).
-SPARKLE_VERSION="$(awk '/^Version:/ {print $2; exit}' "$ROOT_DIR/control")"
+# MartyGram version, read from the control file (single source of truth).
+MARTYGRAM_VERSION="$(awk '/^Version:/ {print $2; exit}' "$ROOT_DIR/control")"
 
 FFMPEG_MODULES_DIR="$ROOT_DIR/modules/ffmpegkit"
 FFMPEG_FRAMEWORKS=(
@@ -32,19 +32,19 @@ ensure_ffmpeg_frameworks() {
     done
 }
 
-stage_sparkle_resource_bundle() {
+stage_martygram_resource_bundle() {
     local destination="$1"
     local mode="${2:-}"
     if [ -n "$mode" ]; then
-        "$ROOT_DIR/tools/stage-sparkle-bundle.sh" "$destination" "$mode"
+        "$ROOT_DIR/tools/stage-martygram-bundle.sh" "$destination" "$mode"
     else
-        "$ROOT_DIR/tools/stage-sparkle-bundle.sh" "$destination"
+        "$ROOT_DIR/tools/stage-martygram-bundle.sh" "$destination"
     fi
 }
 
-newest_sparkle_deb() {
+newest_martygram_deb() {
     local newest
-    newest="$(ls -t "$ROOT_DIR/packages/"com.sparkle.sparkle_*.deb 2>/dev/null | head -n 1)"
+    newest="$(ls -t "$ROOT_DIR/packages/"com.martygram.martygram_*.deb 2>/dev/null | head -n 1)"
     if [ -z "$newest" ]; then
         return 1
     fi
@@ -67,8 +67,8 @@ build_flex_library() {
 }
 
 build_sideload_fix_library() {
-    echo -e '\033[1m\033[32mBuilding SPKSideloadFix.dylib...\033[0m'
-    make -C "$ROOT_DIR/modules/SPKSideloadFix" DEBUG=0 FINALPACKAGE=1
+    echo -e '\033[1m\033[32mBuilding MGSideloadFix.dylib...\033[0m'
+    make -C "$ROOT_DIR/modules/MGSideloadFix" DEBUG=0 FINALPACKAGE=1
 }
 
 theos_dylib_path() {
@@ -128,8 +128,8 @@ select_input_ipa() {
 sideload_fix_dylib_path() {
     local path
     for path in \
-        "$ROOT_DIR/modules/SPKSideloadFix/.theos/obj/SPKSideloadFix.dylib" \
-        "$ROOT_DIR/modules/SPKSideloadFix/.theos/obj/debug/SPKSideloadFix.dylib"; do
+        "$ROOT_DIR/modules/MGSideloadFix/.theos/obj/MGSideloadFix.dylib" \
+        "$ROOT_DIR/modules/MGSideloadFix/.theos/obj/debug/MGSideloadFix.dylib"; do
         if [ -f "$path" ]; then
             echo "$path"
             return 0
@@ -143,7 +143,7 @@ copy_flex_library_into_ipa() {
     local output_ipa="$2"
     local libflex_path="$3"
     local temp_dir
-    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-flex-ipa.XXXXXX")"
+    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-flex-ipa.XXXXXX")"
 
     unzip -q "$input_ipa" -d "$temp_dir"
 
@@ -176,7 +176,7 @@ prune_bundled_ffmpeg_frameworks_from_ipa() {
     local output_ipa="$2"
     local temp_dir
     local app_dir
-    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-ffmpeg-prune.XXXXXX")"
+    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-ffmpeg-prune.XXXXXX")"
 
     unzip -q "$input_ipa" -d "$temp_dir"
     app_dir="$(find "$temp_dir/Payload" -maxdepth 1 -type d -name "*.app" | head -n 1)"
@@ -186,7 +186,7 @@ prune_bundled_ffmpeg_frameworks_from_ipa() {
         exit 1
     fi
 
-    find "$app_dir/Sparkle.bundle" -mindepth 1 -maxdepth 1 -type d -name 'spk.*.framework' -exec rm -rf {} + 2>/dev/null || true
+    find "$app_dir/MartyGram.bundle" -mindepth 1 -maxdepth 1 -type d -name 'mg.*.framework' -exec rm -rf {} + 2>/dev/null || true
 
     rm -f "$output_ipa"
     (
@@ -202,7 +202,7 @@ strip_appex_bundles() {
     local temp_dir
     local app_dir
     local appex_count
-    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-strip-appex.XXXXXX")"
+    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-strip-appex.XXXXXX")"
 
     unzip -q "$input_ipa" -d "$temp_dir"
 
@@ -227,10 +227,10 @@ strip_appex_bundles() {
 
 # The URL scheme only this install answers. Every Instagram copy registers the
 # stock schemes, so the share and Safari extensions reach the app through this
-# one instead (modules/SPKSideloadFix/src/AppHandoff.xm maps it back). A custom
-# bundle ID gets its own scheme so two Sparkle builds can sit side by side.
-sparkle_private_url_scheme() {
-    local scheme="sparkle-ig"
+# one instead (modules/MGSideloadFix/src/AppHandoff.xm maps it back). A custom
+# bundle ID gets its own scheme so two MartyGram builds can sit side by side.
+martygram_private_url_scheme() {
+    local scheme="martygram-ig"
     if [ -n "${OPT_BUNDLE_ID:-}" ]; then
         scheme="${scheme}-$(printf '%s' "$OPT_BUNDLE_ID" | tr '[:upper:]' '[:lower:]' | tr -c 'a-z0-9' '-')"
     fi
@@ -260,7 +260,7 @@ register_private_url_scheme() {
 # executable with the principal class its Info.plist names.
 build_safari_extension_handler() {
     local appex_dir="$1"
-    local source="$ROOT_DIR/modules/SafariExtensionHandler/SPKSafariExtensionHandler.m"
+    local source="$ROOT_DIR/modules/SafariExtensionHandler/MGSafariExtensionHandler.m"
     local theos_dir="${THEOS:-$HOME/theos}"
     local sdk="$theos_dir/sdks/iPhoneOS16.2.sdk"
     local executable
@@ -276,7 +276,7 @@ build_safari_extension_handler() {
     # Built and signed outside the bundle: signing it in place would seal the
     # whole extension before its scripts are final.
     local build_dir
-    build_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-safari-handler.XXXXXX")"
+    build_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-safari-handler.XXXXXX")"
     if xcrun clang -arch arm64 -isysroot "$sdk" -miphoneos-version-min=15.0 \
         -fobjc-arc -fapplication-extension -Os -e _NSExtensionMain -framework Foundation \
         -o "$build_dir/$executable" "$source" &&
@@ -293,8 +293,8 @@ embed_safari_extension() {
     local input_ipa="$1"
     local output_ipa="$2"
     local scheme
-    scheme="$(sparkle_private_url_scheme)"
-    local appex_src="$ROOT_DIR/modules/OpenInSparkleSafariExtension.appex"
+    scheme="$(martygram_private_url_scheme)"
+    local appex_src="$ROOT_DIR/modules/OpenInMartyGramSafariExtension.appex"
     local temp_dir
     local app_dir
 
@@ -303,7 +303,7 @@ embed_safari_extension() {
         return 1
     }
 
-    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-embed-safari.XXXXXX")"
+    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-embed-safari.XXXXXX")"
 
     unzip -q "$input_ipa" -d "$temp_dir"
 
@@ -315,19 +315,19 @@ embed_safari_extension() {
     fi
 
     mkdir -p "$app_dir/PlugIns"
-    rm -rf "$app_dir/PlugIns/OpenInSparkleSafariExtension.appex"
+    rm -rf "$app_dir/PlugIns/OpenInMartyGramSafariExtension.appex"
     cp -R "$appex_src" "$app_dir/PlugIns/"
-    build_safari_extension_handler "$app_dir/PlugIns/OpenInSparkleSafariExtension.appex" || {
+    build_safari_extension_handler "$app_dir/PlugIns/OpenInMartyGramSafariExtension.appex" || {
         echo -e '\033[1m\033[0;31mCould not build the Safari extension executable.\033[0m'
         rm -rf "$temp_dir"
         exit 1
     }
 
     register_private_url_scheme "$app_dir" "$scheme"
-    if [ "$scheme" != "sparkle-ig" ]; then
-        sed -i '' "s|var APP_SCHEME = \"sparkle-ig\";|var APP_SCHEME = \"${scheme}\";|" \
-            "$app_dir/PlugIns/OpenInSparkleSafariExtension.appex/content.js"
-        grep -q "var APP_SCHEME = \"${scheme}\";" "$app_dir/PlugIns/OpenInSparkleSafariExtension.appex/content.js" || {
+    if [ "$scheme" != "martygram-ig" ]; then
+        sed -i '' "s|var APP_SCHEME = \"martygram-ig\";|var APP_SCHEME = \"${scheme}\";|" \
+            "$app_dir/PlugIns/OpenInMartyGramSafariExtension.appex/content.js"
+        grep -q "var APP_SCHEME = \"${scheme}\";" "$app_dir/PlugIns/OpenInMartyGramSafariExtension.appex/content.js" || {
             echo -e '\033[1m\033[0;31mCould not set the URL scheme in the Safari extension.\033[0m'
             rm -rf "$temp_dir"
             exit 1
@@ -350,7 +350,7 @@ inject_custom_icons() {
     local input_ipa="$1"
     local output_ipa="$2"
     local temp_dir
-    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-icons-ipa.XXXXXX")"
+    temp_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-icons-ipa.XXXXXX")"
 
     unzip -q "$input_ipa" -d "$temp_dir"
 
@@ -362,7 +362,7 @@ inject_custom_icons() {
         exit 1
     fi
 
-    echo -e '\033[1m\033[32mInjecting Sparkle app icons...\033[0m'
+    echo -e '\033[1m\033[32mInjecting MartyGram app icons...\033[0m'
 
     # Icon Composer packages, spliced into Instagram's own Assets.car.
     "$ROOT_DIR/tools/splice-glass-icons.sh" "$app_dir"
@@ -375,17 +375,17 @@ inject_custom_icons() {
     rm -rf "$temp_dir"
 }
 
-# Rename the freshly built .deb to Sparkle_v<version>_<rootless|rootful>.deb.
+# Rename the freshly built .deb to MartyGram_v<version>_<rootless|rootful>.deb.
 # Arg: scheme name (rootless|rootful). Echoes the final path.
-rename_sparkle_deb() {
+rename_martygram_deb() {
     local scheme="$1"
     local newest dest
-    newest="$(ls -t "$ROOT_DIR/packages/"com.sparkle.sparkle_*.deb 2>/dev/null | head -n 1)"
+    newest="$(ls -t "$ROOT_DIR/packages/"com.martygram.martygram_*.deb 2>/dev/null | head -n 1)"
     if [ -z "$newest" ]; then
         echo -e '\033[1m\033[0;31mCould not find a built .deb to rename.\033[0m' >&2
         return 1
     fi
-    dest="$ROOT_DIR/packages/Sparkle_v${SPARKLE_VERSION}_${scheme}.deb"
+    dest="$ROOT_DIR/packages/MartyGram_v${MARTYGRAM_VERSION}_${scheme}.deb"
     mv -f "$newest" "$dest"
     echo "$dest"
 }
@@ -395,7 +395,7 @@ rename_sparkle_deb() {
 ig_app_version() {
     local ipa="$1"
     local tmp plist version
-    tmp="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-igver.XXXXXX")"
+    tmp="$(mktemp -d "${TMPDIR:-/tmp}/martygram-igver.XXXXXX")"
 
     if unzip -o -q "$ipa" "Payload/*.app/Info.plist" -d "$tmp" >/dev/null 2>&1; then
         plist="$(find "$tmp/Payload" -maxdepth 2 -name Info.plist 2>/dev/null | head -n 1)"
@@ -415,7 +415,7 @@ ig_app_version() {
 
 # Build the "<flags>" segment of the output name from the OPT_* globals.
 # Empty for a plain release build (--inject --patch, no extras).
-sparkle_flag_token() {
+martygram_flag_token() {
     local parts=()
     if [ "${OPT_INJECT:-0}" -eq 1 ] && [ "${OPT_PATCH:-0}" -eq 1 ]; then
         # Canonical full release build (flex included): only annotate the
@@ -438,14 +438,14 @@ sparkle_flag_token() {
 }
 
 # Compose the output IPA name:
-#   Sparkle[_<flags>]_v<sparkle version>_IG_v<instagram version>.ipa
-# Globals: SPARKLE_VERSION, IG_VERSION, OPT_*
-sparkle_sideload_output_ipa() {
+#   MartyGram[_<flags>]_v<martygram version>_IG_v<instagram version>.ipa
+# Globals: MARTYGRAM_VERSION, IG_VERSION, OPT_*
+martygram_sideload_output_ipa() {
     local flags name
-    flags="$(sparkle_flag_token)"
-    name="Sparkle"
+    flags="$(martygram_flag_token)"
+    name="MartyGram"
     [ -n "$flags" ] && name="${name}_${flags}"
-    name="${name}_v${SPARKLE_VERSION}"
+    name="${name}_v${MARTYGRAM_VERSION}"
     [ -n "${IG_VERSION:-}" ] && name="${name}_IG_v${IG_VERSION}"
     echo "${name}.ipa"
 }
@@ -541,7 +541,7 @@ then
     echo -e '\033[1m\033[32mSideload build...\033[0m'
     if [ "$OPT_INJECT" -eq 1 ]; then
         if [ "$OPT_NO_FFMPEG" -eq 1 ]; then
-            make package THEOS_PACKAGE_SCHEME=rootless SPARKLE_NO_FFMPEG=1 $MAKEARGS
+            make package THEOS_PACKAGE_SCHEME=rootless MARTYGRAM_NO_FFMPEG=1 $MAKEARGS
         else
             ensure_ffmpeg_frameworks
             make package THEOS_PACKAGE_SCHEME=rootless $MAKEARGS
@@ -559,15 +559,15 @@ then
         exit 0
     fi
 
-    SPARKLE_DEB=""
-    SPARKLE_BUNDLE_STAGE_ROOT=""
-    SPARKLE_BUNDLE_PATH=""
+    MARTYGRAM_DEB=""
+    MARTYGRAM_BUNDLE_STAGE_ROOT=""
+    MARTYGRAM_BUNDLE_PATH=""
     BUNDLE_FFMPEG_PATH=""
     LIBFLEXPATH=""
     SIDELOADFIXPATH=""
     if [ "$OPT_INJECT" -eq 1 ]; then
-        SPARKLE_DEB="$(newest_sparkle_deb)" || {
-            echo -e '\033[1m\033[0;31mCould not find the built Sparkle deb.\033[0m'
+        MARTYGRAM_DEB="$(newest_martygram_deb)" || {
+            echo -e '\033[1m\033[0;31mCould not find the built MartyGram deb.\033[0m'
             exit 1
         }
     fi
@@ -579,37 +579,37 @@ then
     fi
     if [ "$OPT_PATCH" -eq 1 ]; then
         SIDELOADFIXPATH="$(sideload_fix_dylib_path)" || {
-            echo -e '\033[1m\033[0;31mCould not find built SPKSideloadFix.dylib.\033[0m'
+            echo -e '\033[1m\033[0;31mCould not find built MGSideloadFix.dylib.\033[0m'
             exit 1
         }
     fi
-    # Injecting Sparkle hands Cyan the deb, which already carries the dylib, the
+    # Injecting MartyGram hands Cyan the deb, which already carries the dylib, the
     # resource bundle and the FFmpeg frameworks. So --bundle only does anything
     # on its own: resources without the tweak. Cyan globs a deb for nested
     # frameworks but never a plain directory, so that path stages and passes
     # each framework itself, otherwise they would land somewhere no sideload
     # signer reaches and fail to load.
     if [ "$OPT_INJECT" -eq 0 ] && [ "$OPT_BUNDLE" -eq 1 ]; then
-        SPARKLE_BUNDLE_STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-cyan-bundle.XXXXXX")"
-        SPARKLE_BUNDLE_PATH="$SPARKLE_BUNDLE_STAGE_ROOT/Sparkle.bundle"
-        echo -e '\033[1m\033[32mBuilding Sparkle.bundle for Cyan (localizations only)...\033[0m'
-        stage_sparkle_resource_bundle "$SPARKLE_BUNDLE_PATH" --localizations-only
+        MARTYGRAM_BUNDLE_STAGE_ROOT="$(mktemp -d "${TMPDIR:-/tmp}/martygram-cyan-bundle.XXXXXX")"
+        MARTYGRAM_BUNDLE_PATH="$MARTYGRAM_BUNDLE_STAGE_ROOT/MartyGram.bundle"
+        echo -e '\033[1m\033[32mBuilding MartyGram.bundle for Cyan (localizations only)...\033[0m'
+        stage_martygram_resource_bundle "$MARTYGRAM_BUNDLE_PATH" --localizations-only
         if [ "$OPT_NO_FFMPEG" -eq 0 ]; then
             ensure_ffmpeg_frameworks
             echo -e '\033[1m\033[32mStaging FFmpeg frameworks for Cyan...\033[0m'
-            BUNDLE_FFMPEG_PATH="$SPARKLE_BUNDLE_STAGE_ROOT/Frameworks"
-            stage_sparkle_resource_bundle "$BUNDLE_FFMPEG_PATH" --frameworks-only
+            BUNDLE_FFMPEG_PATH="$MARTYGRAM_BUNDLE_STAGE_ROOT/Frameworks"
+            stage_martygram_resource_bundle "$BUNDLE_FFMPEG_PATH" --frameworks-only
         fi
     fi
 
     IG_VERSION="$(ig_app_version "packages/${ipaFile}")"
-    OUTPUT_IPA="$(sparkle_sideload_output_ipa)"
+    OUTPUT_IPA="$(martygram_sideload_output_ipa)"
     ipa_out="$ROOT_DIR/packages/${OUTPUT_IPA}"
-    ipa_stage_input="$ROOT_DIR/packages/.sparkle-build-stage-input.ipa"
-    ipa_flex_tmp="$ROOT_DIR/packages/.sparkle-build-tmp-flex.ipa"
-    ipa_strip_tmp="$ROOT_DIR/packages/.sparkle-build-tmp-strip.ipa"
-    ipa_icons_tmp="$ROOT_DIR/packages/.sparkle-build-tmp-icons.ipa"
-    ipa_ffmpeg_tmp="$ROOT_DIR/packages/.sparkle-build-tmp-ffmpeg.ipa"
+    ipa_stage_input="$ROOT_DIR/packages/.martygram-build-stage-input.ipa"
+    ipa_flex_tmp="$ROOT_DIR/packages/.martygram-build-tmp-flex.ipa"
+    ipa_strip_tmp="$ROOT_DIR/packages/.martygram-build-tmp-strip.ipa"
+    ipa_icons_tmp="$ROOT_DIR/packages/.martygram-build-tmp-icons.ipa"
+    ipa_ffmpeg_tmp="$ROOT_DIR/packages/.martygram-build-tmp-ffmpeg.ipa"
     rm -f "$ipa_out" "$ipa_stage_input" "$ipa_flex_tmp" "$ipa_strip_tmp" "$ipa_icons_tmp" "$ipa_ffmpeg_tmp"
 
     cp "packages/${ipaFile}" "$ipa_stage_input"
@@ -626,25 +626,25 @@ then
         mv -f "$ipa_strip_tmp" "$ipa_stage_input"
     else
         echo -e '\033[1m\033[32mEmbedding Safari extension and registering the app URL scheme...\033[0m'
-        ipa_embed_tmp="$ROOT_DIR/packages/.sparkle-build-tmp-embed.ipa"
+        ipa_embed_tmp="$ROOT_DIR/packages/.martygram-build-tmp-embed.ipa"
         embed_safari_extension "$ipa_stage_input" "$ipa_embed_tmp"
         mv -f "$ipa_embed_tmp" "$ipa_stage_input"
     fi
 
-    # Inject Sparkle alternate icons
+    # Inject MartyGram alternate icons
     inject_custom_icons "$ipa_stage_input" "$ipa_icons_tmp"
     mv -f "$ipa_icons_tmp" "$ipa_stage_input"
 
     echo -e '\033[1m\033[32mCreating the IPA file...\033[0m'
     CYAN_FILES=()
     if [ "$OPT_INJECT" -eq 1 ]; then
-        CYAN_FILES+=("$SPARKLE_DEB")
+        CYAN_FILES+=("$MARTYGRAM_DEB")
     fi
-    if [ -n "$SPARKLE_BUNDLE_PATH" ]; then
-        CYAN_FILES+=("$SPARKLE_BUNDLE_PATH")
+    if [ -n "$MARTYGRAM_BUNDLE_PATH" ]; then
+        CYAN_FILES+=("$MARTYGRAM_BUNDLE_PATH")
     fi
     if [ -n "$BUNDLE_FFMPEG_PATH" ]; then
-        for staged_framework in "$BUNDLE_FFMPEG_PATH"/spk.*.framework; do
+        for staged_framework in "$BUNDLE_FFMPEG_PATH"/mg.*.framework; do
             CYAN_FILES+=("$staged_framework")
         done
     fi
@@ -669,8 +669,8 @@ then
     fi
 
     rm -f "$ipa_stage_input"
-    if [ -n "$SPARKLE_BUNDLE_STAGE_ROOT" ]; then
-        rm -rf "$SPARKLE_BUNDLE_STAGE_ROOT"
+    if [ -n "$MARTYGRAM_BUNDLE_STAGE_ROOT" ]; then
+        rm -rf "$MARTYGRAM_BUNDLE_STAGE_ROOT"
     fi
 
     if [ "$OPT_PATCH" -eq 1 ] && [ "$OPT_STRIP_EXTENSIONS" -eq 0 ]; then
@@ -680,7 +680,7 @@ then
         echo -e '\033[1m\033[32mSkipping ipapatch\033[0m'
     fi
 
-    echo -e "\033[1m\033[32mDone, we hope you enjoy Sparkle!\033[0m\n\nOutput IPA: $ipa_out"
+    echo -e "\033[1m\033[32mDone, we hope you enjoy MartyGram!\033[0m\n\nOutput IPA: $ipa_out"
 
 elif [ "$1" == "rootless" ];
 then
@@ -689,7 +689,7 @@ then
     make clean
     rm -rf .theos
 
-    echo -e '\033[1m\033[32mBuilding Sparkle tweak for rootless\033[0m'
+    echo -e '\033[1m\033[32mBuilding MartyGram tweak for rootless\033[0m'
 
     # Passed on the command line, not exported: ~/.config/theos/rc.mk assigns
     # THEOS_PACKAGE_SCHEME as a makefile variable, which overrides the
@@ -697,9 +697,9 @@ then
     ensure_ffmpeg_frameworks
     make package THEOS_PACKAGE_SCHEME=rootless
 
-    DEB_OUT="$(rename_sparkle_deb rootless)"
+    DEB_OUT="$(rename_martygram_deb rootless)"
 
-    echo -e "\033[1m\033[32mDone, we hope you enjoy Sparkle!\033[0m\n\nOutput deb: ${DEB_OUT}"
+    echo -e "\033[1m\033[32mDone, we hope you enjoy MartyGram!\033[0m\n\nOutput deb: ${DEB_OUT}"
 
 elif [ "$1" == "rootful" ];
 then
@@ -708,7 +708,7 @@ then
     make clean
     rm -rf .theos
 
-    echo -e '\033[1m\033[32mBuilding Sparkle tweak for rootful\033[0m'
+    echo -e '\033[1m\033[32mBuilding MartyGram tweak for rootful\033[0m'
 
     # Empty scheme = rootful. Must be a command-line assignment: `unset` here is
     # useless because ~/.config/theos/rc.mk sets the scheme as a makefile
@@ -716,13 +716,13 @@ then
     ensure_ffmpeg_frameworks
     make package THEOS_PACKAGE_SCHEME=
 
-    DEB_OUT="$(rename_sparkle_deb rootful)"
+    DEB_OUT="$(rename_martygram_deb rootful)"
 
-    echo -e "\033[1m\033[32mDone, we hope you enjoy Sparkle!\033[0m\n\nOutput deb: ${DEB_OUT}"
+    echo -e "\033[1m\033[32mDone, we hope you enjoy MartyGram!\033[0m\n\nOutput deb: ${DEB_OUT}"
 
 else
     echo '+--------------------+'
-    echo '|Sparkle Build Script|'
+    echo '|MartyGram Build Script|'
     echo '+--------------------+'
     echo
     echo 'Usage: ./build.sh <rootless|rootful|sideload>'
@@ -733,9 +733,9 @@ else
     echo
     echo 'When building an IPA, use at least one of the following flags:'
     echo '  --release         equivalent to --inject --patch'
-    echo '  --inject          build Sparkle and pass its .deb to Cyan'
-    echo '  --bundle          pass Sparkle.bundle + FFmpeg frameworks to Cyan, without the tweak'
-    echo '  --no-ffmpeg       stage Sparkle.bundle without the FFmpeg frameworks'
+    echo '  --inject          build MartyGram and pass its .deb to Cyan'
+    echo '  --bundle          pass MartyGram.bundle + FFmpeg frameworks to Cyan, without the tweak'
+    echo '  --no-ffmpeg       stage MartyGram.bundle without the FFmpeg frameworks'
     echo '  --flex            include libFLEX.dylib'
     echo '  --patch           run ipapatch'
     echo '  --no-ext          remove all .appex bundles before final injection'
@@ -751,8 +751,8 @@ else
     echo '    ./build.sh ipa --bundle    (resource-only base IPA, no load commands)'
     echo
     echo 'Output names:'
-    echo '    IPA  Sparkle[_<flags>]_v<version>_IG_v<ig version>.ipa'
-    echo '    deb  Sparkle_v<version>_<rootless|rootful>.deb'
+    echo '    IPA  MartyGram[_<flags>]_v<version>_IG_v<ig version>.ipa'
+    echo '    deb  MartyGram_v<version>_<rootless|rootful>.deb'
     echo
     exit 1
 fi

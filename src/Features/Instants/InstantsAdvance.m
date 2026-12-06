@@ -9,23 +9,23 @@
 
 /// A recognizer that only exists to be handed to the tap controller. It is never added to a
 /// view, so UIKit never drives it; the controller just reads the phase and point set here.
-@interface SPKInstantsReplayedPress : UILongPressGestureRecognizer
-@property (nonatomic, assign) UIGestureRecognizerState spk_state;
-@property (nonatomic, weak) UIView *spk_referenceView;
-@property (nonatomic, assign) CGPoint spk_point;
+@interface MGInstantsReplayedPress : UILongPressGestureRecognizer
+@property (nonatomic, assign) UIGestureRecognizerState mg_state;
+@property (nonatomic, weak) UIView *mg_referenceView;
+@property (nonatomic, assign) CGPoint mg_point;
 @end
 
-@implementation SPKInstantsReplayedPress
+@implementation MGInstantsReplayedPress
 
 - (UIGestureRecognizerState)state {
-    return self.spk_state;
+    return self.mg_state;
 }
 
 - (CGPoint)locationInView:(UIView *)view {
-    UIView *reference = self.spk_referenceView;
+    UIView *reference = self.mg_referenceView;
     if (!reference)
-        return self.spk_point;
-    return [reference convertPoint:self.spk_point toView:view];
+        return self.mg_point;
+    return [reference convertPoint:self.mg_point toView:view];
 }
 
 - (CGPoint)locationOfTouch:(NSUInteger)touchIndex inView:(UIView *)view {
@@ -40,31 +40,31 @@
 
 // MARK: - Lookup
 
-static const char *const kSPKInstantsAnimatingStackClass =
+static const char *const kMGInstantsAnimatingStackClass =
     "_TtC39IGQuickSnapImmersiveViewerSnapStackView48IGQuickSnapImmersiveViewerAnimatingSnapStackView";
 
-static SEL SPKInstantsPressSelector(void) {
+static SEL MGInstantsPressSelector(void) {
     return @selector(didPressWithGestureRecognizer:);
 }
 
-static UIView *SPKInstantsFindStackViewIn(UIView *root, Class stackClass) {
-    if ([root isKindOfClass:stackClass] && SPKInstantsModeViewIsVisible(root))
+static UIView *MGInstantsFindStackViewIn(UIView *root, Class stackClass) {
+    if ([root isKindOfClass:stackClass] && MGInstantsModeViewIsVisible(root))
         return root;
     for (UIView *sub in root.subviews) {
-        UIView *found = SPKInstantsFindStackViewIn(sub, stackClass);
+        UIView *found = MGInstantsFindStackViewIn(sub, stackClass);
         if (found)
             return found;
     }
     return nil;
 }
 
-static UIView *SPKInstantsFindStackView(UIView *hint) {
-    Class stackClass = objc_getClass(kSPKInstantsAnimatingStackClass);
+static UIView *MGInstantsFindStackView(UIView *hint) {
+    Class stackClass = objc_getClass(kMGInstantsAnimatingStackClass);
     if (!stackClass)
         return nil;
     UIWindow *hintWindow = hint.window;
     if (hintWindow) {
-        UIView *found = SPKInstantsFindStackViewIn(hintWindow, stackClass);
+        UIView *found = MGInstantsFindStackViewIn(hintWindow, stackClass);
         if (found)
             return found;
     }
@@ -74,7 +74,7 @@ static UIView *SPKInstantsFindStackView(UIView *hint) {
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
             if (window == hintWindow)
                 continue;
-            UIView *found = SPKInstantsFindStackViewIn(window, stackClass);
+            UIView *found = MGInstantsFindStackViewIn(window, stackClass);
             if (found)
                 return found;
         }
@@ -85,7 +85,7 @@ static UIView *SPKInstantsFindStackView(UIView *hint) {
 /// The target of a recognizer whose action is the press selector. The target/action pairs are
 /// not public, so this reads `_targets` (an array of objects with `_target` and `_action`).
 /// It only runs when the stored property read below comes back empty.
-static id SPKInstantsPressTargetFromRecognizers(UIView *view) {
+static id MGInstantsPressTargetFromRecognizers(UIView *view) {
     for (UIGestureRecognizer *recognizer in view.gestureRecognizers) {
         Ivar targetsIvar = class_getInstanceVariable(object_getClass(recognizer), "_targets");
         if (!targetsIvar)
@@ -99,59 +99,59 @@ static id SPKInstantsPressTargetFromRecognizers(UIView *view) {
             if (!actionIvar || !targetIvar)
                 continue;
             SEL action = *(SEL *)((uint8_t *)(__bridge void *)pair + ivar_getOffset(actionIvar));
-            if (action != SPKInstantsPressSelector())
+            if (action != MGInstantsPressSelector())
                 continue;
             id target = object_getIvar(pair, targetIvar);
-            if ([target respondsToSelector:SPKInstantsPressSelector()])
+            if ([target respondsToSelector:MGInstantsPressSelector()])
                 return target;
         }
     }
     return nil;
 }
 
-static id SPKInstantsTapController(UIView *stackView) {
-    id controller = [SPKUtils getIvarForObj:stackView name:"tapController"];
-    if ([controller respondsToSelector:SPKInstantsPressSelector()])
+static id MGInstantsTapController(UIView *stackView) {
+    id controller = [MGUtils getIvarForObj:stackView name:"tapController"];
+    if ([controller respondsToSelector:MGInstantsPressSelector()])
         return controller;
-    return SPKInstantsPressTargetFromRecognizers(stackView);
+    return MGInstantsPressTargetFromRecognizers(stackView);
 }
 
 // MARK: - Advance
 
-static void SPKInstantsSendPress(id controller, SPKInstantsReplayedPress *press, UIGestureRecognizerState state) {
-    press.spk_state = state;
+static void MGInstantsSendPress(id controller, MGInstantsReplayedPress *press, UIGestureRecognizerState state) {
+    press.mg_state = state;
     @try {
-        ((void (*)(id, SEL, id))objc_msgSend)(controller, SPKInstantsPressSelector(), press);
+        ((void (*)(id, SEL, id))objc_msgSend)(controller, MGInstantsPressSelector(), press);
     } @catch (__unused NSException *e) {
     }
 }
 
-BOOL SPKInstantsAdvanceViewer(UIView *hint) {
-    UIView *stackView = SPKInstantsFindStackView(hint);
+BOOL MGInstantsAdvanceViewer(UIView *hint) {
+    UIView *stackView = MGInstantsFindStackView(hint);
     if (!stackView) {
-        SPKLog(@"Instants", @"advance: no visible snap stack");
+        MGLog(@"Instants", @"advance: no visible snap stack");
         return NO;
     }
-    id controller = SPKInstantsTapController(stackView);
+    id controller = MGInstantsTapController(stackView);
     if (!controller) {
-        SPKLog(@"Instants", @"advance: tap controller unavailable");
+        MGLog(@"Instants", @"advance: tap controller unavailable");
         return NO;
     }
 
-    SPKInstantsReplayedPress *press = [[SPKInstantsReplayedPress alloc] initWithTarget:nil action:NULL];
-    press.spk_referenceView = stackView;
-    press.spk_point = CGPointMake(CGRectGetMidX(stackView.bounds), CGRectGetMidY(stackView.bounds));
+    MGInstantsReplayedPress *press = [[MGInstantsReplayedPress alloc] initWithTarget:nil action:NULL];
+    press.mg_referenceView = stackView;
+    press.mg_point = CGPointMake(CGRectGetMidX(stackView.bounds), CGRectGetMidY(stackView.bounds));
 
     // The same shape as a real tap: began, changed, ended. The tap completes on ended, so the
     // phases are kept to about two frames; a hand tap's own 50ms or so of contact time would
     // only add lag here. The controller also keeps a long-press timer, which this stays far
     // inside of.
-    SPKInstantsSendPress(controller, press, UIGestureRecognizerStateBegan);
+    MGInstantsSendPress(controller, press, UIGestureRecognizerStateBegan);
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.016 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKInstantsSendPress(controller, press, UIGestureRecognizerStateChanged);
+        MGInstantsSendPress(controller, press, UIGestureRecognizerStateChanged);
     });
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.032 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKInstantsSendPress(controller, press, UIGestureRecognizerStateEnded);
+        MGInstantsSendPress(controller, press, UIGestureRecognizerStateEnded);
     });
     return YES;
 }

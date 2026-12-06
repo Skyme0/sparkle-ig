@@ -8,14 +8,14 @@ body:
   - type: markdown
     attributes:
       value: >-
-        Sparkle ships English, Japanese and Polish. Every other language is an
+        MartyGram ships English, Japanese and Polish. Every other language is an
         unreviewed community translation, so corrections are expected.
         A correction needs no justification: if it reads wrong to you as a
         speaker of that language, it is wrong.
 
 
         Want to translate or review a whole language, or fix strings yourself?
-        Follow [TRANSLATING.md](https://github.com/efibalogh/sparkle-ig/blob/main/TRANSLATING.md)
+        Follow [TRANSLATING.md](https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md)
         instead. It needs no build.
   - type: input
     id: language
@@ -40,7 +40,7 @@ body:
     id: location
     attributes:
       label: Where does it appear?
-      description: The screen in Sparkle, so the text can be found.
+      description: The screen in MartyGram, so the text can be found.
       placeholder: e.g. Settings > Downloads > Media Quality, the first footer
     validations:
       required: true
@@ -48,7 +48,7 @@ body:
     id: current
     attributes:
       label: Current text
-      description: Copy what Sparkle shows today, or attach a screenshot.
+      description: Copy what MartyGram shows today, or attach a screenshot.
     validations:
       required: true
   - type: textarea

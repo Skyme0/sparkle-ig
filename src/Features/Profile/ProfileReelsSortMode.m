@@ -1,7 +1,7 @@
 #import <objc/runtime.h>
 #import <substrate.h>
 
-#import "../../Shared/MobileConfig/SPKMobileConfigOverrides.h"
+#import "../../Shared/MobileConfig/MGMobileConfigOverrides.h"
 #import "../../Utils.h"
 
 // * Reels tab sort menu
@@ -24,26 +24,26 @@
 // older builds (410.1.0), so each parameter is resolved on its own and a
 // missing one is simply not overridden.
 
-static NSString *const kSPKProfileReelsSortModeKey = @"profile_reels_sort_mode";
-static NSString *const kSPKProfileReelsSortModeOn = @"on";
-static NSString *const kSPKProfileReelsSortModeOff = @"off";
+static NSString *const kMGProfileReelsSortModeKey = @"profile_reels_sort_mode";
+static NSString *const kMGProfileReelsSortModeOn = @"on";
+static NSString *const kMGProfileReelsSortModeOff = @"off";
 
-static uint32_t const kSPKProfileReelsSortConfig = 78302;
+static uint32_t const kMGProfileReelsSortConfig = 78302;
 
-static BOOL SPKProfileReelsSortIsOff(void) {
-    return [[SPKUtils getStringPref:kSPKProfileReelsSortModeKey] isEqualToString:kSPKProfileReelsSortModeOff];
+static BOOL MGProfileReelsSortIsOff(void) {
+    return [[MGUtils getStringPref:kMGProfileReelsSortModeKey] isEqualToString:kMGProfileReelsSortModeOff];
 }
 
-static void SPKProfileReelsSortRegister(uint32_t index, BOOL onValue) {
-    SPKMobileConfigParamSpec const spec = {index, SPKMobileConfigParamTypeBool};
+static void MGProfileReelsSortRegister(uint32_t index, BOOL onValue) {
+    MGMobileConfigParamSpec const spec = {index, MGMobileConfigParamTypeBool};
     unsigned long long param = 0;
-    if (!SPKMobileConfigResolveParams(kSPKProfileReelsSortConfig, &spec, 1, &param)) {
-        SPKLog(@"ProfileReelsSort", @"Config %u param %u not resolved; leaving it to Instagram",
-               kSPKProfileReelsSortConfig, index);
+    if (!MGMobileConfigResolveParams(kMGProfileReelsSortConfig, &spec, 1, &param)) {
+        MGLog(@"ProfileReelsSort", @"Config %u param %u not resolved; leaving it to Instagram",
+               kMGProfileReelsSortConfig, index);
         return;
     }
-    SPKMobileConfigOverrideBoolForMode(param, kSPKProfileReelsSortModeKey, kSPKProfileReelsSortModeOn, onValue);
-    SPKMobileConfigOverrideBoolForMode(param, kSPKProfileReelsSortModeKey, kSPKProfileReelsSortModeOff, !onValue);
+    MGMobileConfigOverrideBoolForMode(param, kMGProfileReelsSortModeKey, kMGProfileReelsSortModeOn, onValue);
+    MGMobileConfigOverrideBoolForMode(param, kMGProfileReelsSortModeKey, kMGProfileReelsSortModeOff, !onValue);
 }
 
 // MARK: - Sort manager display checks
@@ -53,29 +53,29 @@ static void SPKProfileReelsSortRegister(uint32_t index, BOOL onValue) {
 
 static BOOL (*orig_shouldDisplayReelsTabChevron)(id, SEL);
 static BOOL hook_shouldDisplayReelsTabChevron(id self, SEL _cmd) {
-    if (SPKProfileReelsSortIsOff())
+    if (MGProfileReelsSortIsOff())
         return NO;
     return orig_shouldDisplayReelsTabChevron(self, _cmd);
 }
 
 static BOOL (*orig_shouldDisplayReelsSortingWithUser)(id, SEL, id, id);
 static BOOL hook_shouldDisplayReelsSortingWithUser(id self, SEL _cmd, id user, id session) {
-    if (SPKProfileReelsSortIsOff())
+    if (MGProfileReelsSortIsOff())
         return NO;
     return orig_shouldDisplayReelsSortingWithUser(self, _cmd, user, session);
 }
 
 static BOOL (*orig_shouldDisplayReelsSortingWithUserAccess)(id, SEL, id, id);
 static BOOL hook_shouldDisplayReelsSortingWithUserAccess(id self, SEL _cmd, id access, id session) {
-    if (SPKProfileReelsSortIsOff())
+    if (MGProfileReelsSortIsOff())
         return NO;
     return orig_shouldDisplayReelsSortingWithUserAccess(self, _cmd, access, session);
 }
 
-static void SPKProfileReelsSortHookManager(void) {
+static void MGProfileReelsSortHookManager(void) {
     Class cls = objc_getClass("_TtC18IGSortProfileReels25IGSortProfileReelsManager");
     if (!cls) {
-        SPKLog(@"ProfileReelsSort", @"Sort manager not found; only MobileConfig overrides apply");
+        MGLog(@"ProfileReelsSort", @"Sort manager not found; only MobileConfig overrides apply");
         return;
     }
     Class meta = object_getClass(cls);
@@ -92,13 +92,13 @@ static void SPKProfileReelsSortHookManager(void) {
                         (IMP *)&orig_shouldDisplayReelsSortingWithUserAccess);
 }
 
-void SPKInstallProfileReelsSortModeHooksIfNeeded(void) {
+void MGInstallProfileReelsSortModeHooksIfNeeded(void) {
     // Installed regardless of the preference; every hook and override re-checks
     // it on each read, so a change applies to the next profile Instagram builds.
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKProfileReelsSortRegister(1, YES);
-        SPKProfileReelsSortRegister(5, NO);
-        SPKProfileReelsSortHookManager();
+        MGProfileReelsSortRegister(1, YES);
+        MGProfileReelsSortRegister(5, NO);
+        MGProfileReelsSortHookManager();
     });
 }

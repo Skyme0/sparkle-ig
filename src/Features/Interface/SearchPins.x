@@ -1,69 +1,69 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <substrate.h>
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
 #import "../../AssetUtils.h"
-#import "SPKSearchRows.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "MGSearchRows.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
-#import "../../Shared/UI/SPKFont.h"
+#import "../../Shared/UI/MGFont.h"
 
 // Pin people in the main search. Holding a person in search toggles their pin. Pinned
 // people get their own section above the recent searches, in the order they were
 // pinned, with no limit, and are left out of the recent list so nobody appears twice.
 //
-// The pins live in Sparkle's own store rather than in Instagram's recents, which are
+// The pins live in MartyGram's own store rather than in Instagram's recents, which are
 // capped, expire, sync from the server and are emptied by Clear All. Rows are built by
 // Instagram's own search row factory from the person's user model, so a pinned row
 // looks and taps exactly like a recent one.
 
-static NSString *const kSPKSearchPinsEnabledKey = @"interface_search_pins";
+static NSString *const kMGSearchPinsEnabledKey = @"interface_search_pins";
 // Per account, most recently pinned first. Each entry keeps enough of the profile to
 // draw the row when Instagram has not loaded the person this launch.
-static NSString *const kSPKSearchPinnedKey = @"interface_search_pinned";
-static NSString *const kSPKSearchPinPKKey = @"pk";
-static NSString *const kSPKSearchPinUsernameKey = @"username";
-static NSString *const kSPKSearchPinFullNameKey = @"full_name";
-static NSString *const kSPKSearchPinPictureKey = @"profile_pic_url";
-static NSString *const kSPKSearchPinVerifiedKey = @"is_verified";
-static NSString *const kSPKSearchPinUpdatedKey = @"updated";
+static NSString *const kMGSearchPinnedKey = @"interface_search_pinned";
+static NSString *const kMGSearchPinPKKey = @"pk";
+static NSString *const kMGSearchPinUsernameKey = @"username";
+static NSString *const kMGSearchPinFullNameKey = @"full_name";
+static NSString *const kMGSearchPinPictureKey = @"profile_pic_url";
+static NSString *const kMGSearchPinVerifiedKey = @"is_verified";
+static NSString *const kMGSearchPinUpdatedKey = @"updated";
 // Per account: whether the pinned section is folded down to its header.
-static NSString *const kSPKSearchPinsCollapsedKey = @"interface_search_pins_collapsed";
+static NSString *const kMGSearchPinsCollapsedKey = @"interface_search_pins_collapsed";
 
 // Profile picture links are signed and expire, so a stored one is only handed to
 // Instagram while it is fresh; an older one would replace a working picture with a
 // broken one.
-static const NSTimeInterval kSPKSearchPinPictureMaxAge = 2.0 * 24.0 * 60.0 * 60.0;
+static const NSTimeInterval kMGSearchPinPictureMaxAge = 2.0 * 24.0 * 60.0 * 60.0;
 // A changed picture link alone is rewritten at most this often, since every fetch
 // signs the same picture under a new link.
-static const NSTimeInterval kSPKSearchPinPictureRefreshInterval = 12.0 * 60.0 * 60.0;
+static const NSTimeInterval kMGSearchPinPictureRefreshInterval = 12.0 * 60.0 * 60.0;
 
-static BOOL SPKSearchPinsEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKSearchPinsEnabledKey];
+static BOOL MGSearchPinsEnabled(void) {
+    return [MGUtils getBoolPref:kMGSearchPinsEnabledKey];
 }
 
-static BOOL SPKSearchPinsCollapsed(void) {
-    id stored = SPKPreferenceObjectForKey(kSPKSearchPinsCollapsedKey);
+static BOOL MGSearchPinsCollapsed(void) {
+    id stored = MGPreferenceObjectForKey(kMGSearchPinsCollapsedKey);
     return [stored respondsToSelector:@selector(boolValue)] && [stored boolValue];
 }
 
 #pragma mark - Storage
 
-static NSString *SPKSearchPinPKForEntry(NSDictionary *entry) {
+static NSString *MGSearchPinPKForEntry(NSDictionary *entry) {
     if (![entry isKindOfClass:[NSDictionary class]])
         return nil;
-    id pk = entry[kSPKSearchPinPKKey];
+    id pk = entry[kMGSearchPinPKKey];
     return [pk isKindOfClass:[NSString class]] && [pk length] > 0 ? pk : nil;
 }
 
-static NSArray<NSDictionary *> *SPKSearchPinEntries(void) {
-    id stored = SPKPreferenceObjectForKey(kSPKSearchPinnedKey);
+static NSArray<NSDictionary *> *MGSearchPinEntries(void) {
+    id stored = MGPreferenceObjectForKey(kMGSearchPinnedKey);
     if (![stored isKindOfClass:[NSArray class]])
         return @[];
     NSMutableArray<NSDictionary *> *entries = [NSMutableArray arrayWithCapacity:[stored count]];
     for (id entry in (NSArray *)stored) {
-        if (SPKSearchPinPKForEntry(entry))
+        if (MGSearchPinPKForEntry(entry))
             [entries addObject:entry];
     }
     return entries;
@@ -71,33 +71,33 @@ static NSArray<NSDictionary *> *SPKSearchPinEntries(void) {
 
 // The search list reads the pins on every update, so they are cached per effective
 // key: the key changes with the active account, and any write drops the cache.
-static NSArray<NSDictionary *> *SPKSearchCachedPinEntries;
-static NSString *SPKSearchCachedPinsKey;
+static NSArray<NSDictionary *> *MGSearchCachedPinEntries;
+static NSString *MGSearchCachedPinsKey;
 
-static NSArray<NSDictionary *> *SPKSearchCachedEntries(void) {
-    NSString *effectiveKey = SPKEffectivePreferenceKey(kSPKSearchPinnedKey);
-    if (SPKSearchCachedPinEntries && [SPKSearchCachedPinsKey isEqualToString:effectiveKey])
-        return SPKSearchCachedPinEntries;
-    SPKSearchCachedPinEntries = [SPKSearchPinEntries() copy];
-    SPKSearchCachedPinsKey = [effectiveKey copy];
-    return SPKSearchCachedPinEntries;
+static NSArray<NSDictionary *> *MGSearchCachedEntries(void) {
+    NSString *effectiveKey = MGEffectivePreferenceKey(kMGSearchPinnedKey);
+    if (MGSearchCachedPinEntries && [MGSearchCachedPinsKey isEqualToString:effectiveKey])
+        return MGSearchCachedPinEntries;
+    MGSearchCachedPinEntries = [MGSearchPinEntries() copy];
+    MGSearchCachedPinsKey = [effectiveKey copy];
+    return MGSearchCachedPinEntries;
 }
 
-static void SPKSearchSaveEntries(NSArray<NSDictionary *> *entries) {
-    SPKPreferenceSetObject(entries, kSPKSearchPinnedKey);
-    SPKSearchCachedPinEntries = nil;
+static void MGSearchSaveEntries(NSArray<NSDictionary *> *entries) {
+    MGPreferenceSetObject(entries, kMGSearchPinnedKey);
+    MGSearchCachedPinEntries = nil;
 }
 
-static NSSet<NSString *> *SPKSearchPinnedPKs(NSArray<NSDictionary *> *entries) {
+static NSSet<NSString *> *MGSearchPinnedPKs(NSArray<NSDictionary *> *entries) {
     NSMutableSet<NSString *> *pks = [NSMutableSet setWithCapacity:entries.count];
     for (NSDictionary *entry in entries)
-        [pks addObject:SPKSearchPinPKForEntry(entry)];
+        [pks addObject:MGSearchPinPKForEntry(entry)];
     return pks;
 }
 
 #pragma mark - Users
 
-static NSString *SPKSearchStringValue(id object, NSString *selectorName) {
+static NSString *MGSearchStringValue(id object, NSString *selectorName) {
     SEL selector = NSSelectorFromString(selectorName);
     if (![object respondsToSelector:selector])
         return nil;
@@ -112,7 +112,7 @@ static NSString *SPKSearchStringValue(id object, NSString *selectorName) {
     return [value isKindOfClass:[NSString class]] && [value length] > 0 ? value : nil;
 }
 
-static BOOL SPKSearchBoolValue(id object, NSString *selectorName) {
+static BOOL MGSearchBoolValue(id object, NSString *selectorName) {
     SEL selector = NSSelectorFromString(selectorName);
     if (![object respondsToSelector:selector])
         return NO;
@@ -127,7 +127,7 @@ static BOOL SPKSearchBoolValue(id object, NSString *selectorName) {
     }
 }
 
-static id SPKSearchUserForViewModel(id viewModel) {
+static id MGSearchUserForViewModel(id viewModel) {
     if (![viewModel respondsToSelector:@selector(searchableItem)])
         return nil;
     id item = nil;
@@ -144,12 +144,12 @@ static id SPKSearchUserForViewModel(id viewModel) {
 /// behind an account keyword. Opening a person can leave a keyword recent for them
 /// (their name as a search term, opening a results page first), which would bring a
 /// pinned person back into Recent under another row type.
-static NSString *SPKSearchPinnedPKForRecentRow(id row, NSSet<NSString *> *pinnedPKs, NSDictionary<NSString *, NSString *> *pinnedByUsername) {
-    NSString *pk = [SPKUtils pkFromIGUser:SPKSearchUserForViewModel(row)];
+static NSString *MGSearchPinnedPKForRecentRow(id row, NSSet<NSString *> *pinnedPKs, NSDictionary<NSString *, NSString *> *pinnedByUsername) {
+    NSString *pk = [MGUtils pkFromIGUser:MGSearchUserForViewModel(row)];
     if (pk)
         return [pinnedPKs containsObject:pk] ? pk : nil;
 
-    Class keywordClass = SPKResolveIGClass(@"IGSearchModels.IGKeywordSearchModel", @"IGKeywordSearchModel");
+    Class keywordClass = MGResolveIGClass(@"IGSearchModels.IGKeywordSearchModel", @"IGKeywordSearchModel");
     if (!keywordClass || ![row respondsToSelector:@selector(searchableItem)])
         return nil;
     id keyword = nil;
@@ -162,39 +162,39 @@ static NSString *SPKSearchPinnedPKForRecentRow(id row, NSSet<NSString *> *pinned
         return nil;
     if ([keyword respondsToSelector:@selector(user)]) {
         id user = ((id (*)(id, SEL))objc_msgSend)(keyword, @selector(user));
-        NSString *keywordPK = user ? [SPKUtils pkFromIGUser:user] : nil;
+        NSString *keywordPK = user ? [MGUtils pkFromIGUser:user] : nil;
         if (keywordPK)
             return [pinnedPKs containsObject:keywordPK] ? keywordPK : nil;
     }
-    NSString *name = [SPKSearchStringValue(keyword, @"name") lowercaseString];
+    NSString *name = [MGSearchStringValue(keyword, @"name") lowercaseString];
     return name ? pinnedByUsername[name] : nil;
 }
 
-static NSDictionary *SPKSearchEntryForUser(id user, NSString *pk) {
-    NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithObject:pk forKey:kSPKSearchPinPKKey];
-    entry[kSPKSearchPinUsernameKey] = SPKSearchStringValue(user, @"username") ?: @"";
-    entry[kSPKSearchPinFullNameKey] = SPKSearchStringValue(user, @"fullName") ?: @"";
-    entry[kSPKSearchPinPictureKey] = SPKSearchStringValue(user, @"profilePicURL") ?: @"";
-    entry[kSPKSearchPinVerifiedKey] = @(SPKSearchBoolValue(user, @"isVerified"));
-    entry[kSPKSearchPinUpdatedKey] = @([NSDate date].timeIntervalSince1970);
+static NSDictionary *MGSearchEntryForUser(id user, NSString *pk) {
+    NSMutableDictionary *entry = [NSMutableDictionary dictionaryWithObject:pk forKey:kMGSearchPinPKKey];
+    entry[kMGSearchPinUsernameKey] = MGSearchStringValue(user, @"username") ?: @"";
+    entry[kMGSearchPinFullNameKey] = MGSearchStringValue(user, @"fullName") ?: @"";
+    entry[kMGSearchPinPictureKey] = MGSearchStringValue(user, @"profilePicURL") ?: @"";
+    entry[kMGSearchPinVerifiedKey] = @(MGSearchBoolValue(user, @"isVerified"));
+    entry[kMGSearchPinUpdatedKey] = @([NSDate date].timeIntervalSince1970);
     return entry;
 }
 
 /// The stored entry refreshed from a loaded user, or nil when nothing worth a write
 /// has changed.
-static NSDictionary *SPKSearchRefreshedEntry(NSDictionary *entry, id user) {
-    NSDictionary *fresh = SPKSearchEntryForUser(user, SPKSearchPinPKForEntry(entry));
-    BOOL namesChanged = ![fresh[kSPKSearchPinUsernameKey] isEqual:entry[kSPKSearchPinUsernameKey] ?: @""] ||
-                        ![fresh[kSPKSearchPinFullNameKey] isEqual:entry[kSPKSearchPinFullNameKey] ?: @""] ||
-                        ![fresh[kSPKSearchPinVerifiedKey] isEqual:entry[kSPKSearchPinVerifiedKey] ?: @NO];
-    NSTimeInterval updated = [entry[kSPKSearchPinUpdatedKey] doubleValue];
-    BOOL pictureStale = [fresh[kSPKSearchPinPictureKey] length] > 0 &&
-                        ![fresh[kSPKSearchPinPictureKey] isEqual:entry[kSPKSearchPinPictureKey] ?: @""] &&
-                        [NSDate date].timeIntervalSince1970 - updated > kSPKSearchPinPictureRefreshInterval;
+static NSDictionary *MGSearchRefreshedEntry(NSDictionary *entry, id user) {
+    NSDictionary *fresh = MGSearchEntryForUser(user, MGSearchPinPKForEntry(entry));
+    BOOL namesChanged = ![fresh[kMGSearchPinUsernameKey] isEqual:entry[kMGSearchPinUsernameKey] ?: @""] ||
+                        ![fresh[kMGSearchPinFullNameKey] isEqual:entry[kMGSearchPinFullNameKey] ?: @""] ||
+                        ![fresh[kMGSearchPinVerifiedKey] isEqual:entry[kMGSearchPinVerifiedKey] ?: @NO];
+    NSTimeInterval updated = [entry[kMGSearchPinUpdatedKey] doubleValue];
+    BOOL pictureStale = [fresh[kMGSearchPinPictureKey] length] > 0 &&
+                        ![fresh[kMGSearchPinPictureKey] isEqual:entry[kMGSearchPinPictureKey] ?: @""] &&
+                        [NSDate date].timeIntervalSince1970 - updated > kMGSearchPinPictureRefreshInterval;
     return namesChanged || pictureStale ? fresh : nil;
 }
 
-static id SPKSearchUserMap(id session) {
+static id MGSearchUserMap(id session) {
     @try {
         if ([session respondsToSelector:@selector(userMap)])
             return [session valueForKey:@"userMap"];
@@ -206,9 +206,9 @@ static id SPKSearchUserMap(id session) {
 /// The person Instagram already has in memory, or one rebuilt from the stored entry.
 /// Rebuilding goes through the user map, which merges onto the canonical instance
 /// for a person it already knows.
-static id SPKSearchLoadUserForEntry(NSDictionary *entry, id session) {
-    NSString *pk = SPKSearchPinPKForEntry(entry);
-    id userMap = SPKSearchUserMap(session);
+static id MGSearchLoadUserForEntry(NSDictionary *entry, id session) {
+    NSString *pk = MGSearchPinPKForEntry(entry);
+    id userMap = MGSearchUserMap(session);
     if (!pk || !userMap)
         return nil;
 
@@ -216,7 +216,7 @@ static id SPKSearchLoadUserForEntry(NSDictionary *entry, id session) {
     if ([userMap respondsToSelector:lookup]) {
         @try {
             id user = ((id (*)(id, SEL, id))objc_msgSend)(userMap, lookup, pk);
-            if (SPKSearchStringValue(user, @"username"))
+            if (MGSearchStringValue(user, @"username"))
                 return user;
         } @catch (__unused NSException *exception) {
         }
@@ -225,23 +225,23 @@ static id SPKSearchLoadUserForEntry(NSDictionary *entry, id session) {
     if (![userMap respondsToSelector:@selector(userWithDict:)])
         return nil;
     NSMutableDictionary *dict = [NSMutableDictionary dictionaryWithObject:pk forKey:@"pk"];
-    for (NSString *key in @[ kSPKSearchPinUsernameKey, kSPKSearchPinFullNameKey ]) {
+    for (NSString *key in @[ kMGSearchPinUsernameKey, kMGSearchPinFullNameKey ]) {
         NSString *value = entry[key];
         if ([value isKindOfClass:[NSString class]] && value.length > 0)
             dict[key] = value;
     }
-    if (dict[kSPKSearchPinUsernameKey] == nil)
+    if (dict[kMGSearchPinUsernameKey] == nil)
         return nil;
-    NSString *picture = entry[kSPKSearchPinPictureKey];
-    NSTimeInterval age = [NSDate date].timeIntervalSince1970 - [entry[kSPKSearchPinUpdatedKey] doubleValue];
-    if ([picture isKindOfClass:[NSString class]] && picture.length > 0 && age < kSPKSearchPinPictureMaxAge)
-        dict[kSPKSearchPinPictureKey] = picture;
-    if ([entry[kSPKSearchPinVerifiedKey] boolValue])
-        dict[kSPKSearchPinVerifiedKey] = @YES;
+    NSString *picture = entry[kMGSearchPinPictureKey];
+    NSTimeInterval age = [NSDate date].timeIntervalSince1970 - [entry[kMGSearchPinUpdatedKey] doubleValue];
+    if ([picture isKindOfClass:[NSString class]] && picture.length > 0 && age < kMGSearchPinPictureMaxAge)
+        dict[kMGSearchPinPictureKey] = picture;
+    if ([entry[kMGSearchPinVerifiedKey] boolValue])
+        dict[kMGSearchPinVerifiedKey] = @YES;
     @try {
         return [userMap performSelector:@selector(userWithDict:) withObject:dict];
     } @catch (NSException *exception) {
-        SPKLog(@"General", @"[Sparkle SearchPins] userWithDict: threw: %@", exception);
+        MGLog(@"General", @"[MartyGram SearchPins] userWithDict: threw: %@", exception);
         return nil;
     }
 }
@@ -249,49 +249,49 @@ static id SPKSearchLoadUserForEntry(NSDictionary *entry, id session) {
 // The user map hands back its canonical instance, which Instagram keeps current in
 // place, so a person resolved once is reused instead of rebuilt on every list update.
 // Keyed like the pins, so switching accounts starts over.
-static NSMutableDictionary<NSString *, id> *SPKSearchResolvedUsers;
-static NSString *SPKSearchResolvedUsersKey;
+static NSMutableDictionary<NSString *, id> *MGSearchResolvedUsers;
+static NSString *MGSearchResolvedUsersKey;
 
-static id SPKSearchUserForEntry(NSDictionary *entry, id session) {
-    NSString *pk = SPKSearchPinPKForEntry(entry);
+static id MGSearchUserForEntry(NSDictionary *entry, id session) {
+    NSString *pk = MGSearchPinPKForEntry(entry);
     if (!pk)
         return nil;
-    NSString *effectiveKey = SPKEffectivePreferenceKey(kSPKSearchPinnedKey);
-    if (!SPKSearchResolvedUsers || ![SPKSearchResolvedUsersKey isEqualToString:effectiveKey]) {
-        SPKSearchResolvedUsers = [NSMutableDictionary dictionary];
-        SPKSearchResolvedUsersKey = [effectiveKey copy];
+    NSString *effectiveKey = MGEffectivePreferenceKey(kMGSearchPinnedKey);
+    if (!MGSearchResolvedUsers || ![MGSearchResolvedUsersKey isEqualToString:effectiveKey]) {
+        MGSearchResolvedUsers = [NSMutableDictionary dictionary];
+        MGSearchResolvedUsersKey = [effectiveKey copy];
     }
-    id user = SPKSearchResolvedUsers[pk];
+    id user = MGSearchResolvedUsers[pk];
     if (!user) {
-        user = SPKSearchLoadUserForEntry(entry, session);
+        user = MGSearchLoadUserForEntry(entry, session);
         if (user)
-            SPKSearchResolvedUsers[pk] = user;
+            MGSearchResolvedUsers[pk] = user;
     }
     return user;
 }
 
 #pragma mark - Instagram search models
 
-static Class SPKSearchResultViewModelClass(void) {
+static Class MGSearchResultViewModelClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel");
+        cls = MGResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel");
     });
     return cls;
 }
 
-static Class SPKSearchHorizontalRecentsClass(void) {
+static Class MGSearchHorizontalRecentsClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGSearchViewModels.IGSearchRecentSearchesHorizontalViewModel", nil);
+        cls = MGResolveIGClass(@"IGSearchViewModels.IGSearchRecentSearchesHorizontalViewModel", nil);
     });
     return cls;
 }
 
-static NSString *SPKSearchClientSectionType(NSString *selectorName, NSString *fallback) {
-    Class cls = SPKResolveIGClass(@"IGSearchViewModels.IGSearchResultClientSectionType", @"IGSearchResultClientSectionType");
+static NSString *MGSearchClientSectionType(NSString *selectorName, NSString *fallback) {
+    Class cls = MGResolveIGClass(@"IGSearchViewModels.IGSearchResultClientSectionType", @"IGSearchResultClientSectionType");
     SEL selector = NSSelectorFromString(selectorName);
     if (cls && [cls respondsToSelector:selector]) {
         @try {
@@ -305,44 +305,44 @@ static NSString *SPKSearchClientSectionType(NSString *selectorName, NSString *fa
 }
 
 /// The section type Instagram stamps on its recent search rows.
-static NSString *SPKSearchRecentSectionType(void) {
+static NSString *MGSearchRecentSectionType(void) {
     static NSString *type;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        type = SPKSearchClientSectionType(@"recent", @"RECENT");
+        type = MGSearchClientSectionType(@"recent", @"RECENT");
     });
     return type;
 }
 
 /// The section type pinned rows carry. Not the recent one, so Instagram does not
 /// treat them as removable history.
-static NSString *SPKSearchPinnedSectionType(void) {
+static NSString *MGSearchPinnedSectionType(void) {
     static NSString *type;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        type = SPKSearchClientSectionType(@"none", @"");
+        type = MGSearchClientSectionType(@"none", @"");
     });
     return type;
 }
 
-static BOOL SPKSearchIsResultViewModel(id object) {
-    Class cls = SPKSearchResultViewModelClass();
+static BOOL MGSearchIsResultViewModel(id object) {
+    Class cls = MGSearchResultViewModelClass();
     return cls && [object isKindOfClass:cls];
 }
 
-static BOOL SPKSearchIsRecentRow(id object) {
-    if (!SPKSearchIsResultViewModel(object) || ![object respondsToSelector:@selector(sectionType)])
+static BOOL MGSearchIsRecentRow(id object) {
+    if (!MGSearchIsResultViewModel(object) || ![object respondsToSelector:@selector(sectionType)])
         return NO;
     id sectionType = ((id (*)(id, SEL))objc_msgSend)(object, @selector(sectionType));
-    return [sectionType isKindOfClass:[NSString class]] && [sectionType caseInsensitiveCompare:SPKSearchRecentSectionType()] == NSOrderedSame;
+    return [sectionType isKindOfClass:[NSString class]] && [sectionType caseInsensitiveCompare:MGSearchRecentSectionType()] == NSOrderedSame;
 }
 
-static BOOL SPKSearchIsHorizontalRecents(id object) {
-    Class cls = SPKSearchHorizontalRecentsClass();
+static BOOL MGSearchIsHorizontalRecents(id object) {
+    Class cls = MGSearchHorizontalRecentsClass();
     return cls && [object isKindOfClass:cls];
 }
 
-static NSArray *SPKSearchHorizontalItems(id viewModel) {
+static NSArray *MGSearchHorizontalItems(id viewModel) {
     if (![viewModel respondsToSelector:@selector(items)])
         return nil;
     id items = ((id (*)(id, SEL))objc_msgSend)(viewModel, @selector(items));
@@ -351,22 +351,22 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 
 #pragma mark - Pinned header
 
-@interface SPKSearchPinsHeaderModel : NSObject
+@interface MGSearchPinsHeaderModel : NSObject
 @end
 
-@implementation SPKSearchPinsHeaderModel
+@implementation MGSearchPinsHeaderModel
 
 - (id<NSObject>)diffIdentifier {
-    return @"spk_search_pins_header";
+    return @"mg_search_pins_header";
 }
 
 - (BOOL)isEqualToDiffableObject:(id)object {
-    return [object isKindOfClass:[SPKSearchPinsHeaderModel class]];
+    return [object isKindOfClass:[MGSearchPinsHeaderModel class]];
 }
 
 @end
 
-@interface SPKSearchPinsHeaderCell : UICollectionViewCell <UIGestureRecognizerDelegate>
+@interface MGSearchPinsHeaderCell : UICollectionViewCell <UIGestureRecognizerDelegate>
 @property (nonatomic, strong) UILabel *titleLabel;
 @property (nonatomic, strong) UIImageView *chevronView;
 @property (nonatomic, strong) UIButton *reorderButton;
@@ -378,22 +378,22 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 - (void)setCollapsed:(BOOL)collapsed count:(NSUInteger)count animated:(BOOL)animated;
 @end
 
-@implementation SPKSearchPinsHeaderCell
+@implementation MGSearchPinsHeaderCell
 
 - (instancetype)initWithFrame:(CGRect)frame {
     if ((self = [super initWithFrame:frame])) {
         _titleLabel = [UILabel new];
         _titleLabel.translatesAutoresizingMaskIntoConstraints = NO;
-        [SPKFont apply:[SPKFont fontForStyle:SPKFontStyleCallout weight:UIFontWeightBold] to:_titleLabel];
-        _titleLabel.textColor = [SPKUtils SPKColor_InstagramPrimaryText];
-        _titleLabel.text = SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_TITLE");
+        [MGFont apply:[MGFont fontForStyle:MGFontStyleCallout weight:UIFontWeightBold] to:_titleLabel];
+        _titleLabel.textColor = [MGUtils MGColor_InstagramPrimaryText];
+        _titleLabel.text = MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_TITLE");
         _titleLabel.accessibilityTraits = UIAccessibilityTraitHeader | UIAccessibilityTraitButton;
         [self.contentView addSubview:_titleLabel];
 
-        UIImage *chevron = [SPKAssetUtils instagramIconNamed:@"chevron_right" pointSize:12.0];
+        UIImage *chevron = [MGAssetUtils instagramIconNamed:@"chevron_right" pointSize:12.0];
         _chevronView = [[UIImageView alloc] initWithImage:chevron.imageFlippedForRightToLeftLayoutDirection];
         _chevronView.translatesAutoresizingMaskIntoConstraints = NO;
-        _chevronView.tintColor = [SPKUtils SPKColor_InstagramSecondaryText];
+        _chevronView.tintColor = [MGUtils MGColor_InstagramSecondaryText];
         _chevronView.contentMode = UIViewContentModeCenter;
         [_chevronView setContentHuggingPriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
         [_chevronView setContentCompressionResistancePriority:UILayoutPriorityRequired forAxis:UILayoutConstraintAxisHorizontal];
@@ -401,8 +401,8 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 
         _reorderButton = [UIButton buttonWithType:UIButtonTypeSystem];
         _reorderButton.translatesAutoresizingMaskIntoConstraints = NO;
-        [SPKFont apply:[SPKFont fontForStyle:SPKFontStyleSubheadline weight:UIFontWeightSemibold] to:_reorderButton.titleLabel];
-        [_reorderButton setTitleColor:[SPKUtils SPKColor_InstagramBlue] forState:UIControlStateNormal];
+        [MGFont apply:[MGFont fontForStyle:MGFontStyleSubheadline weight:UIFontWeightSemibold] to:_reorderButton.titleLabel];
+        [_reorderButton setTitleColor:[MGUtils MGColor_InstagramBlue] forState:UIControlStateNormal];
         [_reorderButton addTarget:self action:@selector(reorderTapped) forControlEvents:UIControlEventTouchUpInside];
         [self.contentView addSubview:_reorderButton];
 
@@ -439,9 +439,9 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 - (void)setCollapsed:(BOOL)collapsed count:(NSUInteger)count animated:(BOOL)animated {
     self.collapsed = collapsed;
     NSString *number = [NSNumberFormatter localizedStringFromNumber:@(count) numberStyle:NSNumberFormatterDecimalStyle];
-    self.titleLabel.text = [NSString stringWithFormat:SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_TITLE_FORMAT"), number];
-    self.titleLabel.accessibilityValue = collapsed ? SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_COLLAPSED_ACCESSIBILITY_VALUE")
-                                                   : SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_EXPANDED_ACCESSIBILITY_VALUE");
+    self.titleLabel.text = [NSString stringWithFormat:MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_TITLE_FORMAT"), number];
+    self.titleLabel.accessibilityValue = collapsed ? MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_COLLAPSED_ACCESSIBILITY_VALUE")
+                                                   : MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_SECTION_EXPANDED_ACCESSIBILITY_VALUE");
     self.reorderButton.userInteractionEnabled = !collapsed;
 
     // The glyph points right, mirrored to point left in right-to-left layouts, so
@@ -466,8 +466,8 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 }
 
 - (void)setReordering:(BOOL)reordering available:(BOOL)available {
-    NSString *title = reordering ? SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_REORDER_DONE_BUTTON")
-                                 : SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_REORDER_BUTTON");
+    NSString *title = reordering ? MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_REORDER_DONE_BUTTON")
+                                 : MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_REORDER_BUTTON");
     [UIView performWithoutAnimation:^{
         [self.reorderButton setTitle:title forState:UIControlStateNormal];
         [self.reorderButton layoutIfNeeded];
@@ -495,14 +495,14 @@ static NSArray *SPKSearchHorizontalItems(id viewModel) {
 
 @end
 
-static SPKSearchPinsHeaderModel *SPKSearchPinsHeader(void) {
-    static SPKSearchPinsHeaderModel *header;
+static MGSearchPinsHeaderModel *MGSearchPinsHeader(void) {
+    static MGSearchPinsHeaderModel *header;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        header = [SPKSearchPinsHeaderModel new];
+        header = [MGSearchPinsHeaderModel new];
         Protocol *diffable = objc_getProtocol("IGListDiffable");
         if (diffable)
-            class_addProtocol([SPKSearchPinsHeaderModel class], diffable);
+            class_addProtocol([MGSearchPinsHeaderModel class], diffable);
     });
     return header;
 }
@@ -511,15 +511,15 @@ static SPKSearchPinsHeaderModel *SPKSearchPinsHeader(void) {
 
 // The row context Instagram used for its recent rows, reused for pinned rows so their
 // taps are attributed the same way. Kept from the last list that had recents.
-static NSString *SPKSearchLastModule;
+static NSString *MGSearchLastModule;
 // The recent rows the last null state hid behind a pin, by pk, so an unpinned
 // person's row can take its recent look back before the list moves it.
-static NSDictionary<NSString *, id> *SPKSearchHiddenRecentRows;
-static unsigned long long SPKSearchLastSourceType;
+static NSDictionary<NSString *, id> *MGSearchHiddenRecentRows;
+static unsigned long long MGSearchLastSourceType;
 
-id SPKSearchPersonRow(id user, NSString *sectionType, NSString *module, unsigned long long sourceType, NSString *identifier, id session) {
-    Class dataModelClass = SPKResolveIGClass(@"IGSearchViewModels.IGSearchResultDataModel", @"IGSearchResultDataModel");
-    Class providerClass = SPKResolveIGClass(@"IGSearchDataSources.IGSearchTypeaheadSearchResultViewModelDefaultProvider",
+id MGSearchPersonRow(id user, NSString *sectionType, NSString *module, unsigned long long sourceType, NSString *identifier, id session) {
+    Class dataModelClass = MGResolveIGClass(@"IGSearchViewModels.IGSearchResultDataModel", @"IGSearchResultDataModel");
+    Class providerClass = MGResolveIGClass(@"IGSearchDataSources.IGSearchTypeaheadSearchResultViewModelDefaultProvider",
                                             @"IGSearchTypeaheadSearchResultViewModelDefaultProvider");
     if (!dataModelClass || !providerClass || !user || !session)
         return nil;
@@ -539,17 +539,17 @@ id SPKSearchPersonRow(id user, NSString *sectionType, NSString *module, unsigned
             row = ((id (*)(id, SEL, id, unsigned long long, id, id, id, BOOL, id, id))objc_msgSend)(provider, current, dataModel, sourceType, session, module, @"", NO, identifier, @"");
         else if ([provider respondsToSelector:legacy])
             row = ((id (*)(id, SEL, id, unsigned long long, id, id, id, BOOL, id))objc_msgSend)(provider, legacy, dataModel, sourceType, session, module, @"", NO, identifier);
-        return SPKSearchIsResultViewModel(row) ? row : nil;
+        return MGSearchIsResultViewModel(row) ? row : nil;
     } @catch (NSException *exception) {
-        SPKLog(@"General", @"[Sparkle Search] building the row for %@ threw: %@", identifier, exception);
+        MGLog(@"General", @"[MartyGram Search] building the row for %@ threw: %@", identifier, exception);
         return nil;
     }
 }
 
-static id SPKSearchRowForUser(id user, NSString *pk, id session) {
-    NSString *module = SPKSearchLastModule.length > 0 ? SPKSearchLastModule : @"blended_search";
-    return SPKSearchPersonRow(user, SPKSearchPinnedSectionType(), module, SPKSearchLastSourceType,
-                              [@"spk_search_pin_" stringByAppendingString:pk], session);
+static id MGSearchRowForUser(id user, NSString *pk, id session) {
+    NSString *module = MGSearchLastModule.length > 0 ? MGSearchLastModule : @"blended_search";
+    return MGSearchPersonRow(user, MGSearchPinnedSectionType(), module, MGSearchLastSourceType,
+                              [@"mg_search_pin_" stringByAppendingString:pk], session);
 }
 
 #pragma mark - Null state
@@ -558,9 +558,9 @@ static id SPKSearchRowForUser(id user, NSString *pk, id session) {
 // for one search type; the type is learned from the first null state that shows a
 // recent person and kept, so the pinned section stays once the recents are cleared,
 // across launches, without hard-coding Instagram's enum values.
-static NSString *const kSPKSearchPinsListTypesKey = @"interface_search_pins_list_types";
+static NSString *const kMGSearchPinsListTypesKey = @"interface_search_pins_list_types";
 
-static NSNumber *SPKSearchTypeOfNullStateSource(id source) {
+static NSNumber *MGSearchTypeOfNullStateSource(id source) {
     if (!source)
         return nil;
     // Swift stores the Int-backed search type under its property name, the
@@ -575,34 +575,34 @@ static NSNumber *SPKSearchTypeOfNullStateSource(id source) {
     return nil;
 }
 
-static NSArray<NSNumber *> *SPKSearchLearnedListTypes(void) {
-    id stored = SPKPreferenceObjectForKey(kSPKSearchPinsListTypesKey);
+static NSArray<NSNumber *> *MGSearchLearnedListTypes(void) {
+    id stored = MGPreferenceObjectForKey(kMGSearchPinsListTypesKey);
     return [stored isKindOfClass:[NSArray class]] ? stored : @[];
 }
 
-static void SPKSearchLearnListType(NSNumber *type) {
-    NSArray<NSNumber *> *known = SPKSearchLearnedListTypes();
+static void MGSearchLearnListType(NSNumber *type) {
+    NSArray<NSNumber *> *known = MGSearchLearnedListTypes();
     if (!type || [known containsObject:type])
         return;
-    SPKPreferenceSetObject([known arrayByAddingObject:type], kSPKSearchPinsListTypesKey);
-    SPKLog(@"General", @"[Sparkle SearchPins] learned people search type %@", type);
+    MGPreferenceSetObject([known arrayByAddingObject:type], kMGSearchPinsListTypesKey);
+    MGLog(@"General", @"[MartyGram SearchPins] learned people search type %@", type);
 }
 
 /// Rebuilds Instagram's null state with the pinned section above the recent searches
 /// and the pinned people taken out of them. `owner` is the null-state source producing
 /// the list, nil when the caller already knows the list is the people search.
-static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible) {
-    if (!SPKSearchPinsEnabled() || ![models isKindOfClass:[NSArray class]])
+static NSArray *MGSearchApplyPins(NSArray *models, id owner, BOOL knownEligible) {
+    if (!MGSearchPinsEnabled() || ![models isKindOfClass:[NSArray class]])
         return models;
-    if ([models containsObject:SPKSearchPinsHeader()])
+    if ([models containsObject:MGSearchPinsHeader()])
         return models;
-    NSArray<NSDictionary *> *entries = SPKSearchCachedEntries();
-    NSSet<NSString *> *pinnedPKs = SPKSearchPinnedPKs(entries);
+    NSArray<NSDictionary *> *entries = MGSearchCachedEntries();
+    NSSet<NSString *> *pinnedPKs = MGSearchPinnedPKs(entries);
     NSMutableDictionary<NSString *, NSString *> *pinnedByUsername = [NSMutableDictionary dictionaryWithCapacity:entries.count];
     for (NSDictionary *entry in entries) {
-        id username = entry[kSPKSearchPinUsernameKey];
+        id username = entry[kMGSearchPinUsernameKey];
         if ([username isKindOfClass:[NSString class]] && [username length] > 0)
-            pinnedByUsername[[username lowercaseString]] = SPKSearchPinPKForEntry(entry);
+            pinnedByUsername[[username lowercaseString]] = MGSearchPinPKForEntry(entry);
     }
 
     // Pass one: find the recent section and the pinned people in it.
@@ -613,18 +613,18 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
     for (NSUInteger index = 0; index < models.count; index++) {
         id object = models[index];
         NSArray *rows = nil;
-        if (SPKSearchIsRecentRow(object))
+        if (MGSearchIsRecentRow(object))
             rows = @[ object ];
-        else if (SPKSearchIsHorizontalRecents(object))
-            rows = SPKSearchHorizontalItems(object);
+        else if (MGSearchIsHorizontalRecents(object))
+            rows = MGSearchHorizontalItems(object);
         if (!rows)
             continue;
         if (firstRecentIndex == NSNotFound)
             firstRecentIndex = index;
         for (id row in rows) {
             recentCount++;
-            id user = SPKSearchUserForViewModel(row);
-            NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
+            id user = MGSearchUserForViewModel(row);
+            NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
             if (!pk)
                 continue;
             hasRecentPerson = YES;
@@ -633,17 +633,17 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
             if ([row respondsToSelector:@selector(module)]) {
                 id module = ((id (*)(id, SEL))objc_msgSend)(row, @selector(module));
                 if ([module isKindOfClass:[NSString class]] && [module length] > 0)
-                    SPKSearchLastModule = [module copy];
+                    MGSearchLastModule = [module copy];
             }
             if ([row respondsToSelector:@selector(sourceType)])
-                SPKSearchLastSourceType = ((unsigned long long (*)(id, SEL))objc_msgSend)(row, @selector(sourceType));
+                MGSearchLastSourceType = ((unsigned long long (*)(id, SEL))objc_msgSend)(row, @selector(sourceType));
         }
     }
 
-    NSNumber *searchType = SPKSearchTypeOfNullStateSource(owner);
+    NSNumber *searchType = MGSearchTypeOfNullStateSource(owner);
     if (hasRecentPerson)
-        SPKSearchLearnListType(searchType);
-    BOOL eligible = knownEligible || hasRecentPerson || (searchType && [SPKSearchLearnedListTypes() containsObject:searchType]);
+        MGSearchLearnListType(searchType);
+    BOOL eligible = knownEligible || hasRecentPerson || (searchType && [MGSearchLearnedListTypes() containsObject:searchType]);
     if (!eligible || entries.count == 0)
         return models;
 
@@ -651,7 +651,7 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
     NSUInteger recentHeaderIndex = NSNotFound;
     if (firstRecentIndex != NSNotFound && firstRecentIndex > 0) {
         id previous = models[firstRecentIndex - 1];
-        if (!SPKSearchIsResultViewModel(previous) && !SPKSearchIsHorizontalRecents(previous))
+        if (!MGSearchIsResultViewModel(previous) && !MGSearchIsHorizontalRecents(previous))
             recentHeaderIndex = firstRecentIndex - 1;
     }
 
@@ -661,20 +661,20 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
     NSMutableDictionary<NSString *, id> *hiddenRows = [NSMutableDictionary dictionary];
     for (id model in models) {
         id object = model;
-        if (SPKSearchIsRecentRow(object)) {
-            NSString *pk = SPKSearchPinnedPKForRecentRow(object, pinnedPKs, pinnedByUsername);
+        if (MGSearchIsRecentRow(object)) {
+            NSString *pk = MGSearchPinnedPKForRecentRow(object, pinnedPKs, pinnedByUsername);
             if (pk) {
                 // Only a person row can take its recent look back after an unpin.
-                if (SPKSearchUserForViewModel(object))
+                if (MGSearchUserForViewModel(object))
                     hiddenRows[pk] = object;
                 removedCount++;
                 continue;
             }
-        } else if (SPKSearchIsHorizontalRecents(object) && [object respondsToSelector:@selector(initWithItems:)]) {
-            NSArray *items = SPKSearchHorizontalItems(object);
+        } else if (MGSearchIsHorizontalRecents(object) && [object respondsToSelector:@selector(initWithItems:)]) {
+            NSArray *items = MGSearchHorizontalItems(object);
             NSMutableArray *kept = [NSMutableArray arrayWithCapacity:items.count];
             for (id item in items) {
-                if (SPKSearchPinnedPKForRecentRow(item, pinnedPKs, pinnedByUsername))
+                if (MGSearchPinnedPKForRecentRow(item, pinnedPKs, pinnedByUsername))
                     removedCount++;
                 else
                     [kept addObject:item];
@@ -693,7 +693,7 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
         [rest addObject:object];
     }
 
-    SPKSearchHiddenRecentRows = [hiddenRows copy];
+    MGSearchHiddenRecentRows = [hiddenRows copy];
 
     // A recent header left with no rows goes too.
     id recentHeader = recentHeaderIndex != NSNotFound ? models[recentHeaderIndex] : nil;
@@ -702,30 +702,30 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
 
     // The pinned rows, in pin order. A folded section shows its header alone, and the
     // pinned people stay out of the recent rows all the same.
-    BOOL collapsed = SPKSearchPinsCollapsed();
-    id session = [SPKUtils activeUserSession];
+    BOOL collapsed = MGSearchPinsCollapsed();
+    id session = [MGUtils activeUserSession];
     NSMutableArray *pinnedRows = [NSMutableArray arrayWithCapacity:entries.count];
     NSMutableArray<NSDictionary *> *refreshedEntries = nil;
     for (NSUInteger index = 0; !collapsed && index < entries.count; index++) {
         NSDictionary *entry = entries[index];
-        NSString *pk = SPKSearchPinPKForEntry(entry);
-        id user = recentUsers[pk] ?: SPKSearchUserForEntry(entry, session);
-        NSDictionary *refreshed = user ? SPKSearchRefreshedEntry(entry, user) : nil;
+        NSString *pk = MGSearchPinPKForEntry(entry);
+        id user = recentUsers[pk] ?: MGSearchUserForEntry(entry, session);
+        NSDictionary *refreshed = user ? MGSearchRefreshedEntry(entry, user) : nil;
         if (refreshed) {
             if (!refreshedEntries)
                 refreshedEntries = [entries mutableCopy];
             refreshedEntries[index] = refreshed;
         }
-        id row = SPKSearchRowForUser(user, pk, session);
+        id row = MGSearchRowForUser(user, pk, session);
         if (row)
             [pinnedRows addObject:row];
     }
     if (refreshedEntries)
-        SPKSearchSaveEntries(refreshedEntries);
+        MGSearchSaveEntries(refreshedEntries);
     static NSInteger lastLoggedRows = -1;
     if (!collapsed && (NSInteger)pinnedRows.count != lastLoggedRows) {
         lastLoggedRows = pinnedRows.count;
-        SPKLog(@"General", @"[Sparkle SearchPins] %lu of %lu pinned rows built (%lu recent, %lu hidden, owner %@)",
+        MGLog(@"General", @"[MartyGram SearchPins] %lu of %lu pinned rows built (%lu recent, %lu hidden, owner %@)",
                (unsigned long)pinnedRows.count, (unsigned long)entries.count, (unsigned long)recentCount,
                (unsigned long)removedCount, NSStringFromClass([owner class]));
     }
@@ -737,7 +737,7 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
         insertionIndex = [rest indexOfObjectIdenticalTo:recentHeader];
     else if (firstRecentIndex != NSNotFound)
         insertionIndex = MIN(firstRecentIndex - (recentHeaderIndex != NSNotFound ? 1 : 0), rest.count);
-    [pinnedRows insertObject:SPKSearchPinsHeader() atIndex:0];
+    [pinnedRows insertObject:MGSearchPinsHeader() atIndex:0];
     [rest insertObjects:pinnedRows atIndexes:[NSIndexSet indexSetWithIndexesInRange:NSMakeRange(insertionIndex, pinnedRows.count)]];
     return rest;
 }
@@ -746,12 +746,12 @@ static NSArray *SPKSearchApplyPins(NSArray *models, id owner, BOOL knownEligible
 
 /// The search screens a hold pins from: the main search on current builds, and the
 /// typeahead with its results list on older ones.
-static BOOL SPKSearchIsPinnableController(UIViewController *controller) {
+static BOOL MGSearchIsPinnableController(UIViewController *controller) {
     static NSArray<Class> *hosts;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSMutableArray<Class> *classes = [NSMutableArray array];
-        Class current = SPKResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
+        Class current = MGResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
         Class legacy = objc_getClass("IGSearchTypeaheadViewController");
         if (current)
             [classes addObject:current];
@@ -770,24 +770,24 @@ static BOOL SPKSearchIsPinnableController(UIViewController *controller) {
 
 // The visible cell a section controller's next dequeue hands back instead of a new
 // one, so a build whose cell has no configure method still binds it in place.
-static __weak UICollectionViewCell *SPKSearchForcedCell;
+static __weak UICollectionViewCell *MGSearchForcedCell;
 
 /// Configures the visible cell showing a person with another row of theirs.
-static void SPKSearchRebindVisibleCell(IGListAdapter *adapter, NSString *pk, id row) {
+static void MGSearchRebindVisibleCell(IGListAdapter *adapter, NSString *pk, id row) {
     UICollectionView *collectionView = adapter.collectionView;
     SEL configure = NSSelectorFromString(@"configureWithUserSession:viewModel:options:");
     for (UICollectionViewCell *cell in collectionView.visibleCells) {
         if (![cell respondsToSelector:@selector(viewModel)])
             continue;
         id current = ((id (*)(id, SEL))objc_msgSend)(cell, @selector(viewModel));
-        if (![[SPKUtils pkFromIGUser:SPKSearchUserForViewModel(current)] isEqualToString:pk])
+        if (![[MGUtils pkFromIGUser:MGSearchUserForViewModel(current)] isEqualToString:pk])
             continue;
 
         void (^bind)(void) = nil;
         Ivar optionsIvar = class_getInstanceVariable([cell class], "options");
         if ([cell respondsToSelector:configure] && optionsIvar) {
             unsigned long long options = *(unsigned long long *)((uint8_t *)(__bridge void *)cell + ivar_getOffset(optionsIvar));
-            id session = [SPKUtils activeUserSession];
+            id session = [MGUtils activeUserSession];
             bind = ^{
                 ((void (*)(id, SEL, id, id, unsigned long long))objc_msgSend)(cell, configure, session, row, options);
             };
@@ -803,11 +803,11 @@ static void SPKSearchRebindVisibleCell(IGListAdapter *adapter, NSString *pk, id 
                 return;
             bind = ^{
                 [(id)sectionController didUpdateToObject:row];
-                SPKSearchForcedCell = cell;
+                MGSearchForcedCell = cell;
                 @try {
                     [sectionController cellForItemAtIndex:indexPath.item];
                 } @finally {
-                    SPKSearchForcedCell = nil;
+                    MGSearchForcedCell = nil;
                 }
             };
         }
@@ -824,28 +824,28 @@ static void SPKSearchRebindVisibleCell(IGListAdapter *adapter, NSString *pk, id 
     }
 }
 
-static void SPKSearchTogglePin(id user, id adapter) {
-    NSString *pk = [SPKUtils pkFromIGUser:user];
+static void MGSearchTogglePin(id user, id adapter) {
+    NSString *pk = [MGUtils pkFromIGUser:user];
     if (pk.length == 0)
         return;
-    NSMutableArray<NSDictionary *> *entries = [SPKSearchPinEntries() mutableCopy];
+    NSMutableArray<NSDictionary *> *entries = [MGSearchPinEntries() mutableCopy];
     NSUInteger existing = [entries indexOfObjectPassingTest:^BOOL(NSDictionary *entry, __unused NSUInteger idx, __unused BOOL *stop) {
-        return [SPKSearchPinPKForEntry(entry) isEqualToString:pk];
+        return [MGSearchPinPKForEntry(entry) isEqualToString:pk];
     }];
     BOOL pinned = existing == NSNotFound;
     if (pinned)
-        [entries insertObject:SPKSearchEntryForUser(user, pk) atIndex:0];
+        [entries insertObject:MGSearchEntryForUser(user, pk) atIndex:0];
     else
         [entries removeObjectAtIndex:existing];
-    SPKSearchSaveEntries(entries);
+    MGSearchSaveEntries(entries);
 
-    NSString *username = SPKSearchStringValue(user, @"username");
-    SPKLog(@"General", @"[Sparkle SearchPins] %@ %@", pinned ? @"pinned" : @"unpinned", pk);
-    SPKNotify(kSPKNotificationSearchPin,
-              pinned ? SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_TOAST_PINNED") : SPKL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_TOAST_UNPINNED"),
+    NSString *username = MGSearchStringValue(user, @"username");
+    MGLog(@"General", @"[MartyGram SearchPins] %@ %@", pinned ? @"pinned" : @"unpinned", pk);
+    MGNotify(kMGNotificationSearchPin,
+              pinned ? MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_TOAST_PINNED") : MGL(@"INTERFACE_EXPLORE_SEARCH_PIN_PEOPLE_TOAST_UNPINNED"),
               username.length > 0 ? [@"@" stringByAppendingString:username] : nil,
               pinned ? @"pin_filled" : @"pin_off",
-              SPKNotificationToneInfo);
+              MGNotificationToneInfo);
 
     if (![adapter isKindOfClass:objc_getClass("IGListAdapter")])
         return;
@@ -853,9 +853,9 @@ static void SPKSearchTogglePin(id user, id adapter) {
     // The header is the same list object whatever the pin count, so the list never
     // rebinds it; show or hide its reorder button directly.
     for (UICollectionViewCell *cell in listAdapter.collectionView.visibleCells) {
-        if ([cell isKindOfClass:[SPKSearchPinsHeaderCell class]]) {
-            [(SPKSearchPinsHeaderCell *)cell setReordering:NO available:entries.count > 1];
-            [(SPKSearchPinsHeaderCell *)cell setCollapsed:SPKSearchPinsCollapsed() count:entries.count animated:NO];
+        if ([cell isKindOfClass:[MGSearchPinsHeaderCell class]]) {
+            [(MGSearchPinsHeaderCell *)cell setReordering:NO available:entries.count > 1];
+            [(MGSearchPinsHeaderCell *)cell setCollapsed:MGSearchPinsCollapsed() count:entries.count animated:NO];
         }
     }
     // A row moving between Recent and Pinned keeps its diff identity, so the list
@@ -865,22 +865,22 @@ static void SPKSearchTogglePin(id user, id adapter) {
     // A person pinned into a folded section leaves the list instead.
     id row = nil;
     if (!pinned)
-        row = SPKSearchHiddenRecentRows[pk];
-    else if (!SPKSearchPinsCollapsed())
-        row = SPKSearchRowForUser(user, pk, [SPKUtils activeUserSession]);
+        row = MGSearchHiddenRecentRows[pk];
+    else if (!MGSearchPinsCollapsed())
+        row = MGSearchRowForUser(user, pk, [MGUtils activeUserSession]);
     if (row)
-        SPKSearchRebindVisibleCell(listAdapter, pk, row);
+        MGSearchRebindVisibleCell(listAdapter, pk, row);
     [listAdapter performUpdatesAnimated:YES completion:nil];
 }
 
 #pragma mark - Pin gesture
 
-static const void *kSPKSearchPinGestureKey = &kSPKSearchPinGestureKey;
+static const void *kMGSearchPinGestureKey = &kMGSearchPinGestureKey;
 
 
 // Instagram's search rows have no hold action of their own on current builds: the
 // cell reports touches and button taps only. So the hold is recognised on the list.
-@interface SPKSearchPinGestureTarget : NSObject <UIGestureRecognizerDelegate>
+@interface MGSearchPinGestureTarget : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, weak) UICollectionView *collectionView;
 @property (nonatomic, weak) id adapter;
 /// Reorder mode, entered from the pinned header: a hold drags a pinned row
@@ -899,67 +899,67 @@ static const void *kSPKSearchPinGestureKey = &kSPKSearchPinGestureKey;
 @end
 
 /// Whether a list object is one of the pinned rows, not a recent row of a pinned person.
-static BOOL SPKSearchIsPinnedRow(id object) {
-    if (!SPKSearchIsResultViewModel(object) || SPKSearchIsRecentRow(object))
+static BOOL MGSearchIsPinnedRow(id object) {
+    if (!MGSearchIsResultViewModel(object) || MGSearchIsRecentRow(object))
         return NO;
-    NSString *pk = [SPKUtils pkFromIGUser:SPKSearchUserForViewModel(object)];
-    return pk && [SPKSearchPinnedPKs(SPKSearchCachedEntries()) containsObject:pk];
+    NSString *pk = [MGUtils pkFromIGUser:MGSearchUserForViewModel(object)];
+    return pk && [MGSearchPinnedPKs(MGSearchCachedEntries()) containsObject:pk];
 }
 
 #pragma mark - Reorder grabber
 
-static const void *kSPKSearchGrabberKey = &kSPKSearchGrabberKey;
-static const CGFloat kSPKSearchGrabberBoxSize = 32.0;
-static const CGFloat kSPKSearchGrabberGlyphSize = 12.0;
+static const void *kMGSearchGrabberKey = &kMGSearchGrabberKey;
+static const CGFloat kMGSearchGrabberBoxSize = 32.0;
+static const CGFloat kMGSearchGrabberGlyphSize = 12.0;
 // The trailing inset of Instagram's remove-from-history button on a recent row,
 // measured from one on screen so the grabber takes exactly its place.
-static CGFloat SPKSearchDismissTrailingInset = -1.0;
+static CGFloat MGSearchDismissTrailingInset = -1.0;
 
-static UIView *SPKSearchFindDismissButton(UIView *view, UIView *cell) {
+static UIView *MGSearchFindDismissButton(UIView *view, UIView *cell) {
     for (UIView *subview in view.subviews) {
         if (!subview.hidden && subview.alpha > 0.01 && [NSStringFromClass([subview class]) containsString:@"TapButton"]) {
             CGRect frame = [subview convertRect:subview.bounds toView:cell];
             if (frame.size.width > 0.0 && frame.size.width <= 44.0 && CGRectGetMinX(frame) > CGRectGetWidth(cell.bounds) / 2.0)
                 return subview;
         }
-        UIView *found = SPKSearchFindDismissButton(subview, cell);
+        UIView *found = MGSearchFindDismissButton(subview, cell);
         if (found)
             return found;
     }
     return nil;
 }
 
-static void SPKSearchMeasureDismissButton(UICollectionViewCell *cell) {
-    if (SPKSearchDismissTrailingInset >= 0.0)
+static void MGSearchMeasureDismissButton(UICollectionViewCell *cell) {
+    if (MGSearchDismissTrailingInset >= 0.0)
         return;
-    UIView *button = SPKSearchFindDismissButton(cell.contentView, cell);
+    UIView *button = MGSearchFindDismissButton(cell.contentView, cell);
     if (!button)
         return;
     CGRect frame = [button convertRect:button.bounds toView:cell];
     // The grabber's box is centred where the button's is.
-    SPKSearchDismissTrailingInset = MAX(0.0, CGRectGetWidth(cell.bounds) - CGRectGetMidX(frame) - kSPKSearchGrabberBoxSize / 2.0);
+    MGSearchDismissTrailingInset = MAX(0.0, CGRectGetWidth(cell.bounds) - CGRectGetMidX(frame) - kMGSearchGrabberBoxSize / 2.0);
 }
 
-static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOOL animated) {
-    UIImageView *grabber = objc_getAssociatedObject(cell, kSPKSearchGrabberKey);
+static void MGSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOOL animated) {
+    UIImageView *grabber = objc_getAssociatedObject(cell, kMGSearchGrabberKey);
     if (!shown && !grabber)
         return;
     if (!grabber) {
-        grabber = [[UIImageView alloc] initWithImage:[SPKAssetUtils instagramIconNamed:@"hamburger" pointSize:kSPKSearchGrabberGlyphSize]];
+        grabber = [[UIImageView alloc] initWithImage:[MGAssetUtils instagramIconNamed:@"hamburger" pointSize:kMGSearchGrabberGlyphSize]];
         grabber.contentMode = UIViewContentModeCenter;
-        grabber.tintColor = [SPKUtils SPKColor_InstagramSecondaryText];
+        grabber.tintColor = [MGUtils MGColor_InstagramSecondaryText];
         grabber.userInteractionEnabled = NO;
         grabber.isAccessibilityElement = NO;
         grabber.alpha = 0.0;
         grabber.autoresizingMask = UIViewAutoresizingFlexibleLeftMargin | UIViewAutoresizingFlexibleTopMargin | UIViewAutoresizingFlexibleBottomMargin;
-        objc_setAssociatedObject(cell, kSPKSearchGrabberKey, grabber, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(cell, kMGSearchGrabberKey, grabber, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (shown) {
-        CGFloat inset = SPKSearchDismissTrailingInset >= 0.0 ? SPKSearchDismissTrailingInset : 8.0;
+        CGFloat inset = MGSearchDismissTrailingInset >= 0.0 ? MGSearchDismissTrailingInset : 8.0;
         CGRect bounds = cell.contentView.bounds;
-        grabber.frame = CGRectMake(CGRectGetWidth(bounds) - inset - kSPKSearchGrabberBoxSize,
-                                   (CGRectGetHeight(bounds) - kSPKSearchGrabberBoxSize) / 2.0, kSPKSearchGrabberBoxSize,
-                                   kSPKSearchGrabberBoxSize);
+        grabber.frame = CGRectMake(CGRectGetWidth(bounds) - inset - kMGSearchGrabberBoxSize,
+                                   (CGRectGetHeight(bounds) - kMGSearchGrabberBoxSize) / 2.0, kMGSearchGrabberBoxSize,
+                                   kMGSearchGrabberBoxSize);
         if (grabber.superview != cell.contentView)
             [cell.contentView addSubview:grabber];
         [cell.contentView bringSubviewToFront:grabber];
@@ -979,7 +979,7 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
         grabber.alpha = alpha;
 }
 
-@implementation SPKSearchPinGestureTarget
+@implementation MGSearchPinGestureTarget
 
 - (void)setReordering:(BOOL)reordering {
     _reordering = reordering;
@@ -993,13 +993,13 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
     NSArray<UICollectionViewCell *> *cells = collectionView.visibleCells;
     for (UICollectionViewCell *cell in cells) {
         NSIndexPath *indexPath = [collectionView indexPathForCell:cell];
-        if (indexPath && SPKSearchIsRecentRow([self objectAtSection:indexPath.section]))
-            SPKSearchMeasureDismissButton(cell);
+        if (indexPath && MGSearchIsRecentRow([self objectAtSection:indexPath.section]))
+            MGSearchMeasureDismissButton(cell);
     }
     for (UICollectionViewCell *cell in cells) {
         NSIndexPath *indexPath = [collectionView indexPathForCell:cell];
-        BOOL shown = self.reordering && indexPath && SPKSearchIsPinnedRow([self objectAtSection:indexPath.section]);
-        SPKSearchSetGrabberShown(cell, shown, animated);
+        BOOL shown = self.reordering && indexPath && MGSearchIsPinnedRow([self objectAtSection:indexPath.section]);
+        MGSearchSetGrabberShown(cell, shown, animated);
     }
 }
 
@@ -1017,12 +1017,12 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
 - (NSIndexPath *)pinnedIndexPathForRecognizer:(UIGestureRecognizer *)recognizer {
     UICollectionView *collectionView = self.collectionView;
     NSIndexPath *indexPath = [collectionView indexPathForItemAtPoint:[recognizer locationInView:collectionView]];
-    return indexPath && SPKSearchIsPinnedRow([self objectAtSection:indexPath.section]) ? indexPath : nil;
+    return indexPath && MGSearchIsPinnedRow([self objectAtSection:indexPath.section]) ? indexPath : nil;
 }
 
 - (NSString *)pkAtSection:(NSInteger)section {
     id object = [self objectAtSection:section];
-    return SPKSearchIsPinnedRow(object) ? [SPKUtils pkFromIGUser:SPKSearchUserForViewModel(object)] : nil;
+    return MGSearchIsPinnedRow(object) ? [MGUtils pkFromIGUser:MGSearchUserForViewModel(object)] : nil;
 }
 
 /// The pinned rows in list order, as [pk, frame, cell or NSNull].
@@ -1131,22 +1131,22 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
 
 /// Moves the dragged pin to the position the pin it was dropped on held.
 - (void)savePK:(NSString *)pk beforeOrAfterPK:(NSString *)targetPK movingDown:(BOOL)movingDown {
-    NSMutableArray<NSDictionary *> *entries = [SPKSearchPinEntries() mutableCopy];
+    NSMutableArray<NSDictionary *> *entries = [MGSearchPinEntries() mutableCopy];
     NSUInteger from = [entries indexOfObjectPassingTest:^BOOL(NSDictionary *entry, __unused NSUInteger idx, __unused BOOL *stop) {
-        return [SPKSearchPinPKForEntry(entry) isEqualToString:pk];
+        return [MGSearchPinPKForEntry(entry) isEqualToString:pk];
     }];
     if (from == NSNotFound)
         return;
     NSDictionary *entry = entries[from];
     [entries removeObjectAtIndex:from];
     NSUInteger target = [entries indexOfObjectPassingTest:^BOOL(NSDictionary *candidate, __unused NSUInteger idx, __unused BOOL *stop) {
-        return [SPKSearchPinPKForEntry(candidate) isEqualToString:targetPK];
+        return [MGSearchPinPKForEntry(candidate) isEqualToString:targetPK];
     }];
     if (target == NSNotFound)
         return;
     [entries insertObject:entry atIndex:movingDown ? target + 1 : target];
-    SPKSearchSaveEntries(entries);
-    SPKLog(@"General", @"[Sparkle SearchPins] reordered pins, %@ moved", pk);
+    MGSearchSaveEntries(entries);
+    MGLog(@"General", @"[MartyGram SearchPins] reordered pins, %@ moved", pk);
 }
 
 - (void)handleDrag:(UILongPressGestureRecognizer *)recognizer {
@@ -1242,7 +1242,7 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
     if (!indexPath)
         return nil;
     id object = [self objectAtSection:indexPath.section];
-    return SPKSearchIsResultViewModel(object) ? SPKSearchUserForViewModel(object) : nil;
+    return MGSearchIsResultViewModel(object) ? MGSearchUserForViewModel(object) : nil;
 }
 
 /// Whether a press lands on a part of a row that answers a hold itself, such as
@@ -1273,7 +1273,7 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)recognizer {
-    if (!SPKSearchPinsEnabled())
+    if (!MGSearchPinsEnabled())
         return NO;
     if (self.reordering)
         return [self pinnedIndexPathForRecognizer:recognizer] != nil;
@@ -1295,29 +1295,29 @@ static void SPKSearchSetGrabberShown(UICollectionViewCell *cell, BOOL shown, BOO
         return;
     id user = [self userForRecognizer:recognizer];
     if (user)
-        SPKSearchTogglePin(user, self.adapter);
+        MGSearchTogglePin(user, self.adapter);
 }
 
 @end
 
 /// The pin gesture state of the list a section controller's context drives.
-static SPKSearchPinGestureTarget *SPKSearchPinTargetForContext(id context) {
+static MGSearchPinGestureTarget *MGSearchPinTargetForContext(id context) {
     if (![context respondsToSelector:@selector(collectionView)])
         return nil;
     UICollectionView *collectionView = ((id (*)(id, SEL))objc_msgSend)(context, @selector(collectionView));
-    return collectionView ? objc_getAssociatedObject(collectionView, kSPKSearchPinGestureKey) : nil;
+    return collectionView ? objc_getAssociatedObject(collectionView, kMGSearchPinGestureKey) : nil;
 }
 
 /// Attaches the pin hold to the list a search list adapter drives. Reached through
 /// the adapter rather than the screen, since the screen hosting the main search
 /// differs between builds while its list data source does not.
-static void SPKSearchAttachPinGesture(id adapter) {
+static void MGSearchAttachPinGesture(id adapter) {
     if (![adapter respondsToSelector:@selector(collectionView)])
         return;
     UICollectionView *collectionView = ((id (*)(id, SEL))objc_msgSend)(adapter, @selector(collectionView));
-    if (![collectionView isKindOfClass:[UICollectionView class]] || objc_getAssociatedObject(collectionView, kSPKSearchPinGestureKey))
+    if (![collectionView isKindOfClass:[UICollectionView class]] || objc_getAssociatedObject(collectionView, kMGSearchPinGestureKey))
         return;
-    SPKSearchPinGestureTarget *target = [SPKSearchPinGestureTarget new];
+    MGSearchPinGestureTarget *target = [MGSearchPinGestureTarget new];
     target.collectionView = collectionView;
     target.adapter = adapter;
     UILongPressGestureRecognizer *recognizer = [[UILongPressGestureRecognizer alloc] initWithTarget:target
@@ -1329,22 +1329,22 @@ static void SPKSearchAttachPinGesture(id adapter) {
     recognizer.cancelsTouchesInView = YES;
     [collectionView addGestureRecognizer:recognizer];
     // The recogniser holds its target weakly; the list keeps both alive.
-    objc_setAssociatedObject(collectionView, kSPKSearchPinGestureKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKLog(@"General", @"[Sparkle SearchPins] pin gesture attached to %@", NSStringFromClass([collectionView class]));
+    objc_setAssociatedObject(collectionView, kMGSearchPinGestureKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGLog(@"General", @"[MartyGram SearchPins] pin gesture attached to %@", NSStringFromClass([collectionView class]));
 }
 
 #pragma mark - Hooks
 
-@interface SPKSearchPinsHeaderSectionController : IGListSectionController
+@interface MGSearchPinsHeaderSectionController : IGListSectionController
 @end
 
 // The list runs one update at a time and plays a second one only after the first
 // finishes, so a tap while the rows still move would leave them behind the chevron.
 // Taps wait for the rows; the cap keeps the header usable if the list never reports back.
-static CFAbsoluteTime SPKSearchFoldBusyUntil;
-static const CFTimeInterval kSPKSearchFoldMaxWait = 1.0;
+static CFAbsoluteTime MGSearchFoldBusyUntil;
+static const CFTimeInterval kMGSearchFoldMaxWait = 1.0;
 
-%subclass SPKSearchPinsHeaderSectionController : IGListSectionController
+%subclass MGSearchPinsHeaderSectionController : IGListSectionController
 
 - (NSInteger)numberOfItems {
     return 1;
@@ -1355,35 +1355,35 @@ static const CFTimeInterval kSPKSearchFoldMaxWait = 1.0;
 }
 
 - (UICollectionViewCell *)cellForItemAtIndex:(NSInteger)index {
-    SPKSearchPinsHeaderCell *cell = [self.collectionContext dequeueReusableCellOfClass:[SPKSearchPinsHeaderCell class]
+    MGSearchPinsHeaderCell *cell = [self.collectionContext dequeueReusableCellOfClass:[MGSearchPinsHeaderCell class]
                                                                   forSectionController:self
                                                                                atIndex:index];
-    SPKSearchPinGestureTarget *target = SPKSearchPinTargetForContext(self.collectionContext);
-    BOOL available = target && SPKSearchCachedEntries().count > 1;
+    MGSearchPinGestureTarget *target = MGSearchPinTargetForContext(self.collectionContext);
+    BOOL available = target && MGSearchCachedEntries().count > 1;
     [cell setReordering:target.reordering available:available];
-    [cell setCollapsed:SPKSearchPinsCollapsed() count:SPKSearchCachedEntries().count animated:NO];
-    __weak SPKSearchPinsHeaderCell *weakCell = cell;
+    [cell setCollapsed:MGSearchPinsCollapsed() count:MGSearchCachedEntries().count animated:NO];
+    __weak MGSearchPinsHeaderCell *weakCell = cell;
     cell.onReorder = ^{
         target.reordering = !target.reordering;
-        [weakCell setReordering:target.reordering available:SPKSearchCachedEntries().count > 1];
+        [weakCell setReordering:target.reordering available:MGSearchCachedEntries().count > 1];
     };
     id adapter = target.adapter ?: self.collectionContext;
     cell.onToggleCollapsed = ^{
         if (target.dragging || ![adapter isKindOfClass:objc_getClass("IGListAdapter")])
             return;
-        if (CFAbsoluteTimeGetCurrent() < SPKSearchFoldBusyUntil)
+        if (CFAbsoluteTimeGetCurrent() < MGSearchFoldBusyUntil)
             return;
-        SPKSearchFoldBusyUntil = CFAbsoluteTimeGetCurrent() + kSPKSearchFoldMaxWait;
-        BOOL collapsed = !SPKSearchPinsCollapsed();
-        SPKPreferenceSetObject(@(collapsed), kSPKSearchPinsCollapsedKey);
+        MGSearchFoldBusyUntil = CFAbsoluteTimeGetCurrent() + kMGSearchFoldMaxWait;
+        BOOL collapsed = !MGSearchPinsCollapsed();
+        MGPreferenceSetObject(@(collapsed), kMGSearchPinsCollapsedKey);
         if (collapsed)
             target.reordering = NO;
-        NSUInteger count = SPKSearchCachedEntries().count;
+        NSUInteger count = MGSearchCachedEntries().count;
         [weakCell setReordering:NO available:count > 1];
         [weakCell setCollapsed:collapsed count:count animated:YES];
         [(IGListAdapter *)adapter performUpdatesAnimated:YES
                                               completion:^(__unused BOOL finished) {
-                                                  SPKSearchFoldBusyUntil = 0;
+                                                  MGSearchFoldBusyUntil = 0;
                                               }];
     };
     // Leaving the screen ends reorder mode, so the next visit starts out normal.
@@ -1404,41 +1404,41 @@ static const CFTimeInterval kSPKSearchFoldMaxWait = 1.0;
 static id (*orig_resultCellForItem)(id, SEL, NSInteger);
 static id replaced_resultCellForItem(id self, SEL _cmd, NSInteger index) {
     UICollectionViewCell *cell = orig_resultCellForItem(self, _cmd, index);
-    if (![cell isKindOfClass:[UICollectionViewCell class]] || (!objc_getAssociatedObject(cell, kSPKSearchGrabberKey) && !SPKSearchPinsEnabled()))
+    if (![cell isKindOfClass:[UICollectionViewCell class]] || (!objc_getAssociatedObject(cell, kMGSearchGrabberKey) && !MGSearchPinsEnabled()))
         return cell;
     IGListSectionController *sectionController = self;
-    SPKSearchPinGestureTarget *target = SPKSearchPinTargetForContext(sectionController.collectionContext);
+    MGSearchPinGestureTarget *target = MGSearchPinTargetForContext(sectionController.collectionContext);
     BOOL shown = NO;
     if (target.reordering && [(id)target.adapter respondsToSelector:@selector(objectForSectionController:)]) {
         id object = ((id (*)(id, SEL, id))objc_msgSend)(target.adapter, @selector(objectForSectionController:), self);
-        shown = SPKSearchIsPinnedRow(object);
+        shown = MGSearchIsPinnedRow(object);
     }
-    SPKSearchSetGrabberShown(cell, shown, NO);
+    MGSearchSetGrabberShown(cell, shown, NO);
     return cell;
 }
 
-static id SPKSearchSectionControllerForObject(id object) {
-    if (![object isKindOfClass:[SPKSearchPinsHeaderModel class]])
+static id MGSearchSectionControllerForObject(id object) {
+    if (![object isKindOfClass:[MGSearchPinsHeaderModel class]])
         return nil;
-    return [%c(SPKSearchPinsHeaderSectionController) new];
+    return [%c(MGSearchPinsHeaderSectionController) new];
 }
 
 static id (*orig_listKitSectionControllerForObject)(id, SEL, id, id);
 static id replaced_listKitSectionControllerForObject(id self, SEL _cmd, id adapter, id object) {
-    if (SPKSearchPinsEnabled())
-        SPKSearchAttachPinGesture(adapter);
-    return SPKSearchSectionControllerForObject(object) ?: orig_listKitSectionControllerForObject(self, _cmd, adapter, object);
+    if (MGSearchPinsEnabled())
+        MGSearchAttachPinGesture(adapter);
+    return MGSearchSectionControllerForObject(object) ?: orig_listKitSectionControllerForObject(self, _cmd, adapter, object);
 }
 
 static id (*orig_typeaheadSectionControllerForObject)(id, SEL, id, id);
 static id replaced_typeaheadSectionControllerForObject(id self, SEL _cmd, id adapter, id object) {
-    if (SPKSearchPinsEnabled())
-        SPKSearchAttachPinGesture(adapter);
-    return SPKSearchSectionControllerForObject(object) ?: orig_typeaheadSectionControllerForObject(self, _cmd, adapter, object);
+    if (MGSearchPinsEnabled())
+        MGSearchAttachPinGesture(adapter);
+    return MGSearchSectionControllerForObject(object) ?: orig_typeaheadSectionControllerForObject(self, _cmd, adapter, object);
 }
 
 /// Whether a search screen's field is empty, which is when its list is the null state.
-static BOOL SPKSearchFieldIsEmpty(id controller) {
+static BOOL MGSearchFieldIsEmpty(id controller) {
     if (![controller respondsToSelector:@selector(searchBarWithCancel)])
         return NO;
     IGSearchBarWithCancel *bar = ((id (*)(id, SEL))objc_msgSend)(controller, @selector(searchBarWithCancel));
@@ -1448,22 +1448,22 @@ static BOOL SPKSearchFieldIsEmpty(id controller) {
 
 /// Logs once per launch which path first added the pins, since Instagram serves
 /// the search list through different paths per account.
-static void SPKSearchNoteApplyPath(NSString *path) {
+static void MGSearchNoteApplyPath(NSString *path) {
     static NSMutableSet<NSString *> *seen;
     if (!seen)
         seen = [NSMutableSet set];
     if ([seen containsObject:path])
         return;
     [seen addObject:path];
-    SPKLog(@"General", @"[Sparkle SearchPins] null state via %@", path);
+    MGLog(@"General", @"[MartyGram SearchPins] null state via %@", path);
 }
 
 // Older builds, where the main search's null state comes straight from here.
 static id (*orig_nullStateModels)(id, SEL);
 static id replaced_nullStateModels(id self, SEL _cmd) {
-    if (SPKSearchPinsEnabled())
-        SPKSearchNoteApplyPath(@"nullStateModels");
-    return SPKSearchApplyPins(orig_nullStateModels(self, _cmd), self, NO);
+    if (MGSearchPinsEnabled())
+        MGSearchNoteApplyPath(@"nullStateModels");
+    return MGSearchApplyPins(orig_nullStateModels(self, _cmd), self, NO);
 }
 
 // Current builds call the null-state source natively from Swift, past any hook on it,
@@ -1472,10 +1472,10 @@ static id replaced_nullStateModels(id self, SEL _cmd) {
 static id (*orig_typeaheadViewModels)(id, SEL, id);
 static id replaced_typeaheadViewModels(id self, SEL _cmd, id dataSource) {
     id models = orig_typeaheadViewModels(self, _cmd, dataSource);
-    if (!SPKSearchPinsEnabled() || !SPKSearchFieldIsEmpty(self))
+    if (!MGSearchPinsEnabled() || !MGSearchFieldIsEmpty(self))
         return models;
-    SPKSearchNoteApplyPath(@"viewModelsForSearchListKitDataSource");
-    return SPKSearchApplyPins(models, nil, YES);
+    MGSearchNoteApplyPath(@"viewModelsForSearchListKitDataSource");
+    return MGSearchApplyPins(models, nil, YES);
 }
 
 // On some accounts the search screen is the list's data source itself and builds
@@ -1483,19 +1483,19 @@ static id replaced_typeaheadViewModels(id self, SEL _cmd, id dataSource) {
 static id (*orig_typeaheadObjects)(id, SEL, id);
 static id replaced_typeaheadObjects(id self, SEL _cmd, id adapter) {
     id models = orig_typeaheadObjects(self, _cmd, adapter);
-    if (!SPKSearchPinsEnabled() || !SPKSearchFieldIsEmpty(self))
+    if (!MGSearchPinsEnabled() || !MGSearchFieldIsEmpty(self))
         return models;
-    SPKSearchNoteApplyPath(@"objectsForListAdapter");
-    return SPKSearchApplyPins(models, nil, YES);
+    MGSearchNoteApplyPath(@"objectsForListAdapter");
+    return MGSearchApplyPins(models, nil, YES);
 }
 
 // Builds that still report a hold on a row through here leave it to the pin gesture,
 // so one press never toggles twice.
 static void (*orig_searchRowLongPress)(id, SEL, id, id);
 static void replaced_searchRowLongPress(id self, SEL _cmd, id cell, id viewModel) {
-    if (SPKSearchPinsEnabled() && [self isKindOfClass:objc_getClass("IGListSectionController")]) {
+    if (MGSearchPinsEnabled() && [self isKindOfClass:objc_getClass("IGListSectionController")]) {
         IGListSectionController *sectionController = self;
-        if (SPKSearchUserForViewModel(viewModel) && SPKSearchIsPinnableController(sectionController.viewController))
+        if (MGSearchUserForViewModel(viewModel) && MGSearchIsPinnableController(sectionController.viewController))
             return;
     }
     orig_searchRowLongPress(self, _cmd, cell, viewModel);
@@ -1503,7 +1503,7 @@ static void replaced_searchRowLongPress(id self, SEL _cmd, id cell, id viewModel
 
 static id (*orig_adapterDequeueCell)(id, SEL, Class, id, NSInteger);
 static id replaced_adapterDequeueCell(id self, SEL _cmd, Class cellClass, id sectionController, NSInteger index) {
-    UICollectionViewCell *forced = SPKSearchForcedCell;
+    UICollectionViewCell *forced = MGSearchForcedCell;
     if (forced && [forced isKindOfClass:cellClass])
         return forced;
     return orig_adapterDequeueCell(self, _cmd, cellClass, sectionController, index);
@@ -1517,16 +1517,16 @@ static id replaced_adapterDequeueCell(id self, SEL _cmd, Class cellClass, id sec
 // its own callbacks and the server has nobody to add. It is caught at the network
 // layer because the search screen does not report through any hookable method.
 
-static BOOL SPKSearchIsPinnedPK(NSString *pk) {
+static BOOL MGSearchIsPinnedPK(NSString *pk) {
     // Read straight from the store: requests start on any thread, and the list cache
     // belongs to the main thread.
-    return pk.length > 0 && SPKSearchPinsEnabled() && [SPKSearchPinnedPKs(SPKSearchPinEntries()) containsObject:pk];
+    return pk.length > 0 && MGSearchPinsEnabled() && [MGSearchPinnedPKs(MGSearchPinEntries()) containsObject:pk];
 }
 
 // Without the trailing slash, which -[NSURL path] drops.
-static NSString *const kSPKSearchRecentClickPath = @"/fbsearch/register_recent_search_click";
+static NSString *const kMGSearchRecentClickPath = @"/fbsearch/register_recent_search_click";
 
-static NSData *SPKSearchStrippedClickBody(NSData *body) {
+static NSData *MGSearchStrippedClickBody(NSData *body) {
     if (body.length == 0 || body.length > 16 * 1024)
         return nil;
     NSString *text = [[NSString alloc] initWithData:body encoding:NSUTF8StringEncoding];
@@ -1546,7 +1546,7 @@ static NSData *SPKSearchStrippedClickBody(NSData *body) {
         else if ([name isEqualToString:@"entity_id"])
             entityID = value;
     }
-    if (![entityType isEqualToString:@"user"] || !SPKSearchIsPinnedPK(entityID))
+    if (![entityType isEqualToString:@"user"] || !MGSearchIsPinnedPK(entityID))
         return nil;
 
     NSMutableArray<NSString *> *kept = [NSMutableArray arrayWithCapacity:pairs.count];
@@ -1563,22 +1563,22 @@ static id replaced_networkStartRequest(id self, SEL _cmd, id request, id policy,
         id url = request ? [request valueForKey:@"URL"] : nil;
         if ([url isKindOfClass:[NSString class]])
             url = [NSURL URLWithString:url];
-        if ([url isKindOfClass:[NSURL class]] && [[(NSURL *)url path] hasSuffix:kSPKSearchRecentClickPath]) {
+        if ([url isKindOfClass:[NSURL class]] && [[(NSURL *)url path] hasSuffix:kMGSearchRecentClickPath]) {
             id body = [request valueForKey:@"body"];
             NSData *data = [body respondsToSelector:@selector(dataBodyData)] ? [body valueForKey:@"dataBodyData"] : nil;
-            NSData *stripped = [data isKindOfClass:[NSData class]] ? SPKSearchStrippedClickBody(data) : nil;
+            NSData *stripped = [data isKindOfClass:[NSData class]] ? MGSearchStrippedClickBody(data) : nil;
             if (stripped && [body respondsToSelector:@selector(setDataBodyData:)]) {
                 [body setValue:stripped forKey:@"dataBodyData"];
-                SPKLog(@"General", @"[Sparkle SearchPins] kept a pinned person out of the recent searches");
+                MGLog(@"General", @"[MartyGram SearchPins] kept a pinned person out of the recent searches");
             }
         }
     } @catch (NSException *exception) {
-        SPKLog(@"General", @"[Sparkle SearchPins] reading a recent search click threw: %@", exception);
+        MGLog(@"General", @"[MartyGram SearchPins] reading a recent search click threw: %@", exception);
     }
     return orig_networkStartRequest(self, _cmd, request, policy, callbacks);
 }
 
-static BOOL SPKSearchHook(Class cls, NSString *selectorName, IMP replacement, IMP *original) {
+static BOOL MGSearchHook(Class cls, NSString *selectorName, IMP replacement, IMP *original) {
     SEL selector = NSSelectorFromString(selectorName);
     if (!cls || !class_getInstanceMethod(cls, selector))
         return NO;
@@ -1588,40 +1588,40 @@ static BOOL SPKSearchHook(Class cls, NSString *selectorName, IMP replacement, IM
 
 // Installed unconditionally: the toggle and the pins are per account, so both are
 // read at call time instead of deciding the install.
-void SPKInstallSearchPinsHooksIfNeeded(void) {
+void MGInstallSearchPinsHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (!objc_getClass("IGListSectionController"))
             return;
         %init;
 
-        Class listKit = SPKResolveIGClass(@"IGGenericSearch.IGSearchListKitDataSource", @"IGSearchListKitDataSource");
-        Class nullState = SPKResolveIGClass(@"IGGenericSearch.IGSearchNullStateDataSource", @"IGSearchNullStateDataSource");
-        Class typeahead = SPKResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
-        Class resultSection = SPKResolveIGClass(@"IGSearchViewCells.IGSearchResultSectionController", @"IGSearchResultSectionController");
+        Class listKit = MGResolveIGClass(@"IGGenericSearch.IGSearchListKitDataSource", @"IGSearchListKitDataSource");
+        Class nullState = MGResolveIGClass(@"IGGenericSearch.IGSearchNullStateDataSource", @"IGSearchNullStateDataSource");
+        Class typeahead = MGResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
+        Class resultSection = MGResolveIGClass(@"IGSearchViewCells.IGSearchResultSectionController", @"IGSearchResultSectionController");
 
-        BOOL listKitHooked = SPKSearchHook(listKit, @"listAdapter:sectionControllerForObject:",
+        BOOL listKitHooked = MGSearchHook(listKit, @"listAdapter:sectionControllerForObject:",
                                            (IMP)replaced_listKitSectionControllerForObject, (IMP *)&orig_listKitSectionControllerForObject);
-        BOOL typeaheadSectionsHooked = SPKSearchHook(typeahead, @"listAdapter:sectionControllerForObject:",
+        BOOL typeaheadSectionsHooked = MGSearchHook(typeahead, @"listAdapter:sectionControllerForObject:",
                                                      (IMP)replaced_typeaheadSectionControllerForObject, (IMP *)&orig_typeaheadSectionControllerForObject);
         // Rows are only added where a section controller can be handed out for the header.
         BOOL nullStateHooked = NO, typeaheadModelsHooked = NO, typeaheadObjectsHooked = NO;
         if (listKitHooked || typeaheadSectionsHooked) {
-            nullStateHooked = SPKSearchHook(nullState, @"nullStateModels", (IMP)replaced_nullStateModels, (IMP *)&orig_nullStateModels);
-            typeaheadModelsHooked = SPKSearchHook(typeahead, @"viewModelsForSearchListKitDataSource:",
+            nullStateHooked = MGSearchHook(nullState, @"nullStateModels", (IMP)replaced_nullStateModels, (IMP *)&orig_nullStateModels);
+            typeaheadModelsHooked = MGSearchHook(typeahead, @"viewModelsForSearchListKitDataSource:",
                                                   (IMP)replaced_typeaheadViewModels, (IMP *)&orig_typeaheadViewModels);
-            typeaheadObjectsHooked = SPKSearchHook(typeahead, @"objectsForListAdapter:", (IMP)replaced_typeaheadObjects, (IMP *)&orig_typeaheadObjects);
+            typeaheadObjectsHooked = MGSearchHook(typeahead, @"objectsForListAdapter:", (IMP)replaced_typeaheadObjects, (IMP *)&orig_typeaheadObjects);
         }
-        SPKSearchHook(objc_getClass("IGListAdapter"), @"dequeueReusableCellOfClass:forSectionController:atIndex:",
+        MGSearchHook(objc_getClass("IGListAdapter"), @"dequeueReusableCellOfClass:forSectionController:atIndex:",
                       (IMP)replaced_adapterDequeueCell, (IMP *)&orig_adapterDequeueCell);
-        SPKSearchHook(resultSection, @"cellForItemAtIndex:", (IMP)replaced_resultCellForItem, (IMP *)&orig_resultCellForItem);
-        BOOL longPressHooked = SPKSearchHook(resultSection, @"searchCollectionViewCellDidLongPressCell:viewModel:",
+        MGSearchHook(resultSection, @"cellForItemAtIndex:", (IMP)replaced_resultCellForItem, (IMP *)&orig_resultCellForItem);
+        BOOL longPressHooked = MGSearchHook(resultSection, @"searchCollectionViewCellDidLongPressCell:viewModel:",
                                              (IMP)replaced_searchRowLongPress, (IMP *)&orig_searchRowLongPress);
-        BOOL clickHooked = SPKSearchHook(objc_getClass("IGTigonNetworkLayer"), @"startRequest:policy:callbacks:",
+        BOOL clickHooked = MGSearchHook(objc_getClass("IGTigonNetworkLayer"), @"startRequest:policy:callbacks:",
                                          (IMP)replaced_networkStartRequest, (IMP *)&orig_networkStartRequest);
-        SPKLog(@"General", @"[Sparkle SearchPins] recent click filter=%d", clickHooked);
+        MGLog(@"General", @"[MartyGram SearchPins] recent click filter=%d", clickHooked);
 
-        SPKLog(@"General", @"[Sparkle SearchPins] hooks listKit=%d typeaheadSections=%d nullState=%d typeaheadModels=%d typeaheadObjects=%d longPress=%d recentType=%@",
-               listKitHooked, typeaheadSectionsHooked, nullStateHooked, typeaheadModelsHooked, typeaheadObjectsHooked, longPressHooked, SPKSearchRecentSectionType());
+        MGLog(@"General", @"[MartyGram SearchPins] hooks listKit=%d typeaheadSections=%d nullState=%d typeaheadModels=%d typeaheadObjects=%d longPress=%d recentType=%@",
+               listKitHooked, typeaheadSectionsHooked, nullStateHooked, typeaheadModelsHooked, typeaheadObjectsHooked, longPressHooked, MGSearchRecentSectionType());
     });
 }

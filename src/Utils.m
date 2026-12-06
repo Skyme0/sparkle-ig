@@ -1,25 +1,25 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "Utils.h"
-#import "App/SPKCore.h"
-#import "App/SPKStabilityGuard.h"
+#import "App/MGCore.h"
+#import "App/MGStabilityGuard.h"
 #import "AssetUtils.h"
-#import "Settings/SPKPreferenceAvailability.h"
-#import "Settings/SPKPreferences.h"
-#import "Shared/Account/SPKAccountManager.h"
-#import "Shared/Gallery/SPKGalleryLockViewController.h"
-#import "Shared/Gallery/SPKGalleryPaths.h"
-#import "Shared/MediaPreview/SPKMediaCacheManager.h"
-#import "Shared/Settings/SPKSettingsLockManager.h"
-#import "Shared/UI/SPKIGAlertPresenter.h"
-#import "Shared/Messages/SPKDirectUserResolver.h"
-#import "Shared/UI/SPKMediaChrome.h"
-#import "Networking/SPKInstagramAPI.h"
-#import "Shared/UI/SPKNotificationCenter.h"
+#import "Settings/MGPreferenceAvailability.h"
+#import "Settings/MGPreferences.h"
+#import "Shared/Account/MGAccountManager.h"
+#import "Shared/Gallery/MGGalleryLockViewController.h"
+#import "Shared/Gallery/MGGalleryPaths.h"
+#import "Shared/MediaPreview/MGMediaCacheManager.h"
+#import "Shared/Settings/MGSettingsLockManager.h"
+#import "Shared/UI/MGIGAlertPresenter.h"
+#import "Shared/Messages/MGDirectUserResolver.h"
+#import "Shared/UI/MGMediaChrome.h"
+#import "Networking/MGInstagramAPI.h"
+#import "Shared/UI/MGNotificationCenter.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-NSString *const kSPKPrefPerAccountSettings = @"general_per_account_settings";
-NSNotificationName const SPKHideExploreGridPreferenceDidChangeNotification = @"SPKHideExploreGridPreferenceDidChangeNotification";
+NSString *const kMGPrefPerAccountSettings = @"general_per_account_settings";
+NSNotificationName const MGHideExploreGridPreferenceDidChangeNotification = @"MGHideExploreGridPreferenceDidChangeNotification";
 
 // A full screen modal always slides up from the bottom, which reads as "new
 // sheet" rather than "went deeper". This animates it in from the trailing edge
@@ -31,13 +31,13 @@ NSNotificationName const SPKHideExploreGridPreferenceDidChangeNotification = @"S
 // UIKit uses a spring, not a timing curve, which is why an eased version always
 // felt slower and softer no matter how the duration was adjusted.
 // Implemented in OpenPostNativePush.x: keeps the router from resetting the Home
-// feed (scroll to top, injected-post reset, refresh) behind a route Sparkle opens.
-FOUNDATION_EXPORT void SPKOpenPostArmRouterHomeGuard(void);
+// feed (scroll to top, injected-post reset, refresh) behind a route MartyGram opens.
+FOUNDATION_EXPORT void MGOpenPostArmRouterHomeGuard(void);
 
-static const NSTimeInterval kSPKProfilePushDuration = 0.3508;
-static const CGFloat kSPKProfilePushMass = 2.21;
-static const CGFloat kSPKProfilePushStiffness = 1532.0;
-static const CGFloat kSPKProfilePushDamping = 500.0;
+static const NSTimeInterval kMGProfilePushDuration = 0.3508;
+static const CGFloat kMGProfilePushMass = 2.21;
+static const CGFloat kMGProfilePushStiffness = 1532.0;
+static const CGFloat kMGProfilePushDamping = 500.0;
 // Measured but deliberately unused: UIKit slides the outgoing view a fixed 50pt
 // (identical at 375pt and 402pt screen widths) and fades a dim over it. We do
 // neither, because the surface underneath a presentation is not ours to move --
@@ -59,15 +59,15 @@ static const CGFloat kSPKProfilePushDamping = 500.0;
 // kPushNavigationPanMaxHorizontalDegreesProvider; the default path is the plain
 // dominance test, which is what we do. A UIPanGestureRecognizer already waits
 // for ~10pt on its own, so only the dominance test has to be reimplemented.
-static const CGFloat kSPKProfilePanActivationDistance = 10.0;
+static const CGFloat kMGProfilePanActivationDistance = 10.0;
 
 // Releasing an interactive drag does NOT reuse the push spring. UIKit settles
 // with a critically damped one (damping == 2*sqrt(stiffness*mass)) that carries
 // the fling velocity, which is why a released swipe feels snappier than a
 // tapped back button. Measured off a real interactive pop.
-static const CGFloat kSPKProfileReleaseMass = 1.0;
-static const CGFloat kSPKProfileReleaseStiffness = 1082.7113;
-static const CGFloat kSPKProfileReleaseDamping = 65.8092;
+static const CGFloat kMGProfileReleaseMass = 1.0;
+static const CGFloat kMGProfileReleaseStiffness = 1082.7113;
+static const CGFloat kMGProfileReleaseDamping = 65.8092;
 
 // An empty stack slot below the profile, so the profile can be a real push onto
 // a real IGNavigationController rather than a modal root pretending to be one.
@@ -79,7 +79,7 @@ static const CGFloat kSPKProfileReleaseDamping = 65.8092;
 // frozen image sitting where a live screen should be, which was the worse trade.
 // The surface behind a presentation is not ours to move, so with nothing to
 // parallax the push simply slides the profile in over a stationary backdrop.
-@interface SPKProfilePushHostViewController : UIViewController
+@interface MGProfilePushHostViewController : UIViewController
 @property (nonatomic, assign) BOOL didPush;
 /// Runs once the host has torn itself down, i.e. the pushed screen was popped and
 /// the screen underneath is live again. The presenter never receives appearance
@@ -88,7 +88,7 @@ static const CGFloat kSPKProfileReleaseDamping = 65.8092;
 @property (nonatomic, copy, nullable) void (^onDismiss)(void);
 @end
 
-@implementation SPKProfilePushHostViewController
+@implementation MGProfilePushHostViewController
 
 // IG asks the top view controller this; a bar over a see-through controller
 // would be a second bar floating above the real screen's own.
@@ -126,17 +126,17 @@ static const CGFloat kSPKProfileReleaseDamping = 65.8092;
 // it is the entire point here, so the style is pinned in a subclass rather than
 // merely requested. Built at runtime because the superclass only exists inside
 // the host app.
-static Class SPKProfilePushNavigationClass(void) {
+static Class MGProfilePushNavigationClass(void) {
     static Class navClass = Nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         Class base = objc_getClass("IGNavigationController");
         if (!base)
             return;
-        navClass = objc_allocateClassPair(base, "SPKProfilePushNavigationController", 0);
+        navClass = objc_allocateClassPair(base, "MGProfilePushNavigationController", 0);
         if (!navClass) {
             // Already registered by an earlier load; reuse it.
-            navClass = objc_getClass("SPKProfilePushNavigationController");
+            navClass = objc_getClass("MGProfilePushNavigationController");
             return;
         }
         IMP style = imp_implementationWithBlock(^NSInteger(id _self) {
@@ -148,7 +148,7 @@ static Class SPKProfilePushNavigationClass(void) {
     return navClass;
 }
 
-@interface SPKProfileSlideTransition : NSObject <UIViewControllerTransitioningDelegate, UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning, UIGestureRecognizerDelegate>
+@interface MGProfileSlideTransition : NSObject <UIViewControllerTransitioningDelegate, UIViewControllerAnimatedTransitioning, UIViewControllerInteractiveTransitioning, UIGestureRecognizerDelegate>
 @property (nonatomic, assign) BOOL presenting;
 @property (nonatomic, weak) UINavigationController *host;
 @property (nonatomic, assign) BOOL interactive;
@@ -156,7 +156,7 @@ static Class SPKProfilePushNavigationClass(void) {
 @property (nonatomic, strong) UIViewPropertyAnimator *runningAnimator;
 @end
 
-@implementation SPKProfileSlideTransition
+@implementation MGProfileSlideTransition
 
 - (id<UIViewControllerAnimatedTransitioning>)animationControllerForPresentedController:(UIViewController *)presented presentingController:(UIViewController *)presenting sourceController:(UIViewController *)source {
     self.presenting = YES;
@@ -187,11 +187,11 @@ static Class SPKProfilePushNavigationClass(void) {
 
 // UIKit normalises the fling as "remaining distance per second", so a flick that
 // would cover the rest of the travel in one second arrives as 1.0.
-- (UISpringTimingParameters *)spk_releaseSpringForVelocity:(CGFloat)velocity remainingDistance:(CGFloat)distance {
+- (UISpringTimingParameters *)mg_releaseSpringForVelocity:(CGFloat)velocity remainingDistance:(CGFloat)distance {
     CGFloat normalised = distance > 1.0 ? fabs(velocity) / distance : 0.0;
-    return [[UISpringTimingParameters alloc] initWithMass:kSPKProfileReleaseMass
-                                                stiffness:kSPKProfileReleaseStiffness
-                                                  damping:kSPKProfileReleaseDamping
+    return [[UISpringTimingParameters alloc] initWithMass:kMGProfileReleaseMass
+                                                stiffness:kMGProfileReleaseStiffness
+                                                  damping:kMGProfileReleaseDamping
                                           initialVelocity:CGVectorMake(normalised, 0)];
 }
 
@@ -202,14 +202,14 @@ static Class SPKProfilePushNavigationClass(void) {
         return;
     self.host = nav;
     // A plain pan rather than UIScreenEdgePanGestureRecognizer, and deliberately
-    // not limited to the leading edge -- see kSPKProfilePanActivationDistance.
-    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(spk_handleBackPan:)];
+    // not limited to the leading edge -- see kMGProfilePanActivationDistance.
+    UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:self action:@selector(mg_handleBackPan:)];
     pan.maximumNumberOfTouches = 1;
     pan.delegate = self;
     [nav.view addGestureRecognizer:pan];
 }
 
-- (void)spk_handleBackPan:(UIPanGestureRecognizer *)gesture {
+- (void)mg_handleBackPan:(UIPanGestureRecognizer *)gesture {
     UINavigationController *nav = self.host;
     if (!nav)
         return;
@@ -237,7 +237,7 @@ static Class SPKProfilePushNavigationClass(void) {
             // Distance still to travel, so the fling can be normalised the way
             // UIKit does it. Committing runs to the end; cancelling reverses.
             CGFloat remaining = (commit ? (1.0 - progress) : progress) * width;
-            UISpringTimingParameters *spring = [self spk_releaseSpringForVelocity:velocity remainingDistance:remaining];
+            UISpringTimingParameters *spring = [self mg_releaseSpringForVelocity:velocity remainingDistance:remaining];
 
             if (commit)
                 [context finishInteractiveTransition];
@@ -261,7 +261,7 @@ static Class SPKProfilePushNavigationClass(void) {
 // drag over once it has nothing left to scroll. That is what makes a right swipe
 // on the profile's posts/reels/reposts pager change tab on tabs 2 and 3 but go
 // back on tab 1, without special casing either.
-static BOOL SPKPagerWantsRightwardDrag(UIView *root, CGPoint point) {
+static BOOL MGPagerWantsRightwardDrag(UIView *root, CGPoint point) {
     UIView *hit = [root hitTest:point withEvent:nil];
     while (hit && hit != root) {
         if ([hit isKindOfClass:[UIScrollView class]]) {
@@ -292,12 +292,12 @@ static BOOL SPKPagerWantsRightwardDrag(UIView *root, CGPoint point) {
 
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
     CGPoint translation = [pan translationInView:view];
-    if (MAX(fabs(translation.x), fabs(translation.y)) < kSPKProfilePanActivationDistance)
+    if (MAX(fabs(translation.x), fabs(translation.y)) < kMGProfilePanActivationDistance)
         return NO;
     if (translation.x <= 0 || fabs(translation.x) <= fabs(translation.y))
         return NO;
 
-    return !SPKPagerWantsRightwardDrag(view, [pan locationInView:view]);
+    return !MGPagerWantsRightwardDrag(view, [pan locationInView:view]);
 }
 
 // Having already yielded to a pager that can still scroll, never fail for one
@@ -316,7 +316,7 @@ static BOOL SPKPagerWantsRightwardDrag(UIView *root, CGPoint point) {
 }
 
 - (NSTimeInterval)transitionDuration:(id<UIViewControllerContextTransitioning>)transitionContext {
-    return kSPKProfilePushDuration;
+    return kMGProfilePushDuration;
 }
 
 // Only runs for a non-interactive transition: a present, or a dismissal from the
@@ -379,11 +379,11 @@ static BOOL SPKPagerWantsRightwardDrag(UIView *root, CGPoint point) {
         [container insertSubview:outgoing belowSubview:incoming];
     }
 
-    UISpringTimingParameters *spring = [[UISpringTimingParameters alloc] initWithMass:kSPKProfilePushMass
-                                                                            stiffness:kSPKProfilePushStiffness
-                                                                              damping:kSPKProfilePushDamping
+    UISpringTimingParameters *spring = [[UISpringTimingParameters alloc] initWithMass:kMGProfilePushMass
+                                                                            stiffness:kMGProfilePushStiffness
+                                                                              damping:kMGProfilePushDamping
                                                                       initialVelocity:CGVectorMake(0, 0)];
-    UIViewPropertyAnimator *animator = [[UIViewPropertyAnimator alloc] initWithDuration:kSPKProfilePushDuration
+    UIViewPropertyAnimator *animator = [[UIViewPropertyAnimator alloc] initWithDuration:kMGProfilePushDuration
                                                                        timingParameters:spring];
 
     // Only the incoming view is animated; the host underneath is left untouched.
@@ -410,7 +410,7 @@ static BOOL SPKPagerWantsRightwardDrag(UIView *root, CGPoint point) {
 
 @end
 
-Class SPKReelsVerticalUFIClass(void) {
+Class MGReelsVerticalUFIClass(void) {
     // IG 436+ : Swift-mangled name (module + class both "IGSundialViewerVerticalUFI").
     Class cls = objc_getClass("_TtC26IGSundialViewerVerticalUFI26IGSundialViewerVerticalUFI");
     // IG <=435 : class exposed to ObjC under its plain name.
@@ -422,17 +422,17 @@ Class SPKReelsVerticalUFIClass(void) {
     return cls;
 }
 
-Class SPKStoryFullscreenSectionControllerClass(void) {
-    return SPKResolveIGClass(@"IGStoryFullscreenSectionController.IGStoryFullscreenSectionController",
+Class MGStoryFullscreenSectionControllerClass(void) {
+    return MGResolveIGClass(@"IGStoryFullscreenSectionController.IGStoryFullscreenSectionController",
                              @"IGStoryFullscreenSectionController");
 }
 
-Class SPKStoryViewerItemSeenReporterClass(void) {
-    return SPKResolveIGClass(@"IGStoryViewerItemSeenReporter.IGStoryViewerItemSeenReporter",
+Class MGStoryViewerItemSeenReporterClass(void) {
+    return MGResolveIGClass(@"IGStoryViewerItemSeenReporter.IGStoryViewerItemSeenReporter",
                              @"IGStoryViewerItemSeenReporter");
 }
 
-Class SPKResolveIGClass(NSString *qualified, NSString *legacy) {
+Class MGResolveIGClass(NSString *qualified, NSString *legacy) {
     Class c = Nil;
     if (qualified.length) {
         // NSClassFromString demangles a Swift "Module.Class" spelling (IG 436+).
@@ -454,35 +454,35 @@ Class SPKResolveIGClass(NSString *qualified, NSString *legacy) {
     return c;
 }
 
-Class SPKDirectSwiftInboxClass(void) {
-    return SPKResolveIGClass(@"IGDirectInboxViewController.IGDirectInboxViewController", nil)
-               ?: SPKResolveIGClass(@"IGDirectInboxSwiftViewController.IGDirectInboxSwiftViewController", nil);
+Class MGDirectSwiftInboxClass(void) {
+    return MGResolveIGClass(@"IGDirectInboxViewController.IGDirectInboxViewController", nil)
+               ?: MGResolveIGClass(@"IGDirectInboxSwiftViewController.IGDirectInboxSwiftViewController", nil);
 }
 
-Class SPKDirectObjCInboxClass(void) {
+Class MGDirectObjCInboxClass(void) {
     Class objcInbox = objc_getClass("IGDirectInboxViewController");
-    return objcInbox == SPKDirectSwiftInboxClass() ? Nil : objcInbox;
+    return objcInbox == MGDirectSwiftInboxClass() ? Nil : objcInbox;
 }
 
-static NSString *SPKTrimmedLogBody(NSString *body) {
+static NSString *MGTrimmedLogBody(NSString *body) {
     return [body stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 }
 
-static NSString *SPKNormalizedLogBody(NSString *category, NSString *body, NSString **outCategory) {
+static NSString *MGNormalizedLogBody(NSString *category, NSString *body, NSString **outCategory) {
     NSString *resolvedCategory = category.length ? category : @"General";
     NSString *resolvedBody = body ?: @"";
     NSArray<NSDictionary<NSString *, NSString *> *> *legacyPrefixes = @[
-        @{@"prefix" : @"[Sparkle][startup]", @"category" : @"Startup"},
-        @{@"prefix" : @"[Sparkle Gallery]", @"category" : @"Gallery"},
-        @{@"prefix" : @"[Sparkle BulkDownload]", @"category" : @"BulkDownload"},
-        @{@"prefix" : @"[Sparkle]", @"category" : resolvedCategory},
+        @{@"prefix" : @"[MartyGram][startup]", @"category" : @"Startup"},
+        @{@"prefix" : @"[MartyGram Gallery]", @"category" : @"Gallery"},
+        @{@"prefix" : @"[MartyGram BulkDownload]", @"category" : @"BulkDownload"},
+        @{@"prefix" : @"[MartyGram]", @"category" : resolvedCategory},
     ];
 
     for (NSDictionary<NSString *, NSString *> *entry in legacyPrefixes) {
         NSString *prefix = entry[@"prefix"];
         if ([resolvedBody hasPrefix:prefix]) {
             resolvedCategory = entry[@"category"] ?: resolvedCategory;
-            resolvedBody = SPKTrimmedLogBody([resolvedBody substringFromIndex:prefix.length]);
+            resolvedBody = MGTrimmedLogBody([resolvedBody substringFromIndex:prefix.length]);
             break;
         }
     }
@@ -493,7 +493,7 @@ static NSString *SPKNormalizedLogBody(NSString *category, NSString *body, NSStri
     return resolvedBody;
 }
 
-void SPKLogMessage(NSString *category, os_log_type_t type, NSString *format, ...) {
+void MGLogMessage(NSString *category, os_log_type_t type, NSString *format, ...) {
     NSString *body = @"";
     if (format.length > 0) {
         va_list args;
@@ -503,12 +503,12 @@ void SPKLogMessage(NSString *category, os_log_type_t type, NSString *format, ...
     }
 
     NSString *resolvedCategory = nil;
-    NSString *resolvedBody = SPKNormalizedLogBody(category, body ?: @"", &resolvedCategory);
-    NSString *line = [NSString stringWithFormat:@"[Sparkle %@]: %@", resolvedCategory ?: @"General", resolvedBody ?: @""];
+    NSString *resolvedBody = MGNormalizedLogBody(category, body ?: @"", &resolvedCategory);
+    NSString *line = [NSString stringWithFormat:@"[MartyGram %@]: %@", resolvedCategory ?: @"General", resolvedBody ?: @""];
     os_log_with_type(OS_LOG_DEFAULT, type, "%{public}s", line.UTF8String);
 }
 
-static NSNumber *SPKNumericValueForSelector(id target, NSString *selectorName) {
+static NSNumber *MGNumericValueForSelector(id target, NSString *selectorName) {
     if (!target || !selectorName.length)
         return nil;
 
@@ -563,7 +563,7 @@ static NSNumber *SPKNumericValueForSelector(id target, NSString *selectorName) {
     }
 }
 
-static id SPKObjectForSelector(id target, NSString *selectorName) {
+static id MGObjectForSelector(id target, NSString *selectorName) {
     if (!target || !selectorName.length)
         return nil;
 
@@ -576,10 +576,10 @@ static id SPKObjectForSelector(id target, NSString *selectorName) {
 
 // Declared here rather than by importing ActionButtonLookupUtils.h, whose other helpers
 // share names with this file's private statics.
-BOOL SPKKVCKeyIsResolvable(id target, NSString *key);
+BOOL MGKVCKeyIsResolvable(id target, NSString *key);
 
-static id SPKKVCObject(id target, NSString *key) {
-    if (!SPKKVCKeyIsResolvable(target, key))
+static id MGKVCObject(id target, NSString *key) {
+    if (!MGKVCKeyIsResolvable(target, key))
         return nil;
 
     @try {
@@ -589,7 +589,7 @@ static id SPKKVCObject(id target, NSString *key) {
     }
 }
 
-static NSURL *SPKURLFromStringOrURL(id value) {
+static NSURL *MGURLFromStringOrURL(id value) {
     if (!value)
         return nil;
 
@@ -604,7 +604,7 @@ static NSURL *SPKURLFromStringOrURL(id value) {
     return nil;
 }
 
-static double SPKDoubleValue(id value) {
+static double MGDoubleValue(id value) {
     if (!value)
         return 0.0;
 
@@ -615,7 +615,7 @@ static double SPKDoubleValue(id value) {
     return 0.0;
 }
 
-static NSInteger SPKIntegerValue(id value) {
+static NSInteger MGIntegerValue(id value) {
     if (!value)
         return 0;
 
@@ -626,7 +626,7 @@ static NSInteger SPKIntegerValue(id value) {
     return 0;
 }
 
-static NSArray *SPKArrayFromCollection(id collection) {
+static NSArray *MGArrayFromCollection(id collection) {
     if (!collection ||
         [collection isKindOfClass:[NSDictionary class]] ||
         [collection isKindOfClass:[NSString class]] ||
@@ -657,10 +657,10 @@ static NSArray *SPKArrayFromCollection(id collection) {
     return nil;
 }
 
-static NSString *const kSPKCacheAutoClearModeKey = @"general_cache_auto_clear";
-static NSString *const kSPKCacheLastClearedAtKey = @"general_cache_last_cleared_at";
+static NSString *const kMGCacheAutoClearModeKey = @"general_cache_auto_clear";
+static NSString *const kMGCacheLastClearedAtKey = @"general_cache_last_cleared_at";
 
-static UIColor *SPKDynamicInstagramColor(CGFloat lightRed,
+static UIColor *MGDynamicInstagramColor(CGFloat lightRed,
                                          CGFloat lightGreen,
                                          CGFloat lightBlue,
                                          CGFloat darkRed,
@@ -675,7 +675,7 @@ static UIColor *SPKDynamicInstagramColor(CGFloat lightRed,
     }];
 }
 
-static UIColor *SPKInstagramColorFromClassSelector(NSString *className, SEL selector) {
+static UIColor *MGInstagramColorFromClassSelector(NSString *className, SEL selector) {
     Class colorClass = NSClassFromString(className);
     if (!colorClass || ![colorClass respondsToSelector:selector])
         return nil;
@@ -686,7 +686,7 @@ static UIColor *SPKInstagramColorFromClassSelector(NSString *className, SEL sele
 
 // Instagram 410 still uses the classic blue, one Display P3 value for both
 // appearances. Later builds moved to the indigo accent with a dark variant.
-static BOOL SPKInstagramUsesClassicBlue(void) {
+static BOOL MGInstagramUsesClassicBlue(void) {
     static BOOL classic;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -697,8 +697,8 @@ static BOOL SPKInstagramUsesClassicBlue(void) {
     return classic;
 }
 
-static UIColor *SPKInstagramPrimaryAccentColor(void) {
-    if (SPKInstagramUsesClassicBlue())
+static UIColor *MGInstagramPrimaryAccentColor(void) {
+    if (MGInstagramUsesClassicBlue())
         return [UIColor colorWithDisplayP3Red:0.0 green:149.0 / 255.0 blue:246.0 / 255.0 alpha:1.0];
 
     return [UIColor colorWithDynamicProvider:^UIColor *_Nonnull(UITraitCollection *_Nonnull traitCollection) {
@@ -710,7 +710,7 @@ static UIColor *SPKInstagramPrimaryAccentColor(void) {
     }];
 }
 
-static UIColor *SPKInstagramDestructiveColor(void) {
+static UIColor *MGInstagramDestructiveColor(void) {
     return [UIColor colorWithDynamicProvider:^UIColor *_Nonnull(UITraitCollection *_Nonnull traitCollection) {
         if (traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark) {
             return [UIColor colorWithRed:0.957 green:0.357 blue:0.420 alpha:1.0];
@@ -720,51 +720,51 @@ static UIColor *SPKInstagramDestructiveColor(void) {
     }];
 }
 
-static NSArray *SPKImageVersionsFromPhoto(IGPhoto *photo) {
+static NSArray *MGImageVersionsFromPhoto(IGPhoto *photo) {
     if (!photo)
         return nil;
 
-    NSArray *versions = SPKArrayFromCollection(SPKObjectForSelector(photo, @"imageVersions"));
+    NSArray *versions = MGArrayFromCollection(MGObjectForSelector(photo, @"imageVersions"));
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection([SPKUtils getIvarForObj:photo name:"_originalImageVersions"]);
+    versions = MGArrayFromCollection([MGUtils getIvarForObj:photo name:"_originalImageVersions"]);
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection(SPKObjectForSelector(photo, @"imageVersionDictionaries"));
+    versions = MGArrayFromCollection(MGObjectForSelector(photo, @"imageVersionDictionaries"));
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection([SPKUtils getIvarForObj:photo name:"_imageVersions"]);
+    versions = MGArrayFromCollection([MGUtils getIvarForObj:photo name:"_imageVersions"]);
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection([SPKUtils getIvarForObj:photo name:"_imageVersionDictionaries"]);
+    versions = MGArrayFromCollection([MGUtils getIvarForObj:photo name:"_imageVersionDictionaries"]);
     return versions.count > 0 ? versions : nil;
 }
 
-static NSArray *SPKVideoVersionsFromVideo(IGVideo *video) {
+static NSArray *MGVideoVersionsFromVideo(IGVideo *video) {
     if (!video)
         return nil;
 
-    NSArray *versions = SPKArrayFromCollection(SPKObjectForSelector(video, @"videoVersions"));
+    NSArray *versions = MGArrayFromCollection(MGObjectForSelector(video, @"videoVersions"));
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection(SPKObjectForSelector(video, @"videoVersionDictionaries"));
+    versions = MGArrayFromCollection(MGObjectForSelector(video, @"videoVersionDictionaries"));
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection([SPKUtils getIvarForObj:video name:"_videoVersions"]);
+    versions = MGArrayFromCollection([MGUtils getIvarForObj:video name:"_videoVersions"]);
     if (versions.count > 0)
         return versions;
 
-    versions = SPKArrayFromCollection([SPKUtils getIvarForObj:video name:"_videoVersionDictionaries"]);
+    versions = MGArrayFromCollection([MGUtils getIvarForObj:video name:"_videoVersionDictionaries"]);
     return versions.count > 0 ? versions : nil;
 }
 
-static NSArray<NSDictionary *> *SPKSortedMediaVariantsFromVersions(NSArray *versions) {
+static NSArray<NSDictionary *> *MGSortedMediaVariantsFromVersions(NSArray *versions) {
     if (![versions isKindOfClass:[NSArray class]] || versions.count == 0) {
         return @[];
     }
@@ -785,16 +785,16 @@ static NSArray<NSDictionary *> *SPKSortedMediaVariantsFromVersions(NSArray *vers
             heightValue = dict[@"height"];
             bandwidthValue = dict[@"bandwidth"];
         } else {
-            rawURL = SPKObjectForSelector(version, @"url");
+            rawURL = MGObjectForSelector(version, @"url");
             if (!rawURL) {
-                rawURL = SPKObjectForSelector(version, @"urlString");
+                rawURL = MGObjectForSelector(version, @"urlString");
             }
-            widthValue = SPKNumericValueForSelector(version, @"width");
-            heightValue = SPKNumericValueForSelector(version, @"height");
-            bandwidthValue = SPKNumericValueForSelector(version, @"bandwidth");
+            widthValue = MGNumericValueForSelector(version, @"width");
+            heightValue = MGNumericValueForSelector(version, @"height");
+            bandwidthValue = MGNumericValueForSelector(version, @"bandwidth");
         }
 
-        NSURL *url = SPKURLFromStringOrURL(rawURL);
+        NSURL *url = MGURLFromStringOrURL(rawURL);
         if (!url)
             continue;
 
@@ -806,9 +806,9 @@ static NSArray<NSDictionary *> *SPKSortedMediaVariantsFromVersions(NSArray *vers
 
         [variants addObject:@{
             @"url" : url,
-            @"width" : @(SPKDoubleValue(widthValue)),
-            @"height" : @(SPKDoubleValue(heightValue)),
-            @"bandwidth" : @(SPKIntegerValue(bandwidthValue))
+            @"width" : @(MGDoubleValue(widthValue)),
+            @"height" : @(MGDoubleValue(heightValue)),
+            @"bandwidth" : @(MGIntegerValue(bandwidthValue))
         }];
     }
 
@@ -834,8 +834,8 @@ static NSArray<NSDictionary *> *SPKSortedMediaVariantsFromVersions(NSArray *vers
     return variants;
 }
 
-static NSURL *SPKHighestQualityURLFromVersions(NSArray *versions) {
-    NSArray<NSDictionary *> *variants = SPKSortedMediaVariantsFromVersions(versions);
+static NSURL *MGHighestQualityURLFromVersions(NSArray *versions) {
+    NSArray<NSDictionary *> *variants = MGSortedMediaVariantsFromVersions(versions);
     if (variants.count == 0)
         return nil;
 
@@ -843,14 +843,14 @@ static NSURL *SPKHighestQualityURLFromVersions(NSArray *versions) {
     return [value isKindOfClass:[NSURL class]] ? value : nil;
 }
 
-static NSURL *SPKURLFromVideoURLCollection(id collection) {
+static NSURL *MGURLFromVideoURLCollection(id collection) {
     if (!collection)
         return nil;
 
-    NSArray *items = SPKArrayFromCollection(collection);
+    NSArray *items = MGArrayFromCollection(collection);
 
     if (!items) {
-        return SPKURLFromStringOrURL(collection);
+        return MGURLFromStringOrURL(collection);
     }
 
     for (id item in items) {
@@ -858,9 +858,9 @@ static NSURL *SPKURLFromVideoURLCollection(id collection) {
 
         if ([item isKindOfClass:[NSDictionary class]]) {
             NSDictionary *dict = (NSDictionary *)item;
-            url = SPKURLFromStringOrURL(dict[@"url"] ?: dict[@"urlString"]);
+            url = MGURLFromStringOrURL(dict[@"url"] ?: dict[@"urlString"]);
         } else {
-            url = SPKURLFromStringOrURL(item);
+            url = MGURLFromStringOrURL(item);
         }
 
         if (url)
@@ -870,21 +870,21 @@ static NSURL *SPKURLFromVideoURLCollection(id collection) {
     return nil;
 }
 
-static NSURL *SPKProfilePictureURLFromInfo(id info) {
+static NSURL *MGProfilePictureURLFromInfo(id info) {
     if (!info)
         return nil;
 
-    NSURL *url = SPKURLFromStringOrURL(SPKObjectForSelector(info, @"url"));
+    NSURL *url = MGURLFromStringOrURL(MGObjectForSelector(info, @"url"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(info, @"urlString"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(info, @"urlString"));
     if (url)
         return url;
 
     if ([info isKindOfClass:[NSDictionary class]]) {
         NSDictionary *infoDictionary = (NSDictionary *)info;
-        url = SPKURLFromStringOrURL(infoDictionary[@"url"] ?: infoDictionary[@"urlString"]);
+        url = MGURLFromStringOrURL(infoDictionary[@"url"] ?: infoDictionary[@"urlString"]);
         if (url)
             return url;
     }
@@ -892,80 +892,80 @@ static NSURL *SPKProfilePictureURLFromInfo(id info) {
     return nil;
 }
 
-static NSURL *SPKHDProfilePicURL(id user) {
+static NSURL *MGHDProfilePicURL(id user) {
     if (!user)
         return nil;
 
-    NSURL *url = SPKProfilePictureURLFromInfo(SPKObjectForSelector(user, @"hdProfilePicUrlInfo"));
+    NSURL *url = MGProfilePictureURLFromInfo(MGObjectForSelector(user, @"hdProfilePicUrlInfo"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"HDProfilePicURL"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"HDProfilePicURL"));
     if (url)
         return url;
 
-    url = SPKProfilePictureURLFromInfo(SPKObjectForSelector(user, @"_private_hdProfilePicUrlInfo"));
+    url = MGProfilePictureURLFromInfo(MGObjectForSelector(user, @"_private_hdProfilePicUrlInfo"));
     if (url)
         return url;
 
-    url = SPKProfilePictureURLFromInfo(SPKObjectForSelector(user, @"HDProfilePicURLInfo"));
+    url = MGProfilePictureURLFromInfo(MGObjectForSelector(user, @"HDProfilePicURLInfo"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"profile_pic_url_hd"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"profile_pic_url_hd"));
     if (url)
         return url;
 
-    return SPKURLFromStringOrURL(SPKKVCObject(user, @"profile_pic_url_hd"));
+    return MGURLFromStringOrURL(MGKVCObject(user, @"profile_pic_url_hd"));
 }
 
-static NSURL *SPKThumbProfilePicURL(id user) {
+static NSURL *MGThumbProfilePicURL(id user) {
     if (!user)
         return nil;
 
-    NSURL *url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"derivedProfilePicURL"));
+    NSURL *url = MGURLFromStringOrURL(MGObjectForSelector(user, @"derivedProfilePicURL"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"profilePicURLString"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"profilePicURLString"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"profilePicURL"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"profilePicURL"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"_private_profilePicURLString"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"_private_profilePicURLString"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"_private_profilePicUrl"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"_private_profilePicUrl"));
     if (url)
         return url;
 
-    url = SPKURLFromStringOrURL(SPKObjectForSelector(user, @"profile_pic_url"));
+    url = MGURLFromStringOrURL(MGObjectForSelector(user, @"profile_pic_url"));
     if (url)
         return url;
 
-    return SPKURLFromStringOrURL(SPKKVCObject(user, @"profile_pic_url"));
+    return MGURLFromStringOrURL(MGKVCObject(user, @"profile_pic_url"));
 }
 
-static BOOL SPKInstagramHostMatchesCanonical(NSString *host) {
+static BOOL MGInstagramHostMatchesCanonical(NSString *host) {
     if (host.length == 0)
         return NO;
     NSString *lower = host.lowercaseString;
     return [lower isEqualToString:@"instagram.com"] || [lower isEqualToString:@"www.instagram.com"] || [lower isEqualToString:@"instagr.am"] || [lower hasSuffix:@".instagram.com"];
 }
 
-static BOOL SPKInstagramPathUsesSharePrefix(NSArray<NSString *> *segments) {
+static BOOL MGInstagramPathUsesSharePrefix(NSArray<NSString *> *segments) {
     if (segments.count < 2)
         return NO;
     NSString *candidate = segments[1].lowercaseString;
     return [candidate isEqualToString:@"p"] || [candidate isEqualToString:@"reel"] || [candidate isEqualToString:@"reels"] || [candidate isEqualToString:@"tv"];
 }
 
-static NSArray<NSString *> *SPKSanitizedInstagramPathSegments(NSArray<NSString *> *segments) {
-    if (segments.count >= 3 && SPKInstagramPathUsesSharePrefix(segments)) {
+static NSArray<NSString *> *MGSanitizedInstagramPathSegments(NSArray<NSString *> *segments) {
+    if (segments.count >= 3 && MGInstagramPathUsesSharePrefix(segments)) {
         return [segments subarrayWithRange:NSMakeRange(1, segments.count - 1)];
     }
     return segments;
@@ -974,7 +974,7 @@ static NSArray<NSString *> *SPKSanitizedInstagramPathSegments(NSArray<NSString *
 // Share links for posts, reels, stories and profiles carry everything they need
 // in the path. Instagram mints their tracking parameter names server-side and
 // keeps adding new ones, so a blocklist is always one share behind.
-static BOOL SPKInstagramPathIsShareContent(NSArray<NSString *> *segments) {
+static BOOL MGInstagramPathIsShareContent(NSArray<NSString *> *segments) {
     if (segments.count == 0)
         return NO;
     if (segments.count == 1)
@@ -984,10 +984,10 @@ static BOOL SPKInstagramPathIsShareContent(NSArray<NSString *> *segments) {
     dispatch_once(&onceToken, ^{
         contentPrefixes = [NSSet setWithArray:@[ @"p", @"reel", @"reels", @"tv", @"stories", @"s", @"share" ]];
     });
-    return [contentPrefixes containsObject:segments[0].lowercaseString] || SPKInstagramPathUsesSharePrefix(segments);
+    return [contentPrefixes containsObject:segments[0].lowercaseString] || MGInstagramPathUsesSharePrefix(segments);
 }
 
-static NSArray<NSURLQueryItem *> *SPKSanitizedInstagramQueryItems(NSArray<NSURLQueryItem *> *items, BOOL shareContent) {
+static NSArray<NSURLQueryItem *> *MGSanitizedInstagramQueryItems(NSArray<NSURLQueryItem *> *items, BOOL shareContent) {
     if (items.count == 0)
         return nil;
 
@@ -1017,31 +1017,31 @@ static NSArray<NSURLQueryItem *> *SPKSanitizedInstagramQueryItems(NSArray<NSURLQ
     return kept.count > 0 ? kept : nil;
 }
 
-@interface SPKSettingsNavigationController : SPKChromeNavigationController
+@interface MGSettingsNavigationController : MGChromeNavigationController
 @end
 
-@implementation SPKSettingsNavigationController
+@implementation MGSettingsNavigationController
 
 - (void)viewDidLoad {
     [super viewDidLoad];
     // Measure the cache in the background as soon as Settings opens, so the size
     // is ready by the time the General page's Clear Cache row is on screen.
-    [SPKUtils cachedFormattedCacheSize];
+    [MGUtils cachedFormattedCacheSize];
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
     [super viewDidDisappear:animated];
     if (self.isBeingDismissed || self.presentingViewController == nil) {
-        [[SPKSettingsLockManager sharedManager] lockSettings];
+        [[MGSettingsLockManager sharedManager] lockSettings];
     }
 }
 
 @end
 
-static void SPKPresentSettingsAfterUnlock(UIViewController *presenter, dispatch_block_t presentation) {
-    SPKSettingsLockManager *manager = [SPKSettingsLockManager sharedManager];
+static void MGPresentSettingsAfterUnlock(UIViewController *presenter, dispatch_block_t presentation) {
+    MGSettingsLockManager *manager = [MGSettingsLockManager sharedManager];
     if (manager.isLockEnabled && !manager.isUnlocked) {
-        [SPKGalleryLockViewController presentUnlockForManager:manager
+        [MGGalleryLockViewController presentUnlockForManager:manager
                                            fromViewController:presenter
                                                    completion:^(BOOL success) {
                                                        if (success && presentation)
@@ -1053,7 +1053,7 @@ static void SPKPresentSettingsAfterUnlock(UIViewController *presenter, dispatch_
         presentation();
 }
 
-@implementation SPKUtils
+@implementation MGUtils
 
 // Master kill switch overlay: when "Disable All Settings" is on, runtime
 // reads of feature prefs return the registered default instead of the user's
@@ -1063,7 +1063,7 @@ static void SPKPresentSettingsAfterUnlock(UIViewController *presenter, dispatch_
 //
 // A handful of keys must bypass the overlay so the kill switch and the
 // settings shortcut keep working. They're enumerated here.
-static NSSet<NSString *> *SPKMasterDisableBypassKeys(void) {
+static NSSet<NSString *> *MGMasterDisableBypassKeys(void) {
     static NSSet<NSString *> *keys;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -1085,7 +1085,7 @@ static NSSet<NSString *> *SPKMasterDisableBypassKeys(void) {
     return keys;
 }
 
-static BOOL SPKMasterDisableActive(void) {
+static BOOL MGMasterDisableActive(void) {
     return [[NSUserDefaults standardUserDefaults] boolForKey:@"tools_disable_all"];
 }
 
@@ -1093,19 +1093,19 @@ static BOOL SPKMasterDisableActive(void) {
 
 // Read directly (never through the namespacing accessors) to avoid recursion;
 // the toggle itself is global.
-static BOOL SPKPrefPerAccountEnabled(void) {
-    return [[NSUserDefaults standardUserDefaults] boolForKey:kSPKPrefPerAccountSettings];
+static BOOL MGPrefPerAccountEnabled(void) {
+    return [[NSUserDefaults standardUserDefaults] boolForKey:kMGPrefPerAccountSettings];
 }
 
 // Keys that must never be per-account: physically single (app icon), device/app
 // wide (master kill switch, safe mode), appearance/Liquid Glass, download
 // encoding params, and all gallery view/lock/folder prefs.
-static BOOL SPKPrefIsGlobalKey(NSString *key) {
+static BOOL MGPrefIsGlobalKey(NSString *key) {
     static NSSet<NSString *> *globalExact;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         globalExact = [NSSet setWithArray:@[
-            kSPKPrefPerAccountSettings,
+            kMGPrefPerAccountSettings,
             @"general_app_icon_identifier",
             @"tools_disable_all",
             // A developer overlay for the whole install. Read whenever a scene
@@ -1203,11 +1203,11 @@ static BOOL SPKPrefIsGlobalKey(NSString *key) {
         return YES;
     if ([key hasPrefix:@"downloads_encoding_"])
         return YES;
-    // The update check compares the one installed Sparkle with the release feed, so what it found
+    // The update check compares the one installed MartyGram with the release feed, so what it found
     // and the version it was told to skip belong to the install, not to whichever account is live.
     if ([key hasPrefix:@"app_update_"])
         return YES;
-#if SPK_DEV
+#if MG_DEV
     // Hook-bisect skip flags: read during hook installation (before the session
     // PK resolves) and meaningless per-account — a bisect must behave the same
     // whichever account is live.
@@ -1226,40 +1226,40 @@ static BOOL SPKPrefIsGlobalKey(NSString *key) {
     return NO;
 }
 
-BOOL SPKPerAccountModeActive(void) {
-    return SPKPrefPerAccountEnabled() && [SPKAccountManager currentAccountPK].length > 0;
+BOOL MGPerAccountModeActive(void) {
+    return MGPrefPerAccountEnabled() && [MGAccountManager currentAccountPK].length > 0;
 }
 
-BOOL SPKPreferenceKeyIsGlobal(NSString *key) {
-    return SPKPrefIsGlobalKey(key);
+BOOL MGPreferenceKeyIsGlobal(NSString *key) {
+    return MGPrefIsGlobalKey(key);
 }
 
-NSString *SPKEffectivePreferenceKey(NSString *key) {
+NSString *MGEffectivePreferenceKey(NSString *key) {
     if (key.length == 0)
         return key;
-    if (!SPKPrefPerAccountEnabled())
+    if (!MGPrefPerAccountEnabled())
         return key;
-    if (SPKPrefIsGlobalKey(key))
+    if (MGPrefIsGlobalKey(key))
         return key;
     // Use the best-effort namespace PK: during the early-launch window the live
     // session isn't resolved yet (currentAccountPK == nil), so this falls back
     // to the last-active account from the roster. Without it, hooks that fire
     // early (e.g. feed autoplay strategy creation) read the global default
     // instead of the per-account value the user actually set.
-    NSString *pk = [SPKAccountManager preferenceNamespacePK];
+    NSString *pk = [MGAccountManager preferenceNamespacePK];
     if (pk.length == 0)
         return key; // no known account → use global
     return [NSString stringWithFormat:@"u_%@_%@", pk, key];
 }
 
 // Namespaced direct-defaults access for callers that read/write NSUserDefaults
-// outside the SPKUtils getXPref accessors (action-button config, manual-seen
+// outside the MGUtils getXPref accessors (action-button config, manual-seen
 // list, etc.). Mirrors the accessor's per-account → global inheritance.
-id SPKPreferenceObjectForKey(NSString *key) {
+id MGPreferenceObjectForKey(NSString *key) {
     if (key.length == 0)
         return nil;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    NSString *effectiveKey = SPKEffectivePreferenceKey(key);
+    NSString *effectiveKey = MGEffectivePreferenceKey(key);
     if (![effectiveKey isEqualToString:key]) {
         id perAccountValue = [defaults objectForKey:effectiveKey];
         if (perAccountValue != nil)
@@ -1268,20 +1268,20 @@ id SPKPreferenceObjectForKey(NSString *key) {
     return [defaults objectForKey:key];
 }
 
-void SPKPreferenceSetObject(id value, NSString *key) {
+void MGPreferenceSetObject(id value, NSString *key) {
     if (key.length == 0)
         return;
-    [[NSUserDefaults standardUserDefaults] setObject:value forKey:SPKEffectivePreferenceKey(key)];
+    [[NSUserDefaults standardUserDefaults] setObject:value forKey:MGEffectivePreferenceKey(key)];
 }
 
-static id SPKPrefValueWithMasterOverlay(NSString *key) {
+static id MGPrefValueWithMasterOverlay(NSString *key) {
     if (key.length == 0)
         return nil;
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
-    if (SPKMasterDisableActive() && ![SPKMasterDisableBypassKeys() containsObject:key]) {
-        return SPKCoreRegisteredDefaults()[key];
+    if (MGMasterDisableActive() && ![MGMasterDisableBypassKeys() containsObject:key]) {
+        return MGCoreRegisteredDefaults()[key];
     }
-    NSString *effectiveKey = SPKEffectivePreferenceKey(key);
+    NSString *effectiveKey = MGEffectivePreferenceKey(key);
     if (![effectiveKey isEqualToString:key]) {
         id perAccountValue = [defaults objectForKey:effectiveKey];
         // Inherit the global value (and its registered default) until this
@@ -1295,9 +1295,9 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
 + (BOOL)getBoolPref:(NSString *)key {
     if (![key length])
         return NO;
-    if (!SPKPrefIsAvailable(key))
+    if (!MGPrefIsAvailable(key))
         return NO;
-    id value = SPKPrefValueWithMasterOverlay(key);
+    id value = MGPrefValueWithMasterOverlay(key);
     if ([value respondsToSelector:@selector(boolValue)])
         return [value boolValue];
     return NO;
@@ -1305,7 +1305,7 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
 + (double)getDoublePref:(NSString *)key {
     if (![key length])
         return 0;
-    id value = SPKPrefValueWithMasterOverlay(key);
+    id value = MGPrefValueWithMasterOverlay(key);
     if ([value respondsToSelector:@selector(doubleValue)])
         return [value doubleValue];
     return 0;
@@ -1313,7 +1313,7 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
 + (NSString *)getStringPref:(NSString *)key {
     if (![key length])
         return @"";
-    id value = SPKPrefValueWithMasterOverlay(key);
+    id value = MGPrefValueWithMasterOverlay(key);
     return [value isKindOfClass:[NSString class]] ? value : @"";
 }
 
@@ -1324,29 +1324,29 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
 
 // Resolved once per launch: the mode is restart-required, every gate must agree
 // for the whole session, and some gates are read on every frame.
-+ (SPKLiquidGlassMode)spk_liquidGlassMode {
-    static SPKLiquidGlassMode resolved;
++ (MGLiquidGlassMode)mg_liquidGlassMode {
+    static MGLiquidGlassMode resolved;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        resolved = SPKLiquidGlassModeFollow;
-        if (SPKStabilityGuardIsSafeStartupMode())
+        resolved = MGLiquidGlassModeFollow;
+        if (MGStabilityGuardIsSafeStartupMode())
             return;
-        NSString *mode = [SPKUtils getStringPref:kSPKPrefInterfaceLiquidGlassMode];
+        NSString *mode = [MGUtils getStringPref:kMGPrefInterfaceLiquidGlassMode];
         if ([mode isEqualToString:@"on"])
-            resolved = SPKLiquidGlassModeOn;
+            resolved = MGLiquidGlassModeOn;
         else if ([mode isEqualToString:@"off"])
-            resolved = SPKLiquidGlassModeOff;
+            resolved = MGLiquidGlassModeOff;
     });
     return resolved;
 }
 
-+ (BOOL)spk_liquidGlassGateValueWithOrig:(BOOL)fallback {
-    switch ([SPKUtils spk_liquidGlassMode]) {
-    case SPKLiquidGlassModeOn:
++ (BOOL)mg_liquidGlassGateValueWithOrig:(BOOL)fallback {
+    switch ([MGUtils mg_liquidGlassMode]) {
+    case MGLiquidGlassModeOn:
         return YES;
-    case SPKLiquidGlassModeOff:
+    case MGLiquidGlassModeOff:
         return NO;
-    case SPKLiquidGlassModeFollow:
+    case MGLiquidGlassModeFollow:
         return fallback;
     }
     return fallback;
@@ -1447,13 +1447,13 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
     if (pk.length)
         info[@"pk"] = pk;
 
-    id username = SPKObjectForSelector(user, @"username");
+    id username = MGObjectForSelector(user, @"username");
     if ([username isKindOfClass:[NSString class]] && [(NSString *)username length])
         info[@"username"] = username;
 
-    id fullName = SPKObjectForSelector(user, @"fullName");
+    id fullName = MGObjectForSelector(user, @"fullName");
     if (![fullName isKindOfClass:[NSString class]] || ![(NSString *)fullName length])
-        fullName = SPKObjectForSelector(user, @"full_name");
+        fullName = MGObjectForSelector(user, @"full_name");
     if ([fullName isKindOfClass:[NSString class]] && [(NSString *)fullName length])
         info[@"full_name"] = fullName;
 
@@ -1505,7 +1505,7 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
             [deletionErrors addObject:cacheItemDeletionError];
     }
 
-    NSURL *previewCacheURL = [[[SPKMediaCacheManager sharedManager] valueForKey:@"cacheRootURL"] copy];
+    NSURL *previewCacheURL = [[[MGMediaCacheManager sharedManager] valueForKey:@"cacheRootURL"] copy];
     if (previewCacheURL) {
         NSError *previewCacheDeletionError = nil;
         [fileManager removeItemAtURL:previewCacheURL error:&previewCacheDeletionError];
@@ -1517,75 +1517,75 @@ static id SPKPrefValueWithMasterOverlay(NSString *key) {
     if (deletionErrors.count > 1) {
 
         for (NSError *error in deletionErrors) {
-            SPKLog(@"General", @"[Sparkle] File Deletion Error: %@", error);
+            MGLog(@"General", @"[MartyGram] File Deletion Error: %@", error);
         }
     }
 
-    [SPKUtils markCacheClearedNow];
+    [MGUtils markCacheClearedNow];
 }
 
 // Cache clears and size walks enumerate every file under tmp, Caches and the
 // analytics folder, which takes seconds on a large cache. They all run on this
 // one serial queue so they never touch the main thread and never overlap.
-static dispatch_queue_t SPKCacheWorkQueue(void) {
+static dispatch_queue_t MGCacheWorkQueue(void) {
     static dispatch_queue_t queue;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        queue = dispatch_queue_create("com.sparkle.cache-work", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
+        queue = dispatch_queue_create("com.martygram.cache-work", dispatch_queue_attr_make_with_qos_class(DISPATCH_QUEUE_SERIAL, QOS_CLASS_UTILITY, 0));
     });
     return queue;
 }
 
-static const NSTimeInterval kSPKCacheSizeRefreshInterval = 5.0;
+static const NSTimeInterval kMGCacheSizeRefreshInterval = 5.0;
 
 // Main-thread state for the last measured cache size.
-static NSString *sSPKCachedCacheSizeText;
-static CFAbsoluteTime sSPKCacheSizeMeasuredAt;
-static BOOL sSPKCacheSizeRefreshing;
-static BOOL sSPKCacheClearing;
+static NSString *sMGCachedCacheSizeText;
+static CFAbsoluteTime sMGCacheSizeMeasuredAt;
+static BOOL sMGCacheSizeRefreshing;
+static BOOL sMGCacheClearing;
 
-static void SPKPublishCacheSize(unsigned long long bytes) {
+static void MGPublishCacheSize(unsigned long long bytes) {
     NSString *text = [NSByteCountFormatter stringFromByteCount:(long long)bytes countStyle:NSByteCountFormatterCountStyleFile];
-    BOOL changed = ![text isEqualToString:sSPKCachedCacheSizeText];
-    sSPKCachedCacheSizeText = text;
-    sSPKCacheSizeMeasuredAt = CFAbsoluteTimeGetCurrent();
+    BOOL changed = ![text isEqualToString:sMGCachedCacheSizeText];
+    sMGCachedCacheSizeText = text;
+    sMGCacheSizeMeasuredAt = CFAbsoluteTimeGetCurrent();
     if (changed)
-        [[NSNotificationCenter defaultCenter] postNotificationName:SPKSettingAccessoryTextDidChangeNotification object:nil];
+        [[NSNotificationCenter defaultCenter] postNotificationName:MGSettingAccessoryTextDidChangeNotification object:nil];
 }
 
 + (void)refreshCacheSize {
-    if (sSPKCacheSizeRefreshing)
+    if (sMGCacheSizeRefreshing)
         return;
-    sSPKCacheSizeRefreshing = YES;
-    dispatch_async(SPKCacheWorkQueue(), ^{
-        unsigned long long bytes = [SPKUtils cacheSizeBytes];
+    sMGCacheSizeRefreshing = YES;
+    dispatch_async(MGCacheWorkQueue(), ^{
+        unsigned long long bytes = [MGUtils cacheSizeBytes];
         dispatch_async(dispatch_get_main_queue(), ^{
-            sSPKCacheSizeRefreshing = NO;
-            SPKPublishCacheSize(bytes);
+            sMGCacheSizeRefreshing = NO;
+            MGPublishCacheSize(bytes);
         });
     });
 }
 
 + (nullable NSString *)cachedFormattedCacheSize {
     NSAssert(NSThread.isMainThread, @"cachedFormattedCacheSize is main-thread only");
-    if (!sSPKCacheClearing && (!sSPKCachedCacheSizeText || CFAbsoluteTimeGetCurrent() - sSPKCacheSizeMeasuredAt > kSPKCacheSizeRefreshInterval))
+    if (!sMGCacheClearing && (!sMGCachedCacheSizeText || CFAbsoluteTimeGetCurrent() - sMGCacheSizeMeasuredAt > kMGCacheSizeRefreshInterval))
         [self refreshCacheSize];
-    return sSPKCachedCacheSizeText;
+    return sMGCachedCacheSizeText;
 }
 
 + (BOOL)cleanCacheInBackgroundWithCompletion:(void (^)(unsigned long long freedBytes))completion {
     NSAssert(NSThread.isMainThread, @"cleanCacheInBackgroundWithCompletion: is main-thread only");
-    if (sSPKCacheClearing)
+    if (sMGCacheClearing)
         return NO;
-    sSPKCacheClearing = YES;
-    dispatch_async(SPKCacheWorkQueue(), ^{
-        unsigned long long bytesBefore = [SPKUtils cacheSizeBytes];
-        [SPKUtils cleanCache];
-        unsigned long long bytesAfter = [SPKUtils cacheSizeBytes];
+    sMGCacheClearing = YES;
+    dispatch_async(MGCacheWorkQueue(), ^{
+        unsigned long long bytesBefore = [MGUtils cacheSizeBytes];
+        [MGUtils cleanCache];
+        unsigned long long bytesAfter = [MGUtils cacheSizeBytes];
         unsigned long long freedBytes = bytesBefore > bytesAfter ? bytesBefore - bytesAfter : 0;
         dispatch_async(dispatch_get_main_queue(), ^{
-            sSPKCacheClearing = NO;
-            SPKPublishCacheSize(bytesAfter);
+            sMGCacheClearing = NO;
+            MGPublishCacheSize(bytesAfter);
             if (completion)
                 completion(freedBytes);
         });
@@ -1634,18 +1634,18 @@ static void SPKPublishCacheSize(unsigned long long bytes) {
     return totalBytes;
 }
 
-+ (NSLocale *)spk_activeFormattingLocale {
-    NSString *override = [SPKStrings languageOverride];
++ (NSLocale *)mg_activeFormattingLocale {
+    NSString *override = [MGStrings languageOverride];
     if (override.length > 0) {
-        return [NSLocale localeWithLocaleIdentifier:[SPKStrings activeLanguage]];
+        return [NSLocale localeWithLocaleIdentifier:[MGStrings activeLanguage]];
     }
 
-    NSString *active = [SPKStrings activeLanguage];
+    NSString *active = [MGStrings activeLanguage];
     NSMutableOrderedSet<NSString *> *preferences = [NSMutableOrderedSet orderedSet];
     [preferences addObjectsFromArray:NSBundle.mainBundle.preferredLocalizations ?: @[]];
     [preferences addObjectsFromArray:NSLocale.preferredLanguages ?: @[]];
     for (NSString *identifier in preferences) {
-        NSString *match = [SPKStrings matchAvailable:identifier];
+        NSString *match = [MGStrings matchAvailable:identifier];
         if ([match isEqualToString:active]) {
             return [NSLocale localeWithLocaleIdentifier:identifier];
         }
@@ -1653,17 +1653,17 @@ static void SPKPublishCacheSize(unsigned long long bytes) {
     return [NSLocale localeWithLocaleIdentifier:active.length > 0 ? active : @"en"];
 }
 
-+ (nullable NSString *)spk_stringFromDate:(nullable NSDate *)date template:(NSString *)template {
++ (nullable NSString *)mg_stringFromDate:(nullable NSDate *)date template:(NSString *)template {
     if (!date || template.length == 0)
         return nil;
-    NSLocale *locale = [self spk_activeFormattingLocale];
+    NSLocale *locale = [self mg_activeFormattingLocale];
     NSDateFormatter *formatter = [NSDateFormatter new];
     formatter.locale = locale;
     formatter.dateFormat = [NSDateFormatter dateFormatFromTemplate:template options:0 locale:locale];
     return [formatter stringFromDate:date];
 }
 
-+ (NSString *)spk_timeSkeleton {
++ (NSString *)mg_timeSkeleton {
     NSString *devicePattern = [NSDateFormatter dateFormatFromTemplate:@"jmm"
                                                               options:0
                                                                locale:NSLocale.currentLocale];
@@ -1671,21 +1671,21 @@ static void SPKPublishCacheSize(unsigned long long bytes) {
     return uses24HourClock ? @"HHmm" : @"hmm";
 }
 
-+ (nullable NSString *)spk_formattedTime:(nullable NSDate *)date {
-    return [self spk_stringFromDate:date template:[self spk_timeSkeleton]];
++ (nullable NSString *)mg_formattedTime:(nullable NSDate *)date {
+    return [self mg_stringFromDate:date template:[self mg_timeSkeleton]];
 }
 
-+ (nullable NSString *)spk_formattedDate:(nullable NSDate *)date includingYear:(BOOL)includeYear {
-    return [self spk_stringFromDate:date template:(includeYear ? @"yMMMd" : @"MMMd")];
++ (nullable NSString *)mg_formattedDate:(nullable NSDate *)date includingYear:(BOOL)includeYear {
+    return [self mg_stringFromDate:date template:(includeYear ? @"yMMMd" : @"MMMd")];
 }
 
-+ (nullable NSString *)spk_formattedDateTime:(nullable NSDate *)date includingYear:(BOOL)includeYear {
++ (nullable NSString *)mg_formattedDateTime:(nullable NSDate *)date includingYear:(BOOL)includeYear {
     NSString *dateSkeleton = includeYear ? @"yMMMd" : @"MMMd";
-    return [self spk_stringFromDate:date
-                           template:[dateSkeleton stringByAppendingString:[self spk_timeSkeleton]]];
+    return [self mg_stringFromDate:date
+                           template:[dateSkeleton stringByAppendingString:[self mg_timeSkeleton]]];
 }
 
-static double SPKTimestampFromValue(id value) {
+static double MGTimestampFromValue(id value) {
     if (!value || [value isKindOfClass:[NSNull class]])
         return 0.0;
     if ([value isKindOfClass:[NSDate class]])
@@ -1704,8 +1704,8 @@ static double SPKTimestampFromValue(id value) {
     return raw;
 }
 
-static NSDate *SPKDateFromTimestampValue(id value) {
-    NSTimeInterval timestamp = SPKTimestampFromValue(value);
+static NSDate *MGDateFromTimestampValue(id value) {
+    NSTimeInterval timestamp = MGTimestampFromValue(value);
     if (timestamp <= 0.0)
         return nil;
     return [NSDate dateWithTimeIntervalSince1970:timestamp];
@@ -1715,35 +1715,35 @@ static NSDate *SPKDateFromTimestampValue(id value) {
 // are also used for playback positions, durations and cache ages, which decode into
 // absurd dates. Anything outside "Instagram existed and it isn't tomorrow" is not a
 // posted date.
-static BOOL SPKDateIsPlausiblePostedDate(NSDate *date) {
+static BOOL MGDateIsPlausiblePostedDate(NSDate *date) {
     if (!date)
         return NO;
     NSTimeInterval t = date.timeIntervalSince1970;
     return t > 1262304000.0 /* 2010-01-01 */ && t < [NSDate date].timeIntervalSince1970 + 86400.0;
 }
 
-static id SPKFieldCacheValue(id target, NSString *key) {
+static id MGFieldCacheValue(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
-    id fieldCache = SPKKVCObject(target, @"_fieldCache");
+    id fieldCache = MGKVCObject(target, @"_fieldCache");
     if ([fieldCache isKindOfClass:[NSDictionary class]]) {
         return fieldCache[key];
     }
     return nil;
 }
 
-static NSDate *SPKRecursiveDateForKeys(id target, NSArray<NSString *> *keys, NSInteger depth) {
+static NSDate *MGRecursiveDateForKeys(id target, NSArray<NSString *> *keys, NSInteger depth) {
     if (!target || depth > 3)
         return nil;
 
     for (NSString *key in keys) {
-        id value = SPKObjectForSelector(target, key);
+        id value = MGObjectForSelector(target, key);
         if (!value)
-            value = SPKKVCObject(target, key);
+            value = MGKVCObject(target, key);
         if (!value)
-            value = SPKFieldCacheValue(target, key);
-        NSDate *date = SPKDateFromTimestampValue(value);
-        if (SPKDateIsPlausiblePostedDate(date))
+            value = MGFieldCacheValue(target, key);
+        NSDate *date = MGDateFromTimestampValue(value);
+        if (MGDateIsPlausiblePostedDate(date))
             return date;
     }
 
@@ -1751,12 +1751,12 @@ static NSDate *SPKRecursiveDateForKeys(id target, NSArray<NSString *> *keys, NSI
     // story reply or view-once visual message (IGDirectVisualMessage) carries no
     // date of its own, only its IGDirectUIMessage envelope does.
     for (NSString *selectorName in @[ @"media", @"item", @"storyItem", @"visualMessage", @"explorePostInFeed", @"rootItem", @"clipsItem", @"clipsMedia", @"post", @"message", @"metadata", @"visualMediaInfo" ]) {
-        id nested = SPKObjectForSelector(target, selectorName);
+        id nested = MGObjectForSelector(target, selectorName);
         if (!nested)
-            nested = SPKKVCObject(target, selectorName);
+            nested = MGKVCObject(target, selectorName);
         if (!nested || nested == target)
             continue;
-        NSDate *date = SPKRecursiveDateForKeys(nested, keys, depth + 1);
+        NSDate *date = MGRecursiveDateForKeys(nested, keys, depth + 1);
         if (date)
             return date;
     }
@@ -1766,7 +1766,7 @@ static NSDate *SPKRecursiveDateForKeys(id target, NSArray<NSString *> *keys, NSI
 
 // Does this key name look like it holds a send/post time? Used both to rank the
 // known-key list and to drive the last-resort property scan below.
-static BOOL SPKKeyNameLooksLikePostedDate(NSString *name) {
+static BOOL MGKeyNameLooksLikePostedDate(NSString *name) {
     if (name.length == 0)
         return NO;
     NSString *lower = name.lowercaseString;
@@ -1782,17 +1782,17 @@ static BOOL SPKKeyNameLooksLikePostedDate(NSString *name) {
 // generated per build and change names between IG versions. Only object/number
 // properties declared by the class itself are read, and every candidate still has
 // to pass the plausibility guard, so a stray "timestamp" duration can't win.
-static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
+static NSDate *MGScanObjectForPostedDate(id target, NSInteger depth) {
     if (!target || depth > 2)
         return nil;
 
-    id fieldCache = SPKKVCObject(target, @"_fieldCache");
+    id fieldCache = MGKVCObject(target, @"_fieldCache");
     if ([fieldCache isKindOfClass:[NSDictionary class]]) {
         for (id key in (NSDictionary *)fieldCache) {
-            if (![key isKindOfClass:[NSString class]] || !SPKKeyNameLooksLikePostedDate(key))
+            if (![key isKindOfClass:[NSString class]] || !MGKeyNameLooksLikePostedDate(key))
                 continue;
-            NSDate *date = SPKDateFromTimestampValue(((NSDictionary *)fieldCache)[key]);
-            if (SPKDateIsPlausiblePostedDate(date))
+            NSDate *date = MGDateFromTimestampValue(((NSDictionary *)fieldCache)[key]);
+            if (MGDateIsPlausiblePostedDate(date))
                 return date;
         }
     }
@@ -1803,7 +1803,7 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
         NSDate *found = nil;
         for (unsigned int i = 0; i < count && !found; i++) {
             NSString *name = @(property_getName(properties[i]));
-            if (!SPKKeyNameLooksLikePostedDate(name))
+            if (!MGKeyNameLooksLikePostedDate(name))
                 continue;
 
             // Object, integer and floating-point properties only: reading a struct
@@ -1816,9 +1816,9 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
             if (!readable)
                 continue;
 
-            id value = SPKKVCObject(target, name);
-            NSDate *date = SPKDateFromTimestampValue(value);
-            if (SPKDateIsPlausiblePostedDate(date))
+            id value = MGKVCObject(target, name);
+            NSDate *date = MGDateFromTimestampValue(value);
+            if (MGDateIsPlausiblePostedDate(date))
                 found = date;
         }
         free(properties);
@@ -1829,10 +1829,10 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
     // The interesting object is often not the one handed to us: IGDirectUIMessage
     // declares no properties at all, and the date sits on its `metadata`.
     for (NSString *selectorName in @[ @"message", @"metadata", @"visualMediaInfo", @"media", @"item" ]) {
-        id nested = SPKObjectForSelector(target, selectorName) ?: SPKKVCObject(target, selectorName);
+        id nested = MGObjectForSelector(target, selectorName) ?: MGKVCObject(target, selectorName);
         if (!nested || nested == target)
             continue;
-        NSDate *date = SPKScanObjectForPostedDate(nested, depth + 1);
+        NSDate *date = MGScanObjectForPostedDate(nested, depth + 1);
         if (date)
             return date;
     }
@@ -1844,13 +1844,13 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
     if (!media)
         return nil;
 
-    id backingMedia = SPKObjectForSelector(media, @"backingMedia");
+    id backingMedia = MGObjectForSelector(media, @"backingMedia");
     if (!backingMedia)
-        backingMedia = SPKKVCObject(media, @"backingMedia");
+        backingMedia = MGKVCObject(media, @"backingMedia");
     if (backingMedia && backingMedia != media)
         media = backingMedia;
 
-    NSDate *date = SPKRecursiveDateForKeys(media, @[
+    NSDate *date = MGRecursiveDateForKeys(media, @[
         @"taken_at", @"takenAt", @"takenAtDate", @"device_timestamp", @"deviceTimestamp",
         @"created_at", @"createdAt", @"upload_time", @"uploadTime", @"published_time", @"publishedTime",
         // DM envelopes: the "posted" date of a story reply / visual message is when it
@@ -1865,16 +1865,16 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
     if (date)
         return date;
 
-    return SPKScanObjectForPostedDate(media, 0);
+    return MGScanObjectForPostedDate(media, 0);
 }
 
-+ (nullable NSString *)spk_formattedDateHeader:(nullable NSDate *)date {
-    return [self spk_formattedDateTime:date includingYear:YES];
++ (nullable NSString *)mg_formattedDateHeader:(nullable NSDate *)date {
+    return [self mg_formattedDateTime:date includingYear:YES];
 }
 
 
 + (NSString *)cacheAutoClearMode {
-    NSString *mode = [SPKUtils getStringPref:kSPKCacheAutoClearModeKey];
+    NSString *mode = [MGUtils getStringPref:kMGCacheAutoClearModeKey];
     return mode.length > 0 ? mode : @"never";
 }
 
@@ -1885,7 +1885,7 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
     if ([mode isEqualToString:@"always"])
         return YES;
 
-    NSDate *lastClearedAt = [[NSUserDefaults standardUserDefaults] objectForKey:kSPKCacheLastClearedAtKey];
+    NSDate *lastClearedAt = [[NSUserDefaults standardUserDefaults] objectForKey:kMGCacheLastClearedAtKey];
     if (![lastClearedAt isKindOfClass:[NSDate class]])
         return YES;
 
@@ -1903,15 +1903,15 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
 }
 
 + (void)markCacheClearedNow {
-    [[NSUserDefaults standardUserDefaults] setObject:[NSDate date] forKey:kSPKCacheLastClearedAtKey];
+    [[NSUserDefaults standardUserDefaults] setObject:[NSDate date] forKey:kMGCacheLastClearedAtKey];
 }
 
 + (void)evaluateAutomaticCacheClearIfNeeded {
     if (![self shouldAutomaticallyClearCacheNow])
         return;
-    dispatch_async(SPKCacheWorkQueue(), ^{
-        SPKLog(@"General", @"[Sparkle] Automatically clearing cache...");
-        [SPKUtils cleanCache];
+    dispatch_async(MGCacheWorkQueue(), ^{
+        MGLog(@"General", @"[MartyGram] Automatically clearing cache...");
+        [MGUtils cleanCache];
     });
 }
 
@@ -1926,21 +1926,21 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
 }
 + (void)showSettingsVC:(UIWindow *)window {
     UIViewController *rootController = [window rootViewController];
-    SPKPresentSettingsAfterUnlock(rootController, ^{
-        SPKSettingsViewController *settingsViewController = [SPKSettingsViewController new];
-        UINavigationController *navigationController = [[SPKSettingsNavigationController alloc] initWithRootViewController:settingsViewController];
+    MGPresentSettingsAfterUnlock(rootController, ^{
+        MGSettingsViewController *settingsViewController = [MGSettingsViewController new];
+        UINavigationController *navigationController = [[MGSettingsNavigationController alloc] initWithRootViewController:settingsViewController];
         navigationController.modalPresentationStyle = UIModalPresentationFullScreen;
         [rootController presentViewController:navigationController animated:YES completion:nil];
     });
 }
 
 + (void)showSettingsForTopicTitle:(NSString *)title {
-    NSArray *rootSections = [SPKTweakSettings sections];
-    SPKSetting *matchedRow = nil;
+    NSArray *rootSections = [MGTweakSettings sections];
+    MGSetting *matchedRow = nil;
     for (NSDictionary *section in rootSections) {
         NSArray *rows = section[@"rows"];
-        for (SPKSetting *row in rows) {
-            if (![row isKindOfClass:[SPKSetting class]])
+        for (MGSetting *row in rows) {
+            if (![row isKindOfClass:[MGSetting class]])
                 continue;
             if ([row.title isEqualToString:title]) {
                 matchedRow = row;
@@ -1956,18 +1956,18 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
         if (matchedRow.navViewController) {
             settingsViewController = matchedRow.navViewController;
         } else if (matchedRow.navSections.count > 0) {
-            settingsViewController = [[SPKSettingsViewController alloc] initWithTitle:title sections:matchedRow.navSections reduceMargin:NO];
+            settingsViewController = [[MGSettingsViewController alloc] initWithTitle:title sections:matchedRow.navSections reduceMargin:NO];
             settingsViewController.title = title;
         }
     }
 
     if (!settingsViewController) {
-        settingsViewController = [SPKSettingsViewController new];
+        settingsViewController = [MGSettingsViewController new];
     }
 
     UIViewController *presenter = topMostController();
-    SPKPresentSettingsAfterUnlock(presenter, ^{
-        UINavigationController *navigationController = [[SPKSettingsNavigationController alloc] initWithRootViewController:settingsViewController];
+    MGPresentSettingsAfterUnlock(presenter, ^{
+        UINavigationController *navigationController = [[MGSettingsNavigationController alloc] initWithRootViewController:settingsViewController];
         navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
         UIUserInterfaceStyle interfaceStyle = presenter.view.window.traitCollection.userInterfaceStyle;
         if (interfaceStyle == UIUserInterfaceStyleUnspecified) {
@@ -1988,18 +1988,18 @@ static NSDate *SPKScanObjectForPostedDate(id target, NSInteger depth) {
     });
 }
 
-static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
+static const void *kMGRevealKeyAssociation = &kMGRevealKeyAssociation;
 
 + (void)setRevealKey:(NSString *)key forViewController:(UIViewController *)viewController {
     if (viewController)
-        objc_setAssociatedObject(viewController, kSPKRevealKeyAssociation, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(viewController, kMGRevealKeyAssociation, key, OBJC_ASSOCIATION_COPY_NONATOMIC);
 }
 
 + (BOOL)revealViewControllerWithKey:(NSString *)key {
     if (key.length == 0)
         return NO;
     return [self revealViewControllerMatching:^BOOL(UIViewController *viewController) {
-        return [objc_getAssociatedObject(viewController, kSPKRevealKeyAssociation) isEqualToString:key];
+        return [objc_getAssociatedObject(viewController, kMGRevealKeyAssociation) isEqualToString:key];
     }];
 }
 
@@ -2040,8 +2040,8 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
     if (!vc)
         return;
     UIViewController *presenter = topMostController();
-    SPKPresentSettingsAfterUnlock(presenter, ^{
-        UINavigationController *navigationController = [[SPKSettingsNavigationController alloc] initWithRootViewController:vc];
+    MGPresentSettingsAfterUnlock(presenter, ^{
+        UINavigationController *navigationController = [[MGSettingsNavigationController alloc] initWithRootViewController:vc];
         navigationController.modalPresentationStyle = UIModalPresentationPageSheet;
         UIUserInterfaceStyle interfaceStyle = presenter.view.window.traitCollection.userInterfaceStyle;
         if (interfaceStyle == UIUserInterfaceStyleUnspecified) {
@@ -2063,76 +2063,76 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
 }
 
 // MARK: Colours
-+ (UIColor *)SPKColor_InstagramBlue {
-    return SPKInstagramPrimaryAccentColor();
++ (UIColor *)MGColor_InstagramBlue {
+    return MGInstagramPrimaryAccentColor();
 }
 
-+ (BOOL)SPKInstagramUsesClassicBlue {
-    return SPKInstagramUsesClassicBlue();
++ (BOOL)MGInstagramUsesClassicBlue {
+    return MGInstagramUsesClassicBlue();
 }
 
-+ (UIColor *)SPKColor_InstagramBackground {
-    return SPKDynamicInstagramColor(255.0, 255.0, 255.0, 11.0, 16.0, 20.0);
++ (UIColor *)MGColor_InstagramBackground {
+    return MGDynamicInstagramColor(255.0, 255.0, 255.0, 11.0, 16.0, 20.0);
 }
 
-+ (UIColor *)SPKColor_InstagramSecondaryBackground {
-    return SPKDynamicInstagramColor(240.0, 241.0, 245.0, 42.0, 48.0, 55.0);
++ (UIColor *)MGColor_InstagramSecondaryBackground {
+    return MGDynamicInstagramColor(240.0, 241.0, 245.0, 42.0, 48.0, 55.0);
 }
 
-+ (UIColor *)SPKColor_InstagramTertiaryBackground {
-    return SPKDynamicInstagramColor(232.0, 234.0, 238.0, 58.0, 64.0, 72.0);
++ (UIColor *)MGColor_InstagramTertiaryBackground {
+    return MGDynamicInstagramColor(232.0, 234.0, 238.0, 58.0, 64.0, 72.0);
 }
 
-+ (UIColor *)SPKColor_InstagramGroupedBackground {
-    return [self SPKColor_InstagramBackground];
++ (UIColor *)MGColor_InstagramGroupedBackground {
+    return [self MGColor_InstagramBackground];
 }
 
-+ (UIColor *)SPKColor_InstagramPrimaryText {
-    return SPKDynamicInstagramColor(15.0, 20.0, 25.0, 244.0, 247.0, 251.0);
++ (UIColor *)MGColor_InstagramPrimaryText {
+    return MGDynamicInstagramColor(15.0, 20.0, 25.0, 244.0, 247.0, 251.0);
 }
 
-+ (UIColor *)SPKColor_InstagramSecondaryText {
-    return SPKDynamicInstagramColor(99.0, 108.0, 118.0, 177.0, 185.0, 194.0);
++ (UIColor *)MGColor_InstagramSecondaryText {
+    return MGDynamicInstagramColor(99.0, 108.0, 118.0, 177.0, 185.0, 194.0);
 }
 
-+ (UIColor *)SPKColor_InstagramTertiaryText {
-    return SPKDynamicInstagramColor(130.0, 138.0, 147.0, 130.0, 138.0, 147.0);
++ (UIColor *)MGColor_InstagramTertiaryText {
+    return MGDynamicInstagramColor(130.0, 138.0, 147.0, 130.0, 138.0, 147.0);
 }
 
-+ (UIColor *)SPKColor_InstagramSeparator {
-    return SPKDynamicInstagramColor(220.0, 223.0, 228.0, 52.0, 59.0, 67.0);
++ (UIColor *)MGColor_InstagramSeparator {
+    return MGDynamicInstagramColor(220.0, 223.0, 228.0, 52.0, 59.0, 67.0);
 }
 
-+ (UIColor *)SPKColor_InstagramFavorite {
++ (UIColor *)MGColor_InstagramFavorite {
     return [UIColor colorWithRed:255.0 / 255.0 green:48.0 / 255.0 blue:64.0 / 255.0 alpha:1.0];
 }
 
-+ (UIColor *)SPKColor_InstagramDestructive {
-    return SPKInstagramDestructiveColor();
++ (UIColor *)MGColor_InstagramDestructive {
+    return MGInstagramDestructiveColor();
 }
 
-+ (UIColor *)SPKColor_InstagramSuccess {
++ (UIColor *)MGColor_InstagramSuccess {
     return [UIColor colorWithRed:28.0 / 255.0 green:209.0 / 255.0 blue:79.0 / 255.0 alpha:1.0];
 }
 
-+ (UIColor *)SPKColor_InstagramPressedBackground {
-    return SPKDynamicInstagramColor(232.0, 233.0, 238.0, 51.0, 60.0, 69.0);
++ (UIColor *)MGColor_InstagramPressedBackground {
+    return MGDynamicInstagramColor(232.0, 233.0, 238.0, 51.0, 60.0, 69.0);
 }
 
-+ (UIColor *)SPKColor_ListRowPressedOverlay {
-    // Subtle text-tinted overlay used by the Sparkle Gallery list rows. Shared by
++ (UIColor *)MGColor_ListRowPressedOverlay {
+    // Subtle text-tinted overlay used by the MartyGram Gallery list rows. Shared by
     // the other custom list UIs (deleted messages, profile analyzer, downloads
     // history) so their tap feedback matches the gallery rather than the heavier
     // settings-cell pressed background.
-    return [[SPKUtils SPKColor_InstagramPrimaryText] colorWithAlphaComponent:0.06];
+    return [[MGUtils MGColor_InstagramPrimaryText] colorWithAlphaComponent:0.06];
 }
 
-+ (UIColor *)SPKColor_SettingsSwitchOnTintForTraitCollection:(UITraitCollection *)traitCollection {
++ (UIColor *)MGColor_SettingsSwitchOnTintForTraitCollection:(UITraitCollection *)traitCollection {
     BOOL isDark = traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     return isDark ? UIColor.whiteColor : UIColor.blackColor;
 }
 
-+ (UIColor *)SPKColor_SettingsSwitchThumbTintForTraitCollection:(UITraitCollection *)traitCollection {
++ (UIColor *)MGColor_SettingsSwitchThumbTintForTraitCollection:(UITraitCollection *)traitCollection {
     BOOL isDark = traitCollection.userInterfaceStyle == UIUserInterfaceStyleDark;
     return isDark ? UIColor.blackColor : UIColor.whiteColor;
 }
@@ -2142,7 +2142,7 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
     return [self errorWithDescription:errorDesc code:1];
 }
 + (NSError *)errorWithDescription:(NSString *)errorDesc code:(NSInteger)errorCode {
-    NSError *error = [NSError errorWithDomain:@"com.sparkle.sparkle" code:errorCode userInfo:@{NSLocalizedDescriptionKey : errorDesc}];
+    NSError *error = [NSError errorWithDomain:@"com.martygram.martygram" code:errorCode userInfo:@{NSLocalizedDescriptionKey : errorDesc}];
     return error;
 }
 + (BOOL)openURL:(NSURL *)url {
@@ -2156,11 +2156,11 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
     NSString *scheme = url.scheme.lowercaseString;
     BOOL isWebURL = [scheme isEqualToString:@"http"] || [scheme isEqualToString:@"https"];
     if (isWebURL && ![application canOpenURL:url]) {
-        SPKLog(@"General", @"External URL rejected by UIApplication host=%@", url.host ?: @"(none)");
+        MGLog(@"General", @"External URL rejected by UIApplication host=%@", url.host ?: @"(none)");
         return NO;
     }
     [application openURL:url options:@{} completionHandler:^(BOOL success) {
-        SPKLog(@"General", @"External URL handoff %@ host=%@", success ? @"accepted" : @"failed", url.host ?: @"(none)");
+        MGLog(@"General", @"External URL handoff %@ host=%@", success ? @"accepted" : @"failed", url.host ?: @"(none)");
     }];
     return YES;
 }
@@ -2197,7 +2197,7 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
     if (!rootVC)
         return;
 
-    Class galleryManagerClass = NSClassFromString(@"SPKGalleryManager");
+    Class galleryManagerClass = NSClassFromString(@"MGGalleryManager");
     if (galleryManagerClass) {
 #pragma clang diagnostic push
 #pragma clang diagnostic ignored "-Warc-performSelector-leaks"
@@ -2223,7 +2223,7 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
     }
 }
 
-+ (id)spk_createRefWithTarget:(id)target selector:(SEL)sel argument:(id)arg {
++ (id)mg_createRefWithTarget:(id)target selector:(SEL)sel argument:(id)arg {
     if (!target || !sel || !arg || ![target respondsToSelector:sel]) return nil;
     @try {
         NSMethodSignature *sig = [target methodSignatureForSelector:sel];
@@ -2248,9 +2248,9 @@ static const void *kSPKRevealKeyAssociation = &kSPKRevealKeyAssociation;
 // "we have a real IGUser" case is 2. Device-verified on IG 440: at any other
 // value -pk / -username / -user all read back nil and IG ends up fetching
 // users/null/info/, which is the "User not found" toast.
-static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
+static const unsigned long long kMGUserReferenceSubtypeUser = 2;
 
-+ (id)spk_userReferenceForUser:(id)user username:(NSString *)username pk:(NSString *)pk {
++ (id)mg_userReferenceForUser:(id)user username:(NSString *)username pk:(NSString *)pk {
     Class userRefClass = objc_getClass("IGUserReference");
     if (!userRefClass || !user)
         return nil;
@@ -2258,7 +2258,7 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
     Ivar userIvar = class_getInstanceVariable(userRefClass, "_user");
     Ivar subtypeIvar = class_getInstanceVariable(userRefClass, "_subtype");
     if (!userIvar || !subtypeIvar) {
-        SPKLog(@"OpenProfile", @"IGUserReference ivars missing (_user=%p _subtype=%p)", userIvar, subtypeIvar);
+        MGLog(@"OpenProfile", @"IGUserReference ivars missing (_user=%p _subtype=%p)", userIvar, subtypeIvar);
         return nil;
     }
 
@@ -2266,14 +2266,14 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
     @try {
         ref = [[userRefClass alloc] init];
     } @catch (NSException *e) {
-        SPKLog(@"OpenProfile", @"IGUserReference init threw: %@", e);
+        MGLog(@"OpenProfile", @"IGUserReference init threw: %@", e);
         return nil;
     }
     if (!ref)
         return nil;
 
     object_setIvar(ref, userIvar, user);
-    *(unsigned long long *)((char *)(__bridge void *)ref + ivar_getOffset(subtypeIvar)) = kSPKUserReferenceSubtypeUser;
+    *(unsigned long long *)((char *)(__bridge void *)ref + ivar_getOffset(subtypeIvar)) = kMGUserReferenceSubtypeUser;
 
     // The reference is worthless if the case did not take, and handing a blank
     // one to IGProfileConfig is what produces the "Something went wrong" sheet.
@@ -2283,18 +2283,18 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
             readBackPK = [ref performSelector:@selector(pk)];
     } @catch (NSException *e) {}
     if (readBackPK.length == 0) {
-        SPKLog(@"OpenProfile", @"userRef did not take (pk nil after injection) for pk=%@ username=%@", pk, username);
+        MGLog(@"OpenProfile", @"userRef did not take (pk nil after injection) for pk=%@ username=%@", pk, username);
         return nil;
     }
 
-    SPKLog(@"OpenProfile", @"userRef ok (subtype %llu) pk=%@ username=%@", kSPKUserReferenceSubtypeUser, readBackPK, username);
+    MGLog(@"OpenProfile", @"userRef ok (subtype %llu) pk=%@ username=%@", kMGUserReferenceSubtypeUser, readBackPK, username);
     return ref;
 }
 
 // userWithDict: is an IGUserMap instance method, not an IGUser class method.
 // Passing both keys matters: the map merges onto the canonical instance for a
 // pk it already knows, but a user IG has never loaded needs the username too.
-+ (id)spk_canonicalUserForPK:(NSString *)pk username:(NSString *)username session:(id)session {
++ (id)mg_canonicalUserForPK:(NSString *)pk username:(NSString *)username session:(id)session {
     if (pk.length == 0 || !session)
         return nil;
 
@@ -2315,7 +2315,7 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
     @try {
         return [userMap performSelector:@selector(userWithDict:) withObject:dict];
     } @catch (NSException *e) {
-        SPKLog(@"OpenProfile", @"userWithDict: threw: %@", e);
+        MGLog(@"OpenProfile", @"userWithDict: threw: %@", e);
         return nil;
     }
 }
@@ -2323,14 +2323,14 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
 // IGUserReference -> IGProfileConfig -> IGProfileViewController. Every step is
 // guarded: IG moves these between versions, and a nil here just means we fall
 // back to the URL handler rather than crash.
-+ (UIViewController *)spk_nativeProfileViewControllerForUser:(id)user session:(id)session {
++ (UIViewController *)mg_nativeProfileViewControllerForUser:(id)user session:(id)session {
     Class configClass = objc_getClass("IGProfileConfig");
     Class profileVCClass = objc_getClass("IGProfileViewController");
     if (!user || !session || !configClass || !profileVCClass)
         return nil;
 
     @try {
-        id ref = [self spk_userReferenceForUser:user username:nil pk:nil];
+        id ref = [self mg_userReferenceForUser:user username:nil pk:nil];
         if (!ref)
             return nil;
 
@@ -2347,7 +2347,7 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
         id vc = [[profileVCClass alloc] initWithConfiguration:config accountSwitcherPresenter:nil isMainProfileSurface:NO];
         return [vc isKindOfClass:[UIViewController class]] ? vc : nil;
     } @catch (NSException *e) {
-        SPKLog(@"OpenProfile", @"native profile VC threw: %@", e);
+        MGLog(@"OpenProfile", @"native profile VC threw: %@", e);
         return nil;
     }
 }
@@ -2366,11 +2366,11 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
     if (!viewController || !presentingVC)
         return NO;
 
-    Class igNavClass = SPKProfilePushNavigationClass();
+    Class igNavClass = MGProfilePushNavigationClass();
     if (!igNavClass || ![igNavClass instancesRespondToSelector:@selector(initWithRootViewController:)])
         return NO;
 
-    SPKProfilePushHostViewController *host = [SPKProfilePushHostViewController new];
+    MGProfilePushHostViewController *host = [MGProfilePushHostViewController new];
     host.onDismiss = onDismiss;
     UINavigationController *nav = [[igNavClass alloc] initWithRootViewController:host];
     if (!nav)
@@ -2393,10 +2393,10 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
     return YES;
 }
 
-+ (void)spk_hydrateCanonicalUserForPK:(NSString *)pk session:(id)session {
++ (void)mg_hydrateCanonicalUserForPK:(NSString *)pk session:(id)session {
     if (pk.length == 0 || !session)
         return;
-    [SPKInstagramAPI sendRequestWithMethod:@"GET"
+    [MGInstagramAPI sendRequestWithMethod:@"GET"
                                       path:[NSString stringWithFormat:@"users/%@/info/", pk]
                                       body:nil
                                 completion:^(NSDictionary *response, NSError *error) {
@@ -2422,12 +2422,12 @@ static const unsigned long long kSPKUserReferenceSubtypeUser = 2;
 
 // Target for the injected back button. The class object is a stable target, so
 // nothing has to be kept alive alongside the bar button item.
-+ (void)spk_closeProfileSheet:(id)sender {
++ (void)mg_closeProfileSheet:(id)sender {
     UIViewController *top = topMostController();
     [top dismissViewControllerAnimated:YES completion:nil];
 }
 
-static NSString *SPKValidatedUsername(NSString *clean) {
+static NSString *MGValidatedUsername(NSString *clean) {
     if (clean.length == 0 || clean.length > 30)
         return nil;
     NSCharacterSet *allowed = [NSCharacterSet characterSetWithCharactersInString:@"abcdefghijklmnopqrstuvwxyz0123456789._"];
@@ -2438,7 +2438,7 @@ static NSString *SPKValidatedUsername(NSString *clean) {
 
 // instagram.com/<name>, instagram.com/_u/<name> and instagram.com/stories/<name>/...,
 // with or without a scheme or query. Media and app routes are not usernames.
-static NSString *SPKUsernameFromProfileLink(NSString *text) {
+static NSString *MGUsernameFromProfileLink(NSString *text) {
     NSString *lower = text.lowercaseString;
     if ([lower rangeOfString:@"instagram.com/"].location == NSNotFound && [lower rangeOfString:@"instagr.am/"].location == NSNotFound)
         return nil;
@@ -2487,7 +2487,7 @@ static NSString *SPKUsernameFromProfileLink(NSString *text) {
     if ([dummyUsernames containsObject:clean])
         return nil;
 
-    return SPKValidatedUsername(clean);
+    return MGValidatedUsername(clean);
 }
 
 // Typed or pasted input from an Add User prompt. Unlike the sanitizer above it
@@ -2501,20 +2501,20 @@ static NSString *SPKUsernameFromProfileLink(NSString *text) {
     NSString *clean = [[input componentsSeparatedByCharactersInSet:[NSCharacterSet controlCharacterSet]] componentsJoinedByString:@""];
     clean = [clean stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
-    NSString *fromLink = SPKUsernameFromProfileLink(clean);
+    NSString *fromLink = MGUsernameFromProfileLink(clean);
     if (fromLink)
         clean = fromLink;
 
     clean = clean.lowercaseString;
     while ([clean hasPrefix:@"@"])
         clean = [clean substringFromIndex:1];
-    return SPKValidatedUsername(clean);
+    return MGValidatedUsername(clean);
 }
 
 // Memo of username -> pk for the openInstagramProfile... path. Main thread only,
 // which every caller already is by the time it is consulted. Deliberately not
 // persisted: it is a within-session shortcut, not a source of truth.
-static NSMutableDictionary<NSString *, NSString *> *SPKUsernamePKCache(void) {
+static NSMutableDictionary<NSString *, NSString *> *MGUsernamePKCache(void) {
     static NSMutableDictionary<NSString *, NSString *> *cache = nil;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -2523,19 +2523,19 @@ static NSMutableDictionary<NSString *, NSString *> *SPKUsernamePKCache(void) {
     return cache;
 }
 
-static NSString *SPKResolvedPKForUsername(NSString *username) {
-    return username.length ? SPKUsernamePKCache()[username.lowercaseString] : nil;
+static NSString *MGResolvedPKForUsername(NSString *username) {
+    return username.length ? MGUsernamePKCache()[username.lowercaseString] : nil;
 }
 
-static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
+static void MGSetResolvedPKForUsername(NSString *username, NSString *pk) {
     if (username.length == 0 || pk.length == 0)
         return;
-    SPKUsernamePKCache()[username.lowercaseString] = pk;
+    MGUsernamePKCache()[username.lowercaseString] = pk;
 }
 
 + (void)resolvePKForUsername:(NSString *)username
                   completion:(void (^)(NSString *_Nullable pk, NSString *_Nullable fullName))completion {
-    [self resolvePKForUsername:username progressTitle:SPKL(@"GENERAL_UTILS_OPENING_PROFILE_TEXT") completion:completion];
+    [self resolvePKForUsername:username progressTitle:MGL(@"GENERAL_UTILS_OPENING_PROFILE_TEXT") completion:completion];
 }
 
 + (void)resolvePKForUsername:(NSString *)username
@@ -2548,7 +2548,7 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
         return;
     }
 
-    NSString *memoised = SPKResolvedPKForUsername(clean);
+    NSString *memoised = MGResolvedPKForUsername(clean);
     if (memoised.length > 0) {
         if (completion)
             completion(memoised, nil);
@@ -2560,21 +2560,21 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
     // the real flow, cleared on both outcomes. Cancelling drops the completion,
     // so nothing opens once the answer lands; the answer is still memoised.
     __block BOOL cancelled = NO;
-    [[SPKNotificationCenter shared] beginTransientProgressWithTitle:progressTitle
+    [[MGNotificationCenter shared] beginTransientProgressWithTitle:progressTitle
                                                            onCancel:^{
                                                                cancelled = YES;
-                                                               [[SPKNotificationCenter shared] dismissTransientProgressPill];
+                                                               [[MGNotificationCenter shared] dismissTransientProgressPill];
                                                            }];
-    [SPKInstagramAPI resolveUserForUsername:clean
+    [MGInstagramAPI resolveUserForUsername:clean
                                  completion:^(NSDictionary *userDict, NSError *error) {
                                      NSString *resolvedPK = [userDict[@"pk"] description];
                                      NSString *resolvedName = [userDict[@"full_name"] description];
                                      dispatch_async(dispatch_get_main_queue(), ^{
                                          if (resolvedPK.length > 0)
-                                             SPKSetResolvedPKForUsername(clean, resolvedPK);
+                                             MGSetResolvedPKForUsername(clean, resolvedPK);
                                          if (cancelled)
                                              return;
-                                         [[SPKNotificationCenter shared] dismissTransientProgressPill];
+                                         [[MGNotificationCenter shared] dismissTransientProgressPill];
                                          if (completion)
                                              completion(resolvedPK.length > 0 ? resolvedPK : nil,
                                                         resolvedName.length > 0 ? resolvedName : nil);
@@ -2598,7 +2598,7 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
 
     id session = [self activeUserSession];
     if (!session) {
-        SPKLog(@"OpenProfile", @"No activeUserSession found!");
+        MGLog(@"OpenProfile", @"No activeUserSession found!");
         return NO;
     }
 
@@ -2616,7 +2616,7 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
     // stale one resolves to a pk whose profile then 404s the same way the fresh
     // lookup would have.
     if (pk.length == 0 && username.length > 0)
-        pk = SPKResolvedPKForUsername(username);
+        pk = MGResolvedPKForUsername(username);
 
     if (pk.length == 0) {
         if (username.length == 0)
@@ -2626,25 +2626,25 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
         [self resolvePKForUsername:resolvedUsername
                         completion:^(NSString *resolvedPK, __unused NSString *fullName) {
                             if (resolvedPK.length > 0) {
-                                [SPKUtils openInstagramProfileForUser:nil pk:resolvedPK username:resolvedUsername fromViewController:weakTarget];
+                                [MGUtils openInstagramProfileForUser:nil pk:resolvedPK username:resolvedUsername fromViewController:weakTarget];
                             } else {
-                                SPKLog(@"OpenProfile", @"could not resolve pk for %@, falling back to URL handler", resolvedUsername);
-                                [SPKUtils spk_openProfileViaURLHandlerForUsername:resolvedUsername session:session];
+                                MGLog(@"OpenProfile", @"could not resolve pk for %@, falling back to URL handler", resolvedUsername);
+                                [MGUtils mg_openProfileViaURLHandlerForUsername:resolvedUsername session:session];
                             }
                         }];
         return YES;
     }
 
     if (!user)
-        user = spkDirectUserResolverUserForPK(pk);
+        user = mgDirectUserResolverUserForPK(pk);
     if (!user)
-        user = [self spk_canonicalUserForPK:pk username:username session:session];
+        user = [self mg_canonicalUserForPK:pk username:username session:session];
 
     UIViewController *targetVC = presentingVC ?: topMostController();
-    UIViewController *profileVC = [self spk_nativeProfileViewControllerForUser:user session:session];
+    UIViewController *profileVC = [self mg_nativeProfileViewControllerForUser:user session:session];
     if (!profileVC) {
-        SPKLog(@"OpenProfile", @"native profile VC unavailable for pk=%@, falling back to URL handler", pk);
-        return [self spk_openProfileViaURLHandlerForUsername:username session:session];
+        MGLog(@"OpenProfile", @"native profile VC unavailable for pk=%@, falling back to URL handler", pk);
+        return [self mg_openProfileViaURLHandlerForUsername:username session:session];
     }
 
     if (!targetVC)
@@ -2676,21 +2676,21 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
         };
     }
     if ([self pushViewControllerOnNativeHost:profileVC fromViewController:targetVC onDismiss:onDismiss]) {
-        [self spk_hydrateCanonicalUserForPK:pk session:session];
-        SPKLog(@"OpenProfile", @"pushed native profile for pk=%@ username=%@ from %@", pk, username, targetVC);
+        [self mg_hydrateCanonicalUserForPK:pk session:session];
+        MGLog(@"OpenProfile", @"pushed native profile for pk=%@ username=%@ from %@", pk, username, targetVC);
         return YES;
     }
 
     // Fallback for a build where IGNavigationController is missing or refuses to
     // construct: present the profile as the root of a plain stack and imitate the
-    // push with SPKProfileSlideTransition. Visibly not the real thing, but it
+    // push with MGProfileSlideTransition. Visibly not the real thing, but it
     // still opens the profile rather than dropping the tap.
     UINavigationController *nav = [[UINavigationController alloc] initWithRootViewController:profileVC];
     if (!nav)
         return NO;
 
     nav.modalPresentationStyle = UIModalPresentationFullScreen;
-    SPKProfileSlideTransition *slide = [SPKProfileSlideTransition new];
+    MGProfileSlideTransition *slide = [MGProfileSlideTransition new];
     nav.transitioningDelegate = slide;
     // transitioningDelegate is weak; the nav has to own the animator.
     objc_setAssociatedObject(nav, @selector(transitioningDelegate), slide, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
@@ -2700,23 +2700,23 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
     if (!profileVC.navigationItem.leftBarButtonItem && profileVC.navigationItem.leftBarButtonItems.count == 0) {
         profileVC.navigationItem.leftBarButtonItem = [[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"chevron.backward"]
                                                                                       style:UIBarButtonItemStylePlain
-                                                                                     target:[SPKUtils class]
-                                                                                     action:@selector(spk_closeProfileSheet:)];
+                                                                                     target:[MGUtils class]
+                                                                                     action:@selector(mg_closeProfileSheet:)];
     }
 
     [targetVC presentViewController:nav animated:YES completion:nil];
-    [self spk_hydrateCanonicalUserForPK:pk session:session];
-    SPKLog(@"OpenProfile", @"presented native profile for pk=%@ username=%@ from %@", pk, username, targetVC);
+    [self mg_hydrateCanonicalUserForPK:pk session:session];
+    MGLog(@"OpenProfile", @"presented native profile for pk=%@ username=%@ from %@", pk, username, targetVC);
     return YES;
 }
 
 // Last-resort route: hand the username to IG's own URL engine, which resolves
 // it server side. It re-routes the app rather than presenting over the current
 // stack, so it is only used when the native path could not be built.
-+ (BOOL)spk_openProfileViaURLHandlerForUsername:(NSString *)username session:(id)session {
++ (BOOL)mg_openProfileViaURLHandlerForUsername:(NSString *)username session:(id)session {
     if (username.length == 0)
         return NO;
-    SPKOpenPostArmRouterHomeGuard();
+    MGOpenPostArmRouterHomeGuard();
     NSURL *profileURL = [NSURL URLWithString:[NSString stringWithFormat:@"https://instagram.com/%@", username]];
     Class urlHandlerClass = objc_getClass("IGURLHandler");
     if (!profileURL || !urlHandlerClass)
@@ -2750,7 +2750,7 @@ static void SPKSetResolvedPKForUsername(NSString *username, NSString *pk) {
 // A post, reel or IGTV permalink opened through the web route lands in the Home
 // feed as a hoisted post, which needs the router's home tap and scroll. Every
 // other route opens its own page, so the feed reset behind it is unwanted.
-static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
+static BOOL MGInstagramRouteLandsInHomeFeed(NSURL *url) {
     NSString *scheme = url.scheme.lowercaseString ?: @"";
     if (![scheme isEqualToString:@"http"] && ![scheme isEqualToString:@"https"])
         return NO;
@@ -2771,8 +2771,8 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
 + (BOOL)openInstagramMediaURL:(NSURL *)url dismissingPresentedViewControllers:(BOOL)dismiss {
     if (!url)
         return NO;
-    if (!SPKInstagramRouteLandsInHomeFeed(url))
-        SPKOpenPostArmRouterHomeGuard();
+    if (!MGInstagramRouteLandsInHomeFeed(url))
+        MGOpenPostArmRouterHomeGuard();
     NSString *scheme = url.scheme.lowercaseString ?: @"";
     UIApplication *application = [UIApplication sharedApplication];
     id<UIApplicationDelegate> delegate = application.delegate;
@@ -2819,7 +2819,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     if (![url.scheme.lowercaseString isEqualToString:@"http"] && ![url.scheme.lowercaseString isEqualToString:@"https"]) {
         return nil;
     }
-    if (!SPKInstagramHostMatchesCanonical(url.host)) {
+    if (!MGInstagramHostMatchesCanonical(url.host)) {
         return nil;
     }
 
@@ -2836,7 +2836,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
         }
     }
 
-    NSArray<NSString *> *sanitizedSegments = SPKSanitizedInstagramPathSegments(segments);
+    NSArray<NSString *> *sanitizedSegments = MGSanitizedInstagramPathSegments(segments);
     NSString *path = sanitizedSegments.count > 0 ? [@"/" stringByAppendingString:[sanitizedSegments componentsJoinedByString:@"/"]] : @"/";
     if (![path hasSuffix:@"/"]) {
         path = [path stringByAppendingString:@"/"];
@@ -2845,7 +2845,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     components.scheme = @"https";
     components.host = @"www.instagram.com";
     components.path = path;
-    components.queryItems = SPKSanitizedInstagramQueryItems(components.queryItems, SPKInstagramPathIsShareContent(segments));
+    components.queryItems = MGSanitizedInstagramQueryItems(components.queryItems, MGInstagramPathIsShareContent(segments));
     components.fragment = nil;
 
     return components.URL ?: url;
@@ -2913,7 +2913,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     if (!photo)
         return nil;
 
-    NSURL *photoUrl = SPKHighestQualityURLFromVersions(SPKImageVersionsFromPhoto(photo));
+    NSURL *photoUrl = MGHighestQualityURLFromVersions(MGImageVersionsFromPhoto(photo));
     if (photoUrl)
         return photoUrl;
 
@@ -2923,7 +2923,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
             return photoUrl;
     }
 
-    photoUrl = SPKURLFromStringOrURL(SPKObjectForSelector(photo, @"thumbnailURL"));
+    photoUrl = MGURLFromStringOrURL(MGObjectForSelector(photo, @"thumbnailURL"));
 
     return photoUrl;
 }
@@ -2931,34 +2931,34 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     if (!media)
         return nil;
 
-    IGPhoto *photo = SPKObjectForSelector(media, @"photo");
+    IGPhoto *photo = MGObjectForSelector(media, @"photo");
     if (!photo)
         return nil;
 
-    return [SPKUtils getPhotoUrl:photo];
+    return [MGUtils getPhotoUrl:photo];
 }
 + (NSURL *)getBestProfilePictureURLForUser:(id)user {
-    return SPKHDProfilePicURL(user) ?: SPKThumbProfilePicURL(user);
+    return MGHDProfilePicURL(user) ?: MGThumbProfilePicURL(user);
 }
 + (NSURL *)getVideoUrl:(IGVideo *)video {
     if (!video)
         return nil;
 
-    NSURL *videoURL = SPKHighestQualityURLFromVersions(SPKVideoVersionsFromVideo(video));
+    NSURL *videoURL = MGHighestQualityURLFromVersions(MGVideoVersionsFromVideo(video));
     if (videoURL)
         return videoURL;
 
     // The past (pre v398)
     if ([video respondsToSelector:@selector(sortedVideoURLsBySize)]) {
         id sorted = [video sortedVideoURLsBySize];
-        videoURL = SPKURLFromVideoURLCollection(sorted);
+        videoURL = MGURLFromVideoURLCollection(sorted);
         if (videoURL)
             return videoURL;
     }
 
     // The present (post v398)
     if ([video respondsToSelector:@selector(allVideoURLs)]) {
-        videoURL = SPKURLFromVideoURLCollection([video allVideoURLs]);
+        videoURL = MGURLFromVideoURLCollection([video allVideoURLs]);
         if (videoURL)
             return videoURL;
     }
@@ -2969,11 +2969,11 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     if (!media)
         return nil;
 
-    IGVideo *video = SPKObjectForSelector(media, @"video");
+    IGVideo *video = MGObjectForSelector(media, @"video");
     if (!video)
         return nil;
 
-    return [SPKUtils getVideoUrl:video];
+    return [MGUtils getVideoUrl:video];
 }
 
 // MARK: Scroll Views
@@ -3068,18 +3068,18 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     return [self showConfirmation:okHandler cancelHandler:cancelHandler title:title message:nil];
 };
 + (BOOL)showConfirmation:(void (^)(void))okHandler cancelHandler:(void (^)(void))cancelHandler title:(NSString *)title message:(NSString *)message {
-    [SPKIGAlertPresenter presentAlertFromViewController:topMostController()
-                                                  title:title ?: SPKL(@"GENERAL_UTILS_CONFIRM_ACTION")
-                                                message:message ?: SPKL(@"GENERAL_UTILS_CONTINUE_CONFIRMATION_MESSAGE")
+    [MGIGAlertPresenter presentAlertFromViewController:topMostController()
+                                                  title:title ?: MGL(@"GENERAL_UTILS_CONFIRM_ACTION")
+                                                message:message ?: MGL(@"GENERAL_UTILS_CONTINUE_CONFIRMATION_MESSAGE")
                                                 actions:@[
-                                                    [SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_CANCEL")
-                                                                                style:SPKIGAlertActionStyleCancel
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_CANCEL")
+                                                                                style:MGIGAlertActionStyleCancel
                                                                               handler:^{
                                                                                   if (cancelHandler)
                                                                                       cancelHandler();
                                                                               }],
-                                                    [SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_CONFIRM")
-                                                                                style:SPKIGAlertActionStyleDefault
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_CONFIRM")
+                                                                                style:MGIGAlertActionStyleDefault
                                                                               handler:^{
                                                                                   if (okHandler)
                                                                                       okHandler();
@@ -3094,15 +3094,15 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
     return [self showConfirmation:okHandler cancelHandler:cancelHandler title:nil];
 }
 + (void)showRestartConfirmation {
-    [SPKIGAlertPresenter presentAlertFromViewController:topMostController()
-                                                  title:SPKL(@"GENERAL_UTILS_RESTART_REQUIRED_TEXT")
-                                                message:SPKL(@"GENERAL_UTILS_MUST_RESTART_APP_APPLY_CHANGE_TEXT")
+    [MGIGAlertPresenter presentAlertFromViewController:topMostController()
+                                                  title:MGL(@"GENERAL_UTILS_RESTART_REQUIRED_TEXT")
+                                                message:MGL(@"GENERAL_UTILS_MUST_RESTART_APP_APPLY_CHANGE_TEXT")
                                                 actions:@[
-                                                    [SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_LATER")
-                                                                                style:SPKIGAlertActionStyleCancel
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_LATER")
+                                                                                style:MGIGAlertActionStyleCancel
                                                                               handler:nil],
-                                                    [SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_RESTART")
-                                                                                style:SPKIGAlertActionStyleDefault
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_RESTART")
+                                                                                style:MGIGAlertActionStyleDefault
                                                                               handler:^{
                                                                                   exit(0);
                                                                               }],
@@ -3131,7 +3131,7 @@ static BOOL SPKInstagramRouteLandsInHomeFeed(NSURL *url) {
 
 // Ivars
 + (NSNumber *)numericValueForObj:(id)obj selectorName:(NSString *)selectorName {
-    return SPKNumericValueForSelector(obj, selectorName);
+    return MGNumericValueForSelector(obj, selectorName);
 }
 
 + (id)getIvarForObj:(id)obj name:(const char *)name {

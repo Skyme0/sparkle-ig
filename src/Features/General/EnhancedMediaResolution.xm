@@ -1,20 +1,20 @@
 #import "../../Utils.h"
 
-static NSString *const kSPKEnhancedMediaResolutionDefaultsKey = @"downloads_enhanced_media_resolution";
+static NSString *const kMGEnhancedMediaResolutionDefaultsKey = @"downloads_enhanced_media_resolution";
 
-static const NSInteger kSPKHighResUserAgentWidth = 2064;
-static const NSInteger kSPKHighResUserAgentHeight = 2752;
-static const CGFloat kSPKHighResUserAgentScale = 3.0;
+static const NSInteger kMGHighResUserAgentWidth = 2064;
+static const NSInteger kMGHighResUserAgentHeight = 2752;
+static const CGFloat kMGHighResUserAgentScale = 3.0;
 
-static BOOL SPKEnhancedMediaResolutionEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKEnhancedMediaResolutionDefaultsKey];
+static BOOL MGEnhancedMediaResolutionEnabled(void) {
+    return [MGUtils getBoolPref:kMGEnhancedMediaResolutionDefaultsKey];
 }
 
 @interface IGURLRequest : NSMutableURLRequest
 @end
 
 /// Replaces `\d{3,4}x\d{3,4}` and `scale=\d+\.\d+` in Instagram's UA.
-static NSString *SPKHighResUserAgentStringFromString(NSString *userAgent) {
+static NSString *MGHighResUserAgentStringFromString(NSString *userAgent) {
     if (userAgent.length == 0) {
         return userAgent;
     }
@@ -24,8 +24,8 @@ static NSString *SPKHighResUserAgentStringFromString(NSString *userAgent) {
                                                                                     options:0
                                                                                       error:&error];
     NSString *dimensionTemplate = [NSString stringWithFormat:@"%ldx%ld",
-                                                             (long)kSPKHighResUserAgentWidth,
-                                                             (long)kSPKHighResUserAgentHeight];
+                                                             (long)kMGHighResUserAgentWidth,
+                                                             (long)kMGHighResUserAgentHeight];
     NSString *step1 = [dimensionRegex stringByReplacingMatchesInString:userAgent
                                                                options:0
                                                                  range:NSMakeRange(0, userAgent.length)
@@ -34,15 +34,15 @@ static NSString *SPKHighResUserAgentStringFromString(NSString *userAgent) {
     NSRegularExpression *scaleRegex = [NSRegularExpression regularExpressionWithPattern:@"scale=\\d+\\.\\d+"
                                                                                 options:0
                                                                                   error:&error];
-    NSString *scaleTemplate = [NSString stringWithFormat:@"scale=%.2f", kSPKHighResUserAgentScale];
+    NSString *scaleTemplate = [NSString stringWithFormat:@"scale=%.2f", kMGHighResUserAgentScale];
     return [scaleRegex stringByReplacingMatchesInString:step1
                                                 options:0
                                                   range:NSMakeRange(0, step1.length)
                                            withTemplate:scaleTemplate];
 }
 
-static NSString *SPKHighResHeaderValueIfNeeded(NSURLRequest *request, NSString *value, NSString *field) {
-    if (!SPKEnhancedMediaResolutionEnabled()) {
+static NSString *MGHighResHeaderValueIfNeeded(NSURLRequest *request, NSString *value, NSString *field) {
+    if (!MGEnhancedMediaResolutionEnabled()) {
         return value;
     }
     if (![value isKindOfClass:[NSString class]] || ![field isKindOfClass:[NSString class]] || field.length == 0) {
@@ -58,19 +58,19 @@ static NSString *SPKHighResHeaderValueIfNeeded(NSURLRequest *request, NSString *
         return value;
     }
     
-    return SPKHighResUserAgentStringFromString(value);
+    return MGHighResUserAgentStringFromString(value);
 }
 
-%group SPKEnhancedMediaResolutionHooks
+%group MGEnhancedMediaResolutionHooks
 
 %hook NSMutableURLRequest
 
 - (void)setValue:(NSString *)value forHTTPHeaderField:(NSString *)field {
-    %orig(SPKHighResHeaderValueIfNeeded(self, value, field), field);
+    %orig(MGHighResHeaderValueIfNeeded(self, value, field), field);
 }
 
 - (void)setAllHTTPHeaderFields:(NSDictionary *)headerFields {
-    if (!SPKEnhancedMediaResolutionEnabled() || headerFields.count == 0) {
+    if (!MGEnhancedMediaResolutionEnabled() || headerFields.count == 0) {
         %orig(headerFields);
         return;
     }
@@ -85,7 +85,7 @@ static NSString *SPKHighResHeaderValueIfNeeded(NSURLRequest *request, NSString *
         }
         id existing = headers[key];
         if ([existing isKindOfClass:[NSString class]]) {
-            headers[key] = SPKHighResHeaderValueIfNeeded(self, existing, key);
+            headers[key] = MGHighResHeaderValueIfNeeded(self, existing, key);
         }
         break;
     }
@@ -97,19 +97,19 @@ static NSString *SPKHighResHeaderValueIfNeeded(NSURLRequest *request, NSString *
 %hook IGURLRequest
 
 - (void)setValue:(NSString *)value forHTTPHeaderField:(NSString *)field {
-    %orig(SPKHighResHeaderValueIfNeeded(self, value, field), field);
+    %orig(MGHighResHeaderValueIfNeeded(self, value, field), field);
 }
 
 %end
 
 %end
 
-extern "C" void SPKInstallEnhancedMediaResolutionHooksIfEnabled(void) {
-    if (!SPKEnhancedMediaResolutionEnabled())
+extern "C" void MGInstallEnhancedMediaResolutionHooksIfEnabled(void) {
+    if (!MGEnhancedMediaResolutionEnabled())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKEnhancedMediaResolutionHooks);
+        %init(MGEnhancedMediaResolutionHooks);
     });
 }

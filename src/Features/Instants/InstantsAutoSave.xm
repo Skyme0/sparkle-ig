@@ -2,9 +2,9 @@
 #import <objc/runtime.h>
 #import <substrate.h>
 
-#import "../../Shared/AutoSave/SPKAutoSave.h"
-#import "../../Shared/Instants/SPKInstantsAutoSave.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/AutoSave/MGAutoSave.h"
+#import "../../Shared/Instants/MGInstantsAutoSave.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 #import "InstantsManualSeen.h"
 #import "InstantsResolver.h"
@@ -27,28 +27,28 @@
 // retried rather than dropped. ~3s total covers a slow transition plus a slow fetch;
 // retries stop the moment a new snap resolves with its media, so the common case costs
 // one pass.
-static const NSTimeInterval kSPKInstantsAutoSaveRetryDelay = 0.25;
-static const NSUInteger kSPKInstantsAutoSaveMaxAttempts = 12;
+static const NSTimeInterval kMGInstantsAutoSaveRetryDelay = 0.25;
+static const NSUInteger kMGInstantsAutoSaveMaxAttempts = 12;
 
 // Bumped whenever a new snap is displayed (tap) or the viewer closes, so retries still
 // chasing the previous snap bow out instead of saving something the user swiped past.
-static NSUInteger sSPKInstantsAutoSaveGeneration = 0;
+static NSUInteger sMGInstantsAutoSaveGeneration = 0;
 
 // Taps live on IGQuickSnapImmersiveViewerAnimatingSnapStackViewTapController -- a
 // separate object owning the stack view's press recognizer -- NOT on the stack view
 // itself, which exposes no tap method at all (verified against the 438 headers; device
 // log confirmed the stack view has neither `handleTap` nor `didPressWithGestureRecognizer:`).
-static NSString *const kSPKInstantsTapControllerClass =
+static NSString *const kMGInstantsTapControllerClass =
     @"_TtC39IGQuickSnapImmersiveViewerSnapStackView61IGQuickSnapImmersiveViewerAnimatingSnapStackViewTapController";
 
-typedef void (*SPKInstantsAutoSaveDidPressIMP)(id, SEL, id);
-static SPKInstantsAutoSaveDidPressIMP orig_instantsAutoSaveDidPress = NULL;
+typedef void (*MGInstantsAutoSaveDidPressIMP)(id, SEL, id);
+static MGInstantsAutoSaveDidPressIMP orig_instantsAutoSaveDidPress = NULL;
 
-typedef void (*SPKInstantsAutoSaveAppearIMP)(id, SEL, BOOL);
-static SPKInstantsAutoSaveAppearIMP orig_instantsAutoSaveVCDidAppear = NULL;
-static SPKInstantsAutoSaveAppearIMP orig_instantsAutoSaveVCDidDisappear = NULL;
+typedef void (*MGInstantsAutoSaveAppearIMP)(id, SEL, BOOL);
+static MGInstantsAutoSaveAppearIMP orig_instantsAutoSaveVCDidAppear = NULL;
+static MGInstantsAutoSaveAppearIMP orig_instantsAutoSaveVCDidDisappear = NULL;
 
-static NSString *SPKInstantsAutoSaveSHA256OfData(NSData *data) {
+static NSString *MGInstantsAutoSaveSHA256OfData(NSData *data) {
     uint8_t digest[CC_SHA256_DIGEST_LENGTH];
     CC_SHA256(data.bytes, (CC_LONG)data.length, digest);
     NSMutableString *output = [NSMutableString stringWithCapacity:CC_SHA256_DIGEST_LENGTH * 2];
@@ -64,26 +64,26 @@ static NSString *SPKInstantsAutoSaveSHA256OfData(NSData *data) {
 /// the resolver renders the displayed image to a **UUID-named temp file**, whose URL is
 /// different on every resolve and therefore useless as identity; hashing the bytes is
 /// what makes the same snap look the same twice.
-static NSString *SPKInstantsAutoSaveSnapKey(SPKInstantsResolvedSnap *snap) {
+static NSString *MGInstantsAutoSaveSnapKey(MGInstantsResolvedSnap *snap) {
     if (snap.sourceMediaPK.length > 0)
         return snap.sourceMediaPK;
 
-    NSURL *url = snap.sparkleMediaURL ?: snap.sparkleVideoURL ?: snap.sparklePhotoURL;
+    NSURL *url = snap.martygramMediaURL ?: snap.martygramVideoURL ?: snap.martygramPhotoURL;
     if (!url)
         return nil;
     if (!url.isFileURL)
         return url.absoluteString;
 
     NSData *data = [NSData dataWithContentsOfURL:url options:NSDataReadingMappedIfSafe error:nil];
-    return data.length > 0 ? SPKInstantsAutoSaveSHA256OfData(data) : nil;
+    return data.length > 0 ? MGInstantsAutoSaveSHA256OfData(data) : nil;
 }
 
 // The snap that was on screen last time this resolved. A tap means the displayed snap
 // *must* change, so this is what "has the swap landed yet?" is measured against.
-static NSString *sSPKInstantsAutoSaveLastKey = nil;
+static NSString *sMGInstantsAutoSaveLastKey = nil;
 
 /// Short, greppable stand-in for a key that is usually a 700-character CDN URL.
-static NSString *SPKInstantsAutoSaveLoggableKey(NSString *key) {
+static NSString *MGInstantsAutoSaveLoggableKey(NSString *key) {
     if (key.length <= 24)
         return key ?: @"(none)";
     return [NSString stringWithFormat:@"…%@", [key substringFromIndex:key.length - 24]];
@@ -93,19 +93,19 @@ static NSString *SPKInstantsAutoSaveLoggableKey(NSString *key) {
 /// that triggered this. Resolving that same key means the swap animation hasn't landed
 /// yet, so it's a reason to retry rather than an answer -- the tap's whole point is
 /// that a different snap is coming.
-static void SPKInstantsAutoSaveConsiderDisplayedSnap(UIView *viewInHierarchy, NSUInteger attempt, NSUInteger generation, NSString *previousKey) {
-    if (generation != sSPKInstantsAutoSaveGeneration)
+static void MGInstantsAutoSaveConsiderDisplayedSnap(UIView *viewInHierarchy, NSUInteger attempt, NSUInteger generation, NSString *previousKey) {
+    if (generation != sMGInstantsAutoSaveGeneration)
         return;
-    if (![SPKUtils getBoolPref:@"instants_auto_save"])
+    if (![MGUtils getBoolPref:@"instants_auto_save"])
         return;
     if (!viewInHierarchy.window)
         return;
 
-    SPKInstantsResolvedSnap *snap = SPKInstantsResolveActiveSnapInView(viewInHierarchy);
-    NSString *snapKey = SPKInstantsAutoSaveSnapKey(snap);
+    MGInstantsResolvedSnap *snap = MGInstantsResolveActiveSnapInView(viewInHierarchy);
+    NSString *snapKey = MGInstantsAutoSaveSnapKey(snap);
     BOOL resolved = (snap && snapKey.length > 0);
     BOOL stale = (resolved && previousKey.length > 0 && [snapKey isEqualToString:previousKey]);
-    BOOL lastAttempt = (attempt + 1 >= kSPKInstantsAutoSaveMaxAttempts);
+    BOOL lastAttempt = (attempt + 1 >= kMGInstantsAutoSaveMaxAttempts);
     // No backing media means the snap resolved off the view alone, so the pipeline has no
     // candidate list to pick a quality from and saves the on-screen render (~750x750)
     // instead of the full-resolution candidate (~1440x1440) the action button gets. That
@@ -117,63 +117,63 @@ static void SPKInstantsAutoSaveConsiderDisplayedSnap(UIView *viewInHierarchy, NS
 
     if (resolved && !stale && (!degraded || lastAttempt)) {
         if (degraded) {
-            SPKLog(@"Instants", @"[Sparkle AutoSave] Accepting fallback-quality snap after %lu attempts key=%@ path=%@",
-                   (unsigned long)(attempt + 1), SPKInstantsAutoSaveLoggableKey(snapKey), snap.resolverPath ?: @"(none)");
+            MGLog(@"Instants", @"[MartyGram AutoSave] Accepting fallback-quality snap after %lu attempts key=%@ path=%@",
+                   (unsigned long)(attempt + 1), MGInstantsAutoSaveLoggableKey(snapKey), snap.resolverPath ?: @"(none)");
         }
-        sSPKInstantsAutoSaveLastKey = snapKey;
+        sMGInstantsAutoSaveLastKey = snapKey;
         // The snap object goes to the pipeline as-is: it's duck-typed via its
-        // `sparkle*URL` properties, exactly as the action button's path does.
-        SPKInstantsAutoSaveConsiderSnap(snap, snap.sourceUsername, snapKey);
+        // `martygram*URL` properties, exactly as the action button's path does.
+        MGInstantsAutoSaveConsiderSnap(snap, snap.sourceUsername, snapKey);
         return;
     }
 
     if (lastAttempt) {
-        SPKLog(@"Instants", @"[Sparkle AutoSave] Gave up after %lu attempts (%@) key=%@",
-               (unsigned long)kSPKInstantsAutoSaveMaxAttempts,
+        MGLog(@"Instants", @"[MartyGram AutoSave] Gave up after %lu attempts (%@) key=%@",
+               (unsigned long)kMGInstantsAutoSaveMaxAttempts,
                stale ? @"displayed snap never changed" : @"nothing resolved",
-               SPKInstantsAutoSaveLoggableKey(snapKey));
+               MGInstantsAutoSaveLoggableKey(snapKey));
         return;
     }
     __weak UIView *weakView = viewInHierarchy;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSPKInstantsAutoSaveRetryDelay * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kMGInstantsAutoSaveRetryDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
                        UIView *strongView = weakView;
                        if (strongView)
-                           SPKInstantsAutoSaveConsiderDisplayedSnap(strongView, attempt + 1, generation, previousKey);
+                           MGInstantsAutoSaveConsiderDisplayedSnap(strongView, attempt + 1, generation, previousKey);
                    });
 }
 
 /// @param expectsChange YES for a tap (a different snap is on its way), NO when the
 /// viewer just opened and whatever is on screen is the answer.
-static void SPKInstantsAutoSaveScheduleConsider(UIView *viewInHierarchy, BOOL expectsChange) {
-    if (![SPKUtils getBoolPref:@"instants_auto_save"])
+static void MGInstantsAutoSaveScheduleConsider(UIView *viewInHierarchy, BOOL expectsChange) {
+    if (![MGUtils getBoolPref:@"instants_auto_save"])
         return;
-    sSPKInstantsAutoSaveGeneration++;
-    NSUInteger generation = sSPKInstantsAutoSaveGeneration;
-    NSString *previousKey = expectsChange ? sSPKInstantsAutoSaveLastKey : nil;
+    sMGInstantsAutoSaveGeneration++;
+    NSUInteger generation = sMGInstantsAutoSaveGeneration;
+    NSString *previousKey = expectsChange ? sMGInstantsAutoSaveLastKey : nil;
     __weak UIView *weakView = viewInHierarchy;
     // Next runloop turn: on a tap, the new snap only becomes topmost after IG's own
     // handler has advanced the stack.
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *strongView = weakView;
         if (strongView)
-            SPKInstantsAutoSaveConsiderDisplayedSnap(strongView, 0, generation, previousKey);
+            MGInstantsAutoSaveConsiderDisplayedSnap(strongView, 0, generation, previousKey);
     });
 }
 
 // Re-considers the instant already on screen, for callers outside this file that just
 // changed the rule for its author (the action menu's auto-save toggle). `expectsChange`
 // is NO: no tap happened, so the displayed snap is meant to stay the same one.
-void SPKInstantsAutoSaveConsiderCurrentSnapInView(UIView *viewInHierarchy) {
+void MGInstantsAutoSaveConsiderCurrentSnapInView(UIView *viewInHierarchy) {
     if (!viewInHierarchy)
         return;
-    SPKInstantsAutoSaveScheduleConsider(viewInHierarchy, NO);
+    MGInstantsAutoSaveScheduleConsider(viewInHierarchy, NO);
 }
 
 /// The tap controller's own "this press was a hold, not a tap" flag -- a Swift Bool
 /// ivar, so it has to be read at its offset rather than via KVC. Defaults to NO when
 /// absent, which just means a hold costs a few wasted resolves.
-static BOOL SPKInstantsAutoSaveDidTriggerLongPress(id tapController) {
+static BOOL MGInstantsAutoSaveDidTriggerLongPress(id tapController) {
     Ivar ivar = class_getInstanceVariable([tapController class], "didTriggerLongPress");
     if (!ivar)
         return NO;
@@ -193,33 +193,33 @@ static void replaced_instantsAutoSaveDidPress(id self, SEL _cmd, id recognizer) 
 
     // A hold pauses rather than advances, so waiting for a snap that isn't coming would
     // just burn the whole retry budget.
-    if (SPKInstantsAutoSaveDidTriggerLongPress(self))
+    if (MGInstantsAutoSaveDidTriggerLongPress(self))
         return;
 
     // `view` is the stack view the recognizer is attached to; the tap controller holds
     // it weakly under the same name as a fallback.
     UIView *view = [recognizer isKindOfClass:UIGestureRecognizer.class] ? ((UIGestureRecognizer *)recognizer).view : nil;
     if (!view)
-        view = [SPKUtils getIvarForObj:self name:"view"];
+        view = [MGUtils getIvarForObj:self name:"view"];
     if (![view isKindOfClass:UIView.class])
         return;
 
-    SPKInstantsManualSeenDisplayedSnapMayHaveChanged(view, YES);
-    if (![SPKUtils getBoolPref:@"instants_auto_save"])
+    MGInstantsManualSeenDisplayedSnapMayHaveChanged(view, YES);
+    if (![MGUtils getBoolPref:@"instants_auto_save"])
         return;
-    SPKLog(@"Instants", @"[Sparkle AutoSave] Tap: waiting for the next snap (previous=%@)",
-           SPKInstantsAutoSaveLoggableKey(sSPKInstantsAutoSaveLastKey));
-    SPKInstantsAutoSaveScheduleConsider(view, YES);
+    MGLog(@"Instants", @"[MartyGram AutoSave] Tap: waiting for the next snap (previous=%@)",
+           MGInstantsAutoSaveLoggableKey(sMGInstantsAutoSaveLastKey));
+    MGInstantsAutoSaveScheduleConsider(view, YES);
 }
 
 static void replaced_instantsAutoSaveVCDidAppear(id self, SEL _cmd, BOOL animated) {
     if (orig_instantsAutoSaveVCDidAppear)
         orig_instantsAutoSaveVCDidAppear(self, _cmd, animated);
     // The topmost snap: shown on open without any tap, so nothing else would catch it.
-    sSPKInstantsAutoSaveLastKey = nil;
+    sMGInstantsAutoSaveLastKey = nil;
     if ([self isKindOfClass:UIViewController.class]) {
-        SPKInstantsManualSeenDisplayedSnapMayHaveChanged(((UIViewController *)self).view, NO);
-        SPKInstantsAutoSaveScheduleConsider(((UIViewController *)self).view, NO);
+        MGInstantsManualSeenDisplayedSnapMayHaveChanged(((UIViewController *)self).view, NO);
+        MGInstantsAutoSaveScheduleConsider(((UIViewController *)self).view, NO);
     }
 }
 
@@ -228,68 +228,68 @@ static void replaced_instantsAutoSaveVCDidDisappear(id self, SEL _cmd, BOOL anim
         orig_instantsAutoSaveVCDidDisappear(self, _cmd, animated);
     // Ends the session and strands any in-flight retry. The summary may land later,
     // since downloads outlive the viewer.
-    sSPKInstantsAutoSaveGeneration++;
-    sSPKInstantsAutoSaveLastKey = nil;
-    SPKAutoSaveSessionDidEnd();
-    SPKInstantsAutoSaveViewerSessionDidEnd();
-    SPKInstantsManualSeenDisplayedSnapSessionEnded();
+    sMGInstantsAutoSaveGeneration++;
+    sMGInstantsAutoSaveLastKey = nil;
+    MGAutoSaveSessionDidEnd();
+    MGInstantsAutoSaveViewerSessionDidEnd();
+    MGInstantsManualSeenDisplayedSnapSessionEnded();
 }
 
 // The QuickSnap classes are Swift and register late, so this mirrors the action
 // button's retry loop rather than assuming they exist at install time.
-static BOOL sSPKInstantsAutoSaveInstalled = NO;
-static BOOL sSPKInstantsAutoSaveRetryScheduled = NO;
+static BOOL sMGInstantsAutoSaveInstalled = NO;
+static BOOL sMGInstantsAutoSaveRetryScheduled = NO;
 
-static void SPKInstantsAutoSaveHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
+static void MGInstantsAutoSaveHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     Method method = cls ? class_getInstanceMethod(cls, selector) : NULL;
     if (!cls || !method) {
-        SPKLog(@"Instants", @"[Sparkle AutoSave] Missing hook target %s %@", className, NSStringFromSelector(selector));
+        MGLog(@"Instants", @"[MartyGram AutoSave] Missing hook target %s %@", className, NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(cls, selector, replacement, original);
 }
 
-static void SPKInstallInstantsAutoSaveHooksAttempt(NSUInteger attempt) {
-    if (sSPKInstantsAutoSaveInstalled)
+static void MGInstallInstantsAutoSaveHooksAttempt(NSUInteger attempt) {
+    if (sMGInstantsAutoSaveInstalled)
         return;
 
-    Class tapControllerClass = objc_getClass(kSPKInstantsTapControllerClass.UTF8String);
+    Class tapControllerClass = objc_getClass(kMGInstantsTapControllerClass.UTF8String);
     if (!tapControllerClass) {
         if (attempt >= 60) {
-            SPKLog(@"Instants", @"[Sparkle AutoSave] QuickSnap tap controller class missing after retries; Instants auto-save inactive");
+            MGLog(@"Instants", @"[MartyGram AutoSave] QuickSnap tap controller class missing after retries; Instants auto-save inactive");
             return;
         }
-        if (!sSPKInstantsAutoSaveRetryScheduled) {
-            sSPKInstantsAutoSaveRetryScheduled = YES;
+        if (!sMGInstantsAutoSaveRetryScheduled) {
+            sMGInstantsAutoSaveRetryScheduled = YES;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                sSPKInstantsAutoSaveRetryScheduled = NO;
-                SPKInstallInstantsAutoSaveHooksAttempt(attempt + 1);
+                sMGInstantsAutoSaveRetryScheduled = NO;
+                MGInstallInstantsAutoSaveHooksAttempt(attempt + 1);
             });
         }
         return;
     }
 
-    SPKInstantsAutoSaveHookInstanceMethod(kSPKInstantsTapControllerClass.UTF8String,
+    MGInstantsAutoSaveHookInstanceMethod(kMGInstantsTapControllerClass.UTF8String,
                                           @selector(didPressWithGestureRecognizer:),
                                           (IMP)replaced_instantsAutoSaveDidPress,
                                           (IMP *)&orig_instantsAutoSaveDidPress);
-    SPKInstantsAutoSaveHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+    MGInstantsAutoSaveHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                                           @selector(viewDidAppear:),
                                           (IMP)replaced_instantsAutoSaveVCDidAppear,
                                           (IMP *)&orig_instantsAutoSaveVCDidAppear);
-    SPKInstantsAutoSaveHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+    MGInstantsAutoSaveHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                                           @selector(viewDidDisappear:),
                                           (IMP)replaced_instantsAutoSaveVCDidDisappear,
                                           (IMP *)&orig_instantsAutoSaveVCDidDisappear);
-    SPKAutoSaveRegisterNotificationIdentifier(kSPKNotificationInstantsAutoSave);
-    SPKAutoSaveStartWatching();
-    sSPKInstantsAutoSaveInstalled = YES;
-    SPKLog(@"Instants", @"[Sparkle AutoSave] Instants auto-save hooks installed");
+    MGAutoSaveRegisterNotificationIdentifier(kMGNotificationInstantsAutoSave);
+    MGAutoSaveStartWatching();
+    sMGInstantsAutoSaveInstalled = YES;
+    MGLog(@"Instants", @"[MartyGram AutoSave] Instants auto-save hooks installed");
 }
 
 // Installed unconditionally: the consider path re-reads the pref on every call, so
 // gating install on it would mean toggling the feature on requires a restart.
-extern "C" void SPKInstallInstantsAutoSaveHooksIfEnabled(void) {
-    SPKInstallInstantsAutoSaveHooksAttempt(0);
+extern "C" void MGInstallInstantsAutoSaveHooksIfEnabled(void) {
+    MGInstallInstantsAutoSaveHooksAttempt(0);
 }

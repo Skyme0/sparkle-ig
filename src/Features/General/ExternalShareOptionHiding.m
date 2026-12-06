@@ -5,7 +5,7 @@
 
 #import "../../Utils.h"
 
-NSString *SPKExternalShareOptionLoggingName(NSNumber *option) {
+NSString *MGExternalShareOptionLoggingName(NSNumber *option) {
     static NSMutableDictionary<NSNumber *, NSString *> *cache;
     static Class helperClass;
     static dispatch_once_t onceToken;
@@ -34,7 +34,7 @@ NSString *SPKExternalShareOptionLoggingName(NSNumber *option) {
 
 // Hides the button and slides the buttons after it (same container) left by
 // one slot, so the row has no gap.
-static void SPKCollapseExternalShareButton(UIView *button) {
+static void MGCollapseExternalShareButton(UIView *button) {
     UIView *container = button.superview;
     if (!container)
         return;
@@ -62,7 +62,7 @@ static void SPKCollapseExternalShareButton(UIView *button) {
     }
 }
 
-NSUInteger SPKExternalShareOptionsViewCollapseMatching(UIView *view, BOOL (^matches)(NSString *loggingName)) {
+NSUInteger MGExternalShareOptionsViewCollapseMatching(UIView *view, BOOL (^matches)(NSString *loggingName)) {
     SEL optionsSelector = NSSelectorFromString(@"shareOptions");
     if (!view || !matches || ![view respondsToSelector:optionsSelector])
         return 0;
@@ -70,7 +70,7 @@ NSUInteger SPKExternalShareOptionsViewCollapseMatching(UIView *view, BOOL (^matc
     if (![options isKindOfClass:NSArray.class])
         return 0;
     NSIndexSet *matching = [options indexesOfObjectsPassingTest:^BOOL(id option, NSUInteger idx, BOOL *stop) {
-        NSString *name = SPKExternalShareOptionLoggingName(option);
+        NSString *name = MGExternalShareOptionLoggingName(option);
         return name.length > 0 && matches(name);
     }];
     if (matching.count == 0)
@@ -80,11 +80,11 @@ NSUInteger SPKExternalShareOptionsViewCollapseMatching(UIView *view, BOOL (^matc
     // up one to one with the options, so a layout change can never hide the
     // wrong destination. The option list itself is left untouched: the buttons
     // are built once at init, and taps map back through that list.
-    id buttons = [SPKUtils getIvarForObj:view name:"buttons"];
+    id buttons = [MGUtils getIvarForObj:view name:"buttons"];
     if (![buttons isKindOfClass:NSArray.class] || [(NSArray *)buttons count] != options.count) {
         static dispatch_once_t mismatchToken;
         dispatch_once(&mismatchToken, ^{
-            SPKLog(@"General", @"[Sparkle] Share sheet row: buttons %@ (%lu) do not match %lu options, skipping",
+            MGLog(@"General", @"[MartyGram] Share sheet row: buttons %@ (%lu) do not match %lu options, skipping",
                    buttons ? NSStringFromClass([buttons class]) : @"nil",
                    [buttons respondsToSelector:@selector(count)] ? (unsigned long)[(NSArray *)buttons count] : 0UL,
                    (unsigned long)options.count);
@@ -95,7 +95,7 @@ NSUInteger SPKExternalShareOptionsViewCollapseMatching(UIView *view, BOOL (^matc
     [matching enumerateIndexesWithOptions:NSEnumerationReverse usingBlock:^(NSUInteger idx, BOOL *stop) {
         UIView *button = [(NSArray *)buttons objectAtIndex:idx];
         if ([button isKindOfClass:UIView.class]) {
-            SPKCollapseExternalShareButton(button);
+            MGCollapseExternalShareButton(button);
             hidden++;
         }
     }];

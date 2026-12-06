@@ -1,5 +1,5 @@
-#import "SPKStrings.h"
-#import "../../App/SPKPerfMeter.h"
+#import "MGStrings.h"
+#import "../../App/MGPerfMeter.h"
 #import <AVFoundation/AVFoundation.h>
 #import <Accelerate/Accelerate.h>
 #import <CoreMedia/CoreMedia.h>
@@ -10,49 +10,49 @@
 
 #import "../../AssetUtils.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Settings/Topics/SPKInstantsSettingsProvider.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/Gallery/SPKGalleryPickerViewController.h"
-#import "../../Shared/Instants/SPKInstantsVideoConfirmation.h"
-#import "../../Shared/Instants/SPKInstantsSavedUsersViewController.h"
-#import "../../Shared/Instants/SPKInstantsVideoStreamer.h"
-#import "../../Shared/MediaTrim/SPKTrimConfiguration.h"
-#import "../../Shared/MediaTrim/SPKTrimEditorViewController.h"
-#import "../../Shared/MediaTrim/SPKTrimResult.h"
-#import "../../Shared/MediaTrim/SPKTrimSaveCoordinator.h"
-#import "../../Shared/PhotoEdit/SPKPhotoEditorViewController.h"
-#import "../../Shared/UI/SPKChrome.h"
-#import "../../Shared/UI/SPKIGAlertPresenter.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Settings/Topics/MGInstantsSettingsProvider.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/Gallery/MGGalleryPickerViewController.h"
+#import "../../Shared/Instants/MGInstantsVideoConfirmation.h"
+#import "../../Shared/Instants/MGInstantsSavedUsersViewController.h"
+#import "../../Shared/Instants/MGInstantsVideoStreamer.h"
+#import "../../Shared/MediaTrim/MGTrimConfiguration.h"
+#import "../../Shared/MediaTrim/MGTrimEditorViewController.h"
+#import "../../Shared/MediaTrim/MGTrimResult.h"
+#import "../../Shared/MediaTrim/MGTrimSaveCoordinator.h"
+#import "../../Shared/PhotoEdit/MGPhotoEditorViewController.h"
+#import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/UI/MGIGAlertPresenter.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 #import "InstantsHeaderItems.h"
 #import "InstantsModeViews.h"
 
-// One Sparkle button for the whole Instants camera screen: uploading a photo from
+// One MartyGram button for the whole Instants camera screen: uploading a photo from
 // Photos/Gallery/Files, browsing what you have already saved, and the settings page all
 // hang off its menu. It replaces the two separate injected buttons this file and
 // InstantsBrowseSaved used to place, which competed for the same header slot.
-static NSString *const kSPKInstantsCameraButtonPref = @"instants_camera_btn";
+static NSString *const kMGInstantsCameraButtonPref = @"instants_camera_btn";
 
-static BOOL SPKInstantsCameraButtonEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKInstantsCameraButtonPref];
+static BOOL MGInstantsCameraButtonEnabled(void) {
+    return [MGUtils getBoolPref:kMGInstantsCameraButtonPref];
 }
 
-static UIImage *sSPKInstantsPendingImage = nil;
-static CVPixelBufferRef sSPKInstantsCachedPixelBuffer = NULL;
-static __weak UIImage *sSPKInstantsCachedImage = nil;
-static int32_t sSPKInstantsCachedWidth = 0;
-static int32_t sSPKInstantsCachedHeight = 0;
-static OSType sSPKInstantsCachedFormat = 0;
+static UIImage *sMGInstantsPendingImage = nil;
+static CVPixelBufferRef sMGInstantsCachedPixelBuffer = NULL;
+static __weak UIImage *sMGInstantsCachedImage = nil;
+static int32_t sMGInstantsCachedWidth = 0;
+static int32_t sMGInstantsCachedHeight = 0;
+static OSType sMGInstantsCachedFormat = 0;
 
-static const void *kSPKInstantsGalleryButtonKey = &kSPKInstantsGalleryButtonKey;
-static const void *kSPKInstantsGalleryFrameKey = &kSPKInstantsGalleryFrameKey;
-static const void *kSPKInstantsGalleryIconKey = &kSPKInstantsGalleryIconKey;
-static const void *kSPKInstantsVideoInjectorKey = &kSPKInstantsVideoInjectorKey;
-static NSInteger const kSPKInstantsGalleryButtonTag = 921401;
-static __weak UIView *sSPKInstantsVisibleCreationView = nil;
+static const void *kMGInstantsGalleryButtonKey = &kMGInstantsGalleryButtonKey;
+static const void *kMGInstantsGalleryFrameKey = &kMGInstantsGalleryFrameKey;
+static const void *kMGInstantsGalleryIconKey = &kMGInstantsGalleryIconKey;
+static const void *kMGInstantsVideoInjectorKey = &kMGInstantsVideoInjectorKey;
+static NSInteger const kMGInstantsGalleryButtonTag = 921401;
+static __weak UIView *sMGInstantsVisibleCreationView = nil;
 
-static void SPKInstantsPinEdges(UIView *view, UIView *host) {
+static void MGInstantsPinEdges(UIView *view, UIView *host) {
     if (!view || !host)
         return;
     view.translatesAutoresizingMaskIntoConstraints = NO;
@@ -64,18 +64,18 @@ static void SPKInstantsPinEdges(UIView *view, UIView *host) {
     ]];
 }
 
-static void SPKInstantsClearFrameCache(void) {
-    if (sSPKInstantsCachedPixelBuffer) {
-        CVPixelBufferRelease(sSPKInstantsCachedPixelBuffer);
-        sSPKInstantsCachedPixelBuffer = NULL;
+static void MGInstantsClearFrameCache(void) {
+    if (sMGInstantsCachedPixelBuffer) {
+        CVPixelBufferRelease(sMGInstantsCachedPixelBuffer);
+        sMGInstantsCachedPixelBuffer = NULL;
     }
-    sSPKInstantsCachedImage = nil;
-    sSPKInstantsCachedWidth = 0;
-    sSPKInstantsCachedHeight = 0;
-    sSPKInstantsCachedFormat = 0;
+    sMGInstantsCachedImage = nil;
+    sMGInstantsCachedWidth = 0;
+    sMGInstantsCachedHeight = 0;
+    sMGInstantsCachedFormat = 0;
 }
 
-static UIImage *SPKInstantsNormalizedImage(UIImage *image) {
+static UIImage *MGInstantsNormalizedImage(UIImage *image) {
     if (!image || image.imageOrientation == UIImageOrientationUp)
         return image;
     UIGraphicsBeginImageContextWithOptions(image.size, YES, image.scale);
@@ -85,19 +85,19 @@ static UIImage *SPKInstantsNormalizedImage(UIImage *image) {
     return normalized ?: image;
 }
 
-static void SPKInstantsSetPendingImage(UIImage *image) {
-    sSPKInstantsPendingImage = SPKInstantsNormalizedImage(image);
-    SPKInstantsClearFrameCache();
-    UIImage *capturedImage = sSPKInstantsPendingImage;
+static void MGInstantsSetPendingImage(UIImage *image) {
+    sMGInstantsPendingImage = MGInstantsNormalizedImage(image);
+    MGInstantsClearFrameCache();
+    UIImage *capturedImage = sMGInstantsPendingImage;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(30.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (sSPKInstantsPendingImage == capturedImage) {
-            sSPKInstantsPendingImage = nil;
-            SPKInstantsClearFrameCache();
+        if (sMGInstantsPendingImage == capturedImage) {
+            sMGInstantsPendingImage = nil;
+            MGInstantsClearFrameCache();
         }
     });
 }
 
-static UIViewController *SPKInstantsTopPresenter(void) {
+static UIViewController *MGInstantsTopPresenter(void) {
     UIViewController *presenter = topMostController();
     while (presenter.presentedViewController) {
         presenter = presenter.presentedViewController;
@@ -105,7 +105,7 @@ static UIViewController *SPKInstantsTopPresenter(void) {
     return presenter;
 }
 
-static UIWindow *SPKInstantsWindowForView(UIView *view) {
+static UIWindow *MGInstantsWindowForView(UIView *view) {
     if (view.window)
         return view.window;
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
@@ -119,7 +119,7 @@ static UIWindow *SPKInstantsWindowForView(UIView *view) {
     return nil;
 }
 
-static void SPKInstantsWalkViews(UIView *root, void (^visitor)(UIView *view, BOOL *stop)) {
+static void MGInstantsWalkViews(UIView *root, void (^visitor)(UIView *view, BOOL *stop)) {
     if (!root || !visitor)
         return;
     BOOL stop = NO;
@@ -133,24 +133,24 @@ static void SPKInstantsWalkViews(UIView *root, void (^visitor)(UIView *view, BOO
     }
 }
 
-static BOOL SPKInstantsViewIsVisible(UIView *view) {
-    return SPKInstantsModeViewIsVisible(view);
+static BOOL MGInstantsViewIsVisible(UIView *view) {
+    return MGInstantsModeViewIsVisible(view);
 }
 
-static BOOL SPKInstantsHeaderHasVisibleCreationView(UIView *header) {
-    return SPKInstantsWindowShowsCreationView(SPKInstantsWindowForView(header));
+static BOOL MGInstantsHeaderHasVisibleCreationView(UIView *header) {
+    return MGInstantsWindowShowsCreationView(MGInstantsWindowForView(header));
 }
 
-static BOOL SPKInstantsHeaderHasVisibleSnapView(UIView *header) {
-    return SPKInstantsWindowShowsSnapView(SPKInstantsWindowForView(header));
+static BOOL MGInstantsHeaderHasVisibleSnapView(UIView *header) {
+    return MGInstantsWindowShowsSnapView(MGInstantsWindowForView(header));
 }
 
-static UIView *SPKInstantsHeaderOwnedView(UIView *header, NSString *key) {
+static UIView *MGInstantsHeaderOwnedView(UIView *header, NSString *key) {
     if (!header || key.length == 0)
         return nil;
     id view = nil;
     @try {
-        view = SPKKVCObject(header, key);
+        view = MGKVCObject(header, key);
     } @catch (__unused NSException *exception) {
     }
     if (![view isKindOfClass:UIView.class]) {
@@ -165,15 +165,15 @@ static UIView *SPKInstantsHeaderOwnedView(UIView *header, NSString *key) {
     return [view isKindOfClass:UIView.class] ? (UIView *)view : nil;
 }
 
-static UIView *SPKInstantsHeaderArchiveButton(UIView *header) {
-    UIView *archiveButton = SPKInstantsHeaderOwnedView(header, @"archiveButton");
+static UIView *MGInstantsHeaderArchiveButton(UIView *header) {
+    UIView *archiveButton = MGInstantsHeaderOwnedView(header, @"archiveButton");
     if (archiveButton && archiveButton.superview == header && !archiveButton.hidden && archiveButton.alpha >= 0.01) {
         return archiveButton;
     }
     return nil;
 }
 
-static NSString *SPKInstantsControlText(UIView *view) {
+static NSString *MGInstantsControlText(UIView *view) {
     if ([view isKindOfClass:UIButton.class]) {
         UIButton *button = (UIButton *)view;
         return [button titleForState:UIControlStateNormal] ?: button.accessibilityLabel;
@@ -185,25 +185,25 @@ static NSString *SPKInstantsControlText(UIView *view) {
     return view.accessibilityLabel;
 }
 
-static BOOL SPKInstantsCreationViewIsPostCapture(UIView *creationView) {
+static BOOL MGInstantsCreationViewIsPostCapture(UIView *creationView) {
     if (!creationView)
         return NO;
     __block BOOL foundUndo = NO;
-    SPKInstantsWalkViews(creationView, ^(UIView *view, BOOL *stop) {
-        if (!SPKInstantsViewIsVisible(view))
+    MGInstantsWalkViews(creationView, ^(UIView *view, BOOL *stop) {
+        if (!MGInstantsViewIsVisible(view))
             return;
 
         // Instagram's visible text follows Instagram's language, which may differ
-        // from Sparkle's override. Use stable action and icon signals only.
+        // from MartyGram's override. Use stable action and icon signals only.
         if ([view isKindOfClass:UIControl.class] &&
-            [SPKUtils control:(UIControl *)view
+            [MGUtils control:(UIControl *)view
                 hasTapActionContaining:@"undo"]) {
             foundUndo = YES;
             *stop = YES;
             return;
         }
         if ([view isKindOfClass:UIButton.class]) {
-            NSString *iconName = [SPKUtils igImageNameForImage:((UIButton *)view).currentImage];
+            NSString *iconName = [MGUtils igImageNameForImage:((UIButton *)view).currentImage];
             if ([iconName rangeOfString:@"undo" options:NSCaseInsensitiveSearch].location != NSNotFound) {
                 foundUndo = YES;
                 *stop = YES;
@@ -214,10 +214,10 @@ static BOOL SPKInstantsCreationViewIsPostCapture(UIView *creationView) {
     return foundUndo;
 }
 
-static void SPKInstantsClearPendingVideo(void);
-static void SPKInstantsPresentVideoForPositioning(NSURL *videoURL);
+static void MGInstantsClearPendingVideo(void);
+static void MGInstantsPresentVideoForPositioning(NSURL *videoURL);
 
-static NSString *const kSPKInstantsImportPrefix = @"SPKInstantImport-";
+static NSString *const kMGInstantsImportPrefix = @"MGInstantImport-";
 
 /// UIImagePickerController hands back a URL inside the Photos picker extension's
 /// own container. AVFoundation reads it through the sandbox extension granted
@@ -225,19 +225,19 @@ static NSString *const kSPKInstantsImportPrefix = @"SPKInstantImport-";
 /// so the render failed only after the user had finished trimming. Copy the file
 /// into our own container while the grant is still live. Only one import is kept
 /// around: the previous one is purged on each pick.
-static NSURL *SPKInstantsImportPickedVideo(NSURL *sourceURL) {
+static NSURL *MGInstantsImportPickedVideo(NSURL *sourceURL) {
     if (!sourceURL)
         return nil;
     NSFileManager *manager = [NSFileManager defaultManager];
     NSString *temporaryPath = NSTemporaryDirectory();
     for (NSString *name in [manager contentsOfDirectoryAtPath:temporaryPath error:nil] ?: @[]) {
-        if ([name hasPrefix:kSPKInstantsImportPrefix]) {
+        if ([name hasPrefix:kMGInstantsImportPrefix]) {
             [manager removeItemAtPath:[temporaryPath stringByAppendingPathComponent:name] error:nil];
         }
     }
 
     NSString *extension = sourceURL.pathExtension.length > 0 ? sourceURL.pathExtension : @"mov";
-    NSString *fileName = [NSString stringWithFormat:@"%@%@.%@", kSPKInstantsImportPrefix,
+    NSString *fileName = [NSString stringWithFormat:@"%@%@.%@", kMGInstantsImportPrefix,
                                                     NSUUID.UUID.UUIDString, extension];
     NSURL *destination = [NSURL fileURLWithPath:[temporaryPath stringByAppendingPathComponent:fileName]];
 
@@ -248,7 +248,7 @@ static NSURL *SPKInstantsImportPickedVideo(NSURL *sourceURL) {
         [sourceURL stopAccessingSecurityScopedResource];
     }
     if (!ok) {
-        SPKLog(@"Instants", @"[Sparkle] could not import picked video: %@", error.localizedDescription);
+        MGLog(@"Instants", @"[MartyGram] could not import picked video: %@", error.localizedDescription);
         return nil;
     }
     return destination;
@@ -258,15 +258,15 @@ static NSURL *SPKInstantsImportPickedVideo(NSURL *sourceURL) {
 /// enough that copying it on the main thread would visibly hang. Copy on a work
 /// queue behind a progress pill and hand back the local URL on the main thread.
 /// Cancelling lets the copy finish, then deletes it and skips `completion`.
-static void SPKInstantsImportPickedVideoAsync(NSURL *sourceURL, void (^completion)(NSURL *_Nullable)) {
+static void MGInstantsImportPickedVideoAsync(NSURL *sourceURL, void (^completion)(NSURL *_Nullable)) {
     __block BOOL cancelled = NO;
-    __block SPKNotificationPillView *pill = SPKNotifyProgress(kSPKNotificationInstantsUpload, SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_IMPORTING_VIDEO_TEXT"), ^{
+    __block MGNotificationPillView *pill = MGNotifyProgress(kMGNotificationInstantsUpload, MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_IMPORTING_VIDEO_TEXT"), ^{
         cancelled = YES;
         [pill dismiss];
     });
     [pill setProgressIndeterminate:YES];
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
-        NSURL *localURL = SPKInstantsImportPickedVideo(sourceURL);
+        NSURL *localURL = MGInstantsImportPickedVideo(sourceURL);
         dispatch_async(dispatch_get_main_queue(), ^{
             if (cancelled) {
                 if (localURL)
@@ -276,8 +276,8 @@ static void SPKInstantsImportPickedVideoAsync(NSURL *sourceURL, void (^completio
             if (localURL) {
                 [pill dismiss];
             } else {
-                [pill showErrorWithTitle:SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_COULD_NOT_OPEN_VIDEO_TEXT")
-                                subtitle:SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PICKED_FILE_COULD_NOT_READ_TEXT")
+                [pill showErrorWithTitle:MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_COULD_NOT_OPEN_VIDEO_TEXT")
+                                subtitle:MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PICKED_FILE_COULD_NOT_READ_TEXT")
                                     icon:nil];
             }
             completion(localURL);
@@ -285,29 +285,29 @@ static void SPKInstantsImportPickedVideoAsync(NSURL *sourceURL, void (^completio
     });
 }
 
-static void SPKInstantsClearPendingImageForCreationView(UIView *creationView) {
+static void MGInstantsClearPendingImageForCreationView(UIView *creationView) {
     (void)creationView;
-    sSPKInstantsPendingImage = nil;
-    SPKInstantsClearFrameCache();
-    SPKInstantsClearPendingVideo();
+    sMGInstantsPendingImage = nil;
+    MGInstantsClearFrameCache();
+    MGInstantsClearPendingVideo();
 }
 
-static void SPKInstantsPresentImageForPositioning(UIImage *image) {
+static void MGInstantsPresentImageForPositioning(UIImage *image) {
     if (!image)
         return;
-    [SPKPhotoEditorViewController presentWithSourceImage:SPKInstantsNormalizedImage(image)
-                                           configuration:[SPKPhotoEditorConfiguration lockedSquareConfiguration]
-                                                    from:SPKInstantsTopPresenter()
+    [MGPhotoEditorViewController presentWithSourceImage:MGInstantsNormalizedImage(image)
+                                           configuration:[MGPhotoEditorConfiguration lockedSquareConfiguration]
+                                                    from:MGInstantsTopPresenter()
                                               completion:^(UIImage *croppedImage) {
-                                                  SPKInstantsSetPendingImage(croppedImage);
+                                                  MGInstantsSetPendingImage(croppedImage);
                                               }];
 }
 
-static CVPixelBufferRef SPKInstantsRenderImageToPixelBuffer(UIImage *image,
+static CVPixelBufferRef MGInstantsRenderImageToPixelBuffer(UIImage *image,
                                                             int32_t width,
                                                             int32_t height,
                                                             OSType format) CF_RETURNS_RETAINED;
-static CVPixelBufferRef SPKInstantsRenderImageToPixelBuffer(UIImage *image,
+static CVPixelBufferRef MGInstantsRenderImageToPixelBuffer(UIImage *image,
                                                             int32_t width,
                                                             int32_t height,
                                                             OSType format) {
@@ -429,9 +429,9 @@ static CVPixelBufferRef SPKInstantsRenderImageToPixelBuffer(UIImage *image,
 // Wrap an existing pixel buffer (a snapshotted live frame) into a fresh sample
 // buffer that carries the template's timing/format, so it can be replayed
 // downstream as if it were the current camera frame.
-static CMSampleBufferRef SPKInstantsSampleBufferForPixelBuffer(CVPixelBufferRef pixelBuffer,
+static CMSampleBufferRef MGInstantsSampleBufferForPixelBuffer(CVPixelBufferRef pixelBuffer,
                                                                CMSampleBufferRef templateBuffer) CF_RETURNS_RETAINED;
-static CMSampleBufferRef SPKInstantsSampleBufferForPixelBuffer(CVPixelBufferRef pixelBuffer,
+static CMSampleBufferRef MGInstantsSampleBufferForPixelBuffer(CVPixelBufferRef pixelBuffer,
                                                                CMSampleBufferRef templateBuffer) {
     if (!pixelBuffer || !templateBuffer)
         return NULL;
@@ -460,9 +460,9 @@ static CMSampleBufferRef SPKInstantsSampleBufferForPixelBuffer(CVPixelBufferRef 
     return output;
 }
 
-static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
+static CMSampleBufferRef MGInstantsSampleBufferForImage(UIImage *image,
                                                          CMSampleBufferRef templateBuffer) CF_RETURNS_RETAINED;
-static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
+static CMSampleBufferRef MGInstantsSampleBufferForImage(UIImage *image,
                                                          CMSampleBufferRef templateBuffer) {
     if (!image.CGImage || !templateBuffer)
         return NULL;
@@ -472,24 +472,24 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 
     CMVideoDimensions dimensions = CMVideoFormatDescriptionGetDimensions(templateFormat);
     OSType format = CMFormatDescriptionGetMediaSubType(templateFormat);
-    if (!sSPKInstantsCachedPixelBuffer ||
-        sSPKInstantsCachedImage != image ||
-        sSPKInstantsCachedWidth != dimensions.width ||
-        sSPKInstantsCachedHeight != dimensions.height ||
-        sSPKInstantsCachedFormat != format) {
-        SPKInstantsClearFrameCache();
-        sSPKInstantsCachedPixelBuffer = SPKInstantsRenderImageToPixelBuffer(image, dimensions.width, dimensions.height, format);
-        sSPKInstantsCachedImage = image;
-        sSPKInstantsCachedWidth = dimensions.width;
-        sSPKInstantsCachedHeight = dimensions.height;
-        sSPKInstantsCachedFormat = format;
+    if (!sMGInstantsCachedPixelBuffer ||
+        sMGInstantsCachedImage != image ||
+        sMGInstantsCachedWidth != dimensions.width ||
+        sMGInstantsCachedHeight != dimensions.height ||
+        sMGInstantsCachedFormat != format) {
+        MGInstantsClearFrameCache();
+        sMGInstantsCachedPixelBuffer = MGInstantsRenderImageToPixelBuffer(image, dimensions.width, dimensions.height, format);
+        sMGInstantsCachedImage = image;
+        sMGInstantsCachedWidth = dimensions.width;
+        sMGInstantsCachedHeight = dimensions.height;
+        sMGInstantsCachedFormat = format;
     }
-    if (!sSPKInstantsCachedPixelBuffer)
+    if (!sMGInstantsCachedPixelBuffer)
         return NULL;
 
     CMVideoFormatDescriptionRef formatDescription = NULL;
     if (CMVideoFormatDescriptionCreateForImageBuffer(kCFAllocatorDefault,
-                                                     sSPKInstantsCachedPixelBuffer,
+                                                     sMGInstantsCachedPixelBuffer,
                                                      &formatDescription) != noErr ||
         !formatDescription) {
         return NULL;
@@ -500,7 +500,7 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 
     CMSampleBufferRef output = NULL;
     CMSampleBufferCreateForImageBuffer(kCFAllocatorDefault,
-                                       sSPKInstantsCachedPixelBuffer,
+                                       sMGInstantsCachedPixelBuffer,
                                        true,
                                        NULL,
                                        NULL,
@@ -511,11 +511,11 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
     return output;
 }
 
-@interface SPKInstantsVideoBufferInjector : NSObject <AVCaptureVideoDataOutputSampleBufferDelegate>
+@interface MGInstantsVideoBufferInjector : NSObject <AVCaptureVideoDataOutputSampleBufferDelegate>
 @property (nonatomic, strong) id realDelegate;
 @end
 
-@implementation SPKInstantsVideoBufferInjector
+@implementation MGInstantsVideoBufferInjector
 - (BOOL)respondsToSelector:(SEL)selector {
     return [super respondsToSelector:selector] || [self.realDelegate respondsToSelector:selector];
 }
@@ -534,17 +534,17 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
     // A pending video outranks everything for the same reason a pending image does:
     // it is the content the user chose to send. Frames come pre-rendered to the
     // camera's exact geometry and pixel format, so they drop straight in.
-    if (SPKInstantsCameraButtonEnabled() && [SPKInstantsVideoStreamer isArmed]) {
+    if (MGInstantsCameraButtonEnabled() && [MGInstantsVideoStreamer isArmed]) {
         CMFormatDescriptionRef templateFormat = CMSampleBufferGetFormatDescription(sampleBuffer);
         if (templateFormat) {
             CMVideoDimensions dimensions = CMVideoFormatDescriptionGetDimensions(templateFormat);
             CVPixelBufferRef streamed =
-                [SPKInstantsVideoStreamer copyPixelBufferForCameraTime:CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
+                [MGInstantsVideoStreamer copyPixelBufferForCameraTime:CMSampleBufferGetPresentationTimeStamp(sampleBuffer)
                                                                  width:dimensions.width
                                                                 height:dimensions.height
                                                                 format:CMFormatDescriptionGetMediaSubType(templateFormat)];
             if (streamed) {
-                CMSampleBufferRef replacement = SPKInstantsSampleBufferForPixelBuffer(streamed, sampleBuffer);
+                CMSampleBufferRef replacement = MGInstantsSampleBufferForPixelBuffer(streamed, sampleBuffer);
                 CVPixelBufferRelease(streamed);
                 if (replacement) {
                     [(id<AVCaptureVideoDataOutputSampleBufferDelegate>)realDelegate captureOutput:output
@@ -559,9 +559,9 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 
     // Gallery/files upload: when the user has positioned and cropped an image to
     // send, this pending image is the user's intended content.
-    UIImage *pendingImage = SPKInstantsCameraButtonEnabled() ? sSPKInstantsPendingImage : nil;
+    UIImage *pendingImage = MGInstantsCameraButtonEnabled() ? sMGInstantsPendingImage : nil;
     if (pendingImage) {
-        CMSampleBufferRef replacement = SPKInstantsSampleBufferForImage(pendingImage, sampleBuffer);
+        CMSampleBufferRef replacement = MGInstantsSampleBufferForImage(pendingImage, sampleBuffer);
         if (replacement) {
             [(id<AVCaptureVideoDataOutputSampleBufferDelegate>)realDelegate captureOutput:output
                                                                     didOutputSampleBuffer:replacement
@@ -579,15 +579,15 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 }
 @end
 
-@interface SPKInstantsImagePickerDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
+@interface MGInstantsImagePickerDelegate : NSObject <UIImagePickerControllerDelegate, UINavigationControllerDelegate>
 @end
 
-@implementation SPKInstantsImagePickerDelegate
+@implementation MGInstantsImagePickerDelegate
 + (instancetype)shared {
-    static SPKInstantsImagePickerDelegate *delegate;
+    static MGInstantsImagePickerDelegate *delegate;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        delegate = [[SPKInstantsImagePickerDelegate alloc] init];
+        delegate = [[MGInstantsImagePickerDelegate alloc] init];
     });
     return delegate;
 }
@@ -598,13 +598,13 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
     [picker dismissViewControllerAnimated:YES
                                completion:^{
                                    if (pickedURL) {
-                                       SPKInstantsImportPickedVideoAsync(pickedURL, ^(NSURL *localURL) {
+                                       MGInstantsImportPickedVideoAsync(pickedURL, ^(NSURL *localURL) {
                                            if (localURL) {
-                                               SPKInstantsPresentVideoForPositioning(localURL);
+                                               MGInstantsPresentVideoForPositioning(localURL);
                                            }
                                        });
                                    } else if (image) {
-                                       SPKInstantsPresentImageForPositioning(image);
+                                       MGInstantsPresentImageForPositioning(image);
                                    }
                                }];
 }
@@ -614,15 +614,15 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 }
 @end
 
-@interface SPKInstantsDocumentPickerDelegate : NSObject <UIDocumentPickerDelegate>
+@interface MGInstantsDocumentPickerDelegate : NSObject <UIDocumentPickerDelegate>
 @end
 
-@implementation SPKInstantsDocumentPickerDelegate
+@implementation MGInstantsDocumentPickerDelegate
 + (instancetype)shared {
-    static SPKInstantsDocumentPickerDelegate *delegate;
+    static MGInstantsDocumentPickerDelegate *delegate;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        delegate = [[SPKInstantsDocumentPickerDelegate alloc] init];
+        delegate = [[MGInstantsDocumentPickerDelegate alloc] init];
     });
     return delegate;
 }
@@ -649,9 +649,9 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
     [controller dismissViewControllerAnimated:YES
                                    completion:^{
                                        if (isVideo) {
-                                           SPKInstantsPresentVideoForPositioning(url);
+                                           MGInstantsPresentVideoForPositioning(url);
                                        } else if (image) {
-                                           SPKInstantsPresentImageForPositioning(image);
+                                           MGInstantsPresentImageForPositioning(image);
                                        }
                                    }];
 }
@@ -661,19 +661,19 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 }
 @end
 
-@interface SPKInstantsGalleryButtonTarget : NSObject
+@interface MGInstantsGalleryButtonTarget : NSObject
 + (instancetype)shared;
 - (void)buttonTapped:(UIButton *)sender;
 @end
 
-/// Plain UIButton plus the menu-open haptic every other Sparkle menu button has
-/// (SPKChromeButton gets it from `menuWillDisplayHandler`; the action button
+/// Plain UIButton plus the menu-open haptic every other MartyGram menu button has
+/// (MGChromeButton gets it from `menuWillDisplayHandler`; the action button
 /// from its own interaction delegate). UIButton is the delegate of its built-in
 /// context-menu interaction, so this fires for the primary-action tap too.
-@interface SPKInstantsGalleryButton : UIButton
+@interface MGInstantsGalleryButton : UIButton
 @end
 
-@implementation SPKInstantsGalleryButton
+@implementation MGInstantsGalleryButton
 - (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction
     willDisplayMenuForConfiguration:(UIContextMenuConfiguration *)configuration
                            animator:(id<UIContextMenuInteractionAnimating>)animator {
@@ -682,7 +682,7 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
       willDisplayMenuForConfiguration:configuration
                              animator:animator];
     }
-    if (![SPKUtils getBoolPref:@"general_disable_haptics"]) {
+    if (![MGUtils getBoolPref:@"general_disable_haptics"]) {
         UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
         [feedback selectionChanged];
     }
@@ -692,42 +692,42 @@ static CMSampleBufferRef SPKInstantsSampleBufferForImage(UIImage *image,
 /// Longest clip we let the user select. IG caps a recorded Instant at 6 seconds
 /// (observed; the cap is not readable statically because `videoCaptureMaxDuration`
 /// is a Swift lazy).
-static NSTimeInterval const kSPKInstantsMaxVideoSeconds = 6.0;
+static NSTimeInterval const kMGInstantsMaxVideoSeconds = 6.0;
 
-static NSURL *SPKInstantsPendingVideoURL(void) {
-    return [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"SPKInstantVideo.mp4"]];
+static NSURL *MGInstantsPendingVideoURL(void) {
+    return [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:@"MGInstantVideo.mp4"]];
 }
 
-static void SPKInstantsClearPendingVideo(void) {
-    [SPKInstantsVideoStreamer stop];
-    [[NSFileManager defaultManager] removeItemAtURL:SPKInstantsPendingVideoURL() error:nil];
+static void MGInstantsClearPendingVideo(void) {
+    [MGInstantsVideoStreamer stop];
+    [[NSFileManager defaultManager] removeItemAtURL:MGInstantsPendingVideoURL() error:nil];
 }
 
 /// Trim + crop the chosen video to the Instants square, then arm the streamer so
 /// the camera feed becomes those frames. Rendering first (rather than cropping
 /// live per frame) keeps the capture callback free of per-frame work and reuses
 /// the same single-pass trim+crop render as everything else.
-static void SPKInstantsPresentVideoForPositioning(NSURL *videoURL) {
+static void MGInstantsPresentVideoForPositioning(NSURL *videoURL) {
     if (!videoURL)
         return;
-    SPKTrimConfiguration *configuration = [SPKTrimConfiguration configurationWithVideoURL:videoURL];
-    configuration.title = SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_TRIM_INSTANT_TEXT");
+    MGTrimConfiguration *configuration = [MGTrimConfiguration configurationWithVideoURL:videoURL];
+    configuration.title = MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_TRIM_INSTANT_TEXT");
     configuration.allowsFrameOnly = NO;
     configuration.allowsAudioOnly = NO;
     configuration.allowsCrop = YES;
     configuration.lockedCropAspectRatio = 1.0;
-    configuration.maximumDuration = kSPKInstantsMaxVideoSeconds;
+    configuration.maximumDuration = kMGInstantsMaxVideoSeconds;
 
-    [SPKTrimEditorViewController presentWithConfiguration:configuration
-                                                    from:SPKInstantsTopPresenter()
-                                              completion:^(SPKTrimResult *result) {
+    [MGTrimEditorViewController presentWithConfiguration:configuration
+                                                    from:MGInstantsTopPresenter()
+                                              completion:^(MGTrimResult *result) {
                                                   if (!result)
                                                       return;
-                                                  [SPKTrimSaveCoordinator renderResult:result
-                                                      progressTitle:SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PREPARING_INSTANT_TEXT")
+                                                  [MGTrimSaveCoordinator renderResult:result
+                                                      progressTitle:MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PREPARING_INSTANT_TEXT")
                                                        existingPill:nil
-                                                              store:^(NSURL *renderedURL, SPKTrimStoreCompletion done) {
-                                                                  NSURL *destination = SPKInstantsPendingVideoURL();
+                                                              store:^(NSURL *renderedURL, MGTrimStoreCompletion done) {
+                                                                  NSURL *destination = MGInstantsPendingVideoURL();
                                                                   NSFileManager *manager = [NSFileManager defaultManager];
                                                                   [manager removeItemAtURL:destination error:nil];
                                                                   NSError *error = nil;
@@ -735,102 +735,102 @@ static void SPKInstantsPresentVideoForPositioning(NSURL *videoURL) {
                                                                   // block, so keep our own copy for the streamer.
                                                                   BOOL ok = [manager copyItemAtURL:renderedURL toURL:destination error:&error];
                                                                   if (ok) {
-                                                                      [SPKInstantsVideoStreamer startWithVideoURL:destination];
+                                                                      [MGInstantsVideoStreamer startWithVideoURL:destination];
                                                                   } else {
-                                                                      SPKLog(@"Instants", @"[Sparkle] instant video copy failed: %@",
+                                                                      MGLog(@"Instants", @"[MartyGram] instant video copy failed: %@",
                                                                              error.localizedDescription);
                                                                   }
-                                                                  done(ok, ok ? SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PRESS_HOLD_RECORD_TEXT") : SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_COULD_NOT_PREPARE_VIDEO_TEXT"));
+                                                                  done(ok, ok ? MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_PRESS_HOLD_RECORD_TEXT") : MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_COULD_NOT_PREPARE_VIDEO_TEXT"));
                                                               }
                                                        onSuccessTap:nil
                                                          completion:nil];
                                               }];
 }
 
-static void SPKInstantsPickFromPhotos(void) {
+static void MGInstantsPickFromPhotos(void) {
     UIImagePickerController *picker = [[UIImagePickerController alloc] init];
     picker.sourceType = UIImagePickerControllerSourceTypePhotoLibrary;
     picker.mediaTypes = @[ @"public.image", @"public.movie" ];
     // Hand us the untouched file: the trim editor does its own trimming, and
     // UIImagePickerController would otherwise transcode to its own preset.
     picker.videoExportPreset = AVAssetExportPresetPassthrough;
-    picker.delegate = [SPKInstantsImagePickerDelegate shared];
+    picker.delegate = [MGInstantsImagePickerDelegate shared];
     picker.modalPresentationStyle = UIModalPresentationFullScreen;
-    [SPKInstantsTopPresenter() presentViewController:picker animated:YES completion:nil];
+    [MGInstantsTopPresenter() presentViewController:picker animated:YES completion:nil];
 }
 
-static NSSet<NSNumber *> *SPKInstantsUploadableMediaTypes(void) {
-    return [NSSet setWithObjects:@(SPKGalleryMediaTypeImage), @(SPKGalleryMediaTypeVideo), nil];
+static NSSet<NSNumber *> *MGInstantsUploadableMediaTypes(void) {
+    return [NSSet setWithObjects:@(MGGalleryMediaTypeImage), @(MGGalleryMediaTypeVideo), nil];
 }
 
-static void SPKInstantsPickFromGallery(void) {
-    [SPKGalleryPickerViewController presentFromViewController:SPKInstantsTopPresenter()
-                                                        title:SPKL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_CHOOSE_MEDIA_TEXT")
-                                            allowedMediaTypes:SPKInstantsUploadableMediaTypes()
+static void MGInstantsPickFromGallery(void) {
+    [MGGalleryPickerViewController presentFromViewController:MGInstantsTopPresenter()
+                                                        title:MGL(@"INSTANTS_INSTANTS_GALLERY_UPLOAD_CHOOSE_MEDIA_TEXT")
+                                            allowedMediaTypes:MGInstantsUploadableMediaTypes()
                                       allowsMultipleSelection:NO
-                                                   completion:^(NSArray<SPKGalleryFile *> *selectedFiles) {
-                                                       SPKGalleryFile *file = selectedFiles.firstObject;
+                                                   completion:^(NSArray<MGGalleryFile *> *selectedFiles) {
+                                                       MGGalleryFile *file = selectedFiles.firstObject;
                                                        if (!file.filePath)
                                                            return;
-                                                       if (file.mediaType == SPKGalleryMediaTypeVideo) {
-                                                           SPKInstantsPresentVideoForPositioning([NSURL fileURLWithPath:file.filePath]);
+                                                       if (file.mediaType == MGGalleryMediaTypeVideo) {
+                                                           MGInstantsPresentVideoForPositioning([NSURL fileURLWithPath:file.filePath]);
                                                            return;
                                                        }
                                                        UIImage *image = [UIImage imageWithContentsOfFile:file.filePath];
                                                        if (image)
-                                                           SPKInstantsPresentImageForPositioning(image);
+                                                           MGInstantsPresentImageForPositioning(image);
                                                    }];
 }
 
-static void SPKInstantsPickFromFiles(void) {
+static void MGInstantsPickFromFiles(void) {
     UIDocumentPickerViewController *picker =
         [[UIDocumentPickerViewController alloc] initForOpeningContentTypes:@[ UTTypeImage, UTTypeMovie ] asCopy:YES];
     picker.allowsMultipleSelection = NO;
-    picker.delegate = [SPKInstantsDocumentPickerDelegate shared];
-    [SPKInstantsTopPresenter() presentViewController:picker animated:YES completion:nil];
+    picker.delegate = [MGInstantsDocumentPickerDelegate shared];
+    [MGInstantsTopPresenter() presentViewController:picker animated:YES completion:nil];
 }
 
 /// The camera button's menu content: upload sources, then browsing what is already saved,
 /// then settings -- each its own inline group, so the three concerns read as separate.
-static NSArray<UIMenuElement *> *SPKInstantsCameraButtonMenuGroups(void) {
+static NSArray<UIMenuElement *> *MGInstantsCameraButtonMenuGroups(void) {
     NSMutableArray<UIAction *> *sourceActions = [NSMutableArray array];
-    [sourceActions addObject:[UIAction actionWithTitle:SPKL(@"ALERT_ACTION_SELECT_PHOTOS")
-                                                 image:[SPKAssetUtils menuIconNamed:@"photo_gallery"]
+    [sourceActions addObject:[UIAction actionWithTitle:MGL(@"ALERT_ACTION_SELECT_PHOTOS")
+                                                 image:[MGAssetUtils menuIconNamed:@"photo_gallery"]
                                             identifier:nil
                                                handler:^(__unused UIAction *action) {
-                                                   SPKInstantsPickFromPhotos();
+                                                   MGInstantsPickFromPhotos();
                                                }]];
-    if ([SPKGalleryPickerViewController hasSelectableFilesForAllowedMediaTypes:SPKInstantsUploadableMediaTypes()]) {
-        [sourceActions addObject:[UIAction actionWithTitle:SPKL(@"ALERT_ACTION_SELECT_GALLERY")
-                                                     image:[SPKAssetUtils menuIconNamed:@"sparkle_gallery"]
+    if ([MGGalleryPickerViewController hasSelectableFilesForAllowedMediaTypes:MGInstantsUploadableMediaTypes()]) {
+        [sourceActions addObject:[UIAction actionWithTitle:MGL(@"ALERT_ACTION_SELECT_GALLERY")
+                                                     image:[MGAssetUtils menuIconNamed:@"martygram_gallery"]
                                                 identifier:nil
                                                    handler:^(__unused UIAction *action) {
-                                                       SPKInstantsPickFromGallery();
+                                                       MGInstantsPickFromGallery();
                                                    }]];
     }
-    [sourceActions addObject:[UIAction actionWithTitle:SPKL(@"ALERT_ACTION_SELECT_FILES")
-                                                 image:[SPKAssetUtils menuIconNamed:@"folder"]
+    [sourceActions addObject:[UIAction actionWithTitle:MGL(@"ALERT_ACTION_SELECT_FILES")
+                                                 image:[MGAssetUtils menuIconNamed:@"folder"]
                                             identifier:nil
                                                handler:^(__unused UIAction *action) {
-                                                   SPKInstantsPickFromFiles();
+                                                   MGInstantsPickFromFiles();
                                                }]];
 
-    UIAction *browseAction = [UIAction actionWithTitle:SPKL(@"ALERT_ACTION_BROWSE_SAVED")
-                                                 image:[SPKAssetUtils menuIconNamed:@"instants"]
+    UIAction *browseAction = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_BROWSE_SAVED")
+                                                 image:[MGAssetUtils menuIconNamed:@"instants"]
                                             identifier:nil
                                                handler:^(__unused UIAction *action) {
-                                                   [SPKInstantsSavedUsersViewController presentFromViewController:SPKInstantsTopPresenter()];
+                                                   [MGInstantsSavedUsersViewController presentFromViewController:MGInstantsTopPresenter()];
                                                }];
 
-    UIAction *settingsAction = [UIAction actionWithTitle:SPKL(@"ALERT_ACTION_INSTANTS_SETTINGS")
-                                                   image:[SPKAssetUtils menuIconNamed:@"settings"]
+    UIAction *settingsAction = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_INSTANTS_SETTINGS")
+                                                   image:[MGAssetUtils menuIconNamed:@"settings"]
                                               identifier:nil
                                                  handler:^(__unused UIAction *action) {
-                                                     [SPKUtils showSettingsForTopicTitle:@"Instants"];
+                                                     [MGUtils showSettingsForTopicTitle:@"Instants"];
                                                  }];
 
     return @[
-        [UIMenu menuWithTitle:SPKL(@"MENU_UPLOAD") image:nil identifier:nil options:UIMenuOptionsDisplayInline children:sourceActions],
+        [UIMenu menuWithTitle:MGL(@"MENU_UPLOAD") image:nil identifier:nil options:UIMenuOptionsDisplayInline children:sourceActions],
         [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ browseAction ]],
         [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ settingsAction ]],
     ];
@@ -839,20 +839,20 @@ static NSArray<UIMenuElement *> *SPKInstantsCameraButtonMenuGroups(void) {
 /// Built through an uncached deferred element so the contents are rebuilt on every open:
 /// "Select from Gallery" only belongs there while the Gallery holds a photo, and that
 /// changes underneath a menu assembled once at button creation.
-static UIMenu *SPKInstantsCameraButtonMenu(void) {
+static UIMenu *MGInstantsCameraButtonMenu(void) {
     UIDeferredMenuElement *deferred =
         [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-            completion(SPKInstantsCameraButtonMenuGroups());
+            completion(MGInstantsCameraButtonMenuGroups());
         }];
     return [UIMenu menuWithTitle:@"" children:@[ deferred ]];
 }
 
-@implementation SPKInstantsGalleryButtonTarget
+@implementation MGInstantsGalleryButtonTarget
 + (instancetype)shared {
-    static SPKInstantsGalleryButtonTarget *target;
+    static MGInstantsGalleryButtonTarget *target;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        target = [[SPKInstantsGalleryButtonTarget alloc] init];
+        target = [[MGInstantsGalleryButtonTarget alloc] init];
     });
     return target;
 }
@@ -860,66 +860,66 @@ static UIMenu *SPKInstantsCameraButtonMenu(void) {
 - (void)buttonTapped:(UIButton *)sender {
     // Only reached on systems where the menu didn't take (it is the primary action
     // otherwise); rebuilding it here keeps the button from being a dead tap.
-    sender.menu = SPKInstantsCameraButtonMenu();
+    sender.menu = MGInstantsCameraButtonMenu();
 }
 @end
 
 // MARK: - Shared Builders
 
-BOOL SPKInstantsWindowWantsGalleryButton(UIWindow *window) {
-    return SPKInstantsWindowShowsCreationView(window) && !SPKInstantsWindowShowsSnapView(window);
+BOOL MGInstantsWindowWantsGalleryButton(UIWindow *window) {
+    return MGInstantsWindowShowsCreationView(window) && !MGInstantsWindowShowsSnapView(window);
 }
 
-UIView *SPKInstantsNewGalleryButtonHost(void) {
+UIView *MGInstantsNewGalleryButtonHost(void) {
     UIView *host = [[UIView alloc] init];
     host.clipsToBounds = NO;
 
-    SPKChromeCanvas *canvas = [[SPKChromeCanvas alloc] init];
+    MGChromeCanvas *canvas = [[MGChromeCanvas alloc] init];
     canvas.userInteractionEnabled = YES;
     [host addSubview:canvas];
-    SPKInstantsPinEdges(canvas, host);
+    MGInstantsPinEdges(canvas, host);
 
-    SPKInstantsGalleryButton *button = [SPKInstantsGalleryButton buttonWithType:UIButtonTypeSystem];
+    MGInstantsGalleryButton *button = [MGInstantsGalleryButton buttonWithType:UIButtonTypeSystem];
     button.translatesAutoresizingMaskIntoConstraints = NO;
     // The whole point of the merged button is its menu, so the menu *is* the tap.
     button.showsMenuAsPrimaryAction = YES;
-    button.menu = SPKInstantsCameraButtonMenu();
+    button.menu = MGInstantsCameraButtonMenu();
     button.adjustsImageWhenHighlighted = YES;
     button.tintColor = [UIColor whiteColor];
-    button.accessibilityLabel = SPKL(@"ABOUT_INFORMATION_SPARKLE_TITLE");
-    [button addTarget:[SPKInstantsGalleryButtonTarget shared]
+    button.accessibilityLabel = MGL(@"ABOUT_INFORMATION_MARTYGRAM_TITLE");
+    [button addTarget:[MGInstantsGalleryButtonTarget shared]
                   action:@selector(buttonTapped:)
         forControlEvents:UIControlEventTouchUpInside];
     [canvas.contentContainer addSubview:button];
-    SPKInstantsPinEdges(button, canvas.contentContainer);
-    objc_setAssociatedObject(host, kSPKInstantsGalleryButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGInstantsPinEdges(button, canvas.contentContainer);
+    objc_setAssociatedObject(host, kMGInstantsGalleryButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return host;
 }
 
-UIButton *SPKInstantsGalleryButtonInHost(UIView *host) {
-    UIButton *button = objc_getAssociatedObject(host, kSPKInstantsGalleryButtonKey);
+UIButton *MGInstantsGalleryButtonInHost(UIView *host) {
+    UIButton *button = objc_getAssociatedObject(host, kMGInstantsGalleryButtonKey);
     return [button isKindOfClass:UIButton.class] ? button : nil;
 }
 
-void SPKInstantsRefreshGalleryButtonHost(UIView *host) {
-    UIButton *button = objc_getAssociatedObject(host, kSPKInstantsGalleryButtonKey);
+void MGInstantsRefreshGalleryButtonHost(UIView *host) {
+    UIButton *button = objc_getAssociatedObject(host, kMGInstantsGalleryButtonKey);
     if (![button isKindOfClass:UIButton.class])
         return;
-    // The glyph follows the global "Open Menu Icon" choice, like every other Sparkle
+    // The glyph follows the global "Open Menu Icon" choice, like every other MartyGram
     // button whose tap opens a menu. Re-applied whenever that choice changes, so the
     // setting takes effect without recreating the button (or restarting).
-    NSString *iconName = SPKActionButtonOpenMenuIconName();
-    NSString *appliedIconName = objc_getAssociatedObject(button, kSPKInstantsGalleryIconKey);
+    NSString *iconName = MGActionButtonOpenMenuIconName();
+    NSString *appliedIconName = objc_getAssociatedObject(button, kMGInstantsGalleryIconKey);
     if (![appliedIconName isEqualToString:iconName]) {
-        UIImage *image = [SPKAssetUtils instagramIconNamed:iconName
+        UIImage *image = [MGAssetUtils instagramIconNamed:iconName
                                                  pointSize:24.0
                                              renderingMode:UIImageRenderingModeAlwaysTemplate];
         [button setImage:image forState:UIControlStateNormal];
-        objc_setAssociatedObject(button, kSPKInstantsGalleryIconKey, iconName, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(button, kMGInstantsGalleryIconKey, iconName, OBJC_ASSOCIATION_COPY_NONATOMIC);
     }
 }
 
-static BOOL SPKInstantsGalleryFrameMatches(UIView *view, CGRect frame) {
+static BOOL MGInstantsGalleryFrameMatches(UIView *view, CGRect frame) {
     if (![view isKindOfClass:UIView.class] || view.hidden || !view.superview)
         return NO;
     return ABS(CGRectGetMinX(view.frame) - CGRectGetMinX(frame)) < 0.5 &&
@@ -928,7 +928,7 @@ static BOOL SPKInstantsGalleryFrameMatches(UIView *view, CGRect frame) {
            ABS(CGRectGetHeight(view.frame) - CGRectGetHeight(frame)) < 0.5;
 }
 
-static UIView *SPKInstantsGalleryFallbackRightAnchor(UIView *header, UIView *host) {
+static UIView *MGInstantsGalleryFallbackRightAnchor(UIView *header, UIView *host) {
     CGFloat halfWidth = header.bounds.size.width / 2.0;
     UIView *anchor = nil;
     CGFloat minX = CGFLOAT_MAX;
@@ -948,10 +948,10 @@ static UIView *SPKInstantsGalleryFallbackRightAnchor(UIView *header, UIView *hos
     return anchor;
 }
 
-static CGRect SPKInstantsGalleryButtonFrame(UIView *header, UIView *host) {
+static CGRect MGInstantsGalleryButtonFrame(UIView *header, UIView *host) {
     CGFloat side = 44.0;
     CGFloat gap = 0.0;
-    UIView *anchor = SPKInstantsHeaderArchiveButton(header) ?: SPKInstantsGalleryFallbackRightAnchor(header, host);
+    UIView *anchor = MGInstantsHeaderArchiveButton(header) ?: MGInstantsGalleryFallbackRightAnchor(header, host);
 
     if (anchor) {
         return CGRectMake(CGRectGetMinX(anchor.frame) - side - gap,
@@ -966,95 +966,95 @@ static CGRect SPKInstantsGalleryButtonFrame(UIView *header, UIView *host) {
                       side);
 }
 
-static NSString *SPKInstantsGalleryFrameKey(UIView *header, UIView *anchor, CGRect frame) {
+static NSString *MGInstantsGalleryFrameKey(UIView *header, UIView *anchor, CGRect frame) {
     return [NSString stringWithFormat:@"%p|%@|%@",
                                       anchor ?: header,
                                       NSStringFromCGRect(anchor ? anchor.frame : CGRectZero),
                                       NSStringFromCGRect(frame)];
 }
 
-static void SPKRemoveInstantsGalleryButton(UIView *header) {
-    UIView *host = [header viewWithTag:kSPKInstantsGalleryButtonTag];
+static void MGRemoveInstantsGalleryButton(UIView *header) {
+    UIView *host = [header viewWithTag:kMGInstantsGalleryButtonTag];
     [host removeFromSuperview];
 }
 
-static void SPKInstantsInstallGalleryButton(UIView *header) {
-    SPK_PERF_SCOPE(@"InstantsGalleryUpload.placeButton");
+static void MGInstantsInstallGalleryButton(UIView *header) {
+    MG_PERF_SCOPE(@"InstantsGalleryUpload.placeButton");
     if (!header)
         return;
-    UIView *host = [header viewWithTag:kSPKInstantsGalleryButtonTag];
-    UIButton *button = [host isKindOfClass:UIView.class] ? objc_getAssociatedObject(host, kSPKInstantsGalleryButtonKey) : nil;
-    if (!SPKInstantsCameraButtonEnabled()) {
-        SPKRemoveInstantsGalleryButton(header);
+    UIView *host = [header viewWithTag:kMGInstantsGalleryButtonTag];
+    UIButton *button = [host isKindOfClass:UIView.class] ? objc_getAssociatedObject(host, kMGInstantsGalleryButtonKey) : nil;
+    if (!MGInstantsCameraButtonEnabled()) {
+        MGRemoveInstantsGalleryButton(header);
         return;
     }
 
-    if (!SPKInstantsHeaderHasVisibleCreationView(header) || SPKInstantsHeaderHasVisibleSnapView(header)) {
-        SPKRemoveInstantsGalleryButton(header);
+    if (!MGInstantsHeaderHasVisibleCreationView(header) || MGInstantsHeaderHasVisibleSnapView(header)) {
+        MGRemoveInstantsGalleryButton(header);
         return;
     }
 
-    if (![button isKindOfClass:SPKInstantsGalleryButton.class]) {
+    if (![button isKindOfClass:MGInstantsGalleryButton.class]) {
         [host removeFromSuperview];
-        host = SPKInstantsNewGalleryButtonHost();
-        host.tag = kSPKInstantsGalleryButtonTag;
+        host = MGInstantsNewGalleryButtonHost();
+        host.tag = kMGInstantsGalleryButtonTag;
         host.translatesAutoresizingMaskIntoConstraints = YES;
         [header addSubview:host];
     }
-    SPKInstantsRefreshGalleryButtonHost(host);
+    MGInstantsRefreshGalleryButtonHost(host);
 
-    UIView *anchor = SPKInstantsHeaderArchiveButton(header) ?: SPKInstantsGalleryFallbackRightAnchor(header, host);
-    CGRect frame = SPKInstantsGalleryButtonFrame(header, host);
-    NSString *frameKey = SPKInstantsGalleryFrameKey(header, anchor, frame);
-    NSString *previousFrameKey = objc_getAssociatedObject(host, kSPKInstantsGalleryFrameKey);
-    if ([previousFrameKey isEqualToString:frameKey] && SPKInstantsGalleryFrameMatches(host, frame)) {
+    UIView *anchor = MGInstantsHeaderArchiveButton(header) ?: MGInstantsGalleryFallbackRightAnchor(header, host);
+    CGRect frame = MGInstantsGalleryButtonFrame(header, host);
+    NSString *frameKey = MGInstantsGalleryFrameKey(header, anchor, frame);
+    NSString *previousFrameKey = objc_getAssociatedObject(host, kMGInstantsGalleryFrameKey);
+    if ([previousFrameKey isEqualToString:frameKey] && MGInstantsGalleryFrameMatches(host, frame)) {
         return;
     }
 
-    if (!SPKInstantsGalleryFrameMatches(host, frame)) {
+    if (!MGInstantsGalleryFrameMatches(host, frame)) {
         host.frame = frame;
     }
-    objc_setAssociatedObject(host, kSPKInstantsGalleryFrameKey, frameKey, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(host, kMGInstantsGalleryFrameKey, frameKey, OBJC_ASSOCIATION_COPY_NONATOMIC);
 
     host.hidden = NO;
     host.alpha = 1.0;
     [header bringSubviewToFront:host];
 }
 
-typedef void (*SPKInstantsCreationViewLayoutIMP)(id, SEL);
-typedef void (*SPKInstantsCreationViewMoveIMP)(id, SEL, id);
-typedef void (*SPKInstantsHeaderLayoutIMP)(id, SEL);
-typedef void (*SPKInstantsSetSampleDelegateIMP)(id, SEL, id, dispatch_queue_t);
+typedef void (*MGInstantsCreationViewLayoutIMP)(id, SEL);
+typedef void (*MGInstantsCreationViewMoveIMP)(id, SEL, id);
+typedef void (*MGInstantsHeaderLayoutIMP)(id, SEL);
+typedef void (*MGInstantsSetSampleDelegateIMP)(id, SEL, id, dispatch_queue_t);
 
-static SPKInstantsCreationViewLayoutIMP orig_creationViewLayoutSubviews = NULL;
-static SPKInstantsCreationViewMoveIMP orig_creationViewWillMoveToWindow = NULL;
-static SPKInstantsHeaderLayoutIMP orig_headerLayoutSubviews = NULL;
-static SPKInstantsSetSampleDelegateIMP orig_setSampleBufferDelegate = NULL;
+static MGInstantsCreationViewLayoutIMP orig_creationViewLayoutSubviews = NULL;
+static MGInstantsCreationViewMoveIMP orig_creationViewWillMoveToWindow = NULL;
+static MGInstantsHeaderLayoutIMP orig_headerLayoutSubviews = NULL;
+static MGInstantsSetSampleDelegateIMP orig_setSampleBufferDelegate = NULL;
 
 static void replaced_creationViewLayoutSubviews(id self, SEL _cmd) {
     if (orig_creationViewLayoutSubviews)
         orig_creationViewLayoutSubviews(self, _cmd);
     UIView *creationView = (UIView *)self;
-    if (SPKInstantsViewIsVisible(creationView)) {
-        sSPKInstantsVisibleCreationView = creationView;
-        if (sSPKInstantsPendingImage && SPKInstantsCreationViewIsPostCapture(creationView)) {
-            SPKInstantsClearPendingImageForCreationView(creationView);
+    if (MGInstantsViewIsVisible(creationView)) {
+        sMGInstantsVisibleCreationView = creationView;
+        if (sMGInstantsPendingImage && MGInstantsCreationViewIsPostCapture(creationView)) {
+            MGInstantsClearPendingImageForCreationView(creationView);
             return;
         }
-        UIView *header = SPKInstantsVisibleHeaderInWindow(SPKInstantsWindowForView(creationView));
+        UIView *header = MGInstantsVisibleHeaderInWindow(MGInstantsWindowForView(creationView));
         if (header)
-            SPKInstantsInstallGalleryButton(header);
+            MGInstantsInstallGalleryButton(header);
         else
-            SPKInstantsNavigationBarItemsSetNeedsUpdate();
+            MGInstantsNavigationBarItemsSetNeedsUpdate();
     }
 }
 
 static void replaced_creationViewWillMoveToWindow(id self, SEL _cmd, id window) {
-    if (!window && (sSPKInstantsPendingImage || [SPKInstantsVideoStreamer isArmed])) {
-        SPKInstantsClearPendingImageForCreationView((UIView *)self);
+    if (!window && (sMGInstantsPendingImage || [MGInstantsVideoStreamer isArmed])) {
+        MGInstantsClearPendingImageForCreationView((UIView *)self);
     }
-    if (!window && sSPKInstantsVisibleCreationView == (UIView *)self) {
-        sSPKInstantsVisibleCreationView = nil;
+    if (!window && sMGInstantsVisibleCreationView == (UIView *)self) {
+        sMGInstantsVisibleCreationView = nil;
     }
     if (orig_creationViewWillMoveToWindow)
         orig_creationViewWillMoveToWindow(self, _cmd, window);
@@ -1063,14 +1063,14 @@ static void replaced_creationViewWillMoveToWindow(id self, SEL _cmd, id window) 
 static void replaced_headerLayoutSubviews(id self, SEL _cmd) {
     if (orig_headerLayoutSubviews)
         orig_headerLayoutSubviews(self, _cmd);
-    SPKInstantsInstallGalleryButton((UIView *)self);
+    MGInstantsInstallGalleryButton((UIView *)self);
 }
 
 static void replaced_setSampleBufferDelegate(id self, SEL _cmd, id delegate, dispatch_queue_t queue) {
-    if (delegate && SPKInstantsCameraButtonEnabled() && ![delegate isKindOfClass:SPKInstantsVideoBufferInjector.class]) {
-        SPKInstantsVideoBufferInjector *injector = [[SPKInstantsVideoBufferInjector alloc] init];
+    if (delegate && MGInstantsCameraButtonEnabled() && ![delegate isKindOfClass:MGInstantsVideoBufferInjector.class]) {
+        MGInstantsVideoBufferInjector *injector = [[MGInstantsVideoBufferInjector alloc] init];
         injector.realDelegate = delegate;
-        objc_setAssociatedObject(self, kSPKInstantsVideoInjectorKey, injector, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self, kMGInstantsVideoInjectorKey, injector, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (orig_setSampleBufferDelegate)
             orig_setSampleBufferDelegate(self, _cmd, injector, queue);
         return;
@@ -1088,53 +1088,53 @@ static void replaced_setSampleBufferDelegate(id self, SEL _cmd, id delegate, dis
 // processor controller owns one), while didStart/StopRecording is the delegate
 // notification. `play`/`pause` are idempotent, so whichever fires first wins and
 // the other is a no-op rather than a rewind mid-take.
-static void SPKInstantsHandleRecordingStart(const char *signal) {
-    BOOL armed = [SPKInstantsVideoStreamer isArmed];
-    SPKLog(@"Instants", @"[Sparkle] record start via %s (armed=%d)", signal, armed);
-    if (SPKInstantsCameraButtonEnabled() && armed) {
-        [SPKInstantsVideoStreamer play];
+static void MGInstantsHandleRecordingStart(const char *signal) {
+    BOOL armed = [MGInstantsVideoStreamer isArmed];
+    MGLog(@"Instants", @"[MartyGram] record start via %s (armed=%d)", signal, armed);
+    if (MGInstantsCameraButtonEnabled() && armed) {
+        [MGInstantsVideoStreamer play];
     }
 }
 
-static void SPKInstantsHandleRecordingEnd(const char *signal) {
-    BOOL armed = [SPKInstantsVideoStreamer isArmed];
-    SPKLog(@"Instants", @"[Sparkle] record end via %s (armed=%d)", signal, armed);
-    if (SPKInstantsCameraButtonEnabled() && armed) {
-        [SPKInstantsVideoStreamer pause];
+static void MGInstantsHandleRecordingEnd(const char *signal) {
+    BOOL armed = [MGInstantsVideoStreamer isArmed];
+    MGLog(@"Instants", @"[MartyGram] record end via %s (armed=%d)", signal, armed);
+    if (MGInstantsCameraButtonEnabled() && armed) {
+        [MGInstantsVideoStreamer pause];
     }
 }
 
 static void (*orig_didStartRecording)(id, SEL) = NULL;
 static void replaced_didStartRecording(id self, SEL _cmd) {
-    SPKInstantsHandleRecordingStart("IGCameraOptic.didStartRecording");
+    MGInstantsHandleRecordingStart("IGCameraOptic.didStartRecording");
     if (orig_didStartRecording)
         orig_didStartRecording(self, _cmd);
 }
 
 static void (*orig_didStopRecording)(id, SEL) = NULL;
 static void replaced_didStopRecording(id self, SEL _cmd) {
-    SPKInstantsHandleRecordingEnd("IGCameraOptic.didStopRecording");
+    MGInstantsHandleRecordingEnd("IGCameraOptic.didStopRecording");
     if (orig_didStopRecording)
         orig_didStopRecording(self, _cmd);
 }
 
 static void (*orig_startRecordingWithCompletion)(id, SEL, id, BOOL) = NULL;
 static void replaced_startRecordingWithCompletion(id self, SEL _cmd, id completion, BOOL echoCancellation) {
-    SPKInstantsHandleRecordingStart("FBCaptureCoordinator.startRecording");
+    MGInstantsHandleRecordingStart("FBCaptureCoordinator.startRecording");
     if (orig_startRecordingWithCompletion)
         orig_startRecordingWithCompletion(self, _cmd, completion, echoCancellation);
 }
 
 static void (*orig_stopRecordingWithCompletion)(id, SEL, id, id) = NULL;
 static void replaced_stopRecordingWithCompletion(id self, SEL _cmd, id completion, id queue) {
-    SPKInstantsHandleRecordingEnd("FBCaptureCoordinator.stopRecording");
+    MGInstantsHandleRecordingEnd("FBCaptureCoordinator.stopRecording");
     if (orig_stopRecordingWithCompletion)
         orig_stopRecordingWithCompletion(self, _cmd, completion, queue);
 }
 
 static void (*orig_cancelRecordingIfAny)(id, SEL) = NULL;
 static void replaced_cancelRecordingIfAny(id self, SEL _cmd) {
-    SPKInstantsHandleRecordingEnd("FBCaptureCoordinator.cancelRecording");
+    MGInstantsHandleRecordingEnd("FBCaptureCoordinator.cancelRecording");
     if (orig_cancelRecordingIfAny)
         orig_cancelRecordingIfAny(self, _cmd);
 }
@@ -1146,14 +1146,14 @@ static void replaced_cancelRecordingIfAny(id self, SEL _cmd) {
 static void (*orig_captureButtonLongPress)(id, SEL, id) = NULL;
 static void replaced_captureButtonLongPress(id self, SEL _cmd, id gesture) {
     if ([self isKindOfClass:UIView.class] && [gesture isKindOfClass:UIGestureRecognizer.class]) {
-        SPKInstantsVideoConfirmationHandleLongPress((UIView *)self, (UIGestureRecognizer *)gesture);
+        MGInstantsVideoConfirmationHandleLongPress((UIView *)self, (UIGestureRecognizer *)gesture);
     }
     UIGestureRecognizerState state = [(UIGestureRecognizer *)gesture state];
     if (state == UIGestureRecognizerStateBegan) {
-        SPKInstantsHandleRecordingStart("IGCameraCaptureButton.longPress");
+        MGInstantsHandleRecordingStart("IGCameraCaptureButton.longPress");
     } else if (state == UIGestureRecognizerStateEnded || state == UIGestureRecognizerStateCancelled ||
                state == UIGestureRecognizerStateFailed) {
-        SPKInstantsHandleRecordingEnd("IGCameraCaptureButton.longPress");
+        MGInstantsHandleRecordingEnd("IGCameraCaptureButton.longPress");
     }
     if (orig_captureButtonLongPress)
         orig_captureButtonLongPress(self, _cmd, gesture);
@@ -1170,7 +1170,7 @@ static void replaced_nativeShutterPress(id self, SEL _cmd, id gesture) {
         UIGestureRecognizerState state = [(UIGestureRecognizer *)gesture state];
         if (state == UIGestureRecognizerStateEnded || state == UIGestureRecognizerStateCancelled ||
             state == UIGestureRecognizerStateFailed) {
-            SPKInstantsHandleRecordingEnd("IGQuickSnapCaptureButton.press");
+            MGInstantsHandleRecordingEnd("IGQuickSnapCaptureButton.press");
         }
     }
     if (orig_nativeShutterPress)
@@ -1184,8 +1184,8 @@ static void replaced_nativeShutterPress(id self, SEL _cmd, id gesture) {
 // camera.
 static void (*orig_assetWriterStartSession)(id, SEL, CMTime) = NULL;
 static void replaced_assetWriterStartSession(id self, SEL _cmd, CMTime startTime) {
-    if ([SPKInstantsVideoStreamer isArmed])
-        SPKInstantsHandleRecordingStart("AVAssetWriter.startSession");
+    if ([MGInstantsVideoStreamer isArmed])
+        MGInstantsHandleRecordingStart("AVAssetWriter.startSession");
     if (orig_assetWriterStartSession)
         orig_assetWriterStartSession(self, _cmd, startTime);
 }
@@ -1195,97 +1195,97 @@ static void replaced_assetWriterStartSession(id self, SEL _cmd, CMTime startTime
 // churn while the handler remains gated by an armed injected video.
 static void (*orig_startRecordingToOutputFileURL)(id, SEL, id, id) = NULL;
 static void replaced_startRecordingToOutputFileURL(id self, SEL _cmd, id fileURL, id delegate) {
-    SPKInstantsHandleRecordingStart("AVCaptureMovieFileOutput.startRecording");
+    MGInstantsHandleRecordingStart("AVCaptureMovieFileOutput.startRecording");
     if (orig_startRecordingToOutputFileURL)
         orig_startRecordingToOutputFileURL(self, _cmd, fileURL, delegate);
 }
 
 static void (*orig_movieOutputStopRecording)(id, SEL) = NULL;
 static void replaced_movieOutputStopRecording(id self, SEL _cmd) {
-    SPKInstantsHandleRecordingEnd("AVCaptureMovieFileOutput.stopRecording");
+    MGInstantsHandleRecordingEnd("AVCaptureMovieFileOutput.stopRecording");
     if (orig_movieOutputStopRecording)
         orig_movieOutputStopRecording(self, _cmd);
 }
 
-static void SPKHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
+static void MGHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     Method method = cls ? class_getInstanceMethod(cls, selector) : NULL;
     if (!cls || !method) {
-        SPKLog(@"Instants", @"[Sparkle] Missing hook target %s %@", className, NSStringFromSelector(selector));
+        MGLog(@"Instants", @"[MartyGram] Missing hook target %s %@", className, NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(cls, selector, replacement, original);
 }
 
-extern "C" void SPKInstallInstantsGalleryUploadHooksIfEnabled(void) {
+extern "C" void MGInstallInstantsGalleryUploadHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKInstallInstantsModeViewHooks();
-        SPKHookInstanceMethod("_TtC29IGQuickSnapCreationController23IGQuickSnapCreationView",
+        MGInstallInstantsModeViewHooks();
+        MGHookInstanceMethod("_TtC29IGQuickSnapCreationController23IGQuickSnapCreationView",
                               @selector(layoutSubviews),
                               (IMP)replaced_creationViewLayoutSubviews,
                               (IMP *)&orig_creationViewLayoutSubviews);
-        SPKHookInstanceMethod("_TtC29IGQuickSnapCreationController23IGQuickSnapCreationView",
+        MGHookInstanceMethod("_TtC29IGQuickSnapCreationController23IGQuickSnapCreationView",
                               @selector(willMoveToWindow:),
                               (IMP)replaced_creationViewWillMoveToWindow,
                               (IMP *)&orig_creationViewWillMoveToWindow);
-        SPKHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController39IGQuickSnapNavigationV3HeaderButtonView",
+        MGHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController39IGQuickSnapNavigationV3HeaderButtonView",
                               @selector(layoutSubviews),
                               (IMP)replaced_headerLayoutSubviews,
                               (IMP *)&orig_headerLayoutSubviews);
-        SPKHookInstanceMethod("AVCaptureVideoDataOutput",
+        MGHookInstanceMethod("AVCaptureVideoDataOutput",
                               @selector(setSampleBufferDelegate:queue:),
                               (IMP)replaced_setSampleBufferDelegate,
                               (IMP *)&orig_setSampleBufferDelegate);
-        SPKHookInstanceMethod("IGCameraOpticVideoProcessorController",
+        MGHookInstanceMethod("IGCameraOpticVideoProcessorController",
                               @selector(didStartRecording),
                               (IMP)replaced_didStartRecording,
                               (IMP *)&orig_didStartRecording);
-        SPKHookInstanceMethod("IGCameraOpticVideoProcessorController",
+        MGHookInstanceMethod("IGCameraOpticVideoProcessorController",
                               @selector(didStopRecording),
                               (IMP)replaced_didStopRecording,
                               (IMP *)&orig_didStopRecording);
-        SPKHookInstanceMethod("FBCaptureCoordinator",
+        MGHookInstanceMethod("FBCaptureCoordinator",
                               @selector(startRecordingWithCompletion:enableEchoCancellation:),
                               (IMP)replaced_startRecordingWithCompletion,
                               (IMP *)&orig_startRecordingWithCompletion);
-        SPKHookInstanceMethod("FBCaptureCoordinator",
+        MGHookInstanceMethod("FBCaptureCoordinator",
                               @selector(stopRecordingWithCompletion:callbackQueue:),
                               (IMP)replaced_stopRecordingWithCompletion,
                               (IMP *)&orig_stopRecordingWithCompletion);
-        SPKHookInstanceMethod("FBCaptureCoordinator",
+        MGHookInstanceMethod("FBCaptureCoordinator",
                               @selector(cancelRecordingIfAny),
                               (IMP)replaced_cancelRecordingIfAny,
                               (IMP *)&orig_cancelRecordingIfAny);
-        SPKHookInstanceMethod("IGCameraCaptureButton",
+        MGHookInstanceMethod("IGCameraCaptureButton",
                               @selector(_longPress:),
                               (IMP)replaced_captureButtonLongPress,
                               (IMP *)&orig_captureButtonLongPress);
-        SPKHookInstanceMethod("_TtC24IGQuickSnapCaptureButton24IGQuickSnapCaptureButton",
+        MGHookInstanceMethod("_TtC24IGQuickSnapCaptureButton24IGQuickSnapCaptureButton",
                               @selector(handlePressGesture:),
                               (IMP)replaced_nativeShutterPress,
                               (IMP *)&orig_nativeShutterPress);
-        SPKHookInstanceMethod("AVAssetWriter",
+        MGHookInstanceMethod("AVAssetWriter",
                               @selector(startSessionAtSourceTime:),
                               (IMP)replaced_assetWriterStartSession,
                               (IMP *)&orig_assetWriterStartSession);
-        SPKHookInstanceMethod("AVCaptureMovieFileOutput",
+        MGHookInstanceMethod("AVCaptureMovieFileOutput",
                               @selector(startRecordingToOutputFileURL:recordingDelegate:),
                               (IMP)replaced_startRecordingToOutputFileURL,
                               (IMP *)&orig_startRecordingToOutputFileURL);
-        SPKHookInstanceMethod("AVCaptureMovieFileOutput",
+        MGHookInstanceMethod("AVCaptureMovieFileOutput",
                               @selector(stopRecording),
                               (IMP)replaced_movieOutputStopRecording,
                               (IMP *)&orig_movieOutputStopRecording);
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKInstantsVideoSendConfirmedNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGInstantsVideoSendConfirmedNotification
                                                           object:nil
                                                            queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(__unused NSNotification *note) {
-                                                          if ([SPKInstantsVideoStreamer isArmed]) {
-                                                              SPKInstantsClearPendingImageForCreationView(
-                                                                  sSPKInstantsVisibleCreationView);
+                                                          if ([MGInstantsVideoStreamer isArmed]) {
+                                                              MGInstantsClearPendingImageForCreationView(
+                                                                  sMGInstantsVisibleCreationView);
                                                           }
                                                       }];
-        SPKLog(@"Instants", @"[Sparkle] Instants gallery upload hooks installed");
+        MGLog(@"Instants", @"[MartyGram] Instants gallery upload hooks installed");
     });
 }

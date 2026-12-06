@@ -1,35 +1,35 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/Playback/SPKPlaybackPanel.h"
-#import "../../Shared/Stories/SPKStoryButtonPlacement.h"
-#import "../../Shared/Stories/SPKStoryDynamicRange.h"
-#import "../../Shared/UI/SPKChrome.h"
-#import "../../Shared/i18n/SPKStrings.h"
+#import "../../Shared/Playback/MGPlaybackPanel.h"
+#import "../../Shared/Stories/MGStoryButtonPlacement.h"
+#import "../../Shared/Stories/MGStoryDynamicRange.h"
+#import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/i18n/MGStrings.h"
 #import "../../Utils.h"
 
-static NSInteger const kSPKStoryPlaybackButtonTag = 926011;
+static NSInteger const kMGStoryPlaybackButtonTag = 926011;
 // The Story Audio Button's tag; the playback button sits beside it when shown.
-static NSInteger const kSPKStoryAudioButtonTag = 926004;
-static CGFloat const kSPKStoryPlaybackButtonSize = 44.0;
-static CGFloat const kSPKStoryPlaybackButtonSpacing = 4.0;
-static const void *kSPKStoryPlaybackSpeedLabelAssocKey = &kSPKStoryPlaybackSpeedLabelAssocKey;
-static const void *kSPKStoryPlaybackFooterObserverAssocKey = &kSPKStoryPlaybackFooterObserverAssocKey;
-static const void *kSPKStoryPlaybackPressPausedAssocKey = &kSPKStoryPlaybackPressPausedAssocKey;
+static NSInteger const kMGStoryAudioButtonTag = 926004;
+static CGFloat const kMGStoryPlaybackButtonSize = 44.0;
+static CGFloat const kMGStoryPlaybackButtonSpacing = 4.0;
+static const void *kMGStoryPlaybackSpeedLabelAssocKey = &kMGStoryPlaybackSpeedLabelAssocKey;
+static const void *kMGStoryPlaybackFooterObserverAssocKey = &kMGStoryPlaybackFooterObserverAssocKey;
+static const void *kMGStoryPlaybackPressPausedAssocKey = &kMGStoryPlaybackPressPausedAssocKey;
 
-// Set while Sparkle itself changes a player's speed, so the setter hook can tell
+// Set while MartyGram itself changes a player's speed, so the setter hook can tell
 // its own writes from Instagram resetting the speed to 1x.
-static BOOL sSPKStoryPlaybackApplyingSpeed = NO;
+static BOOL sMGStoryPlaybackApplyingSpeed = NO;
 
-static BOOL SPKStoryPlaybackEnabled(void) {
-    return SPKPlaybackControlsEnabled(SPKPlaybackSurfaceStories);
+static BOOL MGStoryPlaybackEnabled(void) {
+    return MGPlaybackControlsEnabled(MGPlaybackSurfaceStories);
 }
 
-static id SPKStoryPlaybackSend(id target, NSString *selectorName) {
+static id MGStoryPlaybackSend(id target, NSString *selectorName) {
     SEL selector = NSSelectorFromString(selectorName);
     if (!target || ![target respondsToSelector:selector])
         return nil;
@@ -40,7 +40,7 @@ static id SPKStoryPlaybackSend(id target, NSString *selectorName) {
     }
 }
 
-static NSHashTable<UIView *> *SPKStoryPlaybackLiveOverlays(void) {
+static NSHashTable<UIView *> *MGStoryPlaybackLiveOverlays(void) {
     static NSHashTable<UIView *> *table;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -54,7 +54,7 @@ static NSHashTable<UIView *> *SPKStoryPlaybackLiveOverlays(void) {
 /// Story video views (IGStoryVideoView, and IGStoryModernVideoView on older
 /// Instagram) share one playback surface; photo views have a speed setter but no
 /// clock, so the clock selectors are what identify a video.
-static BOOL SPKStoryPlaybackIsVideoView(id view) {
+static BOOL MGStoryPlaybackIsVideoView(id view) {
     return [view isKindOfClass:[UIView class]] &&
            [view respondsToSelector:@selector(currentTime)] &&
            [view respondsToSelector:@selector(duration)] &&
@@ -62,38 +62,38 @@ static BOOL SPKStoryPlaybackIsVideoView(id view) {
            [view respondsToSelector:NSSelectorFromString(@"setPlaybackSpeed:")];
 }
 
-static UIView *SPKStoryPlaybackFindVideoView(UIView *root, NSUInteger depth) {
+static UIView *MGStoryPlaybackFindVideoView(UIView *root, NSUInteger depth) {
     if (!root)
         return nil;
-    if (SPKStoryPlaybackIsVideoView(root))
+    if (MGStoryPlaybackIsVideoView(root))
         return root;
     if (depth >= 3)
         return nil;
     for (UIView *subview in root.subviews) {
-        UIView *found = SPKStoryPlaybackFindVideoView(subview, depth + 1);
+        UIView *found = MGStoryPlaybackFindVideoView(subview, depth + 1);
         if (found)
             return found;
     }
     return nil;
 }
 
-static UIView *SPKStoryPlaybackVideoViewForOverlay(UIView *overlayView) {
+static UIView *MGStoryPlaybackVideoViewForOverlay(UIView *overlayView) {
     if (!overlayView)
         return nil;
 
-    id mediaView = [SPKUtils getIvarForObj:overlayView name:"_mediaView"];
+    id mediaView = [MGUtils getIvarForObj:overlayView name:"_mediaView"];
     if (![mediaView isKindOfClass:[UIView class]]) {
-        id sectionController = SPKStoryPlaybackSend(overlayView, @"mediaOverlayDelegate");
-        mediaView = SPKStoryPlaybackSend(sectionController, @"mediaView");
+        id sectionController = MGStoryPlaybackSend(overlayView, @"mediaOverlayDelegate");
+        mediaView = MGStoryPlaybackSend(sectionController, @"mediaView");
     }
-    return [mediaView isKindOfClass:[UIView class]] ? SPKStoryPlaybackFindVideoView(mediaView, 0) : nil;
+    return [mediaView isKindOfClass:[UIView class]] ? MGStoryPlaybackFindVideoView(mediaView, 0) : nil;
 }
 
-static id SPKStoryPlaybackItem(UIView *videoView) {
-    return SPKStoryPlaybackSend(videoView, @"item");
+static id MGStoryPlaybackItem(UIView *videoView) {
+    return MGStoryPlaybackSend(videoView, @"item");
 }
 
-static double SPKStoryPlaybackReadDouble(id target, SEL selector) {
+static double MGStoryPlaybackReadDouble(id target, SEL selector) {
     if (!target || ![target respondsToSelector:selector])
         return 0.0;
     @try {
@@ -103,7 +103,7 @@ static double SPKStoryPlaybackReadDouble(id target, SEL selector) {
     }
 }
 
-static BOOL SPKStoryPlaybackIsPlaying(UIView *videoView) {
+static BOOL MGStoryPlaybackIsPlaying(UIView *videoView) {
     SEL selector = @selector(isPlaying);
     if (![videoView respondsToSelector:selector])
         return NO;
@@ -114,60 +114,60 @@ static BOOL SPKStoryPlaybackIsPlaying(UIView *videoView) {
     }
 }
 
-static BOOL SPKStoryPlaybackReachedEnd(UIView *videoView) {
-    double duration = SPKStoryPlaybackReadDouble(videoView, @selector(duration));
-    double current = SPKStoryPlaybackReadDouble(videoView, @selector(currentTime));
+static BOOL MGStoryPlaybackReachedEnd(UIView *videoView) {
+    double duration = MGStoryPlaybackReadDouble(videoView, @selector(duration));
+    double current = MGStoryPlaybackReadDouble(videoView, @selector(currentTime));
     // Players can still report playing for a beat after the last frame.
     return duration > 0.0 && current >= duration - 0.15;
 }
 
-static void SPKStoryPlaybackApplySpeed(UIView *videoView, double speed) {
+static void MGStoryPlaybackApplySpeed(UIView *videoView, double speed) {
     SEL selector = NSSelectorFromString(@"setPlaybackSpeed:");
     if (![videoView respondsToSelector:selector])
         return;
-    sSPKStoryPlaybackApplyingSpeed = YES;
+    sMGStoryPlaybackApplyingSpeed = YES;
     @try {
         ((void (*)(id, SEL, double))objc_msgSend)(videoView, selector, speed);
     } @catch (__unused NSException *exception) {
     }
-    sSPKStoryPlaybackApplyingSpeed = NO;
+    sMGStoryPlaybackApplyingSpeed = NO;
 }
 
-static void SPKStoryPlaybackSyncSpeed(UIView *videoView) {
-    if (!SPKStoryPlaybackEnabled() || !SPKStoryPlaybackIsVideoView(videoView))
+static void MGStoryPlaybackSyncSpeed(UIView *videoView) {
+    if (!MGStoryPlaybackEnabled() || !MGStoryPlaybackIsVideoView(videoView))
         return;
-    double wanted = SPKPlaybackSpeedEffective(SPKPlaybackSurfaceStories, SPKStoryPlaybackItem(videoView));
-    double current = SPKStoryPlaybackReadDouble(videoView, NSSelectorFromString(@"playbackSpeed"));
+    double wanted = MGPlaybackSpeedEffective(MGPlaybackSurfaceStories, MGStoryPlaybackItem(videoView));
+    double current = MGStoryPlaybackReadDouble(videoView, NSSelectorFromString(@"playbackSpeed"));
     if (current <= 0.0 || fabs(current - wanted) > 0.001)
-        SPKStoryPlaybackApplySpeed(videoView, wanted);
+        MGStoryPlaybackApplySpeed(videoView, wanted);
 }
 
-static id SPKStoryPlaybackSectionContext(UIView *overlayView) {
-    return SPKStoryPlaybackSend(overlayView, @"currentSectionContext") ?: SPKStoryPlaybackSend(overlayView, @"sectionContext");
+static id MGStoryPlaybackSectionContext(UIView *overlayView) {
+    return MGStoryPlaybackSend(overlayView, @"currentSectionContext") ?: MGStoryPlaybackSend(overlayView, @"sectionContext");
 }
 
 /// Instagram's story gesture executor, the class that turns a press on the story
 /// into a pause and its release into a resume. Newer versions pick it per section
 /// (ads use their own); older ones have a single executor class.
-static Class SPKStoryPlaybackGestureExecutor(id sectionContext) {
-    id executor = SPKStoryPlaybackSend(sectionContext, @"gestureExecutor");
+static Class MGStoryPlaybackGestureExecutor(id sectionContext) {
+    id executor = MGStoryPlaybackSend(sectionContext, @"gestureExecutor");
     if (executor && object_isClass(executor))
         return (Class)executor;
-    return SPKResolveIGClass(@"IGStoryGestureHandlerExecutor.IGStoryGestureHandlerExecutor", nil);
+    return MGResolveIGClass(@"IGStoryGestureHandlerExecutor.IGStoryGestureHandlerExecutor", nil);
 }
 
 /// Pauses or resumes a story through the same executor calls a finger press
 /// makes, so the progress bar, auto-advance timer and player all stay in step.
 /// The viewer's own pause toggle is an empty stub on current versions.
-static BOOL SPKStoryPlaybackSetPressedPause(UIView *overlayView, BOOL paused) {
-    id sectionContext = SPKStoryPlaybackSectionContext(overlayView);
-    Class executor = SPKStoryPlaybackGestureExecutor(sectionContext);
+static BOOL MGStoryPlaybackSetPressedPause(UIView *overlayView, BOOL paused) {
+    id sectionContext = MGStoryPlaybackSectionContext(overlayView);
+    Class executor = MGStoryPlaybackGestureExecutor(sectionContext);
     if (!sectionContext || !executor)
         return NO;
 
     // Pausing goes through the long-press path, which on some Instagram builds
     // also fades the story chrome. The overlay hooks keep it visible while set.
-    objc_setAssociatedObject(overlayView, kSPKStoryPlaybackPressPausedAssocKey, paused ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(overlayView, kMGStoryPlaybackPressPausedAssocKey, paused ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     @try {
         if (paused) {
             SEL selector = NSSelectorFromString(@"performBeginPressing:region:gesture:tapPoint:");
@@ -185,7 +185,7 @@ static BOOL SPKStoryPlaybackSetPressedPause(UIView *overlayView, BOOL paused) {
             ((void (*)(id, SEL, id))objc_msgSend)(executor, selector, sectionContext);
         }
     } @catch (NSException *exception) {
-        SPKLog(@"StoryPlayback", @"Executor %@ failed: %@", paused ? @"pause" : @"resume", exception);
+        MGLog(@"StoryPlayback", @"Executor %@ failed: %@", paused ? @"pause" : @"resume", exception);
         return NO;
     }
     return YES;
@@ -193,49 +193,49 @@ static BOOL SPKStoryPlaybackSetPressedPause(UIView *overlayView, BOOL paused) {
 
 /// True while the panel holds the story paused. A pause released some other way
 /// (a tap on the story, a story change) leaves the video playing, which clears it.
-static BOOL SPKStoryPlaybackPressPauseActive(UIView *overlayView) {
-    if (!objc_getAssociatedObject(overlayView, kSPKStoryPlaybackPressPausedAssocKey))
+static BOOL MGStoryPlaybackPressPauseActive(UIView *overlayView) {
+    if (!objc_getAssociatedObject(overlayView, kMGStoryPlaybackPressPausedAssocKey))
         return NO;
-    UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlayView);
-    if (videoView && SPKStoryPlaybackIsPlaying(videoView)) {
-        objc_setAssociatedObject(overlayView, kSPKStoryPlaybackPressPausedAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlayView);
+    if (videoView && MGStoryPlaybackIsPlaying(videoView)) {
+        objc_setAssociatedObject(overlayView, kMGStoryPlaybackPressPausedAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return NO;
     }
     return YES;
 }
 
-static void SPKStoryPlaybackWaitForSeek(UIView *videoView, double time, NSUInteger attempt, void (^completion)(void)) {
+static void MGStoryPlaybackWaitForSeek(UIView *videoView, double time, NSUInteger attempt, void (^completion)(void)) {
     __weak UIView *weakVideoView = videoView;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         UIView *strongVideoView = weakVideoView;
-        double current = SPKStoryPlaybackReadDouble(strongVideoView, @selector(currentTime));
+        double current = MGStoryPlaybackReadDouble(strongVideoView, @selector(currentTime));
         if (!strongVideoView || fabs(current - time) < 0.5 || attempt >= 15) {
             completion();
             return;
         }
-        SPKStoryPlaybackWaitForSeek(strongVideoView, time, attempt + 1, completion);
+        MGStoryPlaybackWaitForSeek(strongVideoView, time, attempt + 1, completion);
     });
 }
 
-static SPKPlaybackTarget *SPKStoryPlaybackTargetForOverlay(UIView *overlayView) {
+static MGPlaybackTarget *MGStoryPlaybackTargetForOverlay(UIView *overlayView) {
     __weak UIView *weakOverlay = overlayView;
-    SPKPlaybackTarget *target = [SPKPlaybackTarget new];
+    MGPlaybackTarget *target = [MGPlaybackTarget new];
     target.isAvailable = ^BOOL {
         UIView *overlay = weakOverlay;
-        return overlay.window && SPKStoryPlaybackEnabled() && SPKStoryPlaybackVideoViewForOverlay(overlay) != nil;
+        return overlay.window && MGStoryPlaybackEnabled() && MGStoryPlaybackVideoViewForOverlay(overlay) != nil;
     };
     target.currentTime = ^double {
-        return SPKStoryPlaybackReadDouble(SPKStoryPlaybackVideoViewForOverlay(weakOverlay), @selector(currentTime));
+        return MGStoryPlaybackReadDouble(MGStoryPlaybackVideoViewForOverlay(weakOverlay), @selector(currentTime));
     };
     target.duration = ^double {
-        return SPKStoryPlaybackReadDouble(SPKStoryPlaybackVideoViewForOverlay(weakOverlay), @selector(duration));
+        return MGStoryPlaybackReadDouble(MGStoryPlaybackVideoViewForOverlay(weakOverlay), @selector(duration));
     };
     target.isPlaying = ^BOOL {
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(weakOverlay);
-        return SPKStoryPlaybackIsPlaying(videoView) && !SPKStoryPlaybackReachedEnd(videoView);
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(weakOverlay);
+        return MGStoryPlaybackIsPlaying(videoView) && !MGStoryPlaybackReachedEnd(videoView);
     };
     target.seek = ^(double time, void (^completion)(void)) {
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(weakOverlay);
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(weakOverlay);
         SEL precise = @selector(seekToTime:shouldUsePreciseTime:trigger:);
         @try {
             if ([videoView respondsToSelector:precise]) {
@@ -246,14 +246,14 @@ static SPKPlaybackTarget *SPKStoryPlaybackTargetForOverlay(UIView *overlayView) 
         } @catch (__unused NSException *exception) {
         }
         // The story view offers no seek callback, so watch the clock reach the target.
-        SPKStoryPlaybackWaitForSeek(videoView, time, 0, completion);
+        MGStoryPlaybackWaitForSeek(videoView, time, 0, completion);
     };
     target.togglePlayback = ^{
         UIView *overlay = weakOverlay;
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlay);
-        if (SPKStoryPlaybackReachedEnd(videoView)) {
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlay);
+        if (MGStoryPlaybackReachedEnd(videoView)) {
             // A finished story (auto-advance off) replays from the start.
-            SPKStoryPlaybackSetPressedPause(overlay, NO);
+            MGStoryPlaybackSetPressedPause(overlay, NO);
             @try {
                 if ([videoView respondsToSelector:@selector(seekToBeginning)])
                     ((void (*)(id, SEL))objc_msgSend)(videoView, @selector(seekToBeginning));
@@ -263,41 +263,41 @@ static SPKPlaybackTarget *SPKStoryPlaybackTargetForOverlay(UIView *overlayView) 
             }
             return;
         }
-        BOOL playing = SPKStoryPlaybackIsPlaying(videoView);
-        if (!SPKStoryPlaybackSetPressedPause(overlay, playing))
-            SPKLog(@"StoryPlayback", @"No gesture executor for %@", NSStringFromClass([SPKStoryPlaybackSectionContext(overlay) class]));
+        BOOL playing = MGStoryPlaybackIsPlaying(videoView);
+        if (!MGStoryPlaybackSetPressedPause(overlay, playing))
+            MGLog(@"StoryPlayback", @"No gesture executor for %@", NSStringFromClass([MGStoryPlaybackSectionContext(overlay) class]));
     };
     target.resumeAfterSeek = ^{
         UIView *overlay = weakOverlay;
         // A pause the panel holds is intentional; only a stalled player is restarted.
-        if (objc_getAssociatedObject(overlay, kSPKStoryPlaybackPressPausedAssocKey))
+        if (objc_getAssociatedObject(overlay, kMGStoryPlaybackPressPausedAssocKey))
             return;
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlay);
-        if (SPKStoryPlaybackReachedEnd(videoView) || ![videoView respondsToSelector:@selector(play)])
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlay);
+        if (MGStoryPlaybackReachedEnd(videoView) || ![videoView respondsToSelector:@selector(play)])
             return;
-        SPKLog(@"StoryPlayback", @"Restarting playback stalled after seek");
+        MGLog(@"StoryPlayback", @"Restarting playback stalled after seek");
         @try {
             ((void (*)(id, SEL))objc_msgSend)(videoView, @selector(play));
         } @catch (__unused NSException *exception) {
         }
     };
     target.speedItem = ^id {
-        return SPKStoryPlaybackItem(SPKStoryPlaybackVideoViewForOverlay(weakOverlay));
+        return MGStoryPlaybackItem(MGStoryPlaybackVideoViewForOverlay(weakOverlay));
     };
     target.applySpeed = ^(double speed) {
-        SPKStoryPlaybackApplySpeed(SPKStoryPlaybackVideoViewForOverlay(weakOverlay), speed);
+        MGStoryPlaybackApplySpeed(MGStoryPlaybackVideoViewForOverlay(weakOverlay), speed);
     };
     return target;
 }
 
 // MARK: - Button
 
-@interface SPKStoryPlaybackFooterObserver : NSObject
+@interface MGStoryPlaybackFooterObserver : NSObject
 @property (nonatomic, weak) UIView *overlayView;
 @property (nonatomic, weak) UIView *footerView;
 @end
 
-@implementation SPKStoryPlaybackFooterObserver
+@implementation MGStoryPlaybackFooterObserver
 - (void)observeFooter:(UIView *)footerView {
     if (self.footerView == footerView)
         return;
@@ -323,7 +323,7 @@ static SPKPlaybackTarget *SPKStoryPlaybackTargetForOverlay(UIView *overlayView) 
                       ofObject:(id)object
                         change:(NSDictionary<NSKeyValueChangeKey, id> *)change
                        context:(void *)context {
-    UIView *button = [self.overlayView viewWithTag:kSPKStoryPlaybackButtonTag];
+    UIView *button = [self.overlayView viewWithTag:kMGStoryPlaybackButtonTag];
     if (button && [object isKindOfClass:[UIView class]])
         button.alpha = ((UIView *)object).alpha;
 }
@@ -333,25 +333,25 @@ static SPKPlaybackTarget *SPKStoryPlaybackTargetForOverlay(UIView *overlayView) 
 }
 @end
 
-static UIImage *SPKStoryPlaybackGlyph(void) {
-    return [SPKAssetUtils resolvedImageNamed:@"playback"
+static UIImage *MGStoryPlaybackGlyph(void) {
+    return [MGAssetUtils resolvedImageNamed:@"playback"
                           fallbackSystemName:@"speedometer"
                                    pointSize:24.0
                                       weight:UIImageSymbolWeightRegular
-                                      source:SPKResolvedImageSourceInstagramIcon
+                                      source:MGResolvedImageSourceInstagramIcon
                                renderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
-static void SPKStoryPlaybackUpdateButtonContent(SPKChromeButton *button, UIView *videoView) {
-    double speed = SPKPlaybackSpeedEffective(SPKPlaybackSurfaceStories, SPKStoryPlaybackItem(videoView));
-    BOOL normal = SPKPlaybackSpeedIsNormal(speed);
+static void MGStoryPlaybackUpdateButtonContent(MGChromeButton *button, UIView *videoView) {
+    double speed = MGPlaybackSpeedEffective(MGPlaybackSurfaceStories, MGStoryPlaybackItem(videoView));
+    BOOL normal = MGPlaybackSpeedIsNormal(speed);
 
-    UILabel *label = objc_getAssociatedObject(button, kSPKStoryPlaybackSpeedLabelAssocKey);
+    UILabel *label = objc_getAssociatedObject(button, kMGStoryPlaybackSpeedLabelAssocKey);
     if (!label) {
         label = [UILabel new];
         // Sized to sit with the neighbouring 24pt glyphs; longer values like
         // "1.25×" shrink to fit the 44pt button.
-        label.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightBold]; // spk-font-fixed: stands in for a 24pt glyph in a 44pt button
+        label.font = [UIFont systemFontOfSize:17.0 weight:UIFontWeightBold]; // mg-font-fixed: stands in for a 24pt glyph in a 44pt button
         label.textAlignment = NSTextAlignmentCenter;
         label.adjustsFontSizeToFitWidth = YES;
         label.minimumScaleFactor = 0.6;
@@ -362,18 +362,18 @@ static void SPKStoryPlaybackUpdateButtonContent(SPKChromeButton *button, UIView 
             [label.centerYAnchor constraintEqualToAnchor:button.chromeAnchorView.centerYAnchor],
             [label.widthAnchor constraintLessThanOrEqualToAnchor:button.chromeAnchorView.widthAnchor constant:-4.0],
         ]];
-        objc_setAssociatedObject(button, kSPKStoryPlaybackSpeedLabelAssocKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGStoryPlaybackSpeedLabelAssocKey, label, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (!button.iconView.image)
-        button.iconView.image = SPKStoryPlaybackGlyph();
+        button.iconView.image = MGStoryPlaybackGlyph();
     button.iconView.hidden = !normal;
     label.hidden = normal;
-    label.text = normal ? nil : SPKPlaybackSpeedLabel(speed);
+    label.text = normal ? nil : MGPlaybackSpeedLabel(speed);
     // Same tint as the glyph, EDR-lifted on HDR stories; the label's layer has to
     // opt in too or the extended-range white clamps to SDR.
     label.textColor = button.iconTint ?: UIColor.whiteColor;
-    SPKChromeEnableExtendedDynamicRangeContent(label);
+    MGChromeEnableExtendedDynamicRangeContent(label);
     // Mirror the glyph's drop shadow so the text stays legible over bright
     // stories and matches the neighbouring controls.
     CALayer *glyphLayer = button.iconView.layer;
@@ -382,124 +382,124 @@ static void SPKStoryPlaybackUpdateButtonContent(SPKChromeButton *button, UIView 
     label.layer.shadowRadius = glyphLayer.shadowRadius;
     label.layer.shadowOffset = glyphLayer.shadowOffset;
     label.layer.masksToBounds = NO;
-    button.accessibilityValue = SPKPlaybackSpeedLabel(speed);
+    button.accessibilityValue = MGPlaybackSpeedLabel(speed);
 }
 
-static void SPKStoryPlaybackRemoveButton(UIView *overlayView) {
-    UIView *button = [overlayView viewWithTag:kSPKStoryPlaybackButtonTag];
+static void MGStoryPlaybackRemoveButton(UIView *overlayView) {
+    UIView *button = [overlayView viewWithTag:kMGStoryPlaybackButtonTag];
     if (!button)
         return;
-    if (SPKPlaybackPanelIsPresentedForAnchor(button))
-        SPKPlaybackPanelDismiss(YES);
+    if (MGPlaybackPanelIsPresentedForAnchor(button))
+        MGPlaybackPanelDismiss(YES);
     [button removeFromSuperview];
 }
 
-static CGRect SPKStoryPlaybackButtonFrame(UIView *overlayView) {
-    CGRect floatingFrame = SPKStoryFloatingButtonFrame(overlayView, kSPKStoryPlaybackButtonSize);
+static CGRect MGStoryPlaybackButtonFrame(UIView *overlayView) {
+    CGRect floatingFrame = MGStoryFloatingButtonFrame(overlayView, kMGStoryPlaybackButtonSize);
     if (CGRectIsEmpty(floatingFrame))
         return CGRectZero;
 
     CGFloat x = MAX(6.0, overlayView.safeAreaInsets.left + 6.0);
-    UIView *audioButton = [overlayView viewWithTag:kSPKStoryAudioButtonTag];
+    UIView *audioButton = [overlayView viewWithTag:kMGStoryAudioButtonTag];
     if (audioButton && !audioButton.hidden && audioButton.superview == overlayView)
-        x = CGRectGetMaxX(audioButton.frame) + kSPKStoryPlaybackButtonSpacing;
-    return CGRectMake(x, CGRectGetMinY(floatingFrame), kSPKStoryPlaybackButtonSize, kSPKStoryPlaybackButtonSize);
+        x = CGRectGetMaxX(audioButton.frame) + kMGStoryPlaybackButtonSpacing;
+    return CGRectMake(x, CGRectGetMinY(floatingFrame), kMGStoryPlaybackButtonSize, kMGStoryPlaybackButtonSize);
 }
 
-static void SPKStoryPlaybackInstallButton(UIView *overlayView) {
+static void MGStoryPlaybackInstallButton(UIView *overlayView) {
     if (!overlayView)
         return;
 
-    [SPKStoryPlaybackLiveOverlays() addObject:overlayView];
-    UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlayView);
-    if (!SPKStoryPlaybackEnabled() || !videoView || SPKIsDirectVisualViewerAncestor(overlayView)) {
-        SPKStoryPlaybackRemoveButton(overlayView);
+    [MGStoryPlaybackLiveOverlays() addObject:overlayView];
+    UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlayView);
+    if (!MGStoryPlaybackEnabled() || !videoView || MGIsDirectVisualViewerAncestor(overlayView)) {
+        MGStoryPlaybackRemoveButton(overlayView);
         return;
     }
 
-    CGRect frame = SPKStoryPlaybackButtonFrame(overlayView);
+    CGRect frame = MGStoryPlaybackButtonFrame(overlayView);
     if (CGRectIsEmpty(frame))
         return;
 
-    SPKChromeButton *button = (SPKChromeButton *)[overlayView viewWithTag:kSPKStoryPlaybackButtonTag];
-    if (![button isKindOfClass:[SPKChromeButton class]]) {
+    MGChromeButton *button = (MGChromeButton *)[overlayView viewWithTag:kMGStoryPlaybackButtonTag];
+    if (![button isKindOfClass:[MGChromeButton class]]) {
         [button removeFromSuperview];
-        button = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:kSPKStoryPlaybackButtonSize];
-        button.tag = kSPKStoryPlaybackButtonTag;
+        button = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:kMGStoryPlaybackButtonSize];
+        button.tag = kMGStoryPlaybackButtonTag;
         button.adjustsImageWhenHighlighted = YES;
         button.showsMenuAsPrimaryAction = NO;
         button.clipsToBounds = NO;
-        button.iconView.image = SPKStoryPlaybackGlyph();
-        [button addTarget:overlayView action:@selector(spk_storyPlaybackButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
+        button.iconView.image = MGStoryPlaybackGlyph();
+        [button addTarget:overlayView action:@selector(mg_storyPlaybackButtonTapped:) forControlEvents:UIControlEventTouchUpInside];
         [overlayView addSubview:button];
     }
 
-    button.accessibilityLabel = SPKL(@"PLAYBACK_PANEL_OPEN_ACCESSIBILITY_LABEL");
+    button.accessibilityLabel = MGL(@"PLAYBACK_PANEL_OPEN_ACCESSIBILITY_LABEL");
     button.translatesAutoresizingMaskIntoConstraints = YES;
     if (!CGRectEqualToRect(button.frame, frame))
         button.frame = frame;
-    SPKApplyButtonStyle(button, SPKActionButtonSourceDirect);
-    SPKStoryApplyDynamicRangeToButton(button);
-    SPKStoryPlaybackUpdateButtonContent(button, videoView);
+    MGApplyButtonStyle(button, MGActionButtonSourceDirect);
+    MGStoryApplyDynamicRangeToButton(button);
+    MGStoryPlaybackUpdateButtonContent(button, videoView);
     [overlayView bringSubviewToFront:button];
 
-    SPKStoryPlaybackFooterObserver *observer = objc_getAssociatedObject(overlayView, kSPKStoryPlaybackFooterObserverAssocKey);
+    MGStoryPlaybackFooterObserver *observer = objc_getAssociatedObject(overlayView, kMGStoryPlaybackFooterObserverAssocKey);
     if (!observer) {
-        observer = [SPKStoryPlaybackFooterObserver new];
+        observer = [MGStoryPlaybackFooterObserver new];
         observer.overlayView = overlayView;
-        objc_setAssociatedObject(overlayView, kSPKStoryPlaybackFooterObserverAssocKey, observer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(overlayView, kMGStoryPlaybackFooterObserverAssocKey, observer, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    UIView *footer = [SPKUtils getIvarForObj:overlayView name:"_footerContainerView"];
+    UIView *footer = [MGUtils getIvarForObj:overlayView name:"_footerContainerView"];
     footer = [footer isKindOfClass:[UIView class]] ? footer : nil;
     [observer observeFooter:footer];
     button.alpha = footer ? footer.alpha : 1.0;
 }
 
-static void SPKStoryPlaybackRefreshAllOverlays(void) {
-    for (UIView *overlayView in SPKStoryPlaybackLiveOverlays().allObjects) {
-        SPKStoryPlaybackInstallButton(overlayView);
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlayView);
+static void MGStoryPlaybackRefreshAllOverlays(void) {
+    for (UIView *overlayView in MGStoryPlaybackLiveOverlays().allObjects) {
+        MGStoryPlaybackInstallButton(overlayView);
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlayView);
         if (videoView)
-            SPKStoryPlaybackSyncSpeed(videoView);
+            MGStoryPlaybackSyncSpeed(videoView);
     }
 }
 
-static void SPKStoryPlaybackRefreshSectionOverlay(id sectionController) {
-    UIView *overlayView = SPKStoryPlaybackSend(sectionController, @"overlayView");
+static void MGStoryPlaybackRefreshSectionOverlay(id sectionController) {
+    UIView *overlayView = MGStoryPlaybackSend(sectionController, @"overlayView");
     if (![overlayView isKindOfClass:[UIView class]])
         return;
     dispatch_async(dispatch_get_main_queue(), ^{
-        SPKStoryPlaybackInstallButton(overlayView);
-        UIView *videoView = SPKStoryPlaybackVideoViewForOverlay(overlayView);
+        MGStoryPlaybackInstallButton(overlayView);
+        UIView *videoView = MGStoryPlaybackVideoViewForOverlay(overlayView);
         if (videoView)
-            SPKStoryPlaybackSyncSpeed(videoView);
+            MGStoryPlaybackSyncSpeed(videoView);
     });
 }
 
 // MARK: - Hooks
 
-static void SPKStoryPlaybackFilterIncomingSpeed(id videoView, double *speed) {
+static void MGStoryPlaybackFilterIncomingSpeed(id videoView, double *speed) {
     // Instagram drops the player back to 1x when its hold-to-fast-forward ends
     // and when it reconfigures a reused view. Keep the chosen speed instead;
     // any other speed (its own 2x fast-forward) passes through untouched.
-    if (sSPKStoryPlaybackApplyingSpeed || !SPKPlaybackSpeedIsNormal(*speed) || !SPKStoryPlaybackEnabled())
+    if (sMGStoryPlaybackApplyingSpeed || !MGPlaybackSpeedIsNormal(*speed) || !MGStoryPlaybackEnabled())
         return;
-    double wanted = SPKPlaybackSpeedEffective(SPKPlaybackSurfaceStories, SPKStoryPlaybackItem(videoView));
-    if (!SPKPlaybackSpeedIsNormal(wanted))
+    double wanted = MGPlaybackSpeedEffective(MGPlaybackSurfaceStories, MGStoryPlaybackItem(videoView));
+    if (!MGPlaybackSpeedIsNormal(wanted))
         *speed = wanted;
 }
 
-%group SPKStoryVideoViewSpeedHooks
+%group MGStoryVideoViewSpeedHooks
 
 %hook IGStoryVideoView
 - (void)setPlaybackSpeed:(double)speed {
-    SPKStoryPlaybackFilterIncomingSpeed(self, &speed);
+    MGStoryPlaybackFilterIncomingSpeed(self, &speed);
     %orig(speed);
 }
 
 - (void)play {
     %orig;
-    SPKStoryPlaybackSyncSpeed((UIView *)self);
+    MGStoryPlaybackSyncSpeed((UIView *)self);
 }
 %end
 
@@ -507,36 +507,36 @@ static void SPKStoryPlaybackFilterIncomingSpeed(id videoView, double *speed) {
 
 // Older Instagram versions render some stories with a separate modern video view
 // class that is not a subclass of IGStoryVideoView.
-%group SPKStoryModernVideoViewSpeedHooks
+%group MGStoryModernVideoViewSpeedHooks
 
 %hook IGStoryModernVideoView
 - (void)setPlaybackSpeed:(double)speed {
-    SPKStoryPlaybackFilterIncomingSpeed(self, &speed);
+    MGStoryPlaybackFilterIncomingSpeed(self, &speed);
     %orig(speed);
 }
 
 - (void)play {
     %orig;
-    SPKStoryPlaybackSyncSpeed((UIView *)self);
+    MGStoryPlaybackSyncSpeed((UIView *)self);
 }
 %end
 
 %end
 
-%group SPKStoryPlaybackControlsHooks
+%group MGStoryPlaybackControlsHooks
 
 %hook IGStoryFullscreenOverlayView
 - (void)setChromeHidden:(BOOL)hidden {
-    if (hidden && SPKStoryPlaybackPressPauseActive((UIView *)self)) {
-        SPKLog(@"StoryPlayback", @"Kept chrome visible during panel pause");
+    if (hidden && MGStoryPlaybackPressPauseActive((UIView *)self)) {
+        MGLog(@"StoryPlayback", @"Kept chrome visible during panel pause");
         return;
     }
     %orig(hidden);
 }
 
 - (void)hideOverlaysExcludingSponsoredStory:(BOOL)excludingSponsoredStory {
-    if (SPKStoryPlaybackPressPauseActive((UIView *)self)) {
-        SPKLog(@"StoryPlayback", @"Kept overlays visible during panel pause");
+    if (MGStoryPlaybackPressPauseActive((UIView *)self)) {
+        MGLog(@"StoryPlayback", @"Kept overlays visible during panel pause");
         return;
     }
     %orig(excludingSponsoredStory);
@@ -544,33 +544,33 @@ static void SPKStoryPlaybackFilterIncomingSpeed(id videoView, double *speed) {
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"StoryPlaybackControls.layoutSubviews");
-    SPKStoryPlaybackInstallButton((UIView *)self);
+    MG_PERF_SCOPE(@"StoryPlaybackControls.layoutSubviews");
+    MGStoryPlaybackInstallButton((UIView *)self);
 }
 
-%new - (void)spk_storyPlaybackButtonTapped:(UIButton *)sender {
+%new - (void)mg_storyPlaybackButtonTapped:(UIButton *)sender {
     UIView *overlayView = (UIView *)self;
-    if (!SPKStoryPlaybackEnabled() || !SPKStoryPlaybackVideoViewForOverlay(overlayView))
+    if (!MGStoryPlaybackEnabled() || !MGStoryPlaybackVideoViewForOverlay(overlayView))
         return;
 
-    if (SPKPlaybackPanelIsPresentedForAnchor(sender)) {
-        SPKPlaybackPanelDismiss(YES);
+    if (MGPlaybackPanelIsPresentedForAnchor(sender)) {
+        MGPlaybackPanelDismiss(YES);
         return;
     }
     [[UISelectionFeedbackGenerator new] selectionChanged];
-    SPKPlaybackPanelPresent(sender, SPKPlaybackSurfaceStories, SPKStoryPlaybackTargetForOverlay(overlayView));
+    MGPlaybackPanelPresent(sender, MGPlaybackSurfaceStories, MGStoryPlaybackTargetForOverlay(overlayView));
 }
 %end
 
 %hook IGStoryFullscreenSectionController
 - (void)didUpdateToObject:(id)object {
     %orig(object);
-    SPKStoryPlaybackRefreshSectionOverlay(self);
+    MGStoryPlaybackRefreshSectionOverlay(self);
 }
 
 - (void)didSelectItemAtIndex:(long long)index {
     %orig(index);
-    SPKStoryPlaybackRefreshSectionOverlay(self);
+    MGStoryPlaybackRefreshSectionOverlay(self);
 }
 %end
 
@@ -583,34 +583,34 @@ static void SPKStoryPlaybackFilterIncomingSpeed(id videoView, double *speed) {
     // pushing a profile over it does not.
     if (controller.isBeingDismissed || controller.isMovingFromParentViewController ||
         container.isBeingDismissed || container.isMovingFromParentViewController) {
-        SPKPlaybackPanelDismiss(NO);
-        if (SPKPlaybackSpeedCurrentScope(SPKPlaybackSurfaceStories) != SPKPlaybackSpeedScopeAlways)
-            SPKPlaybackSpeedEndSession(SPKPlaybackSurfaceStories);
+        MGPlaybackPanelDismiss(NO);
+        if (MGPlaybackSpeedCurrentScope(MGPlaybackSurfaceStories) != MGPlaybackSpeedScopeAlways)
+            MGPlaybackSpeedEndSession(MGPlaybackSurfaceStories);
     }
 }
 %end
 
 %end
 
-extern "C" void SPKInstallStoryPlaybackControlsHooksIfEnabled(void) {
+extern "C" void MGInstallStoryPlaybackControlsHooksIfEnabled(void) {
     // Installed regardless of the preference: Stories preferences can be
     // account-scoped and toggled while a viewer is already on screen, and every
     // hook re-checks the preference at call time.
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKPlaybackSpeedDidChangeNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGPlaybackSpeedDidChangeNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(NSNotification *notification) {
-                                                          if ([notification.object integerValue] == SPKPlaybackSurfaceStories)
-                                                              SPKStoryPlaybackRefreshAllOverlays();
+                                                          if ([notification.object integerValue] == MGPlaybackSurfaceStories)
+                                                              MGStoryPlaybackRefreshAllOverlays();
                                                       }];
         if (NSClassFromString(@"IGStoryVideoView")) {
-            %init(SPKStoryVideoViewSpeedHooks);
+            %init(MGStoryVideoViewSpeedHooks);
         }
         if (NSClassFromString(@"IGStoryModernVideoView")) {
-            %init(SPKStoryModernVideoViewSpeedHooks);
+            %init(MGStoryModernVideoViewSpeedHooks);
         }
-        %init(SPKStoryPlaybackControlsHooks, IGStoryFullscreenSectionController = SPKStoryFullscreenSectionControllerClass());
+        %init(MGStoryPlaybackControlsHooks, IGStoryFullscreenSectionController = MGStoryFullscreenSectionControllerClass());
     });
 }

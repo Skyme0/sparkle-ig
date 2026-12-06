@@ -1,17 +1,17 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
 #import <objc/message.h>
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static NSString *const kSPKHideCommentGiftsButtonPref = @"general_comments_hide_gifts_button";
+static NSString *const kMGHideCommentGiftsButtonPref = @"general_comments_hide_gifts_button";
 
-static inline BOOL SPKHideCommentGiftsButtonEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKHideCommentGiftsButtonPref];
+static inline BOOL MGHideCommentGiftsButtonEnabled(void) {
+    return [MGUtils getBoolPref:kMGHideCommentGiftsButtonPref];
 }
 
-static BOOL SPKViewMatchesCommentGiftButton(UIView *view) {
+static BOOL MGViewMatchesCommentGiftButton(UIView *view) {
     if (![view isKindOfClass:[UIControl class]])
         return NO;
 
@@ -19,10 +19,10 @@ static BOOL SPKViewMatchesCommentGiftButton(UIView *view) {
     // name. accessibilityLabel ("Gifts button") is localized, so it's the fallback.
     // The primary code path finds this button via the composer's _giftButton /
     // _lazyGiftButton ivar; this matcher only gates the subtree-search fallback.
-    if ([SPKUtils control:(UIControl *)view hasTapActionContaining:@"gift"])
+    if ([MGUtils control:(UIControl *)view hasTapActionContaining:@"gift"])
         return YES;
     if ([view isKindOfClass:UIButton.class]) {
-        NSString *iconName = [SPKUtils igImageNameForImage:((UIButton *)view).currentImage];
+        NSString *iconName = [MGUtils igImageNameForImage:((UIButton *)view).currentImage];
         if ([iconName containsString:@"gift"])
             return YES;
     }
@@ -30,14 +30,14 @@ static BOOL SPKViewMatchesCommentGiftButton(UIView *view) {
     return [view.accessibilityLabel isEqualToString:@"Gifts button"];
 }
 
-static UIView *SPKCommentGiftButtonInView(UIView *view, NSUInteger depth) {
+static UIView *MGCommentGiftButtonInView(UIView *view, NSUInteger depth) {
     if (!view || depth > 8)
         return nil;
-    if (SPKViewMatchesCommentGiftButton(view))
+    if (MGViewMatchesCommentGiftButton(view))
         return view;
 
     for (UIView *subview in view.subviews) {
-        UIView *candidate = SPKCommentGiftButtonInView(subview, depth + 1);
+        UIView *candidate = MGCommentGiftButtonInView(subview, depth + 1);
         if (candidate)
             return candidate;
     }
@@ -45,42 +45,42 @@ static UIView *SPKCommentGiftButtonInView(UIView *view, NSUInteger depth) {
     return nil;
 }
 
-static UIView *SPKCommentGiftButtonFromCandidate(id candidate) {
+static UIView *MGCommentGiftButtonFromCandidate(id candidate) {
     if (![candidate isKindOfClass:[UIView class]])
         return nil;
 
     UIView *view = (UIView *)candidate;
-    if (SPKViewMatchesCommentGiftButton(view))
+    if (MGViewMatchesCommentGiftButton(view))
         return view;
 
-    UIView *nested = SPKCommentGiftButtonInView(view, 0);
+    UIView *nested = MGCommentGiftButtonInView(view, 0);
     return nested ?: view;
 }
 
-static UIView *SPKCommentComposerGiftButton(UIView *composerView) {
+static UIView *MGCommentComposerGiftButton(UIView *composerView) {
     for (NSString *ivarName in @[ @"_lazyGiftButton", @"_giftButton" ]) {
-        UIView *candidate = SPKCommentGiftButtonFromCandidate([SPKUtils getIvarForObj:composerView name:ivarName.UTF8String]);
+        UIView *candidate = MGCommentGiftButtonFromCandidate([MGUtils getIvarForObj:composerView name:ivarName.UTF8String]);
         if (candidate)
             return candidate;
     }
 
-    return SPKCommentGiftButtonInView(composerView, 0);
+    return MGCommentGiftButtonInView(composerView, 0);
 }
 
-static void SPKSetCommentComposerGiftButtonEnabled(id composerView, BOOL enabled) {
+static void MGSetCommentComposerGiftButtonEnabled(id composerView, BOOL enabled) {
     SEL selector = @selector(setGiftButtonEnabled:);
     if ([composerView respondsToSelector:selector]) {
         ((void (*)(id, SEL, BOOL))objc_msgSend)(composerView, selector, enabled);
     }
 }
 
-static void SPKHideCommentComposerGiftButton(UIView *composerView) {
-    if (!SPKHideCommentGiftsButtonEnabled())
+static void MGHideCommentComposerGiftButton(UIView *composerView) {
+    if (!MGHideCommentGiftsButtonEnabled())
         return;
 
-    SPKSetCommentComposerGiftButtonEnabled(composerView, NO);
+    MGSetCommentComposerGiftButtonEnabled(composerView, NO);
 
-    UIView *giftButton = SPKCommentComposerGiftButton(composerView);
+    UIView *giftButton = MGCommentComposerGiftButton(composerView);
     if (!giftButton)
         return;
 
@@ -89,8 +89,8 @@ static void SPKHideCommentComposerGiftButton(UIView *composerView) {
     giftButton.userInteractionEnabled = NO;
     giftButton.alpha = 0.0;
 
-    UIView *textView = [SPKUtils getIvarForObj:composerView name:"_growingTextView"];
-    UIView *backgroundView = [SPKUtils getIvarForObj:composerView name:"_roundedBackgroundImageView"];
+    UIView *textView = [MGUtils getIvarForObj:composerView name:"_growingTextView"];
+    UIView *backgroundView = [MGUtils getIvarForObj:composerView name:"_roundedBackgroundImageView"];
     if (![textView isKindOfClass:[UIView class]])
         return;
 
@@ -115,34 +115,34 @@ static void SPKHideCommentComposerGiftButton(UIView *composerView) {
     }
 }
 
-%group SPKHideCommentGiftsButtonHooks
+%group MGHideCommentGiftsButtonHooks
 
 %hook IGCommentComposerView
 
 - (void)setGiftButtonEnabled:(BOOL)enabled {
-    %orig(SPKHideCommentGiftsButtonEnabled() ? NO : enabled);
+    %orig(MGHideCommentGiftsButtonEnabled() ? NO : enabled);
 }
 
 - (BOOL)giftButtonEnabled {
-    if (SPKHideCommentGiftsButtonEnabled())
+    if (MGHideCommentGiftsButtonEnabled())
         return NO;
     return %orig;
 }
 
 - (void)layoutSubviews {
-    SPK_PERF_SCOPE(@"HideCommentGiftsButton.layoutSubviews");
-    if (SPKHideCommentGiftsButtonEnabled()) {
-        SPKSetCommentComposerGiftButtonEnabled(self, NO);
+    MG_PERF_SCOPE(@"HideCommentGiftsButton.layoutSubviews");
+    if (MGHideCommentGiftsButtonEnabled()) {
+        MGSetCommentComposerGiftButtonEnabled(self, NO);
     }
 
     %orig;
 
-    SPKHideCommentComposerGiftButton((UIView *)self);
+    MGHideCommentComposerGiftButton((UIView *)self);
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
-    if (SPKHideCommentGiftsButtonEnabled()) {
-        SPKSetCommentComposerGiftButtonEnabled(self, NO);
+    if (MGHideCommentGiftsButtonEnabled()) {
+        MGSetCommentComposerGiftButtonEnabled(self, NO);
     }
 
     return %orig(size);
@@ -152,9 +152,9 @@ static void SPKHideCommentComposerGiftButton(UIView *composerView) {
 
 %end
 
-extern "C" void SPKInstallHideCommentGiftsButtonHooksIfEnabled(void) {
+extern "C" void MGInstallHideCommentGiftsButtonHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideCommentGiftsButtonHooks);
+        %init(MGHideCommentGiftsButtonHooks);
     });
 }

@@ -1,17 +1,17 @@
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKInstallMessageSeenButtonHooksIfNeeded(void);
-void SPKInstallStorySeenButtonHooksIfNeeded(void);
-void SPKInstallStoryMentionsButtonHooksIfNeeded(void);
-void SPKInstallDirectVisualSeenButtonHooksIfNeeded(void);
+void MGInstallMessageSeenButtonHooksIfNeeded(void);
+void MGInstallStorySeenButtonHooksIfNeeded(void);
+void MGInstallStoryMentionsButtonHooksIfNeeded(void);
+void MGInstallDirectVisualSeenButtonHooksIfNeeded(void);
 #ifdef __cplusplus
 }
 #endif
 
-void SPKInstallSeenButtonHooksIfNeeded(void) {
-    SPKInstallMessageSeenButtonHooksIfNeeded();
-    SPKInstallStorySeenButtonHooksIfNeeded();
-    SPKInstallStoryMentionsButtonHooksIfNeeded();
-    SPKInstallDirectVisualSeenButtonHooksIfNeeded();
+void MGInstallSeenButtonHooksIfNeeded(void) {
+    MGInstallMessageSeenButtonHooksIfNeeded();
+    MGInstallStorySeenButtonHooksIfNeeded();
+    MGInstallStoryMentionsButtonHooksIfNeeded();
+    MGInstallDirectVisualSeenButtonHooksIfNeeded();
 }

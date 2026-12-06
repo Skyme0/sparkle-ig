@@ -1,4 +1,4 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
@@ -24,44 +24,44 @@
 // so the page is supplied from its page lookup and registered in its tab map,
 // which is where insets and refresh tint are driven from.
 
-static NSString *const kSPKProfileSavedTabPrefKey = @"profile_saved_tab";
-static const NSInteger kSPKProfileSavedTabType = 1000;
+static NSString *const kMGProfileSavedTabPrefKey = @"profile_saved_tab";
+static const NSInteger kMGProfileSavedTabType = 1000;
 // Placeholder shown while the page loads; Tagged's is a plain grid placeholder.
-static const NSInteger kSPKProfileSavedTabPlaceholderSourceType = 1;
+static const NSInteger kMGProfileSavedTabPlaceholderSourceType = 1;
 
 // Tabs are keyed by NSNumber types until 448 and by NSString tab IDs from 449.
-static NSString *const kSPKProfileSavedTabID = @"spk_saved";
-static id sSPKProfileSavedTabIdentifier;
+static NSString *const kMGProfileSavedTabID = @"mg_saved";
+static id sMGProfileSavedTabIdentifier;
 
-static id SPKProfileSavedTabIdentifier(void) {
-    return sSPKProfileSavedTabIdentifier ?: @(kSPKProfileSavedTabType);
+static id MGProfileSavedTabIdentifier(void) {
+    return sMGProfileSavedTabIdentifier ?: @(kMGProfileSavedTabType);
 }
 
-static BOOL SPKProfileSavedTabEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKProfileSavedTabPrefKey];
+static BOOL MGProfileSavedTabEnabled(void) {
+    return [MGUtils getBoolPref:kMGProfileSavedTabPrefKey];
 }
 
-static BOOL SPKIsProfileSavedTabIdentifier(id identifier) {
-    return identifier && [identifier isEqual:SPKProfileSavedTabIdentifier()];
+static BOOL MGIsProfileSavedTabIdentifier(id identifier) {
+    return identifier && [identifier isEqual:MGProfileSavedTabIdentifier()];
 }
 
 #pragma mark - Segment
 
-@interface SPKProfileSavedTabSegment : NSObject
+@interface MGProfileSavedTabSegment : NSObject
 @end
 
-@implementation SPKProfileSavedTabSegment
+@implementation MGProfileSavedTabSegment
 
 - (NSString *)title {
-    return SPKL(@"PROFILE_SAVED_TAB_SEGMENT_TITLE");
+    return MGL(@"PROFILE_SAVED_TAB_SEGMENT_TITLE");
 }
 
 - (NSString *)accessibilityLabel {
-    return SPKL(@"PROFILE_SAVED_TAB_SEGMENT_TITLE");
+    return MGL(@"PROFILE_SAVED_TAB_SEGMENT_TITLE");
 }
 
 - (NSString *)accessibilityIdentifier {
-    return @"spk_profile_saved_tab";
+    return @"mg_profile_saved_tab";
 }
 
 - (long long)rightAccessoryType {
@@ -73,35 +73,35 @@ static BOOL SPKIsProfileSavedTabIdentifier(id identifier) {
 }
 
 - (UIImage *)fallbackIcon {
-    return [SPKAssetUtils instagramIconNamed:@"save" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
+    return [MGAssetUtils instagramIconNamed:@"save" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 - (UIImage *)fallbackPrismActiveIcon {
-    return [SPKAssetUtils instagramIconNamed:@"save_filled" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
+    return [MGAssetUtils instagramIconNamed:@"save_filled" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 - (BOOL)isEqual:(id)object {
-    return [object isKindOfClass:[SPKProfileSavedTabSegment class]];
+    return [object isKindOfClass:[MGProfileSavedTabSegment class]];
 }
 
 - (NSUInteger)hash {
-    return (NSUInteger)kSPKProfileSavedTabType;
+    return (NSUInteger)kMGProfileSavedTabType;
 }
 
 @end
 
 #pragma mark - Tabs plugin
 
-static id sSPKProfileSavedTabPlaceholderSourceID;
+static id sMGProfileSavedTabPlaceholderSourceID;
 
 static id (*orig_eligibleTabIdentifiers)(id, SEL, id, id, BOOL, id, BOOL, BOOL, BOOL);
 static id hooked_eligibleTabIdentifiers(id self, SEL _cmd, id user, id userSession, BOOL isCurrentUser, id configuration, BOOL showReelsOnboardingTab, BOOL hideClipsTab, BOOL hasClipsDrafts) {
     id identifiers = orig_eligibleTabIdentifiers(self, _cmd, user, userSession, isCurrentUser, configuration, showReelsOnboardingTab, hideClipsTab, hasClipsDrafts);
-    if (!isCurrentUser || ![identifiers isKindOfClass:[NSArray class]] || !SPKProfileSavedTabEnabled())
+    if (!isCurrentUser || ![identifiers isKindOfClass:[NSArray class]] || !MGProfileSavedTabEnabled())
         return identifiers;
-    if ([identifiers containsObject:SPKProfileSavedTabIdentifier()])
+    if ([identifiers containsObject:MGProfileSavedTabIdentifier()])
         return identifiers;
-    return [identifiers arrayByAddingObject:SPKProfileSavedTabIdentifier()];
+    return [identifiers arrayByAddingObject:MGProfileSavedTabIdentifier()];
 }
 
 static id (*orig_segmentsForTabIdentifiers)(id, SEL, id, id);
@@ -109,7 +109,7 @@ static id hooked_segmentsForTabIdentifiers(id self, SEL _cmd, id identifiers, id
     if (![identifiers isKindOfClass:[NSArray class]])
         return orig_segmentsForTabIdentifiers(self, _cmd, identifiers, badge);
 
-    NSUInteger savedIndex = [identifiers indexOfObject:SPKProfileSavedTabIdentifier()];
+    NSUInteger savedIndex = [identifiers indexOfObject:MGProfileSavedTabIdentifier()];
     if (savedIndex == NSNotFound)
         return orig_segmentsForTabIdentifiers(self, _cmd, identifiers, badge);
 
@@ -123,26 +123,26 @@ static id hooked_segmentsForTabIdentifiers(id self, SEL _cmd, id identifiers, id
     // dropped or merged a tab and inserting would shift every tab after it.
     NSArray *nativeSegments = segments;
     if (nativeSegments.count != nativeIdentifiers.count) {
-        SPKLog(@"ProfileSavedTab", @"Segment count %lu does not match identifiers %lu; skipping", (unsigned long)nativeSegments.count, (unsigned long)nativeIdentifiers.count);
+        MGLog(@"ProfileSavedTab", @"Segment count %lu does not match identifiers %lu; skipping", (unsigned long)nativeSegments.count, (unsigned long)nativeIdentifiers.count);
         return segments;
     }
 
     NSMutableArray *result = [nativeSegments mutableCopy];
-    [result insertObject:[SPKProfileSavedTabSegment new] atIndex:MIN(savedIndex, result.count)];
+    [result insertObject:[MGProfileSavedTabSegment new] atIndex:MIN(savedIndex, result.count)];
     return result;
 }
 
 static long long (*orig_placeholderStyleForTabIdentifier)(id, SEL, id);
 static long long hooked_placeholderStyleForTabIdentifier(id self, SEL _cmd, id identifier) {
-    if (SPKIsProfileSavedTabIdentifier(identifier))
-        identifier = sSPKProfileSavedTabPlaceholderSourceID;
+    if (MGIsProfileSavedTabIdentifier(identifier))
+        identifier = sMGProfileSavedTabPlaceholderSourceID;
     return orig_placeholderStyleForTabIdentifier(self, _cmd, identifier);
 }
 
 #pragma mark - Page
 
-static UIViewController *SPKMakeProfileSavedTabPage(IGProfileViewController *profileController) {
-    IGUserSession *userSession = [SPKUtils getIvarForObj:profileController name:"_userSession"];
+static UIViewController *MGMakeProfileSavedTabPage(IGProfileViewController *profileController) {
+    IGUserSession *userSession = [MGUtils getIvarForObj:profileController name:"_userSession"];
     IGUser *user = [userSession isKindOfClass:NSClassFromString(@"IGUserSession")] ? userSession.user : nil;
     Class configurationClass = NSClassFromString(@"IGSavedMediaCollectionsOwnerDataSourceConfiguration");
     Class pageClass = NSClassFromString(@"IGSavedMediaCollectionsViewController");
@@ -150,7 +150,7 @@ static UIViewController *SPKMakeProfileSavedTabPage(IGProfileViewController *pro
         return nil;
 
     if (![configurationClass instancesRespondToSelector:@selector(initWithUser:andLauncherSet:showOnlyPublicCollections:)]) {
-        SPKLog(@"ProfileSavedTab", @"Saved collections configuration initializer unavailable");
+        MGLog(@"ProfileSavedTab", @"Saved collections configuration initializer unavailable");
         return nil;
     }
     IGSavedMediaCollectionsOwnerDataSourceConfiguration *configuration =
@@ -174,7 +174,7 @@ static UIViewController *SPKMakeProfileSavedTabPage(IGProfileViewController *pro
                                    disableFeedPreview:NO
                                                  type:0];
     } else {
-        SPKLog(@"ProfileSavedTab", @"Saved page initializer unavailable");
+        MGLog(@"ProfileSavedTab", @"Saved page initializer unavailable");
     }
     if (!page)
         return nil;
@@ -185,28 +185,28 @@ static UIViewController *SPKMakeProfileSavedTabPage(IGProfileViewController *pro
 }
 
 // Set while the Saved selection is being put back after a strip rebuild.
-static BOOL sSPKProfileSavedTabRestoring = NO;
+static BOOL sMGProfileSavedTabRestoring = NO;
 
-static BOOL SPKProfileSavedTabIsSelected(id profileController) {
-    id page = [SPKUtils getIvarForObj:profileController name:"_currentPageViewController"];
+static BOOL MGProfileSavedTabIsSelected(id profileController) {
+    id page = [MGUtils getIvarForObj:profileController name:"_currentPageViewController"];
     return [page isKindOfClass:NSClassFromString(@"IGSavedMediaCollectionsViewController")];
 }
 
-static BOOL SPKProfileSavedTabControlSelectsSaved(id profileController, id control) {
+static BOOL MGProfileSavedTabControlSelectsSaved(id profileController, id control) {
     if (![control respondsToSelector:@selector(selectedIndex)])
         return NO;
-    NSArray *identifiers = [SPKUtils getIvarForObj:profileController name:"_tabViewControllerIdentifiers"];
+    NSArray *identifiers = [MGUtils getIvarForObj:profileController name:"_tabViewControllerIdentifiers"];
     long long index = ((long long (*)(id, SEL))objc_msgSend)(control, @selector(selectedIndex));
     return [identifiers isKindOfClass:[NSArray class]] && index >= 0 && (NSUInteger)index < identifiers.count &&
-           SPKIsProfileSavedTabIdentifier(identifiers[(NSUInteger)index]);
+           MGIsProfileSavedTabIdentifier(identifiers[(NSUInteger)index]);
 }
 
 // Scrolls the Saved page so the profile header is fully collapsed and the strip
 // sits right under the navigation bar, the way re-tapping a native tab does: the
 // offset is set inside a short view animation so the header moves with it, and
 // the content is not padded, so a short page settles back once it is touched.
-static void SPKProfileSavedTabScrollToFullScreen(IGProfileViewController *profileController) {
-    id page = [SPKUtils getIvarForObj:profileController name:"_currentPageViewController"];
+static void MGProfileSavedTabScrollToFullScreen(IGProfileViewController *profileController) {
+    id page = [MGUtils getIvarForObj:profileController name:"_currentPageViewController"];
     UIScrollView *scrollView = [page respondsToSelector:@selector(scrollView)] ? [page scrollView] : nil;
     if (![scrollView isKindOfClass:[UIScrollView class]] || scrollView.isTracking || scrollView.isDragging || !profileController.isViewLoaded)
         return;
@@ -222,7 +222,7 @@ static void SPKProfileSavedTabScrollToFullScreen(IGProfileViewController *profil
     CGFloat safeTop = profileController.view.safeAreaInsets.top;
     CGFloat target = -(safeTop + obstructing + stripHeight);
 
-    SPKLog(@"ProfileSavedTab", @"Re-tap: safe %.1f obstructing %.1f strip %.1f target %.1f offset %.1f", safeTop, obstructing, stripHeight, target,
+    MGLog(@"ProfileSavedTab", @"Re-tap: safe %.1f obstructing %.1f strip %.1f target %.1f offset %.1f", safeTop, obstructing, stripHeight, target,
            scrollView.contentOffset.y);
     if (stripHeight <= 0 || fabs(scrollView.contentOffset.y - target) < 1.0)
         return;
@@ -238,12 +238,12 @@ static void SPKProfileSavedTabScrollToFullScreen(IGProfileViewController *profil
 // The profile gives its native pages a bottom inset that keeps the last row clear
 // of the tab bar, but the Saved page recomputes its own insets from its (empty)
 // preferred edge insets and drops it. Copy the bottom inset from a native page.
-static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewController *page) {
+static void MGProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewController *page) {
     id profileController = page.profileTabDelegate;
     if (![profileController isKindOfClass:NSClassFromString(@"IGProfileViewController")] || !page.isViewLoaded)
         return;
-    NSDictionary *pages = [SPKUtils getIvarForObj:profileController name:"_tabViewControllersForIdentifiers"];
-    if (![pages isKindOfClass:[NSDictionary class]] || pages[SPKProfileSavedTabIdentifier()] != page)
+    NSDictionary *pages = [MGUtils getIvarForObj:profileController name:"_tabViewControllersForIdentifiers"];
+    if (![pages isKindOfClass:[NSDictionary class]] || pages[MGProfileSavedTabIdentifier()] != page)
         return;
     UIScrollView *scrollView = [page respondsToSelector:@selector(scrollView)] ? [page scrollView] : nil;
     if (![scrollView isKindOfClass:[UIScrollView class]])
@@ -252,7 +252,7 @@ static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewControl
     UIScrollView *nativeScrollView = nil;
     for (id identifier in pages) {
         UIViewController *nativePage = pages[identifier];
-        if (SPKIsProfileSavedTabIdentifier(identifier) || ![nativePage respondsToSelector:@selector(scrollView)] || !nativePage.isViewLoaded)
+        if (MGIsProfileSavedTabIdentifier(identifier) || ![nativePage respondsToSelector:@selector(scrollView)] || !nativePage.isViewLoaded)
             continue;
         UIScrollView *candidate = [(id)nativePage scrollView];
         if ([candidate isKindOfClass:[UIScrollView class]]) {
@@ -277,18 +277,18 @@ static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewControl
     }
 }
 
-%group SPKProfileSavedTabPageHooks
+%group MGProfileSavedTabPageHooks
 
 %hook IGProfileViewController
 
 - (id)dynamicPageViewController:(id)pageController viewControllerForPageWithIdentifier:(id)identifier {
-    if (!SPKIsProfileSavedTabIdentifier(identifier))
+    if (!MGIsProfileSavedTabIdentifier(identifier))
         return %orig;
 
-    NSMutableDictionary *pages = [SPKUtils getIvarForObj:self name:"_tabViewControllersForIdentifiers"];
+    NSMutableDictionary *pages = [MGUtils getIvarForObj:self name:"_tabViewControllersForIdentifiers"];
     UIViewController *page = [pages isKindOfClass:[NSMutableDictionary class]] ? pages[identifier] : nil;
     if (![page isKindOfClass:NSClassFromString(@"IGSavedMediaCollectionsViewController")]) {
-        page = SPKMakeProfileSavedTabPage(self);
+        page = MGMakeProfileSavedTabPage(self);
         if (!page)
             return %orig;
         if ([pages isKindOfClass:[NSMutableDictionary class]])
@@ -308,8 +308,8 @@ static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewControl
 // which traps on the Saved type on older builds and scrolls to the wrong place on
 // newer ones. The re-tap on Saved scrolls the header away here instead.
 - (void)_tabControlValueChanged:(id)control {
-    if (!sSPKProfileSavedTabRestoring && SPKProfileSavedTabIsSelected(self) && SPKProfileSavedTabControlSelectsSaved(self, control)) {
-        SPKProfileSavedTabScrollToFullScreen(self);
+    if (!sMGProfileSavedTabRestoring && MGProfileSavedTabIsSelected(self) && MGProfileSavedTabControlSelectsSaved(self, control)) {
+        MGProfileSavedTabScrollToFullScreen(self);
         return;
     }
     %orig;
@@ -321,12 +321,12 @@ static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewControl
 
 - (void)updateContentInsets {
     %orig;
-    SPKProfileSavedTabSyncBottomInset(self);
+    MGProfileSavedTabSyncBottomInset(self);
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPKProfileSavedTabSyncBottomInset(self);
+    MGProfileSavedTabSyncBottomInset(self);
 }
 
 %end
@@ -335,7 +335,7 @@ static void SPKProfileSavedTabSyncBottomInset(IGSavedMediaCollectionsViewControl
 
 #pragma mark - Builds without the tabs plugin
 
-static NSString *SPKProfileSavedTabUserPK(id user) {
+static NSString *MGProfileSavedTabUserPK(id user) {
     if (![user respondsToSelector:@selector(pk)])
         return nil;
     id pk = [user performSelector:@selector(pk)];
@@ -344,55 +344,55 @@ static NSString *SPKProfileSavedTabUserPK(id user) {
     return [pk isKindOfClass:[NSString class]] ? pk : nil;
 }
 
-static BOOL SPKProfileSavedTabIsOwnProfile(IGProfileViewController *profileController) {
-    IGUserSession *userSession = [SPKUtils getIvarForObj:profileController name:"_userSession"];
+static BOOL MGProfileSavedTabIsOwnProfile(IGProfileViewController *profileController) {
+    IGUserSession *userSession = [MGUtils getIvarForObj:profileController name:"_userSession"];
     IGUser *sessionUser = [userSession isKindOfClass:NSClassFromString(@"IGUserSession")] ? userSession.user : nil;
     id profileUser = [profileController respondsToSelector:@selector(user)] ? [profileController user] : nil;
     if (!sessionUser || !profileUser)
         return NO;
     if (sessionUser == profileUser)
         return YES;
-    NSString *sessionPK = SPKProfileSavedTabUserPK(sessionUser);
-    return sessionPK.length > 0 && [sessionPK isEqualToString:SPKProfileSavedTabUserPK(profileUser)];
+    NSString *sessionPK = MGProfileSavedTabUserPK(sessionUser);
+    return sessionPK.length > 0 && [sessionPK isEqualToString:MGProfileSavedTabUserPK(profileUser)];
 }
 
-static NSArray *SPKProfileSavedTabAppendIdentifier(NSArray *identifiers) {
-    if (![identifiers isKindOfClass:[NSArray class]] || [identifiers containsObject:SPKProfileSavedTabIdentifier()])
+static NSArray *MGProfileSavedTabAppendIdentifier(NSArray *identifiers) {
+    if (![identifiers isKindOfClass:[NSArray class]] || [identifiers containsObject:MGProfileSavedTabIdentifier()])
         return identifiers;
-    return [identifiers arrayByAddingObject:SPKProfileSavedTabIdentifier()];
+    return [identifiers arrayByAddingObject:MGProfileSavedTabIdentifier()];
 }
 
-static BOOL SPKProfileSavedTabIsNativeSavedSegment(id segment) {
+static BOOL MGProfileSavedTabIsNativeSavedSegment(id segment) {
     Ivar ivar = segment ? class_getInstanceVariable(object_getClass(segment), "_tabType") : NULL;
     if (!ivar || strcmp(ivar_getTypeEncoding(ivar) ?: "", @encode(long long)) != 0)
         return NO;
-    return *(long long *)((char *)(__bridge void *)segment + ivar_getOffset(ivar)) == kSPKProfileSavedTabType;
+    return *(long long *)((char *)(__bridge void *)segment + ivar_getOffset(ivar)) == kMGProfileSavedTabType;
 }
 
 // Every rebuild writes the pager's page list without Saved first, which resets
 // the pager to its first page while the profile still has the Saved page as its
 // current page. When that happens the Saved selection is put back right after
 // the strip hook appends Saved again, before the frame is drawn.
-static UICollectionView *SPKProfileSavedTabPagerCollectionView(id profileController) {
-    IGDynamicPageViewController *pager = [SPKUtils getIvarForObj:profileController name:"_dynamicPageViewController"];
+static UICollectionView *MGProfileSavedTabPagerCollectionView(id profileController) {
+    IGDynamicPageViewController *pager = [MGUtils getIvarForObj:profileController name:"_dynamicPageViewController"];
     if (![pager isKindOfClass:NSClassFromString(@"IGDynamicPageViewController")] || ![pager respondsToSelector:@selector(collectionView)])
         return nil;
     UICollectionView *collectionView = pager.collectionView;
     return [collectionView isKindOfClass:[UICollectionView class]] ? collectionView : nil;
 }
 
-static void SPKProfileSavedTabRestoreSelection(IGProfileViewController *profileController, IGSegmentedTabControl *control) {
-    if (sSPKProfileSavedTabRestoring || !profileController || ![control isKindOfClass:NSClassFromString(@"IGSegmentedTabControl")])
+static void MGProfileSavedTabRestoreSelection(IGProfileViewController *profileController, IGSegmentedTabControl *control) {
+    if (sMGProfileSavedTabRestoring || !profileController || ![control isKindOfClass:NSClassFromString(@"IGSegmentedTabControl")])
         return;
-    if (!SPKProfileSavedTabEnabled() || !SPKProfileSavedTabIsSelected(profileController) || ![profileController respondsToSelector:@selector(_tabControlValueChanged:)])
+    if (!MGProfileSavedTabEnabled() || !MGProfileSavedTabIsSelected(profileController) || ![profileController respondsToSelector:@selector(_tabControlValueChanged:)])
         return;
-    NSArray *identifiers = [SPKUtils getIvarForObj:profileController name:"_tabViewControllerIdentifiers"];
-    NSUInteger savedIndex = [identifiers isKindOfClass:[NSArray class]] ? [identifiers indexOfObject:SPKProfileSavedTabIdentifier()] : NSNotFound;
+    NSArray *identifiers = [MGUtils getIvarForObj:profileController name:"_tabViewControllerIdentifiers"];
+    NSUInteger savedIndex = [identifiers isKindOfClass:[NSArray class]] ? [identifiers indexOfObject:MGProfileSavedTabIdentifier()] : NSNotFound;
     if (savedIndex == NSNotFound || savedIndex >= control.segments.count)
         return;
 
     // Leave a swipe in progress alone; the page only becomes current once it settles.
-    UICollectionView *collectionView = SPKProfileSavedTabPagerCollectionView(profileController);
+    UICollectionView *collectionView = MGProfileSavedTabPagerCollectionView(profileController);
     if (collectionView.isTracking || collectionView.isDragging || collectionView.isDecelerating)
         return;
     CGFloat width = CGRectGetWidth(collectionView.bounds);
@@ -402,25 +402,25 @@ static void SPKProfileSavedTabRestoreSelection(IGProfileViewController *profileC
         return;
 
     control.selectedIndex = (long long)savedIndex;
-    sSPKProfileSavedTabRestoring = YES;
+    sMGProfileSavedTabRestoring = YES;
     [profileController _tabControlValueChanged:control];
-    sSPKProfileSavedTabRestoring = NO;
+    sMGProfileSavedTabRestoring = NO;
 
     if (collectionView && width >= 1.0 && fabs(collectionView.contentOffset.x - savedOffset) >= 1.0 && (NSInteger)savedIndex < collectionView.numberOfSections)
         [collectionView setContentOffset:CGPointMake(savedOffset, collectionView.contentOffset.y) animated:NO];
 }
 
-static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileController, IGSegmentedTabControl *control) {
-    SPKProfileSavedTabRestoreSelection(profileController, control);
+static void MGProfileSavedTabScheduleRestore(IGProfileViewController *profileController, IGSegmentedTabControl *control) {
+    MGProfileSavedTabRestoreSelection(profileController, control);
     // Instagram can move the strip selection again later in the same pass.
     __weak IGProfileViewController *weakProfile = profileController;
     __weak IGSegmentedTabControl *weakControl = control;
     dispatch_async(dispatch_get_main_queue(), ^{
-        SPKProfileSavedTabRestoreSelection(weakProfile, weakControl);
+        MGProfileSavedTabRestoreSelection(weakProfile, weakControl);
     });
 }
 
-%group SPKProfileSavedTabLegacyHooks
+%group MGProfileSavedTabLegacyHooks
 
 %hook IGSegmentedTabControl
 
@@ -430,11 +430,11 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
 // is appended to both and its segment to the strip.
 - (void)setSegments:(NSArray *)segments {
     id delegate = self.delegate;
-    if (![segments isKindOfClass:[NSArray class]] || ![delegate isKindOfClass:NSClassFromString(@"IGProfileViewController")] || !SPKProfileSavedTabEnabled()) {
+    if (![segments isKindOfClass:[NSArray class]] || ![delegate isKindOfClass:NSClassFromString(@"IGProfileViewController")] || !MGProfileSavedTabEnabled()) {
         %orig;
         return;
     }
-    if (!SPKProfileSavedTabIsOwnProfile(delegate)) {
+    if (!MGProfileSavedTabIsOwnProfile(delegate)) {
         %orig;
         return;
     }
@@ -443,21 +443,21 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
     // their own blank segment for it. Swap that one for ours instead of adding.
     NSMutableArray *nativeSegments = [NSMutableArray arrayWithCapacity:segments.count];
     for (id segment in segments) {
-        if ([segment isKindOfClass:[SPKProfileSavedTabSegment class]] || SPKProfileSavedTabIsNativeSavedSegment(segment))
+        if ([segment isKindOfClass:[MGProfileSavedTabSegment class]] || MGProfileSavedTabIsNativeSavedSegment(segment))
             continue;
         [nativeSegments addObject:segment];
     }
 
-    NSArray *identifiers = [SPKUtils getIvarForObj:delegate name:"_tabViewControllerIdentifiers"];
-    id pager = [SPKUtils getIvarForObj:delegate name:"_dynamicPageViewController"];
-    NSArray *pageIdentifiers = pager ? [SPKUtils getIvarForObj:pager name:"_pageIdentifiers"] : nil;
+    NSArray *identifiers = [MGUtils getIvarForObj:delegate name:"_tabViewControllerIdentifiers"];
+    id pager = [MGUtils getIvarForObj:delegate name:"_dynamicPageViewController"];
+    NSArray *pageIdentifiers = pager ? [MGUtils getIvarForObj:pager name:"_pageIdentifiers"] : nil;
     NSUInteger nativeCount = nativeSegments.count;
     BOOL identifiersMatch = [identifiers isKindOfClass:[NSArray class]] &&
-                            (identifiers.count == nativeCount || (identifiers.count == nativeCount + 1 && SPKIsProfileSavedTabIdentifier(identifiers.lastObject)));
+                            (identifiers.count == nativeCount || (identifiers.count == nativeCount + 1 && MGIsProfileSavedTabIdentifier(identifiers.lastObject)));
     BOOL pagesMatch = [pageIdentifiers isKindOfClass:[NSArray class]] &&
-                      (pageIdentifiers.count == nativeCount || (pageIdentifiers.count == nativeCount + 1 && SPKIsProfileSavedTabIdentifier(pageIdentifiers.lastObject)));
+                      (pageIdentifiers.count == nativeCount || (pageIdentifiers.count == nativeCount + 1 && MGIsProfileSavedTabIdentifier(pageIdentifiers.lastObject)));
     if (!identifiersMatch || !pagesMatch) {
-        SPKLog(@"ProfileSavedTab", @"Segments %lu vs identifiers %@ / pages %@; not inserting", (unsigned long)nativeCount,
+        MGLog(@"ProfileSavedTab", @"Segments %lu vs identifiers %@ / pages %@; not inserting", (unsigned long)nativeCount,
                [identifiers valueForKey:@"description"], [pageIdentifiers valueForKey:@"description"]);
         %orig;
         return;
@@ -469,23 +469,23 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
         %orig;
         return;
     }
-    object_setIvar(delegate, identifiersIvar, SPKProfileSavedTabAppendIdentifier(identifiers));
+    object_setIvar(delegate, identifiersIvar, MGProfileSavedTabAppendIdentifier(identifiers));
     BOOL pagesChanged = pageIdentifiers.count == nativeCount;
     if (pagesChanged)
-        object_setIvar(pager, pagesIvar, SPKProfileSavedTabAppendIdentifier(pageIdentifiers));
+        object_setIvar(pager, pagesIvar, MGProfileSavedTabAppendIdentifier(pageIdentifiers));
 
-    [nativeSegments addObject:[SPKProfileSavedTabSegment new]];
+    [nativeSegments addObject:[MGProfileSavedTabSegment new]];
     %orig([nativeSegments copy]);
 
     // The pager may already have laid out its pages from the shorter list.
     if (pagesChanged) {
-        id listAdapter = [SPKUtils getIvarForObj:pager name:"_listAdapter"];
+        id listAdapter = [MGUtils getIvarForObj:pager name:"_listAdapter"];
         SEL performUpdates = NSSelectorFromString(@"performUpdatesAnimated:completion:");
         if ([listAdapter respondsToSelector:performUpdates])
             ((void (*)(id, SEL, BOOL, id))objc_msgSend)(listAdapter, performUpdates, NO, nil);
     }
 
-    SPKProfileSavedTabScheduleRestore(delegate, self);
+    MGProfileSavedTabScheduleRestore(delegate, self);
 }
 
 %end
@@ -497,12 +497,12 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
 - (NSArray *)objectsForListAdapter:(id)listAdapter {
     NSArray *objects = %orig;
     id dataSource = self.dataSource;
-    if (![dataSource isKindOfClass:NSClassFromString(@"IGProfileViewController")] || [objects containsObject:SPKProfileSavedTabIdentifier()])
+    if (![dataSource isKindOfClass:NSClassFromString(@"IGProfileViewController")] || [objects containsObject:MGProfileSavedTabIdentifier()])
         return objects;
-    NSArray *identifiers = [SPKUtils getIvarForObj:dataSource name:"_tabViewControllerIdentifiers"];
-    if (![identifiers isKindOfClass:[NSArray class]] || ![identifiers containsObject:SPKProfileSavedTabIdentifier()] || identifiers.count != objects.count + 1)
+    NSArray *identifiers = [MGUtils getIvarForObj:dataSource name:"_tabViewControllerIdentifiers"];
+    if (![identifiers isKindOfClass:[NSArray class]] || ![identifiers containsObject:MGProfileSavedTabIdentifier()] || identifiers.count != objects.count + 1)
         return objects;
-    return SPKProfileSavedTabAppendIdentifier(objects);
+    return MGProfileSavedTabAppendIdentifier(objects);
 }
 
 %end
@@ -510,12 +510,12 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
 %hook IGProfileViewController
 
 - (BOOL)dynamicPageViewController:(id)pageController canDisplayPlaceholderViewForPageWithIdentifier:(id)identifier {
-    return SPKIsProfileSavedTabIdentifier(identifier) ? NO : %orig;
+    return MGIsProfileSavedTabIdentifier(identifier) ? NO : %orig;
 }
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    SPKProfileSavedTabScheduleRestore(self, [SPKUtils getIvarForObj:self name:"_profileContentFilterControl"]);
+    MGProfileSavedTabScheduleRestore(self, [MGUtils getIvarForObj:self name:"_profileContentFilterControl"]);
 }
 
 %end
@@ -524,19 +524,19 @@ static void SPKProfileSavedTabScheduleRestore(IGProfileViewController *profileCo
 
 #pragma mark - Install
 
-static void SPKHookProfileTabsPluginClassMethod(Class metaClass, SEL selector, IMP replacement, IMP *original) {
+static void MGHookProfileTabsPluginClassMethod(Class metaClass, SEL selector, IMP replacement, IMP *original) {
     if (!class_getInstanceMethod(metaClass, selector)) {
-        SPKLog(@"ProfileSavedTab", @"Missing +%@", NSStringFromSelector(selector));
+        MGLog(@"ProfileSavedTab", @"Missing +%@", NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(metaClass, selector, replacement, original);
 }
 
-extern "C" void SPKInstallProfileSavedTabHooksIfNeeded(void) {
+extern "C" void MGInstallProfileSavedTabHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (!NSClassFromString(@"IGSavedMediaCollectionsViewController") || !NSClassFromString(@"IGProfileViewController")) {
-            SPKLog(@"ProfileSavedTab", @"Saved page unavailable; Saved tab not installed");
+            MGLog(@"ProfileSavedTab", @"Saved page unavailable; Saved tab not installed");
             return;
         }
 
@@ -544,12 +544,12 @@ extern "C" void SPKInstallProfileSavedTabHooksIfNeeded(void) {
         if (plugin) {
             Protocol *segmentProtocol = objc_getProtocol("IGTabControlSegmentProviding");
             if (!segmentProtocol) {
-                SPKLog(@"ProfileSavedTab", @"Tab segment protocol unavailable; Saved tab not installed");
+                MGLog(@"ProfileSavedTab", @"Tab segment protocol unavailable; Saved tab not installed");
                 return;
             }
             // Swift checks the tab segment with a protocol cast, so the conformance
             // has to be the app's registered protocol object.
-            class_addProtocol([SPKProfileSavedTabSegment class], segmentProtocol);
+            class_addProtocol([MGProfileSavedTabSegment class], segmentProtocol);
 
             // The hooks only rewrite the identifier list and segments, so the same
             // implementations serve both identifier generations.
@@ -558,36 +558,36 @@ extern "C" void SPKInstallProfileSavedTabHooksIfNeeded(void) {
             if (usesTabIDs) {
                 id taggedTabID = [plugin respondsToSelector:@selector(taggedTabID)] ? ((id (*)(id, SEL))objc_msgSend)(plugin, @selector(taggedTabID)) : nil;
                 if (![taggedTabID isKindOfClass:[NSString class]]) {
-                    SPKLog(@"ProfileSavedTab", @"Tagged tab ID unavailable; Saved tab not installed");
+                    MGLog(@"ProfileSavedTab", @"Tagged tab ID unavailable; Saved tab not installed");
                     return;
                 }
-                sSPKProfileSavedTabIdentifier = kSPKProfileSavedTabID;
-                sSPKProfileSavedTabPlaceholderSourceID = taggedTabID;
+                sMGProfileSavedTabIdentifier = kMGProfileSavedTabID;
+                sMGProfileSavedTabPlaceholderSourceID = taggedTabID;
             } else {
-                sSPKProfileSavedTabPlaceholderSourceID = @(kSPKProfileSavedTabPlaceholderSourceType);
+                sMGProfileSavedTabPlaceholderSourceID = @(kMGProfileSavedTabPlaceholderSourceType);
             }
-            SPKHookProfileTabsPluginClassMethod(metaClass,
+            MGHookProfileTabsPluginClassMethod(metaClass,
                                                 usesTabIDs ? @selector(eligibleTabIDsWithUser:userSession:isCurrentUser:configuration:shouldShowReelsOnboardingTab:hideClipsTab:hasClipsDrafts:)
                                                            : @selector(eligibleLegacyTabIdentifiersWithUser:userSession:isCurrentUser:configuration:shouldShowReelsOnboardingTab:hideClipsTab:hasClipsDrafts:),
                                                 (IMP)hooked_eligibleTabIdentifiers,
                                                 (IMP *)&orig_eligibleTabIdentifiers);
-            SPKHookProfileTabsPluginClassMethod(metaClass,
+            MGHookProfileTabsPluginClassMethod(metaClass,
                                                 usesTabIDs ? @selector(segmentsForTabIDs:badge:) : @selector(segmentsForLegacyTabIdentifiers:badge:),
                                                 (IMP)hooked_segmentsForTabIdentifiers,
                                                 (IMP *)&orig_segmentsForTabIdentifiers);
-            SPKHookProfileTabsPluginClassMethod(metaClass,
+            MGHookProfileTabsPluginClassMethod(metaClass,
                                                 usesTabIDs ? @selector(placeholderStyleForTabID:) : @selector(placeholderStyleForLegacyTabIdentifier:),
                                                 (IMP)hooked_placeholderStyleForTabIdentifier,
                                                 (IMP *)&orig_placeholderStyleForTabIdentifier);
         } else {
             Protocol *segmentProtocol = objc_getProtocol("IGTabControlSegment");
             if (!segmentProtocol || !NSClassFromString(@"IGSegmentedTabControl") || !NSClassFromString(@"IGDynamicPageViewController")) {
-                SPKLog(@"ProfileSavedTab", @"Profile tab strip unavailable; Saved tab not installed");
+                MGLog(@"ProfileSavedTab", @"Profile tab strip unavailable; Saved tab not installed");
                 return;
             }
-            class_addProtocol([SPKProfileSavedTabSegment class], segmentProtocol);
-            %init(SPKProfileSavedTabLegacyHooks);
+            class_addProtocol([MGProfileSavedTabSegment class], segmentProtocol);
+            %init(MGProfileSavedTabLegacyHooks);
         }
-        %init(SPKProfileSavedTabPageHooks);
+        %init(MGProfileSavedTabPageHooks);
     });
 }

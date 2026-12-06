@@ -4,7 +4,7 @@
 #import <UIKit/UIKit.h>
 
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
-#import "../../Shared/Instants/SPKInstantsManualSeenUsers.h"
+#import "../../Shared/Instants/MGInstantsManualSeenUsers.h"
 #import "../../Utils.h"
 #import "InstantsHeaderItems.h"
 #import "InstantsManualSeen.h"
@@ -16,11 +16,11 @@
 /// Confirmed present in the 447 binary alongside `seenSnapPks`, `serverSyncedSeenSnapPks`
 /// and `confirmableSeenSnapPks`, and confirmed on device to be the value
 /// `refreshSeenStateFromSharedStorage` reloads from.
-static NSString *const kSPKInstantsSeenStateDefaultsKey = @"kIGQuickSnapSeenStateKey";
+static NSString *const kMGInstantsSeenStateDefaultsKey = @"kIGQuickSnapSeenStateKey";
 
 /// Upper bound on the protected set. Instants expire server-side, so an unbounded set
 /// would only accumulate PKs that can never come back.
-static const NSUInteger kSPKInstantsManualSeenHeldLimit = 500;
+static const NSUInteger kMGInstantsManualSeenHeldLimit = 500;
 
 /// Where the released PKs persist, per account.
 ///
@@ -28,11 +28,11 @@ static const NSUInteger kSPKInstantsManualSeenHeldLimit = 500;
 /// sync is suppressed, so nothing outside this device remembers it: after a relaunch the
 /// service announced a released snap again, it was held once more, and its seen entry was
 /// stripped straight back out, which brought it back into the tray.
-static NSString *const kSPKInstantsManualSeenReleasedKey = @"instants_manual_seen_released";
+static NSString *const kMGInstantsManualSeenReleasedKey = @"instants_manual_seen_released";
 
 /// Bound on the released list, evicting oldest first. Instants expire on Instagram's schedule,
 /// so old entries can never resurface and only cost space.
-static const NSUInteger kSPKInstantsManualSeenReleasedLimit = 500;
+static const NSUInteger kMGInstantsManualSeenReleasedLimit = 500;
 
 // MARK: - State
 
@@ -43,7 +43,7 @@ static NSMutableOrderedSet<NSString *> *sProtectedPKs = nil;
 /// released Instant stays released across launches and across refetches.
 static NSMutableOrderedSet<NSString *> *sReleasedPKs = nil;
 /// `refreshSeenStateFromSharedStorage` synchronously re-enters the service listener
-/// callback, which is where `SPKInstantsManualSeenHoldUnseen` is called from. Without this
+/// callback, which is where `MGInstantsManualSeenHoldUnseen` is called from. Without this
 /// guard the feature calls itself forever.
 static BOOL sRefreshing = NO;
 /// Author pk per bare media id, filled from the service announcements. Only consulted when a
@@ -58,15 +58,15 @@ static NSMutableDictionary<NSString *, NSString *> *sAuthorPKByUsername = nil;
 /// the stored value clean and waits for the session to end.
 static BOOL sViewerOpen = NO;
 
-BOOL SPKInstantsManualSeenIsEnabled(void) {
+BOOL MGInstantsManualSeenIsEnabled(void) {
     // Off with Included Users listed still holds those users' Instants, the way the stories
     // list works, so the switch alone does not decide whether anything runs.
-    return SPKInstantsManualSeenAllUsersMode() || SPKInstantsManualSeenUserCount() > 0;
+    return MGInstantsManualSeenAllUsersMode() || MGInstantsManualSeenUserCount() > 0;
 }
 
 /// A media PK is `<mediaId>_<userPK>`, so the author is whatever follows the last underscore.
 /// Nil for a bare media id.
-static NSString *SPKInstantsManualSeenAuthorPKFromMediaPK(NSString *pk) {
+static NSString *MGInstantsManualSeenAuthorPKFromMediaPK(NSString *pk) {
     if (![pk isKindOfClass:NSString.class])
         return nil;
     NSRange separator = [pk rangeOfString:@"_" options:NSBackwardsSearch];
@@ -75,40 +75,40 @@ static NSString *SPKInstantsManualSeenAuthorPKFromMediaPK(NSString *pk) {
     return [pk substringFromIndex:NSMaxRange(separator)];
 }
 
-static NSString *SPKInstantsManualSeenMediaIdFromMediaPK(NSString *pk) {
+static NSString *MGInstantsManualSeenMediaIdFromMediaPK(NSString *pk) {
     NSRange separator = [pk rangeOfString:@"_" options:NSBackwardsSearch];
     return separator.location == NSNotFound ? pk : [pk substringToIndex:separator.location];
 }
 
 /// Drops held PKs whose author the list no longer covers, so taking a user off the list (or
 /// flipping the switch) lets their Instants be marked seen on the next pass.
-static void SPKInstantsManualSeenPruneProtected(SPKInstantsManualSeenAuthorTest applies) {
-    if (sProtectedPKs.count == 0 || SPKInstantsManualSeenCoversEveryone())
+static void MGInstantsManualSeenPruneProtected(MGInstantsManualSeenAuthorTest applies) {
+    if (sProtectedPKs.count == 0 || MGInstantsManualSeenCoversEveryone())
         return;
     NSIndexSet *dropped = [sProtectedPKs indexesOfObjectsPassingTest:^BOOL(NSString *pk, NSUInteger idx, BOOL *stop) {
-        NSString *author = SPKInstantsManualSeenAuthorPKFromMediaPK(pk);
+        NSString *author = MGInstantsManualSeenAuthorPKFromMediaPK(pk);
         return author.length > 0 && !applies(author);
     }];
     if (dropped.count == 0)
         return;
     [sProtectedPKs removeObjectsAtIndexes:dropped];
-    SPKLog(@"Instants", @"manual seen: stopped holding %lu instant(s) from unlisted authors",
+    MGLog(@"Instants", @"manual seen: stopped holding %lu instant(s) from unlisted authors",
            (unsigned long)dropped.count);
 }
 
-static void SPKInstantsManualSeenPersistReleased(void) {
-    while (sReleasedPKs.count > kSPKInstantsManualSeenReleasedLimit)
+static void MGInstantsManualSeenPersistReleased(void) {
+    while (sReleasedPKs.count > kMGInstantsManualSeenReleasedLimit)
         [sReleasedPKs removeObjectAtIndex:0];
-    SPKPreferenceSetObject(sReleasedPKs.array, kSPKInstantsManualSeenReleasedKey);
+    MGPreferenceSetObject(sReleasedPKs.array, kMGInstantsManualSeenReleasedKey);
 }
 
-static void SPKInstantsManualSeenEnsureState(void) {
+static void MGInstantsManualSeenEnsureState(void) {
     if (!sProtectedPKs)
         sProtectedPKs = [NSMutableOrderedSet orderedSet];
     if (sReleasedPKs)
         return;
     sReleasedPKs = [NSMutableOrderedSet orderedSet];
-    id stored = SPKPreferenceObjectForKey(kSPKInstantsManualSeenReleasedKey);
+    id stored = MGPreferenceObjectForKey(kMGInstantsManualSeenReleasedKey);
     if (![stored isKindOfClass:NSArray.class])
         return;
     for (id pk in (NSArray *)stored) {
@@ -116,7 +116,7 @@ static void SPKInstantsManualSeenEnsureState(void) {
             [sReleasedPKs addObject:pk];
     }
     if (sReleasedPKs.count > 0)
-        SPKLog(@"Instants", @"manual seen: restored %lu released instant(s)",
+        MGLog(@"Instants", @"manual seen: restored %lu released instant(s)",
                (unsigned long)sReleasedPKs.count);
 }
 
@@ -124,10 +124,10 @@ static void SPKInstantsManualSeenEnsureState(void) {
 
 /// The live `IGQuickSnapService`, remembered from whichever call reached us first.
 /// Falls back to the window -> userSession -> sharedQuickSnapService walk, the same route
-/// `SPKInstantsLocateQuickSnapService` uses in InstantsResolver.xm.
+/// `MGInstantsLocateQuickSnapService` uses in InstantsResolver.xm.
 static __weak id sCachedService = nil;
 
-static id SPKInstantsManualSeenLocateService(void) {
+static id MGInstantsManualSeenLocateService(void) {
     id cached = sCachedService;
     if (cached)
         return cached;
@@ -139,7 +139,7 @@ static id SPKInstantsManualSeenLocateService(void) {
             for (UIWindow *window in ((UIWindowScene *)scene).windows) {
                 if (![window respondsToSelector:@selector(userSession)])
                     continue;
-                id session = SPKObjectForSelector(window, @"userSession");
+                id session = MGObjectForSelector(window, @"userSession");
                 if (![session respondsToSelector:sharedQSSel])
                     continue;
                 id service = ((id (*)(id, SEL))objc_msgSend)(session, sharedQSSel);
@@ -161,14 +161,14 @@ static id SPKInstantsManualSeenLocateService(void) {
 /// The service and the store expose the same object -- on device, filtering the key
 /// through the service left the store with nothing to remove -- so one write is enough.
 /// These are Swift stored properties, so they need an ivar read rather than KVC.
-static id SPKInstantsManualSeenSessionDefaults(id service) {
+static id MGInstantsManualSeenSessionDefaults(id service) {
     if (!service)
         return nil;
-    id defaults = [SPKUtils getIvarForObj:service name:"sessionUserDefaults"];
+    id defaults = [MGUtils getIvarForObj:service name:"sessionUserDefaults"];
     if (!defaults) {
-        id store = [SPKUtils getIvarForObj:service name:"quickSnapStore"];
+        id store = [MGUtils getIvarForObj:service name:"quickSnapStore"];
         if (store)
-            defaults = [SPKUtils getIvarForObj:store name:"sessionUserDefaults"];
+            defaults = [MGUtils getIvarForObj:store name:"sessionUserDefaults"];
     }
     if (![defaults respondsToSelector:@selector(objectForKey:)] ||
         ![defaults respondsToSelector:@selector(setObject:forKey:)]) {
@@ -179,10 +179,10 @@ static id SPKInstantsManualSeenSessionDefaults(id service) {
 
 /// The persisted seen list as plain strings. Instagram stores an array; a set is accepted
 /// too so a future representation change degrades instead of breaking.
-static NSArray<NSString *> *SPKInstantsManualSeenStateList(id defaults) {
+static NSArray<NSString *> *MGInstantsManualSeenStateList(id defaults) {
     id value = nil;
     @try {
-        value = [defaults objectForKey:kSPKInstantsSeenStateDefaultsKey];
+        value = [defaults objectForKey:kMGInstantsSeenStateDefaultsKey];
     } @catch (__unused NSException *e) {
         return nil;
     }
@@ -195,9 +195,9 @@ static NSArray<NSString *> *SPKInstantsManualSeenStateList(id defaults) {
     return nil;
 }
 
-static BOOL SPKInstantsManualSeenWriteStateList(id defaults, NSArray<NSString *> *list) {
+static BOOL MGInstantsManualSeenWriteStateList(id defaults, NSArray<NSString *> *list) {
     @try {
-        [defaults setObject:list forKey:kSPKInstantsSeenStateDefaultsKey];
+        [defaults setObject:list forKey:kMGInstantsSeenStateDefaultsKey];
         return YES;
     } @catch (__unused NSException *e) {
         return NO;
@@ -213,9 +213,9 @@ static BOOL SPKInstantsManualSeenWriteStateList(id defaults, NSArray<NSString *>
 /// The ivar is only written when it holds native `Set<String>` storage. Anything else means the
 /// property changed type or representation, and writing a `Set<String>` over it would corrupt
 /// Instagram's memory.
-static BOOL SPKInstantsManualSeenRewriteMemorySet(id service, NSArray<NSString *> *list) {
-    Class bridge = NSClassFromString(@"SPKInstantsSeenStateBridge");
-    id store = [SPKUtils getIvarForObj:service name:"quickSnapStore"];
+static BOOL MGInstantsManualSeenRewriteMemorySet(id service, NSArray<NSString *> *list) {
+    Class bridge = NSClassFromString(@"MGInstantsSeenStateBridge");
+    id store = [MGUtils getIvarForObj:service name:"quickSnapStore"];
     if (!bridge || !store)
         return NO;
     Ivar ivar = class_getInstanceVariable(object_getClass(store), "seenSnapPks");
@@ -233,7 +233,7 @@ static BOOL SPKInstantsManualSeenRewriteMemorySet(id service, NSArray<NSString *
     NSString *storageClass = NSStringFromClass(object_getClass((__bridge id)(void *)word));
     if (![storageClass hasPrefix:@"_TtGCs11_SetStorageSS_"] &&
         [storageClass rangeOfString:@"EmptySetSingleton"].location == NSNotFound) {
-        SPKLog(@"Instants", @"manual seen: seen set not rewritten, unexpected storage %@", storageClass);
+        MGLog(@"Instants", @"manual seen: seen set not rewritten, unexpected storage %@", storageClass);
         return NO;
     }
 
@@ -252,7 +252,7 @@ static BOOL SPKInstantsManualSeenRewriteMemorySet(id service, NSArray<NSString *
 /// `didReceiveNewSnaps` is what Instagram's own tray treats as "this list is worth
 /// re-rendering". `NO` reloads the state but leaves the tray showing what it already drew,
 /// so the restored Instants only appeared after the user refreshed the inbox by hand.
-static void SPKInstantsManualSeenReloadState(id service, BOOL announceAsNew) {
+static void MGInstantsManualSeenReloadState(id service, BOOL announceAsNew) {
     if (sRefreshing)
         return;
     sRefreshing = YES;
@@ -264,10 +264,10 @@ static void SPKInstantsManualSeenReloadState(id service, BOOL announceAsNew) {
         } else {
             // Without the defaults there is no stored list to mirror, and rewriting the set
             // to empty would release every Instant the user has seen.
-            id defaults = SPKInstantsManualSeenSessionDefaults(service);
-            NSArray<NSString *> *stored = defaults ? (SPKInstantsManualSeenStateList(defaults) ?: @[]) : nil;
-            if (!stored || !SPKInstantsManualSeenRewriteMemorySet(service, stored))
-                SPKLog(@"Instants", @"manual seen: in-memory seen set unreachable, held instants return after a relaunch");
+            id defaults = MGInstantsManualSeenSessionDefaults(service);
+            NSArray<NSString *> *stored = defaults ? (MGInstantsManualSeenStateList(defaults) ?: @[]) : nil;
+            if (!stored || !MGInstantsManualSeenRewriteMemorySet(service, stored))
+                MGLog(@"Instants", @"manual seen: in-memory seen set unreachable, held instants return after a relaunch");
         }
         if ([service respondsToSelector:announce])
             ((void (*)(id, SEL, BOOL))objc_msgSend)(service, announce, announceAsNew);
@@ -287,7 +287,7 @@ static void SPKInstantsManualSeenReloadState(id service, BOOL announceAsNew) {
 /// `forceRefetch` matters. The service throttles on `timeSinceLastFetch`, so the unforced
 /// entry point often did nothing and the tray only updated once something else happened to
 /// trigger a fetch.
-static void SPKInstantsManualSeenRefetchSnaps(id service) {
+static void MGInstantsManualSeenRefetchSnaps(id service) {
     SEL forced = @selector(fetchQuickSnapsOnSuccess:onFailure:forceRefetch:);
     if ([service respondsToSelector:forced]) {
         @try {
@@ -304,25 +304,25 @@ static void SPKInstantsManualSeenRefetchSnaps(id service) {
         }
         return;
     }
-    SPKLog(@"Instants", @"manual seen: refetch unavailable (no fetch selector)");
+    MGLog(@"Instants", @"manual seen: refetch unavailable (no fetch selector)");
 }
 
 // MARK: - Public
 
-NSString *SPKInstantsManualSeenAuthorPKForUsername(NSString *username) {
+NSString *MGInstantsManualSeenAuthorPKForUsername(NSString *username) {
     NSString *key = username.lowercaseString;
     return key.length > 0 ? sAuthorPKByUsername[key] : nil;
 }
 
-static void SPKInstantsManualSeenNoteAuthors(NSArray *mediaList) {
+static void MGInstantsManualSeenNoteAuthors(NSArray *mediaList) {
     if (!sAuthorPKByUsername)
         sAuthorPKByUsername = [NSMutableDictionary dictionary];
     for (id media in mediaList) {
-        id user = SPKObjectForSelector(media, @"user");
-        NSString *username = SPKStringFromValue(SPKObjectForSelector(user, @"username")).lowercaseString;
-        NSString *pk = SPKStringFromValue(SPKObjectForSelector(user, @"pk"));
+        id user = MGObjectForSelector(media, @"user");
+        NSString *username = MGStringFromValue(MGObjectForSelector(user, @"username")).lowercaseString;
+        NSString *pk = MGStringFromValue(MGObjectForSelector(user, @"pk"));
         if (pk.length == 0)
-            pk = SPKInstantsManualSeenAuthorPKFromMediaPK(SPKStringFromValue(SPKObjectForSelector(media, @"pk")));
+            pk = MGInstantsManualSeenAuthorPKFromMediaPK(MGStringFromValue(MGObjectForSelector(media, @"pk")));
         if (username.length > 0 && pk.length > 0)
             sAuthorPKByUsername[username] = pk;
     }
@@ -330,28 +330,28 @@ static void SPKInstantsManualSeenNoteAuthors(NSArray *mediaList) {
         [sAuthorPKByUsername removeAllObjects];
 }
 
-void SPKInstantsManualSeenNoteServiceMedia(NSArray *mediaList) {
+void MGInstantsManualSeenNoteServiceMedia(NSArray *mediaList) {
     if (mediaList.count == 0)
         return;
-    SPKInstantsManualSeenNoteAuthors(mediaList);
-    if (!SPKInstantsManualSeenIsEnabled())
+    MGInstantsManualSeenNoteAuthors(mediaList);
+    if (!MGInstantsManualSeenIsEnabled())
         return;
-    SPKInstantsManualSeenEnsureState();
+    MGInstantsManualSeenEnsureState();
     if (!sAuthorPKByMediaId)
         sAuthorPKByMediaId = [NSMutableDictionary dictionary];
 
-    BOOL everyone = SPKInstantsManualSeenCoversEveryone();
-    SPKInstantsManualSeenAuthorTest applies = SPKInstantsManualSeenMakeAuthorTest();
+    BOOL everyone = MGInstantsManualSeenCoversEveryone();
+    MGInstantsManualSeenAuthorTest applies = MGInstantsManualSeenMakeAuthorTest();
     NSUInteger skipped = 0;
     for (id media in mediaList) {
-        NSString *pk = SPKStringFromValue(SPKObjectForSelector(media, @"pk"));
+        NSString *pk = MGStringFromValue(MGObjectForSelector(media, @"pk"));
         if (pk.length == 0)
-            pk = SPKStringFromValue(SPKObjectForSelector(media, @"graphQLID"));
+            pk = MGStringFromValue(MGObjectForSelector(media, @"graphQLID"));
         if (pk.length == 0 || [sReleasedPKs containsObject:pk])
             continue;
-        NSString *author = SPKInstantsManualSeenAuthorPKFromMediaPK(pk);
+        NSString *author = MGInstantsManualSeenAuthorPKFromMediaPK(pk);
         if (author.length > 0)
-            sAuthorPKByMediaId[SPKInstantsManualSeenMediaIdFromMediaPK(pk)] = author;
+            sAuthorPKByMediaId[MGInstantsManualSeenMediaIdFromMediaPK(pk)] = author;
         // Unlisted authors keep Instagram's own behaviour: never held, so viewing them marks
         // them seen as usual.
         if (!everyone && !applies(author)) {
@@ -364,22 +364,22 @@ void SPKInstantsManualSeenNoteServiceMedia(NSArray *mediaList) {
         [sProtectedPKs addObject:pk];
     }
 
-    while (sProtectedPKs.count > kSPKInstantsManualSeenHeldLimit)
+    while (sProtectedPKs.count > kMGInstantsManualSeenHeldLimit)
         [sProtectedPKs removeObjectAtIndex:0];
-    if (sAuthorPKByMediaId.count > kSPKInstantsManualSeenHeldLimit * 2)
+    if (sAuthorPKByMediaId.count > kMGInstantsManualSeenHeldLimit * 2)
         [sAuthorPKByMediaId removeAllObjects];
     if (skipped > 0)
-        SPKLog(@"Instants", @"manual seen: %lu announced instant(s) not held, author not covered",
+        MGLog(@"Instants", @"manual seen: %lu announced instant(s) not held, author not covered",
                (unsigned long)skipped);
 }
 
-static void SPKInstantsManualSeenReloadStateUnlessViewing(id service);
+static void MGInstantsManualSeenReloadStateUnlessViewing(id service);
 
-void SPKInstantsManualSeenHoldUnseen(id service) {
-    if (sRefreshing || !SPKInstantsManualSeenIsEnabled())
+void MGInstantsManualSeenHoldUnseen(id service) {
+    if (sRefreshing || !MGInstantsManualSeenIsEnabled())
         return;
-    SPKInstantsManualSeenEnsureState();
-    SPKInstantsManualSeenPruneProtected(SPKInstantsManualSeenMakeAuthorTest());
+    MGInstantsManualSeenEnsureState();
+    MGInstantsManualSeenPruneProtected(MGInstantsManualSeenMakeAuthorTest());
     // Releases alone are reason enough to run: after a relaunch nothing is held yet, and the
     // releases still have to be put back into a seen list Instagram has refetched without them.
     if (sProtectedPKs.count == 0 && sReleasedPKs.count == 0)
@@ -387,11 +387,11 @@ void SPKInstantsManualSeenHoldUnseen(id service) {
 
     if (service)
         sCachedService = service;
-    id defaults = SPKInstantsManualSeenSessionDefaults(service);
+    id defaults = MGInstantsManualSeenSessionDefaults(service);
     if (!defaults)
         return;
 
-    NSArray<NSString *> *seen = SPKInstantsManualSeenStateList(defaults) ?: @[];
+    NSArray<NSString *> *seen = MGInstantsManualSeenStateList(defaults) ?: @[];
     if (seen.count == 0 && sReleasedPKs.count == 0)
         return;
 
@@ -417,20 +417,20 @@ void SPKInstantsManualSeenHoldUnseen(id service) {
     if (removed == 0 && reasserted == 0)
         return;
 
-    if (!SPKInstantsManualSeenWriteStateList(defaults, kept))
+    if (!MGInstantsManualSeenWriteStateList(defaults, kept))
         return;
-    SPKLog(@"Instants", @"manual seen: held %lu unseen, re-asserted %lu released "
+    MGLog(@"Instants", @"manual seen: held %lu unseen, re-asserted %lu released "
                         @"(seen list %lu -> %lu, viewer=%@)",
            (unsigned long)removed, (unsigned long)reasserted,
            (unsigned long)seen.count, (unsigned long)kept.count,
            sViewerOpen ? @"open" : @"closed");
-    SPKInstantsManualSeenReloadStateUnlessViewing(service);
+    MGInstantsManualSeenReloadStateUnlessViewing(service);
 }
 
 /// Purely diagnostic: what Instagram now believes is available, so a log can show whether
 /// the model was restored and only the tray lagged behind. IG 448 no longer exports the
 /// accessor, which reads as `n/a`.
-static NSString *SPKInstantsManualSeenAvailableSnapCount(id service) {
+static NSString *MGInstantsManualSeenAvailableSnapCount(id service) {
     SEL available = @selector(availableTimeOrderedSnaps);
     if (![service respondsToSelector:available])
         return @"n/a";
@@ -453,21 +453,21 @@ static NSString *SPKInstantsManualSeenAvailableSnapCount(id service) {
 /// own: the snap being released is already seen in memory, since Instagram marked it when it
 /// displayed it, so both agree without a reload, and the end of the session reloads from the
 /// stored value anyway.
-static void SPKInstantsManualSeenReloadStateUnlessViewing(id service) {
+static void MGInstantsManualSeenReloadStateUnlessViewing(id service) {
     if (sViewerOpen)
         return;
-    SPKInstantsManualSeenReloadState(service, NO);
+    MGInstantsManualSeenReloadState(service, NO);
 }
 
-void SPKInstantsManualSeenSetViewerOpen(BOOL open) {
+void MGInstantsManualSeenSetViewerOpen(BOOL open) {
     sViewerOpen = open;
 }
 
-void SPKInstantsManualSeenEndViewerSession(id service) {
+void MGInstantsManualSeenEndViewerSession(id service) {
     sViewerOpen = NO;
-    if (!SPKInstantsManualSeenIsEnabled())
+    if (!MGInstantsManualSeenIsEnabled())
         return;
-    SPKInstantsManualSeenEnsureState();
+    MGInstantsManualSeenEnsureState();
     if (sProtectedPKs.count == 0)
         return;
 
@@ -475,31 +475,31 @@ void SPKInstantsManualSeenEndViewerSession(id service) {
     // unconditionally: the stored value can already be clean while Instagram's in-memory
     // seen set still holds every snap from this session, and only the reload replaces that
     // set with what we stored.
-    SPKInstantsManualSeenHoldUnseen(service);
+    MGInstantsManualSeenHoldUnseen(service);
 
     // Deferred past the dismissal. Announcing while the viewer is still tearing down left
     // the inbox drawing the tray from the list it already held, which is why the Instants
     // only came back after a manual refresh.
-    __weak id weakService = service ?: SPKInstantsManualSeenLocateService();
+    __weak id weakService = service ?: MGInstantsManualSeenLocateService();
     NSUInteger restored = sProtectedPKs.count;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
-        id liveService = weakService ?: SPKInstantsManualSeenLocateService();
+        id liveService = weakService ?: MGInstantsManualSeenLocateService();
         if (!liveService)
             return;
         if (sViewerOpen) {
             // A new viewing session started inside the delay. Reloading now would push this
             // session's consumed snaps back into the live list underneath it, which is the
             // cycling this feature exists to avoid; that session's own end will restore them.
-            SPKLog(@"Instants", @"manual seen: session end skipped, a new viewer opened");
+            MGLog(@"Instants", @"manual seen: session end skipped, a new viewer opened");
             return;
         }
-        SPKInstantsManualSeenReloadState(liveService, YES);
-        SPKInstantsManualSeenRefetchSnaps(liveService);
-        SPKLog(@"Instants", @"manual seen: session ended, %lu instant(s) held unseen, refetching "
+        MGInstantsManualSeenReloadState(liveService, YES);
+        MGInstantsManualSeenRefetchSnaps(liveService);
+        MGLog(@"Instants", @"manual seen: session ended, %lu instant(s) held unseen, refetching "
                             @"(available=%@ before the response)",
                (unsigned long)restored,
-               SPKInstantsManualSeenAvailableSnapCount(liveService));
+               MGInstantsManualSeenAvailableSnapCount(liveService));
 
         // The fetch is asynchronous, so the count above is always the pre-response one. This
         // second reading says whether the refetch actually restored the tray.
@@ -509,43 +509,43 @@ void SPKInstantsManualSeenEndViewerSession(id service) {
             id afterService = weakLive;
             if (!afterService)
                 return;
-            SPKLog(@"Instants", @"manual seen: refetch settled (available=%@)",
-                   SPKInstantsManualSeenAvailableSnapCount(afterService));
+            MGLog(@"Instants", @"manual seen: refetch settled (available=%@)",
+                   MGInstantsManualSeenAvailableSnapCount(afterService));
         });
     });
 }
 
-void SPKInstantsManualSeenMarkMediaPK(NSString *mediaPK) {
+void MGInstantsManualSeenMarkMediaPK(NSString *mediaPK) {
     if (mediaPK.length == 0)
         return;
-    SPKInstantsManualSeenEnsureState();
+    MGInstantsManualSeenEnsureState();
 
     // Stop protecting it first, so the next service update does not undo this write.
     [sProtectedPKs removeObject:mediaPK];
     [sReleasedPKs removeObject:mediaPK];
     [sReleasedPKs addObject:mediaPK];
-    SPKInstantsManualSeenPersistReleased();
+    MGInstantsManualSeenPersistReleased();
 
-    id service = SPKInstantsManualSeenLocateService();
-    id defaults = SPKInstantsManualSeenSessionDefaults(service);
+    id service = MGInstantsManualSeenLocateService();
+    id defaults = MGInstantsManualSeenSessionDefaults(service);
     if (!defaults) {
-        SPKLog(@"Instants", @"manual seen: mark %@ failed, session defaults unreachable", mediaPK);
+        MGLog(@"Instants", @"manual seen: mark %@ failed, session defaults unreachable", mediaPK);
         return;
     }
 
-    NSArray<NSString *> *seen = SPKInstantsManualSeenStateList(defaults) ?: @[];
+    NSArray<NSString *> *seen = MGInstantsManualSeenStateList(defaults) ?: @[];
     if ([seen containsObject:mediaPK]) {
         // It had not been stripped yet, so dropping the hold above is enough.
-        SPKInstantsManualSeenReloadStateUnlessViewing(service);
+        MGInstantsManualSeenReloadStateUnlessViewing(service);
         return;
     }
     NSMutableArray<NSString *> *next = [seen mutableCopy];
     [next addObject:mediaPK];
-    if (!SPKInstantsManualSeenWriteStateList(defaults, next))
+    if (!MGInstantsManualSeenWriteStateList(defaults, next))
         return;
-    SPKLog(@"Instants", @"manual seen: released %@ (seen list now %lu, viewer=%@)",
+    MGLog(@"Instants", @"manual seen: released %@ (seen list now %lu, viewer=%@)",
            mediaPK, (unsigned long)next.count, sViewerOpen ? @"open" : @"closed");
-    SPKInstantsManualSeenReloadStateUnlessViewing(service);
+    MGInstantsManualSeenReloadStateUnlessViewing(service);
 }
 
 // MARK: - Eye Button Decision
@@ -553,13 +553,13 @@ void SPKInstantsManualSeenMarkMediaPK(NSString *mediaPK) {
 /// Whether the eye button shows for the Instant on screen. Unknown until the first resolve of
 /// a viewing session lands; a tap keeps the previous answer until the next one lands, so a run
 /// of one author's Instants does not flicker the button.
-typedef NS_ENUM(NSInteger, SPKInstantsEyeDecision) {
-    SPKInstantsEyeDecisionUnknown = 0,
-    SPKInstantsEyeDecisionShow,
-    SPKInstantsEyeDecisionHide,
+typedef NS_ENUM(NSInteger, MGInstantsEyeDecision) {
+    MGInstantsEyeDecisionUnknown = 0,
+    MGInstantsEyeDecisionShow,
+    MGInstantsEyeDecisionHide,
 };
 
-static SPKInstantsEyeDecision sEyeDecision = SPKInstantsEyeDecisionUnknown;
+static MGInstantsEyeDecision sEyeDecision = MGInstantsEyeDecisionUnknown;
 /// Media PK of the snap the decision was made for. A tap must resolve a different one, or
 /// the swap has not landed yet.
 static NSString *sDisplayedPK = nil;
@@ -569,87 +569,87 @@ static __weak UIView *sEyeButtonHost = nil;
 
 /// The resolve needs the swap animation to land and the image to load, the same race the
 /// Instants auto-save pass handles; ~2s covers a slow transition.
-static const NSTimeInterval kSPKInstantsEyeRetryDelay = 0.2;
-static const NSUInteger kSPKInstantsEyeMaxAttempts = 10;
+static const NSTimeInterval kMGInstantsEyeRetryDelay = 0.2;
+static const NSUInteger kMGInstantsEyeMaxAttempts = 10;
 
-static void SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecision decision) {
+static void MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecision decision) {
     if (sEyeDecision == decision)
         return;
     sEyeDecision = decision;
     [sEyeButtonHost setNeedsLayout];
-    SPKInstantsNavigationBarItemsSetNeedsUpdate();
+    MGInstantsNavigationBarItemsSetNeedsUpdate();
 }
 
-BOOL SPKInstantsManualSeenShouldShowEyeButton(void) {
+BOOL MGInstantsManualSeenShouldShowEyeButton(void) {
     switch (sEyeDecision) {
-    case SPKInstantsEyeDecisionShow:
+    case MGInstantsEyeDecisionShow:
         return YES;
-    case SPKInstantsEyeDecisionHide:
+    case MGInstantsEyeDecisionHide:
         return NO;
-    case SPKInstantsEyeDecisionUnknown:
+    case MGInstantsEyeDecisionUnknown:
         // Nothing resolved yet: only the every-author case can answer without knowing whose
         // Instant this is.
-        return SPKInstantsManualSeenAllUsersMode() && SPKInstantsManualSeenCoversEveryone();
+        return MGInstantsManualSeenAllUsersMode() && MGInstantsManualSeenCoversEveryone();
     }
     return NO;
 }
 
-void SPKInstantsManualSeenRegisterEyeButtonHost(UIView *header) {
+void MGInstantsManualSeenRegisterEyeButtonHost(UIView *header) {
     sEyeButtonHost = header;
 }
 
-static void SPKInstantsManualSeenResolveDisplayedSnap(UIView *view, NSUInteger attempt, NSUInteger generation,
+static void MGInstantsManualSeenResolveDisplayedSnap(UIView *view, NSUInteger attempt, NSUInteger generation,
                                                       NSString *previousPK) {
     if (generation != sDisplayedGeneration || !view.window)
         return;
 
-    SPKInstantsResolvedSnap *snap = SPKInstantsResolveActiveSnapInView(view);
+    MGInstantsResolvedSnap *snap = MGInstantsResolveActiveSnapInView(view);
     NSString *pk = snap.sourceMediaPK;
-    NSString *author = SPKInstantsManualSeenAuthorPKFromMediaPK(pk);
+    NSString *author = MGInstantsManualSeenAuthorPKFromMediaPK(pk);
     if (author.length == 0 && snap.backingMedia)
-        author = SPKStringFromValue(SPKObjectForSelector(SPKObjectForSelector(snap.backingMedia, @"user"), @"pk"));
+        author = MGStringFromValue(MGObjectForSelector(MGObjectForSelector(snap.backingMedia, @"user"), @"pk"));
     BOOL stale = previousPK.length > 0 && [pk isEqualToString:previousPK];
 
     if (author.length > 0 && !stale) {
         sDisplayedPK = pk;
-        BOOL held = SPKInstantsManualSeenAppliesToAuthorPK(author);
-        SPKInstantsManualSeenSetEyeDecision(held ? SPKInstantsEyeDecisionShow : SPKInstantsEyeDecisionHide);
-        SPKLog(@"Instants", @"manual seen: eye button %@ for author %@ (attempt %lu)",
+        BOOL held = MGInstantsManualSeenAppliesToAuthorPK(author);
+        MGInstantsManualSeenSetEyeDecision(held ? MGInstantsEyeDecisionShow : MGInstantsEyeDecisionHide);
+        MGLog(@"Instants", @"manual seen: eye button %@ for author %@ (attempt %lu)",
                held ? @"shown" : @"hidden", author, (unsigned long)(attempt + 1));
         return;
     }
 
-    if (attempt + 1 >= kSPKInstantsEyeMaxAttempts) {
+    if (attempt + 1 >= kMGInstantsEyeMaxAttempts) {
         // Fail open: a stray eye button costs nothing, a missing one strands a held Instant.
         sDisplayedPK = nil;
-        SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecisionShow);
-        SPKLog(@"Instants", @"manual seen: eye button shown, author unresolved (%@)",
+        MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecisionShow);
+        MGLog(@"Instants", @"manual seen: eye button shown, author unresolved (%@)",
                stale ? @"displayed snap never changed" : @"nothing resolved");
         return;
     }
     __weak UIView *weakView = view;
-    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kSPKInstantsEyeRetryDelay * NSEC_PER_SEC)),
+    dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(kMGInstantsEyeRetryDelay * NSEC_PER_SEC)),
                    dispatch_get_main_queue(), ^{
         UIView *strongView = weakView;
         if (strongView)
-            SPKInstantsManualSeenResolveDisplayedSnap(strongView, attempt + 1, generation, previousPK);
+            MGInstantsManualSeenResolveDisplayedSnap(strongView, attempt + 1, generation, previousPK);
     });
 }
 
-void SPKInstantsManualSeenDisplayedSnapMayHaveChanged(UIView *viewInHierarchy, BOOL expectsChange) {
+void MGInstantsManualSeenDisplayedSnapMayHaveChanged(UIView *viewInHierarchy, BOOL expectsChange) {
     sDisplayedGeneration++;
-    if (!viewInHierarchy || !SPKInstantsManualSeenIsEnabled()) {
-        SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecisionHide);
+    if (!viewInHierarchy || !MGInstantsManualSeenIsEnabled()) {
+        MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecisionHide);
         return;
     }
     // Every author held: the answer is the same for every Instant, so skip the resolve.
-    if (SPKInstantsManualSeenCoversEveryone()) {
-        SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecisionShow);
+    if (MGInstantsManualSeenCoversEveryone()) {
+        MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecisionShow);
         return;
     }
     if (!expectsChange) {
         sDisplayedPK = nil;
-        SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecisionUnknown);
+        MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecisionUnknown);
     }
     NSUInteger generation = sDisplayedGeneration;
     NSString *previousPK = expectsChange ? sDisplayedPK : nil;
@@ -659,14 +659,14 @@ void SPKInstantsManualSeenDisplayedSnapMayHaveChanged(UIView *viewInHierarchy, B
     dispatch_async(dispatch_get_main_queue(), ^{
         UIView *strongView = weakView;
         if (strongView)
-            SPKInstantsManualSeenResolveDisplayedSnap(strongView, 0, generation, previousPK);
+            MGInstantsManualSeenResolveDisplayedSnap(strongView, 0, generation, previousPK);
     });
 }
 
-void SPKInstantsManualSeenDisplayedSnapSessionEnded(void) {
+void MGInstantsManualSeenDisplayedSnapSessionEnded(void) {
     sDisplayedGeneration++;
     sDisplayedPK = nil;
-    SPKInstantsManualSeenSetEyeDecision(SPKInstantsEyeDecisionUnknown);
+    MGInstantsManualSeenSetEyeDecision(MGInstantsEyeDecisionUnknown);
 }
 
 // MARK: - Seen Sync Block
@@ -674,23 +674,23 @@ void SPKInstantsManualSeenDisplayedSnapSessionEnded(void) {
 /// Instagram pushes its local seen state to the server, and a later tray fetch trusts that
 /// server state. Without this, an Instant held locally unseen still disappears the
 /// next time the tray is refetched, because the server already considers it seen.
-typedef void (*SPKInstantsSyncSeenIMP)(id, SEL, id, id, id);
-static SPKInstantsSyncSeenIMP orig_instantsSyncSeenSnaps = NULL;
+typedef void (*MGInstantsSyncSeenIMP)(id, SEL, id, id, id);
+static MGInstantsSyncSeenIMP orig_instantsSyncSeenSnaps = NULL;
 
 static void replaced_instantsSyncSeenSnaps(id self, SEL _cmd, id sessionId, id onSuccess, id onFailure) {
     // With only some authors held the sync has to run, or nobody else's Instants would ever
     // be marked seen on the server. The held ones are taken out of the request it builds
     // instead (seen-request filter below).
-    if (SPKInstantsManualSeenIsEnabled() && !SPKInstantsManualSeenCoversEveryone()) {
+    if (MGInstantsManualSeenIsEnabled() && !MGInstantsManualSeenCoversEveryone()) {
         sCachedService = self;
-        SPKLog(@"Instants", @"manual seen: seen sync allowed (per-user), %lu held",
+        MGLog(@"Instants", @"manual seen: seen sync allowed (per-user), %lu held",
                (unsigned long)sProtectedPKs.count);
-    } else if (SPKInstantsManualSeenIsEnabled()) {
+    } else if (MGInstantsManualSeenIsEnabled()) {
         sCachedService = self;
         // Neither completion is invoked. Their argument lists are not declared in the
         // interface, so calling one blind would be a guess; leaving the request pending only
         // defers Instagram's own retry, which this feature suppresses again anyway.
-        SPKLog(@"Instants", @"manual seen: suppressed seen sync to the server");
+        MGLog(@"Instants", @"manual seen: suppressed seen sync to the server");
         return;
     }
     if (orig_instantsSyncSeenSnaps)
@@ -705,28 +705,28 @@ static void replaced_instantsSyncSeenSnaps(id self, SEL _cmd, id sessionId, id o
 /// camera switch with the sync still blocked). Every seen mutation is built from this input
 /// object, so emptying its id list here covers callers the sync hook never sees. The request
 /// still goes out, with nothing to mark, so no caller is left waiting on a missing reply.
-typedef id (*SPKInstantsSeenRequestInitIMP)(id, SEL, id);
-typedef void (*SPKInstantsSeenRequestSetIMP)(id, SEL, id);
-static SPKInstantsSeenRequestInitIMP orig_seenRequestInitWithMediaIds = NULL;
-static SPKInstantsSeenRequestSetIMP orig_seenRequestSetMediaIds = NULL;
+typedef id (*MGInstantsSeenRequestInitIMP)(id, SEL, id);
+typedef void (*MGInstantsSeenRequestSetIMP)(id, SEL, id);
+static MGInstantsSeenRequestInitIMP orig_seenRequestInitWithMediaIds = NULL;
+static MGInstantsSeenRequestSetIMP orig_seenRequestSetMediaIds = NULL;
 
 /// Diagnostic: the first few ids exactly as Instagram passed them, so a log shows whether the
 /// request carries `<mediaId>_<userPK>` or bare media ids.
-static NSString *SPKInstantsManualSeenIdSample(NSArray *ids) {
+static NSString *MGInstantsManualSeenIdSample(NSArray *ids) {
     NSArray *head = ids.count > 3 ? [ids subarrayWithRange:NSMakeRange(0, 3)] : ids;
     return [head componentsJoinedByString:@", "];
 }
 
 /// YES when the id belongs to a held Instant: a held PK itself, a bare media id of one, or any
 /// id whose author the list covers. Released PKs pass, since releasing is marking seen.
-static BOOL SPKInstantsManualSeenRequestIdIsHeld(NSString *mediaId, SPKInstantsManualSeenAuthorTest applies) {
+static BOOL MGInstantsManualSeenRequestIdIsHeld(NSString *mediaId, MGInstantsManualSeenAuthorTest applies) {
     if (![mediaId isKindOfClass:NSString.class] || mediaId.length == 0)
         return NO;
     if ([sReleasedPKs containsObject:mediaId])
         return NO;
     if ([sProtectedPKs containsObject:mediaId])
         return YES;
-    NSString *author = SPKInstantsManualSeenAuthorPKFromMediaPK(mediaId);
+    NSString *author = MGInstantsManualSeenAuthorPKFromMediaPK(mediaId);
     if (author.length == 0) {
         // Bare media id: match it to a held PK, else to an author seen in an announcement.
         NSString *prefix = [mediaId stringByAppendingString:@"_"];
@@ -746,40 +746,40 @@ static BOOL SPKInstantsManualSeenRequestIdIsHeld(NSString *mediaId, SPKInstantsM
     return applies(author);
 }
 
-static id SPKInstantsManualSeenFilteredMediaIds(id ids) {
-    if (!SPKInstantsManualSeenIsEnabled() || ![ids isKindOfClass:NSArray.class] || [(NSArray *)ids count] == 0)
+static id MGInstantsManualSeenFilteredMediaIds(id ids) {
+    if (!MGInstantsManualSeenIsEnabled() || ![ids isKindOfClass:NSArray.class] || [(NSArray *)ids count] == 0)
         return ids;
     NSArray *list = (NSArray *)ids;
-    if (SPKInstantsManualSeenCoversEveryone()) {
-        SPKLog(@"Instants", @"manual seen: stripped %lu id(s) from a seen request (sample: %@)",
-               (unsigned long)list.count, SPKInstantsManualSeenIdSample(list));
+    if (MGInstantsManualSeenCoversEveryone()) {
+        MGLog(@"Instants", @"manual seen: stripped %lu id(s) from a seen request (sample: %@)",
+               (unsigned long)list.count, MGInstantsManualSeenIdSample(list));
         return @[];
     }
 
-    SPKInstantsManualSeenEnsureState();
-    SPKInstantsManualSeenAuthorTest applies = SPKInstantsManualSeenMakeAuthorTest();
+    MGInstantsManualSeenEnsureState();
+    MGInstantsManualSeenAuthorTest applies = MGInstantsManualSeenMakeAuthorTest();
     NSMutableArray *kept = [NSMutableArray arrayWithCapacity:list.count];
     for (id mediaId in list) {
-        if (!SPKInstantsManualSeenRequestIdIsHeld(mediaId, applies))
+        if (!MGInstantsManualSeenRequestIdIsHeld(mediaId, applies))
             [kept addObject:mediaId];
     }
-    SPKLog(@"Instants", @"manual seen: seen request kept %lu of %lu id(s) (sample: %@)",
-           (unsigned long)kept.count, (unsigned long)list.count, SPKInstantsManualSeenIdSample(list));
+    MGLog(@"Instants", @"manual seen: seen request kept %lu of %lu id(s) (sample: %@)",
+           (unsigned long)kept.count, (unsigned long)list.count, MGInstantsManualSeenIdSample(list));
     return kept.count == list.count ? ids : kept.copy;
 }
 
 static id replaced_seenRequestInitWithMediaIds(id self, SEL _cmd, id ids) {
-    return orig_seenRequestInitWithMediaIds(self, _cmd, SPKInstantsManualSeenFilteredMediaIds(ids));
+    return orig_seenRequestInitWithMediaIds(self, _cmd, MGInstantsManualSeenFilteredMediaIds(ids));
 }
 
 static void replaced_seenRequestSetMediaIds(id self, SEL _cmd, id ids) {
-    orig_seenRequestSetMediaIds(self, _cmd, SPKInstantsManualSeenFilteredMediaIds(ids));
+    orig_seenRequestSetMediaIds(self, _cmd, MGInstantsManualSeenFilteredMediaIds(ids));
 }
 
-static void SPKInstallInstantsSeenRequestFilter(void) {
+static void MGInstallInstantsSeenRequestFilter(void) {
     Class requestClass = objc_getClass("IGXDTMarkQuickSnapSeenRequest");
     if (!requestClass) {
-        SPKLog(@"Instants", @"manual seen: seen-request filter skipped, class unavailable");
+        MGLog(@"Instants", @"manual seen: seen-request filter skipped, class unavailable");
         return;
     }
     if (class_getInstanceMethod(requestClass, @selector(initWithMediaIds:)))
@@ -788,11 +788,11 @@ static void SPKInstallInstantsSeenRequestFilter(void) {
     if (class_getInstanceMethod(requestClass, @selector(setMediaIds:)))
         MSHookMessageEx(requestClass, @selector(setMediaIds:), (IMP)replaced_seenRequestSetMediaIds,
                         (IMP *)&orig_seenRequestSetMediaIds);
-    SPKLog(@"Instants", @"manual seen: seen-request filter installed (init=%@ set=%@)",
+    MGLog(@"Instants", @"manual seen: seen-request filter installed (init=%@ set=%@)",
            orig_seenRequestInitWithMediaIds ? @"YES" : @"NO", orig_seenRequestSetMediaIds ? @"YES" : @"NO");
 }
 
-void SPKInstallInstantsManualSeenHooksIfEnabled(void) {
+void MGInstallInstantsManualSeenHooksIfEnabled(void) {
     static BOOL sInstalled = NO;
     if (sInstalled)
         return;
@@ -800,14 +800,14 @@ void SPKInstallInstantsManualSeenHooksIfEnabled(void) {
 
     // Installed regardless of the pref: the hooks re-read it at call time, so the toggle
     // works without a restart.
-    SPKInstallInstantsSeenRequestFilter();
+    MGInstallInstantsSeenRequestFilter();
     Class serviceClass = objc_getClass("_TtC18IGQuickSnapService18IGQuickSnapService");
     SEL sel = @selector(syncSeenSnapsWithServerWithDirectSessionId:onSuccess:onFailure:);
     if (!serviceClass || !class_getInstanceMethod(serviceClass, sel)) {
-        SPKLog(@"Instants", @"manual seen: seen-sync hook skipped, selector unavailable");
+        MGLog(@"Instants", @"manual seen: seen-sync hook skipped, selector unavailable");
         return;
     }
     MSHookMessageEx(serviceClass, sel, (IMP)replaced_instantsSyncSeenSnaps,
                     (IMP *)&orig_instantsSyncSeenSnaps);
-    SPKLog(@"Instants", @"manual seen: seen-sync hook installed");
+    MGLog(@"Instants", @"manual seen: seen-sync hook installed");
 }

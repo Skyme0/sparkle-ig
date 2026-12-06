@@ -4,65 +4,65 @@
 #import <os/log.h>
 
 #import "InstagramHeaders.h"
-#import "Shared/MediaPreview/SPKFullScreenMediaPlayer.h"
-#import "Shared/UI/SPKNotificationCenter.h"
+#import "Shared/MediaPreview/MGFullScreenMediaPlayer.h"
+#import "Shared/UI/MGNotificationCenter.h"
 
-#import "Settings/SPKSettingsViewController.h"
+#import "Settings/MGSettingsViewController.h"
 
-FOUNDATION_EXPORT void SPKLogMessage(NSString *category,
+FOUNDATION_EXPORT void MGLogMessage(NSString *category,
                                      os_log_type_t type,
                                      NSString *format, ...) NS_FORMAT_FUNCTION(3, 4);
 
-/// How Sparkle treats Instagram's Liquid Glass gates (interface_liquid_glass_mode).
-typedef NS_ENUM(NSInteger, SPKLiquidGlassMode) {
+/// How MartyGram treats Instagram's Liquid Glass gates (interface_liquid_glass_mode).
+typedef NS_ENUM(NSInteger, MGLiquidGlassMode) {
     /// Instagram's own rollout decides.
-    SPKLiquidGlassModeFollow = 0,
-    SPKLiquidGlassModeOn,
-    SPKLiquidGlassModeOff,
+    MGLiquidGlassModeFollow = 0,
+    MGLiquidGlassModeOn,
+    MGLiquidGlassModeOff,
 };
 
 /// Master toggle for per-account preferences (global, default off).
-FOUNDATION_EXPORT NSString *const kSPKPrefPerAccountSettings;
-FOUNDATION_EXPORT NSNotificationName const SPKHideExploreGridPreferenceDidChangeNotification;
+FOUNDATION_EXPORT NSString *const kMGPrefPerAccountSettings;
+FOUNDATION_EXPORT NSNotificationName const MGHideExploreGridPreferenceDidChangeNotification;
 
 /// Maps a preference key to the key actually stored/read. When per-account mode
 /// is on and the key isn't forced-global, returns a `u_<accountPK>_<key>`
 /// namespaced key; otherwise returns `key` unchanged. Writers MUST route through
 /// this so reads and writes stay in sync.
-FOUNDATION_EXPORT NSString *SPKEffectivePreferenceKey(NSString *key);
+FOUNDATION_EXPORT NSString *MGEffectivePreferenceKey(NSString *key);
 
 /// Namespaced NSUserDefaults access for code that reads/writes preferences
 /// directly (not via getBoolPref:/getStringPref:/...). Applies the same
 /// per-account → global inheritance as the accessors.
-FOUNDATION_EXPORT id SPKPreferenceObjectForKey(NSString *key);
-FOUNDATION_EXPORT void SPKPreferenceSetObject(id _Nullable value, NSString *key);
+FOUNDATION_EXPORT id MGPreferenceObjectForKey(NSString *key);
+FOUNDATION_EXPORT void MGPreferenceSetObject(id _Nullable value, NSString *key);
 
 /// Canonical "per-account mode is active" gate: the global toggle is on AND an
 /// account PK is resolved. Single source of truth for whether per-account scoping
 /// applies (export prompt, gallery/downloads filtering, etc.).
-FOUNDATION_EXPORT BOOL SPKPerAccountModeActive(void);
+FOUNDATION_EXPORT BOOL MGPerAccountModeActive(void);
 
 /// YES when `key` is forced device-global (app icon, appearance, tab layout, ...) and
 /// therefore never stored per-account. Used to decide what a per-account export carries.
-FOUNDATION_EXPORT BOOL SPKPreferenceKeyIsGlobal(NSString *key);
+FOUNDATION_EXPORT BOOL MGPreferenceKeyIsGlobal(NSString *key);
 
 /// Resolves the Reels vertical-UFI class across IG versions. On IG <=435 the class
 /// was exposed to the ObjC runtime as plain `IGSundialViewerVerticalUFI`; on IG 436+
 /// it moved into a Swift module and is registered under the mangled name
 /// `_TtC26IGSundialViewerVerticalUFI26IGSundialViewerVerticalUFI`. Hook groups bind
-/// to the result via `%init(Group, IGSundialViewerVerticalUFI = SPKReelsVerticalUFIClass())`.
-FOUNDATION_EXPORT Class _Nullable SPKReelsVerticalUFIClass(void);
+/// to the result via `%init(Group, IGSundialViewerVerticalUFI = MGReelsVerticalUFIClass())`.
+FOUNDATION_EXPORT Class _Nullable MGReelsVerticalUFIClass(void);
 
 /// The story viewer's per-reel section controller. Objective-C under its plain
 /// name through IG 454; IG 455 rewrote it in Swift and folded the 450-454 Swift
 /// twin (`IGStoryFullscreenSectionControllerSwift`) into it, so the plain name no
 /// longer resolves. Hook groups bind to it via
-/// `%init(Group, IGStoryFullscreenSectionController = SPKStoryFullscreenSectionControllerClass())`.
-FOUNDATION_EXPORT Class _Nullable SPKStoryFullscreenSectionControllerClass(void);
+/// `%init(Group, IGStoryFullscreenSectionController = MGStoryFullscreenSectionControllerClass())`.
+FOUNDATION_EXPORT Class _Nullable MGStoryFullscreenSectionControllerClass(void);
 
 /// The story seen reporter (IG 454+). Objective-C on 454, Swift from 455; nil on
 /// builds that report seen items through the viewer controller instead.
-FOUNDATION_EXPORT Class _Nullable SPKStoryViewerItemSeenReporterClass(void);
+FOUNDATION_EXPORT Class _Nullable MGStoryViewerItemSeenReporterClass(void);
 
 /// Resolves an IG class whose ObjC runtime name changed between versions. Many
 /// classes that were plain ObjC on IG <=435 became Swift classes on IG 436+, so
@@ -70,21 +70,21 @@ FOUNDATION_EXPORT Class _Nullable SPKStoryViewerItemSeenReporterClass(void);
 /// bare `%hook`/`NSClassFromString(@"Bare")` resolves to nil. Pass the IG 436+
 /// Swift `@"Module.Class"` name as `qualified` and the legacy plain name as
 /// `legacy`; returns whichever the runtime currently has (or nil). Hook groups bind
-/// to it via `%init(Group, BareName = SPKResolveIGClass(@"Module.Class", @"BareName"))`.
-FOUNDATION_EXPORT Class _Nullable SPKResolveIGClass(NSString *qualified, NSString *_Nullable legacy);
+/// to it via `%init(Group, BareName = MGResolveIGClass(@"Module.Class", @"BareName"))`.
+FOUNDATION_EXPORT Class _Nullable MGResolveIGClass(NSString *qualified, NSString *_Nullable legacy);
 
 /// The Swift DM inbox view controller: IGDirectInboxSwiftViewController on IG 439-451,
 /// renamed to the IGDirectInboxViewController module on 452, where it replaced the
 /// ObjC class outright.
-FOUNDATION_EXPORT Class _Nullable SPKDirectSwiftInboxClass(void);
+FOUNDATION_EXPORT Class _Nullable MGDirectSwiftInboxClass(void);
 /// The legacy ObjC DM inbox view controller, or nil when this build has none. Never
-/// the same class as SPKDirectSwiftInboxClass(), so hooking both cannot double-wrap.
-FOUNDATION_EXPORT Class _Nullable SPKDirectObjCInboxClass(void);
+/// the same class as MGDirectSwiftInboxClass(), so hooking both cannot double-wrap.
+FOUNDATION_EXPORT Class _Nullable MGDirectObjCInboxClass(void);
 
-#define SPKLog(category, fmt, ...) SPKLogMessage((category), OS_LOG_TYPE_DEFAULT, (fmt), ##__VA_ARGS__)
-#define SPKWarnLog(category, fmt, ...) SPKLogMessage((category), OS_LOG_TYPE_ERROR, (fmt), ##__VA_ARGS__)
-#define SPKErrorLog(category, fmt, ...) SPKLogMessage((category), OS_LOG_TYPE_FAULT, (fmt), ##__VA_ARGS__)
-#define SPKLogId(category, obj) SPKLog((category), @"%@", (obj))
+#define MGLog(category, fmt, ...) MGLogMessage((category), OS_LOG_TYPE_DEFAULT, (fmt), ##__VA_ARGS__)
+#define MGWarnLog(category, fmt, ...) MGLogMessage((category), OS_LOG_TYPE_ERROR, (fmt), ##__VA_ARGS__)
+#define MGErrorLog(category, fmt, ...) MGLogMessage((category), OS_LOG_TYPE_FAULT, (fmt), ##__VA_ARGS__)
+#define MGLogId(category, obj) MGLog((category), @"%@", (obj))
 
 /*
  *  System Versioning Preprocessor Macros
@@ -96,7 +96,7 @@ FOUNDATION_EXPORT Class _Nullable SPKDirectObjCInboxClass(void);
 #define SYSTEM_VERSION_LESS_THAN(v) ([[[UIDevice currentDevice] systemVersion] compare:v options:NSNumericSearch] == NSOrderedAscending)
 #define SYSTEM_VERSION_LESS_THAN_OR_EQUAL_TO(v) ([[[UIDevice currentDevice] systemVersion] compare:v options:NSNumericSearch] != NSOrderedDescending)
 
-@interface SPKUtils : NSObject
+@interface MGUtils : NSObject
 
 // Preferences
 + (BOOL)getBoolPref:(NSString *)key;
@@ -121,39 +121,39 @@ FOUNDATION_EXPORT Class _Nullable SPKDirectObjCInboxClass(void);
 
 /// The Liquid Glass mode in effect this launch. Safe startup mode and the master
 /// kill switch fall back to Follow, so Instagram decides.
-+ (SPKLiquidGlassMode)spk_liquidGlassMode;
++ (MGLiquidGlassMode)mg_liquidGlassMode;
 
 /// A Liquid Glass gate's value: forced by the mode, or Instagram's own `fallback`
 /// when the mode is Follow.
-+ (BOOL)spk_liquidGlassGateValueWithOrig:(BOOL)fallback;
++ (BOOL)mg_liquidGlassGateValueWithOrig:(BOOL)fallback;
 
 + (void)cleanCache;
 + (unsigned long long)cacheSizeBytes;
 /// Last measured cache size, for display on the main thread. Starts a background
 /// measurement when none exists or the last one is stale, and posts
-/// SPKSettingAccessoryTextDidChangeNotification when the text changes. Nil until
+/// MGSettingAccessoryTextDidChangeNotification when the text changes. Nil until
 /// the first measurement lands.
 + (nullable NSString *)cachedFormattedCacheSize;
 /// Clears the cache on a background queue and calls `completion` on the main
 /// thread. Returns NO without doing anything while a clear is already running.
 + (BOOL)cleanCacheInBackgroundWithCompletion:(nullable void (^)(unsigned long long freedBytes))completion;
 
-/// Locale used for Sparkle-owned display formatting. Explicit overrides use the
-/// selected Sparkle language; System Default preserves Instagram/system region.
-+ (NSLocale *)spk_activeFormattingLocale;
+/// Locale used for MartyGram-owned display formatting. Explicit overrides use the
+/// selected MartyGram language; System Default preserves Instagram/system region.
++ (NSLocale *)mg_activeFormattingLocale;
 
 /// Locale-aware absolute display strings. Combined date/time formatting uses a
 /// single ICU skeleton so each language supplies its own order, punctuation and
 /// joiner instead of source code inserting an English word such as "at".
-+ (nullable NSString *)spk_formattedTime:(nullable NSDate *)date;
-+ (nullable NSString *)spk_formattedDate:(nullable NSDate *)date includingYear:(BOOL)includeYear;
-+ (nullable NSString *)spk_formattedDateTime:(nullable NSDate *)date includingYear:(BOOL)includeYear;
++ (nullable NSString *)mg_formattedTime:(nullable NSDate *)date;
++ (nullable NSString *)mg_formattedDate:(nullable NSDate *)date includingYear:(BOOL)includeYear;
++ (nullable NSString *)mg_formattedDateTime:(nullable NSDate *)date includingYear:(BOOL)includeYear;
 
 /// Recursively extracts the posted date (taken_at, created_at, upload_time, etc.) from an Instagram media object.
 + (nullable NSDate *)postedDateFromMediaObject:(nullable id)media;
 
 /// Backward-compatible full date/time header using the shared formatter.
-+ (nullable NSString *)spk_formattedDateHeader:(nullable NSDate *)date;
++ (nullable NSString *)mg_formattedDateHeader:(nullable NSDate *)date;
 
 
 + (NSString *)cacheAutoClearMode;
@@ -175,23 +175,23 @@ FOUNDATION_EXPORT Class _Nullable SPKDirectObjCInboxClass(void);
 + (void)presentViewControllerInSheet:(UIViewController *)vc revealKey:(nullable NSString *)revealKey;
 
 // Colours
-+ (UIColor *)SPKColor_InstagramBlue;
-+ (BOOL)SPKInstagramUsesClassicBlue;
-+ (UIColor *)SPKColor_InstagramBackground;
-+ (UIColor *)SPKColor_InstagramSecondaryBackground;
-+ (UIColor *)SPKColor_InstagramTertiaryBackground;
-+ (UIColor *)SPKColor_InstagramGroupedBackground;
-+ (UIColor *)SPKColor_InstagramPrimaryText;
-+ (UIColor *)SPKColor_InstagramSecondaryText;
-+ (UIColor *)SPKColor_InstagramTertiaryText;
-+ (UIColor *)SPKColor_InstagramSeparator;
-+ (UIColor *)SPKColor_InstagramFavorite;
-+ (UIColor *)SPKColor_InstagramDestructive;
-+ (UIColor *)SPKColor_InstagramSuccess;
-+ (UIColor *)SPKColor_InstagramPressedBackground;
-+ (UIColor *)SPKColor_ListRowPressedOverlay;
-+ (UIColor *)SPKColor_SettingsSwitchOnTintForTraitCollection:(UITraitCollection *)traitCollection;
-+ (UIColor *)SPKColor_SettingsSwitchThumbTintForTraitCollection:(UITraitCollection *)traitCollection;
++ (UIColor *)MGColor_InstagramBlue;
++ (BOOL)MGInstagramUsesClassicBlue;
++ (UIColor *)MGColor_InstagramBackground;
++ (UIColor *)MGColor_InstagramSecondaryBackground;
++ (UIColor *)MGColor_InstagramTertiaryBackground;
++ (UIColor *)MGColor_InstagramGroupedBackground;
++ (UIColor *)MGColor_InstagramPrimaryText;
++ (UIColor *)MGColor_InstagramSecondaryText;
++ (UIColor *)MGColor_InstagramTertiaryText;
++ (UIColor *)MGColor_InstagramSeparator;
++ (UIColor *)MGColor_InstagramFavorite;
++ (UIColor *)MGColor_InstagramDestructive;
++ (UIColor *)MGColor_InstagramSuccess;
++ (UIColor *)MGColor_InstagramPressedBackground;
++ (UIColor *)MGColor_ListRowPressedOverlay;
++ (UIColor *)MGColor_SettingsSwitchOnTintForTraitCollection:(UITraitCollection *)traitCollection;
++ (UIColor *)MGColor_SettingsSwitchThumbTintForTraitCollection:(UITraitCollection *)traitCollection;
 
 // Errors
 + (NSError *)errorWithDescription:(NSString *)errorDesc;

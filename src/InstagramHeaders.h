@@ -19,9 +19,9 @@
 - (id)identifier;
 @end
 
-// Sparkle renders this view itself, in its own notification window, for the
+// MartyGram renders this view itself, in its own notification window, for the
 // Instagram notification style. The model is filled through KVC (see
-// SPKNotificationPillView): 410 has no factory for the case it uses.
+// MGNotificationPillView): 410 has no factory for the case it uses.
 @interface IGActionableConfirmationToastView : UIView
 - (void)configureWithViewModel:(id)model;
 @end
@@ -70,18 +70,18 @@
 @end
 
 @interface IGExploreGridViewController : IGViewController
-- (void)spk_updateExploreGridVisibility;
+- (void)mg_updateExploreGridVisibility;
 @end
 
 @interface IGExploreViewController : IGViewController
-- (void)spk_updateExploreShimmerVisibility;
+- (void)mg_updateExploreShimmerVisibility;
 @end
 
 @interface UIImage ()
 - (NSString *)ig_imageName;
 @end
 
-// Built only by ivar injection -- see SPKUtils spk_userReferenceForUser:. The
+// Built only by ivar injection -- see MGUtils mg_userReferenceForUser:. The
 // factory methods you would expect (+user:, +username:, ...) are Swift-only and
 // throw "unrecognized selector sent to class", so they are deliberately absent.
 @interface IGUserReference : NSObject
@@ -172,7 +172,7 @@
 // Mirrors Instagram's IGTabBarViewRepresentable. Every bar implementation (the
 // classic IGTabBar, IGNativeTabBar and the iOS 26 Liquid Glass bar) conforms to
 // it, so the tab bar view can be driven without caring which one is installed.
-@protocol SPKTabBarViewRepresentable <NSObject>
+@protocol MGTabBarViewRepresentable <NSObject>
 @property (readonly, nonatomic) NSArray *buttons;
 - (void)addTabButton:(id)button;
 - (void)clearTabButtons;
@@ -420,7 +420,7 @@
 @end
 
 // Real superclass is IGViewController; UIViewController is enough for the
-// appearance callbacks Sparkle hooks here.
+// appearance callbacks MartyGram hooks here.
 @interface IGStoryViewerViewController : UIViewController
 @end
 
@@ -434,7 +434,7 @@
 @end
 
 // Full-screen viewer for permanent DM media (camera-roll photos/videos, chat-menu
-// media). Sparkle installs its action button here; see AggregatedMediaActionButton.xm.
+// media). MartyGram installs its action button here; see AggregatedMediaActionButton.xm.
 @interface IGDirectAggregatedMediaViewerViewController : UIViewController
 - (void)scrollViewDidEndDecelerating:(id)scrollView;
 @end
@@ -474,7 +474,7 @@
 @end
 
 // Presence poll timer owned by IGPresenceManager. IG picks the interval at
-// session setup; Sparkle updates the stored interval and restarts this timer
+// session setup; MartyGram updates the stored interval and restarts this timer
 // when the active account's accuracy settings change.
 @interface IGPresencePeriodicScheduler : NSObject
 - (id)initWithIntervalInSeconds:(unsigned long long)seconds block:(id)block;
@@ -538,8 +538,8 @@
 @end
 
 // The follow controller ships as an Objective-C class on older builds and as a Swift class on newer
-// ones. Both expose this, so Sparkle asks whichever is present through a shared shape.
-@protocol SPKFollowControlling <NSObject>
+// ones. Both expose this, so MartyGram asks whichever is present through a shared shape.
+@protocol MGFollowControlling <NSObject>
 @property (nonatomic, readonly) BOOL canShowRelationshipSheetWhenFollowing;
 // Set by the surfaces whose follow control turns into a Message button once the account is
 // followed. Only newer builds expose it to the Objective-C runtime.
@@ -629,7 +629,7 @@
 @end
 
 // Collection section-header view used for the "Who viewed this story" label in
-// the viewer list — we pin the Sparkle viewer-search button to its trailing edge.
+// the viewer list — we pin the MartyGram viewer-search button to its trailing edge.
 @interface IGLabelSupplementaryView : UICollectionReusableView
 @end
 
@@ -644,7 +644,7 @@
 
 // Backs the main DM inbox list. ObjC on IG 410, migrated to a Swift class of the
 // same bare name on newer builds, so it is always resolved through
-// SPKResolveIGClass rather than referenced directly.
+// MGResolveIGClass rather than referenced directly.
 @interface IGDirectInboxListAdapterDataSource : NSObject
 - (id)objectsForListAdapter:(id)adapter;
 @end
@@ -657,7 +657,7 @@
 @end
 
 // Swift class (IGDirectInboxViewControllerSwift module), resolved through
-// SPKResolveIGClass. Owns the inbox's Instants peek presentation.
+// MGResolveIGClass. Owns the inbox's Instants peek presentation.
 @interface IGDirectInboxCameraMediaCoordinator : NSObject
 - (void)tryShowQuickSnapPeek;
 @end
@@ -675,7 +675,7 @@
 @end
 
 // Category on IGUserSession in IG; always respondsToSelector: before calling.
-@interface IGUserSession (SPKQuickSnapPresentation)
+@interface IGUserSession (MGQuickSnapPresentation)
 - (IGQuickSnapPresentationManager *)quickSnapPresentationManager;
 @end
 
@@ -689,12 +689,12 @@
 @end
 
 // Category on IGUserSession in IG; lazily creates the session's auto scroll controller.
-@interface IGUserSession (SPKSundialAutoScroll)
+@interface IGUserSession (MGSundialAutoScroll)
 - (_TtC19IGSundialAutoScroll19IGSundialAutoScroll *)autoScrollController;
 @end
 
 // Aggregate unread counts behind the app's badges. The two Direct fields are the
-// only ones Sparkle touches.
+// only ones MartyGram touches.
 @interface IGBadgeData : NSObject
 @property (readonly, nonatomic) unsigned long long directMessagesServerCalculated;
 @property (readonly, nonatomic) NSNumber *directMessagesClientCalculated;
@@ -1247,7 +1247,7 @@
 @property (readonly, nonatomic) id stickerController;
 - (void)didAddSticker:(id)sticker;
 - (void)setEditingControlsOverlayViewHidden:(_Bool)hidden animated:(_Bool)animated;
-/// Composition playback. Used to quiet the canvas while a Sparkle sheet covers it,
+/// Composition playback. Used to quiet the canvas while a MartyGram sheet covers it,
 /// since IG's overFullScreen tray presentation leaves the editor mounted and live.
 - (void)pause;
 - (void)play;
@@ -1385,7 +1385,7 @@ typedef FLEXAlertAction *_Nonnull (^FLEXAlertActionHandler)(void (^handler)(NSAr
 // resolved by name at runtime and messaged through this contract. Mirrors
 // IGFollowButtonConforming; the control is a UIControl, not a UIButton, and it
 // renders its own attributed title, so setTitle:forState: does not exist on it.
-@protocol SPKIGFollowButtonConforming <NSObject>
+@protocol MGIGFollowButtonConforming <NSObject>
 - (instancetype)initWithViewConfiguration:(id)configuration;
 - (void)setViewConfiguration:(id)configuration;
 @property (nonatomic) long long buttonState;
@@ -1411,12 +1411,12 @@ typedef struct {
     CGFloat mediasPerRow;
     CGFloat aspectRatio;
     CGFloat cellCornerRadius;
-} SPKGridLayoutConfiguration;
+} MGGridLayoutConfiguration;
 
 // Loading placeholder for media grids; its layout configuration sets the
 // placeholder tile shape independently of the real thumbnails.
 @interface IGDSShimmeringGridModel : NSObject
-- (instancetype)initWithLayoutConfiguration:(SPKGridLayoutConfiguration)configuration pattern:(id)pattern contentInset:(UIEdgeInsets)inset shimmering:(BOOL)shimmering;
+- (instancetype)initWithLayoutConfiguration:(MGGridLayoutConfiguration)configuration pattern:(id)pattern contentInset:(UIEdgeInsets)inset shimmering:(BOOL)shimmering;
 @end
 
 @interface IGDSShimmeringGridView : UIView
@@ -1454,7 +1454,7 @@ typedef struct {
 
 // IGFriendsMapSecondaryButtonsStackController.IGFriendsMapSecondaryButtonsStackView:
 // the column of round chrome buttons (locate, settings) on the Friends Map. Swift,
-// laid out by hand; bound in hook groups through SPKResolveIGClass.
+// laid out by hand; bound in hook groups through MGResolveIGClass.
 @interface IGFriendsMapSecondaryButtonsStackView : UIView
 - (void)didTapLocateButton;
 @end

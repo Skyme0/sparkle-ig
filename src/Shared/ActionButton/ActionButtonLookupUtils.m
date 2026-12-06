@@ -8,7 +8,7 @@
 
 #import "../../Utils.h"
 
-id SPKObjectForSelector(id target, NSString *selectorName) {
+id MGObjectForSelector(id target, NSString *selectorName) {
     if (!target || selectorName.length == 0)
         return nil;
 
@@ -24,21 +24,21 @@ id SPKObjectForSelector(id target, NSString *selectorName) {
     return ((id (*)(id, SEL))objc_msgSend)(target, selector);
 }
 
-static BOOL SPKClassOverridesNSObjectMethod(Class cls, SEL selector) {
+static BOOL MGClassOverridesNSObjectMethod(Class cls, SEL selector) {
     Method base = class_getInstanceMethod([NSObject class], selector);
     Method own = class_getInstanceMethod(cls, selector);
     return own && base && method_getImplementation(own) != method_getImplementation(base);
 }
 
-static BOOL SPKKVCKeyIsResolvableUncached(id target, Class cls, NSString *key) {
+static BOOL MGKVCKeyIsResolvableUncached(id target, Class cls, NSString *key) {
     // Pure Swift classes have no KVC at all; the call used to throw an unrecognized
     // selector, which came back as nil the same way.
     if (![cls instancesRespondToSelector:@selector(valueForKey:)])
         return NO;
     // Classes with their own KVC (collections map the key over their elements, CALayer and
     // Core Data answer arbitrary keys, and so on) keep their exact behaviour.
-    if (SPKClassOverridesNSObjectMethod(cls, @selector(valueForKey:)) ||
-        SPKClassOverridesNSObjectMethod(cls, @selector(valueForUndefinedKey:)))
+    if (MGClassOverridesNSObjectMethod(cls, @selector(valueForKey:)) ||
+        MGClassOverridesNSObjectMethod(cls, @selector(valueForUndefinedKey:)))
         return YES;
 
     NSString *capitalized = [[key substringToIndex:1].uppercaseString stringByAppendingString:[key substringFromIndex:1]];
@@ -68,7 +68,7 @@ static BOOL SPKKVCKeyIsResolvableUncached(id target, Class cls, NSString *key) {
     return NO;
 }
 
-BOOL SPKKVCKeyIsResolvable(id target, NSString *key) {
+BOOL MGKVCKeyIsResolvable(id target, NSString *key) {
     if (!target || key.length == 0)
         return NO;
     Class cls = object_getClass(target);
@@ -88,7 +88,7 @@ BOOL SPKKVCKeyIsResolvable(id target, NSString *key) {
     if (cached)
         return cached.boolValue;
 
-    BOOL resolvable = SPKKVCKeyIsResolvableUncached(target, cls, key);
+    BOOL resolvable = MGKVCKeyIsResolvableUncached(target, cls, key);
     os_unfair_lock_lock(&lock);
     if (cache.count > 4096)
         [cache removeAllObjects];
@@ -97,8 +97,8 @@ BOOL SPKKVCKeyIsResolvable(id target, NSString *key) {
     return resolvable;
 }
 
-id SPKKVCObject(id target, NSString *key) {
-    if (!SPKKVCKeyIsResolvable(target, key))
+id MGKVCObject(id target, NSString *key) {
+    if (!MGKVCKeyIsResolvable(target, key))
         return nil;
 
     @try {
@@ -108,7 +108,7 @@ id SPKKVCObject(id target, NSString *key) {
     }
 }
 
-NSArray *SPKArrayFromCollection(id collection) {
+NSArray *MGArrayFromCollection(id collection) {
     if (!collection ||
         [collection isKindOfClass:[NSDictionary class]] ||
         [collection isKindOfClass:[NSString class]] ||
@@ -139,7 +139,7 @@ NSArray *SPKArrayFromCollection(id collection) {
     return nil;
 }
 
-NSURL *SPKURLFromValue(id value) {
+NSURL *MGURLFromValue(id value) {
     if (!value)
         return nil;
 
@@ -157,7 +157,7 @@ NSURL *SPKURLFromValue(id value) {
     return nil;
 }
 
-NSString *SPKStringFromValue(id value) {
+NSString *MGStringFromValue(id value) {
     if ([value isKindOfClass:[NSString class]])
         return value;
     if ([value respondsToSelector:@selector(stringValue)])
@@ -165,7 +165,7 @@ NSString *SPKStringFromValue(id value) {
     return nil;
 }
 
-id SPKSundialCellMedia(id cell) {
+id MGSundialCellMedia(id cell) {
     if (!cell)
         return nil;
 
@@ -190,21 +190,21 @@ id SPKSundialCellMedia(id cell) {
     return nil;
 }
 
-NSString *SPKClassName(id object) {
+NSString *MGClassName(id object) {
     return object ? NSStringFromClass([object class]) : @"(nil)";
 }
 
-static NSString *SPKShallowUsernameFromObject(id object);
+static NSString *MGShallowUsernameFromObject(id object);
 
-static void SPKDMTrace(NSString *format, ...) {
+static void MGDMTrace(NSString *format, ...) {
     va_list args;
     va_start(args, format);
     NSString *message = [[NSString alloc] initWithFormat:format arguments:args];
     va_end(args);
-    SPKLog(@"DMTrace", @"%@", message ?: @"(nil)");
+    MGLog(@"DMTrace", @"%@", message ?: @"(nil)");
 }
 
-static BOOL SPKRelationNameLooksRelevant(NSString *name) {
+static BOOL MGRelationNameLooksRelevant(NSString *name) {
     if (name.length == 0)
         return NO;
     NSString *lower = name.lowercaseString;
@@ -215,7 +215,7 @@ static BOOL SPKRelationNameLooksRelevant(NSString *name) {
     return NO;
 }
 
-static BOOL SPKAppendUniqueObject(NSMutableArray<NSDictionary *> *queue,
+static BOOL MGAppendUniqueObject(NSMutableArray<NSDictionary *> *queue,
                                   NSMutableSet<NSValue *> *seen,
                                   id object,
                                   NSString *path,
@@ -237,7 +237,7 @@ static BOOL SPKAppendUniqueObject(NSMutableArray<NSDictionary *> *queue,
     return YES;
 }
 
-static NSArray<NSString *> *SPKUsernameTraversalKeys(void) {
+static NSArray<NSString *> *MGUsernameTraversalKeys(void) {
     static NSArray<NSString *> *keys;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -253,7 +253,7 @@ static NSArray<NSString *> *SPKUsernameTraversalKeys(void) {
     return keys;
 }
 
-static BOOL SPKPathLooksLikeSessionPath(NSString *path) {
+static BOOL MGPathLooksLikeSessionPath(NSString *path) {
     if (path.length == 0)
         return NO;
     NSString *lower = path.lowercaseString;
@@ -263,7 +263,7 @@ static BOOL SPKPathLooksLikeSessionPath(NSString *path) {
             [lower containsString:@".session"]);
 }
 
-static NSString *SPKUsernameFromObjectGraph(id root,
+static NSString *MGUsernameFromObjectGraph(id root,
                                             NSUInteger maxDepth,
                                             NSString *usernameToAvoid,
                                             NSString *__autoreleasing *outPath) {
@@ -272,7 +272,7 @@ static NSString *SPKUsernameFromObjectGraph(id root,
 
     NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
     NSMutableSet<NSValue *> *seen = [NSMutableSet set];
-    SPKAppendUniqueObject(queue, seen, root, @"root", 0);
+    MGAppendUniqueObject(queue, seen, root, @"root", 0);
 
     NSUInteger processed = 0;
     const NSUInteger kMaxNodes = 220;
@@ -286,11 +286,11 @@ static NSString *SPKUsernameFromObjectGraph(id root,
         NSString *path = node[@"path"];
         NSUInteger depth = [node[@"depth"] unsignedIntegerValue];
 
-        NSString *username = SPKShallowUsernameFromObject(object);
+        NSString *username = MGShallowUsernameFromObject(object);
         if (username.length > 0) {
             BOOL isAvoided = (usernameToAvoid.length > 0 &&
                               [username caseInsensitiveCompare:usernameToAvoid] == NSOrderedSame);
-            BOOL isSessionPath = SPKPathLooksLikeSessionPath(path);
+            BOOL isSessionPath = MGPathLooksLikeSessionPath(path);
             if (!isAvoided && !isSessionPath) {
                 if (outPath)
                     *outPath = path;
@@ -300,24 +300,24 @@ static NSString *SPKUsernameFromObjectGraph(id root,
         if (depth >= maxDepth)
             continue;
 
-        for (NSString *key in SPKUsernameTraversalKeys()) {
-            id child = SPKObjectForSelector(object, key);
+        for (NSString *key in MGUsernameTraversalKeys()) {
+            id child = MGObjectForSelector(object, key);
             if (!child)
-                child = SPKKVCObject(object, key);
+                child = MGKVCObject(object, key);
             if (!child)
                 continue;
 
-            NSArray *array = SPKArrayFromCollection(child);
+            NSArray *array = MGArrayFromCollection(child);
             if (array) {
                 NSUInteger index = 0;
                 for (id item in array) {
-                    SPKAppendUniqueObject(queue, seen, item, [NSString stringWithFormat:@"%@.%@[%lu]", path, key, (unsigned long)index], depth + 1);
+                    MGAppendUniqueObject(queue, seen, item, [NSString stringWithFormat:@"%@.%@[%lu]", path, key, (unsigned long)index], depth + 1);
                     index++;
                 }
                 continue;
             }
 
-            SPKAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@.%@", path, key], depth + 1);
+            MGAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@.%@", path, key], depth + 1);
         }
 
         unsigned int ivarCount = 0;
@@ -332,13 +332,13 @@ static NSString *SPKUsernameFromObjectGraph(id root,
             if (!rawName)
                 continue;
             NSString *name = [NSString stringWithUTF8String:rawName];
-            if (!SPKRelationNameLooksRelevant(name))
+            if (!MGRelationNameLooksRelevant(name))
                 continue;
 
             id child = object_getIvar(object, ivar);
             if (!child)
                 continue;
-            SPKAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@->%@", path, name], depth + 1);
+            MGAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@->%@", path, name], depth + 1);
         }
         free(ivars);
     }
@@ -346,25 +346,25 @@ static NSString *SPKUsernameFromObjectGraph(id root,
     return nil;
 }
 
-static NSString *SPKUsernameFromUserObject(id user) {
+static NSString *MGUsernameFromUserObject(id user) {
     if (!user)
         return nil;
 
-    id username = SPKObjectForSelector(user, @"username");
+    id username = MGObjectForSelector(user, @"username");
     if (!username) {
-        username = SPKKVCObject(user, @"username");
+        username = MGKVCObject(user, @"username");
     }
     if (!username) {
-        username = SPKObjectForSelector(user, @"authorUsername");
+        username = MGObjectForSelector(user, @"authorUsername");
     }
     if (!username) {
-        username = SPKKVCObject(user, @"authorUsername");
+        username = MGKVCObject(user, @"authorUsername");
     }
     if (!username) {
-        username = SPKObjectForSelector(user, @"senderUsername");
+        username = MGObjectForSelector(user, @"senderUsername");
     }
     if (!username) {
-        username = SPKKVCObject(user, @"senderUsername");
+        username = MGKVCObject(user, @"senderUsername");
     }
 
     if ([username isKindOfClass:[NSString class]] && [(NSString *)username length] > 0) {
@@ -374,7 +374,7 @@ static NSString *SPKUsernameFromUserObject(id user) {
     return nil;
 }
 
-NSString *SPKCaptionFromMediaObject(id media) {
+NSString *MGCaptionFromMediaObject(id media) {
     if (!media)
         return nil;
 
@@ -407,7 +407,7 @@ NSString *SPKCaptionFromMediaObject(id media) {
         }
     }
 
-    id capObj = SPKKVCObject(media, @"caption");
+    id capObj = MGKVCObject(media, @"caption");
     if ([capObj isKindOfClass:[NSDictionary class]]) {
         id text = ((NSDictionary *)capObj)[@"text"];
         if ([text isKindOfClass:[NSString class]] && [(NSString *)text length] > 0) {
@@ -430,7 +430,7 @@ NSString *SPKCaptionFromMediaObject(id media) {
     return nil;
 }
 
-static NSString *SPKShallowUsernameFromObject(id object) {
+static NSString *MGShallowUsernameFromObject(id object) {
     if (!object)
         return nil;
 
@@ -441,10 +441,10 @@ static NSString *SPKShallowUsernameFromObject(id object) {
              @"senderUsername",
              @"ownerUsername"
          ]) {
-        id value = SPKObjectForSelector(object, stringSelector);
+        id value = MGObjectForSelector(object, stringSelector);
         if (!value)
-            value = SPKKVCObject(object, stringSelector);
-        NSString *s = SPKStringFromValue(value);
+            value = MGKVCObject(object, stringSelector);
+        NSString *s = MGStringFromValue(value);
         if (s.length > 0)
             return s;
     }
@@ -460,10 +460,10 @@ static NSString *SPKShallowUsernameFromObject(id object) {
              @"threadUser",
              @"participantUser"
          ]) {
-        id userObject = SPKObjectForSelector(object, userSelector);
+        id userObject = MGObjectForSelector(object, userSelector);
         if (!userObject)
-            userObject = SPKKVCObject(object, userSelector);
-        NSString *username = SPKUsernameFromUserObject(userObject);
+            userObject = MGKVCObject(object, userSelector);
+        NSString *username = MGUsernameFromUserObject(userObject);
         if (username.length > 0)
             return username;
     }
@@ -471,31 +471,31 @@ static NSString *SPKShallowUsernameFromObject(id object) {
     return nil;
 }
 
-NSString *SPKSessionUsernameFromController(UIViewController *controller) {
+NSString *MGSessionUsernameFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
-    id userSession = [SPKUtils getIvarForObj:controller name:"_userSession"];
+    id userSession = [MGUtils getIvarForObj:controller name:"_userSession"];
     if (!userSession)
-        userSession = SPKKVCObject(controller, @"userSession");
+        userSession = MGKVCObject(controller, @"userSession");
     if (!userSession && dataSource) {
-        userSession = [SPKUtils getIvarForObj:dataSource name:"_userSession"];
+        userSession = [MGUtils getIvarForObj:dataSource name:"_userSession"];
     }
     if (!userSession && dataSource) {
-        userSession = SPKKVCObject(dataSource, @"userSession");
+        userSession = MGKVCObject(dataSource, @"userSession");
     }
 
-    id user = SPKObjectForSelector(userSession, @"user");
+    id user = MGObjectForSelector(userSession, @"user");
     if (!user)
-        user = SPKKVCObject(userSession, @"user");
-    return SPKUsernameFromUserObject(user);
+        user = MGKVCObject(userSession, @"user");
+    return MGUsernameFromUserObject(user);
 }
 
-static NSArray<Class> *SPKClassesRespondingToClassSelector(NSString *selectorName) {
+static NSArray<Class> *MGClassesRespondingToClassSelector(NSString *selectorName) {
     if (selectorName.length == 0)
         return @[];
 
@@ -535,8 +535,8 @@ static NSArray<Class> *SPKClassesRespondingToClassSelector(NSString *selectorNam
     return matches;
 }
 
-static NSString *SPKNonSessionUsernameFromUser(id user, NSString *sessionUsername) {
-    NSString *username = SPKUsernameFromUserObject(user);
+static NSString *MGNonSessionUsernameFromUser(id user, NSString *sessionUsername) {
+    NSString *username = MGUsernameFromUserObject(user);
     if (username.length == 0)
         return nil;
     if (sessionUsername.length > 0 && [username caseInsensitiveCompare:sessionUsername] == NSOrderedSame) {
@@ -545,10 +545,10 @@ static NSString *SPKNonSessionUsernameFromUser(id user, NSString *sessionUsernam
     return username;
 }
 
-static NSString *SPKPKStringFromValue(id value) {
+static NSString *MGPKStringFromValue(id value) {
     if (!value)
         return nil;
-    NSString *string = SPKStringFromValue(value);
+    NSString *string = MGStringFromValue(value);
     if (string.length > 0)
         return [string stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if ([value respondsToSelector:@selector(integerValue)]) {
@@ -557,14 +557,14 @@ static NSString *SPKPKStringFromValue(id value) {
     return nil;
 }
 
-static BOOL SPKIsAllDigits(NSString *value) {
+static BOOL MGIsAllDigits(NSString *value) {
     if (value.length == 0)
         return NO;
     NSCharacterSet *nonDigits = [[NSCharacterSet decimalDigitCharacterSet] invertedSet];
     return [value rangeOfCharacterFromSet:nonDigits].location == NSNotFound;
 }
 
-static NSString *SPKNormalizedNumericString(NSString *value) {
+static NSString *MGNormalizedNumericString(NSString *value) {
     if (value.length == 0)
         return nil;
     NSUInteger index = 0;
@@ -574,41 +574,41 @@ static NSString *SPKNormalizedNumericString(NSString *value) {
     return [value substringFromIndex:index];
 }
 
-static BOOL SPKPKStringsEqual(NSString *lhs, NSString *rhs) {
+static BOOL MGPKStringsEqual(NSString *lhs, NSString *rhs) {
     if (lhs.length == 0 || rhs.length == 0)
         return NO;
     lhs = [lhs stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     rhs = [rhs stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
-    if (SPKIsAllDigits(lhs) && SPKIsAllDigits(rhs)) {
-        return [SPKNormalizedNumericString(lhs) isEqualToString:SPKNormalizedNumericString(rhs)];
+    if (MGIsAllDigits(lhs) && MGIsAllDigits(rhs)) {
+        return [MGNormalizedNumericString(lhs) isEqualToString:MGNormalizedNumericString(rhs)];
     }
     return [lhs caseInsensitiveCompare:rhs] == NSOrderedSame;
 }
 
-static NSString *SPKUserPKStringFromObject(id object) {
+static NSString *MGUserPKStringFromObject(id object) {
     if (!object)
         return nil;
     for (NSString *key in @[
              @"pk", @"PK", @"userPk", @"userPK", @"userId", @"userID", @"id", @"identifier",
              @"senderPk", @"senderPK", @"authorPk", @"authorPK", @"participantPk", @"participantPK"
          ]) {
-        id value = SPKObjectForSelector(object, key);
+        id value = MGObjectForSelector(object, key);
         if (!value)
-            value = SPKKVCObject(object, key);
-        NSString *pk = SPKPKStringFromValue(value);
+            value = MGKVCObject(object, key);
+        NSString *pk = MGPKStringFromValue(value);
         if (pk.length > 0)
             return pk;
     }
     return nil;
 }
 
-static NSString *SPKUsernameForSenderPKInObjectGraph(id root, NSString *senderPk, NSString *sessionUsername, NSString *__autoreleasing *outPath) {
+static NSString *MGUsernameForSenderPKInObjectGraph(id root, NSString *senderPk, NSString *sessionUsername, NSString *__autoreleasing *outPath) {
     if (!root || senderPk.length == 0)
         return nil;
 
     NSMutableArray<NSDictionary *> *queue = [NSMutableArray array];
     NSMutableSet<NSValue *> *seen = [NSMutableSet set];
-    SPKAppendUniqueObject(queue, seen, root, @"root", 0);
+    MGAppendUniqueObject(queue, seen, root, @"root", 0);
 
     NSUInteger processed = 0;
     const NSUInteger kMaxNodes = 260;
@@ -635,9 +635,9 @@ static NSString *SPKUsernameForSenderPKInObjectGraph(id root, NSString *senderPk
         NSString *path = node[@"path"];
         NSUInteger depth = [node[@"depth"] unsignedIntegerValue];
 
-        NSString *objectPk = SPKUserPKStringFromObject(object);
-        if (SPKPKStringsEqual(senderPk, objectPk)) {
-            NSString *username = SPKUsernameFromUserObject(object);
+        NSString *objectPk = MGUserPKStringFromObject(object);
+        if (MGPKStringsEqual(senderPk, objectPk)) {
+            NSString *username = MGUsernameFromUserObject(object);
             if (username.length > 0 &&
                 (sessionUsername.length == 0 || [username caseInsensitiveCompare:sessionUsername] != NSOrderedSame)) {
                 if (outPath)
@@ -650,23 +650,23 @@ static NSString *SPKUsernameForSenderPKInObjectGraph(id root, NSString *senderPk
             continue;
 
         for (NSString *key in traversalKeys) {
-            id child = SPKObjectForSelector(object, key);
+            id child = MGObjectForSelector(object, key);
             if (!child)
-                child = SPKKVCObject(object, key);
+                child = MGKVCObject(object, key);
             if (!child)
                 continue;
 
-            NSArray *array = SPKArrayFromCollection(child);
+            NSArray *array = MGArrayFromCollection(child);
             if (array) {
                 NSUInteger index = 0;
                 for (id item in array) {
-                    SPKAppendUniqueObject(queue, seen, item, [NSString stringWithFormat:@"%@.%@[%lu]", path, key, (unsigned long)index], depth + 1);
+                    MGAppendUniqueObject(queue, seen, item, [NSString stringWithFormat:@"%@.%@[%lu]", path, key, (unsigned long)index], depth + 1);
                     index++;
                 }
                 continue;
             }
 
-            SPKAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@.%@", path, key], depth + 1);
+            MGAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@.%@", path, key], depth + 1);
         }
 
         unsigned int ivarCount = 0;
@@ -681,13 +681,13 @@ static NSString *SPKUsernameForSenderPKInObjectGraph(id root, NSString *senderPk
             if (!rawName)
                 continue;
             NSString *name = [NSString stringWithUTF8String:rawName];
-            if (!SPKRelationNameLooksRelevant(name))
+            if (!MGRelationNameLooksRelevant(name))
                 continue;
 
             id child = object_getIvar(object, ivar);
             if (!child)
                 continue;
-            SPKAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@->%@", path, name], depth + 1);
+            MGAppendUniqueObject(queue, seen, child, [NSString stringWithFormat:@"%@->%@", path, name], depth + 1);
         }
         free(ivars);
     }
@@ -695,61 +695,61 @@ static NSString *SPKUsernameForSenderPKInObjectGraph(id root, NSString *senderPk
     return nil;
 }
 
-static NSString *SPKDirectSenderPKFromMessage(id message) {
+static NSString *MGDirectSenderPKFromMessage(id message) {
     if (!message)
         return nil;
 
     NSMutableArray *candidates = [NSMutableArray arrayWithObject:message];
-    id envelope = SPKObjectForSelector(message, @"message");
+    id envelope = MGObjectForSelector(message, @"message");
     if (!envelope)
-        envelope = SPKKVCObject(message, @"message");
+        envelope = MGKVCObject(message, @"message");
     if (envelope)
         [candidates addObject:envelope];
 
-    id metadata = SPKObjectForSelector(envelope ?: message, @"metadata");
+    id metadata = MGObjectForSelector(envelope ?: message, @"metadata");
     if (!metadata)
-        metadata = SPKKVCObject(envelope ?: message, @"metadata");
+        metadata = MGKVCObject(envelope ?: message, @"metadata");
     if (metadata)
         [candidates addObject:metadata];
 
     for (id candidate in candidates) {
         for (NSString *key in @[ @"senderPk", @"senderPK", @"senderId", @"senderID", @"authorPk", @"authorPK", @"userPk", @"userPK" ]) {
-            id value = SPKObjectForSelector(candidate, key);
+            id value = MGObjectForSelector(candidate, key);
             if (!value)
-                value = SPKKVCObject(candidate, key);
-            NSString *pk = SPKPKStringFromValue(value);
+                value = MGKVCObject(candidate, key);
+            NSString *pk = MGPKStringFromValue(value);
             if (pk.length > 0) {
-                SPKDMTrace(@"senderPk resolved from %@.%@ = %@", SPKClassName(candidate), key, pk);
+                MGDMTrace(@"senderPk resolved from %@.%@ = %@", MGClassName(candidate), key, pk);
                 return pk;
             }
         }
     }
 
-    SPKDMTrace(@"senderPk not found on currentMessage/message.metadata");
+    MGDMTrace(@"senderPk not found on currentMessage/message.metadata");
     return nil;
 }
 
-static id SPKDirectCacheFromController(UIViewController *controller) {
+static id MGDirectCacheFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (id root in @[ dataSource ?: (id)NSNull.null, controller ?: (id)NSNull.null ]) {
         if (!root || root == (id)NSNull.null)
             continue;
 
         for (NSString *key in @[ @"directCache", @"_directCache" ]) {
-            id cache = SPKObjectForSelector(root, key);
+            id cache = MGObjectForSelector(root, key);
             if (!cache)
-                cache = SPKKVCObject(root, key);
+                cache = MGKVCObject(root, key);
             if (!cache && [key hasPrefix:@"_"]) {
-                cache = [SPKUtils getIvarForObj:root name:key.UTF8String];
+                cache = [MGUtils getIvarForObj:root name:key.UTF8String];
             }
             if (cache) {
-                SPKDMTrace(@"resolved directCache from %@.%@", SPKClassName(root), key);
+                MGDMTrace(@"resolved directCache from %@.%@", MGClassName(root), key);
                 return cache;
             }
         }
@@ -758,27 +758,27 @@ static id SPKDirectCacheFromController(UIViewController *controller) {
     return nil;
 }
 
-static id SPKDirectCacheUpdatesApplicatorFromController(UIViewController *controller) {
+static id MGDirectCacheUpdatesApplicatorFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (id root in @[ dataSource ?: (id)NSNull.null, controller ?: (id)NSNull.null ]) {
         if (!root || root == (id)NSNull.null)
             continue;
 
         for (NSString *key in @[ @"directCacheUpdatesApplicator", @"cacheUpdatesApplicator", @"_directCacheUpdatesApplicator" ]) {
-            id value = SPKObjectForSelector(root, key);
+            id value = MGObjectForSelector(root, key);
             if (!value)
-                value = SPKKVCObject(root, key);
+                value = MGKVCObject(root, key);
             if (!value && [key hasPrefix:@"_"]) {
-                value = [SPKUtils getIvarForObj:root name:key.UTF8String];
+                value = [MGUtils getIvarForObj:root name:key.UTF8String];
             }
             if (value) {
-                SPKDMTrace(@"resolved directCacheUpdatesApplicator from %@.%@", SPKClassName(root), key);
+                MGDMTrace(@"resolved directCacheUpdatesApplicator from %@.%@", MGClassName(root), key);
                 return value;
             }
         }
@@ -787,30 +787,30 @@ static id SPKDirectCacheUpdatesApplicatorFromController(UIViewController *contro
     return nil;
 }
 
-static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id message, NSString *sessionUsername) {
-    NSString *senderPk = SPKDirectSenderPKFromMessage(message);
+static NSString *MGDirectUsernameFromSenderPK(UIViewController *controller, id message, NSString *sessionUsername) {
+    NSString *senderPk = MGDirectSenderPKFromMessage(message);
     if (senderPk.length == 0)
         return nil;
 
-    id envelope = SPKObjectForSelector(message, @"message");
+    id envelope = MGObjectForSelector(message, @"message");
     if (!envelope)
-        envelope = SPKKVCObject(message, @"message");
+        envelope = MGKVCObject(message, @"message");
     NSArray *messageCandidates = envelope && envelope != message ? @[ message, envelope ] : @[ message ];
 
-    id directCache = SPKDirectCacheFromController(controller);
-    id applicator = SPKDirectCacheUpdatesApplicatorFromController(controller);
+    id directCache = MGDirectCacheFromController(controller);
+    id applicator = MGDirectCacheUpdatesApplicatorFromController(controller);
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (id root in @[ message ?: (id)NSNull.null, dataSource ?: (id)NSNull.null, directCache ?: (id)NSNull.null, applicator ?: (id)NSNull.null, controller ?: (id)NSNull.null ]) {
         if (!root || root == (id)NSNull.null)
             continue;
         NSString *path = nil;
-        NSString *u = SPKUsernameForSenderPKInObjectGraph(root, senderPk, sessionUsername, &path);
+        NSString *u = MGUsernameForSenderPKInObjectGraph(root, senderPk, sessionUsername, &path);
         if (u.length > 0) {
-            SPKDMTrace(@"username from senderPk graph on %@ path=%@: %@", SPKClassName(root), path ?: @"(unknown)", u);
+            MGDMTrace(@"username from senderPk graph on %@ path=%@: %@", MGClassName(root), path ?: @"(unknown)", u);
             return u;
         }
     }
@@ -821,26 +821,26 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
     }
     NSArray *pkCandidates = senderPkNumber ? @[ senderPk, senderPkNumber ] : @[ senderPk ];
 
-    for (Class cls in SPKClassesRespondingToClassSelector(@"userFromCurrentSessionDirectCacheWithPK:")) {
+    for (Class cls in MGClassesRespondingToClassSelector(@"userFromCurrentSessionDirectCacheWithPK:")) {
         SEL sel = NSSelectorFromString(@"userFromCurrentSessionDirectCacheWithPK:");
         for (id pkValue in pkCandidates) {
             id user = ((id (*)(id, SEL, id))objc_msgSend)(cls, sel, pkValue);
-            NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+            NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
             if (u.length > 0) {
-                SPKDMTrace(@"username from %@ userFromCurrentSessionDirectCacheWithPK:(%@): %@", NSStringFromClass(cls), SPKClassName(pkValue), u);
+                MGDMTrace(@"username from %@ userFromCurrentSessionDirectCacheWithPK:(%@): %@", NSStringFromClass(cls), MGClassName(pkValue), u);
                 return u;
             }
         }
     }
 
     if (directCache) {
-        for (Class cls in SPKClassesRespondingToClassSelector(@"userFromPK:inDirectCache:")) {
+        for (Class cls in MGClassesRespondingToClassSelector(@"userFromPK:inDirectCache:")) {
             SEL sel = NSSelectorFromString(@"userFromPK:inDirectCache:");
             for (id pkValue in pkCandidates) {
                 id user = ((id (*)(id, SEL, id, id))objc_msgSend)(cls, sel, pkValue, directCache);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from %@ userFromPK:inDirectCache:(%@): %@", NSStringFromClass(cls), SPKClassName(pkValue), u);
+                    MGDMTrace(@"username from %@ userFromPK:inDirectCache:(%@): %@", NSStringFromClass(cls), MGClassName(pkValue), u);
                     return u;
                 }
             }
@@ -848,13 +848,13 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
     }
 
     if (applicator) {
-        for (Class cls in SPKClassesRespondingToClassSelector(@"userFromPK:fromDirectCacheUpdatesApplicator:")) {
+        for (Class cls in MGClassesRespondingToClassSelector(@"userFromPK:fromDirectCacheUpdatesApplicator:")) {
             SEL sel = NSSelectorFromString(@"userFromPK:fromDirectCacheUpdatesApplicator:");
             for (id pkValue in pkCandidates) {
                 id user = ((id (*)(id, SEL, id, id))objc_msgSend)(cls, sel, pkValue, applicator);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from %@ userFromPK:fromDirectCacheUpdatesApplicator:(%@): %@", NSStringFromClass(cls), SPKClassName(pkValue), u);
+                    MGDMTrace(@"username from %@ userFromPK:fromDirectCacheUpdatesApplicator:(%@): %@", NSStringFromClass(cls), MGClassName(pkValue), u);
                     return u;
                 }
             }
@@ -862,13 +862,13 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
     }
 
     if (directCache) {
-        for (Class cls in SPKClassesRespondingToClassSelector(@"senderFromMessage:directCache:")) {
+        for (Class cls in MGClassesRespondingToClassSelector(@"senderFromMessage:directCache:")) {
             SEL sel = NSSelectorFromString(@"senderFromMessage:directCache:");
             for (id messageCandidate in messageCandidates) {
                 id user = ((id (*)(id, SEL, id, id))objc_msgSend)(cls, sel, messageCandidate, directCache);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from %@ senderFromMessage:directCache: %@", NSStringFromClass(cls), u);
+                    MGDMTrace(@"username from %@ senderFromMessage:directCache: %@", NSStringFromClass(cls), u);
                     return u;
                 }
             }
@@ -876,13 +876,13 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
     }
 
     if (applicator) {
-        for (Class cls in SPKClassesRespondingToClassSelector(@"senderFromMessage:directCacheUpdatesApplicator:")) {
+        for (Class cls in MGClassesRespondingToClassSelector(@"senderFromMessage:directCacheUpdatesApplicator:")) {
             SEL sel = NSSelectorFromString(@"senderFromMessage:directCacheUpdatesApplicator:");
             for (id messageCandidate in messageCandidates) {
                 id user = ((id (*)(id, SEL, id, id))objc_msgSend)(cls, sel, messageCandidate, applicator);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from %@ senderFromMessage:directCacheUpdatesApplicator: %@", NSStringFromClass(cls), u);
+                    MGDMTrace(@"username from %@ senderFromMessage:directCacheUpdatesApplicator: %@", NSStringFromClass(cls), u);
                     return u;
                 }
             }
@@ -894,9 +894,9 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
         if (directCache && [directCache respondsToSelector:sel]) {
             for (id pkValue in pkCandidates) {
                 id user = ((id (*)(id, SEL, id))objc_msgSend)(directCache, sel, pkValue);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from directCache %@ (%@): %@", selectorName, SPKClassName(pkValue), u);
+                    MGDMTrace(@"username from directCache %@ (%@): %@", selectorName, MGClassName(pkValue), u);
                     return u;
                 }
             }
@@ -904,24 +904,24 @@ static NSString *SPKDirectUsernameFromSenderPK(UIViewController *controller, id 
         if (applicator && [applicator respondsToSelector:sel]) {
             for (id pkValue in pkCandidates) {
                 id user = ((id (*)(id, SEL, id))objc_msgSend)(applicator, sel, pkValue);
-                NSString *u = SPKNonSessionUsernameFromUser(user, sessionUsername);
+                NSString *u = MGNonSessionUsernameFromUser(user, sessionUsername);
                 if (u.length > 0) {
-                    SPKDMTrace(@"username from directCacheUpdatesApplicator %@ (%@): %@", selectorName, SPKClassName(pkValue), u);
+                    MGDMTrace(@"username from directCacheUpdatesApplicator %@ (%@): %@", selectorName, MGClassName(pkValue), u);
                     return u;
                 }
             }
         }
     }
 
-    SPKDMTrace(@"senderPk fallback could not resolve a non-session username");
+    MGDMTrace(@"senderPk fallback could not resolve a non-session username");
     return nil;
 }
 
-NSString *SPKUsernameFromMediaObject(id media) {
+NSString *MGUsernameFromMediaObject(id media) {
     if (!media)
         return nil;
 
-    NSString *username = SPKShallowUsernameFromObject(media);
+    NSString *username = MGShallowUsernameFromObject(media);
     if (username.length > 0)
         return username;
 
@@ -936,21 +936,21 @@ NSString *SPKUsernameFromMediaObject(id media) {
              @"currentMessage",
              @"parentMessage"
          ]) {
-        id nested = SPKObjectForSelector(media, nestedSelector);
+        id nested = MGObjectForSelector(media, nestedSelector);
         if (!nested)
-            nested = SPKKVCObject(media, nestedSelector);
+            nested = MGKVCObject(media, nestedSelector);
         if (!nested || nested == media)
             continue;
 
-        username = SPKShallowUsernameFromObject(nested);
+        username = MGShallowUsernameFromObject(nested);
         if (username.length > 0)
             return username;
 
-        NSArray *nestedItems = SPKArrayFromCollection(nested);
+        NSArray *nestedItems = MGArrayFromCollection(nested);
         for (id nestedItem in nestedItems) {
             if (!nestedItem || nestedItem == media)
                 continue;
-            username = SPKShallowUsernameFromObject(nestedItem);
+            username = MGShallowUsernameFromObject(nestedItem);
             if (username.length > 0)
                 return username;
         }
@@ -964,26 +964,26 @@ NSString *SPKUsernameFromMediaObject(id media) {
 // item list on `_dataSource.visualMessages`. The generic data-source paths used for
 // the thread viewer don't apply, so resolve this viewer explicitly — otherwise the
 // current item stays frozen at index 0 as the user swipes.
-static BOOL SPKIsDirectVisualMessageViewer(UIViewController *controller) {
+static BOOL MGIsDirectVisualMessageViewer(UIViewController *controller) {
     Class cls = NSClassFromString(@"IGDirectVisualMessageViewerController");
     return cls && [controller isKindOfClass:cls];
 }
 
-static NSArray *SPKDirectVisualViewerMessages(UIViewController *controller) {
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+static NSArray *MGDirectVisualViewerMessages(UIViewController *controller) {
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
-    id value = SPKObjectForSelector(dataSource, @"visualMessages");
+        dataSource = MGKVCObject(controller, @"dataSource");
+    id value = MGObjectForSelector(dataSource, @"visualMessages");
     if (!value)
-        value = SPKKVCObject(dataSource, @"visualMessages");
-    NSArray *messages = SPKArrayFromCollection(value);
+        value = MGKVCObject(dataSource, @"visualMessages");
+    NSArray *messages = MGArrayFromCollection(value);
     return messages.count > 0 ? messages : nil;
 }
 
 // Returns the `_currentVisualMessageIndex` (a primitive long long ivar), or -1 when
 // unset. The controller uses a max-value "not set" sentinel during transitions;
 // treat that (and negatives) as unknown so callers don't index past the end.
-static NSInteger SPKDirectVisualViewerIndex(UIViewController *controller) {
+static NSInteger MGDirectVisualViewerIndex(UIViewController *controller) {
     Ivar idxIvar = class_getInstanceVariable([controller class], "_currentVisualMessageIndex");
     if (!idxIvar)
         return -1;
@@ -994,7 +994,7 @@ static NSInteger SPKDirectVisualViewerIndex(UIViewController *controller) {
     return (NSInteger)idx;
 }
 
-id SPKDirectCurrentMessageFromController(UIViewController *controller) {
+id MGDirectCurrentMessageFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
@@ -1003,203 +1003,203 @@ id SPKDirectCurrentMessageFromController(UIViewController *controller) {
     // `senderId`, which the senderPk → username machinery below resolves against the
     // session's direct cache.
     if ([controller isKindOfClass:NSClassFromString(@"IGDirectAggregatedMediaViewerViewController")]) {
-        id media = [SPKUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
+        id media = [MGUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
         if (!media)
-            media = SPKObjectForSelector(controller, @"mediaDisplayedInUI");
+            media = MGObjectForSelector(controller, @"mediaDisplayedInUI");
         if (media)
             return media;
     }
 
-    if (SPKIsDirectVisualMessageViewer(controller)) {
-        NSArray *messages = SPKDirectVisualViewerMessages(controller);
+    if (MGIsDirectVisualMessageViewer(controller)) {
+        NSArray *messages = MGDirectVisualViewerMessages(controller);
         if (messages.count > 0) {
-            NSInteger idx = SPKDirectVisualViewerIndex(controller);
+            NSInteger idx = MGDirectVisualViewerIndex(controller);
             if (idx < 0)
                 idx = 0;
             if ((NSUInteger)idx >= messages.count)
                 idx = (NSInteger)messages.count - 1;
             id current = messages[idx];
-            SPKDMTrace(@"visual viewer current message idx=%ld/%lu class=%@", (long)idx, (unsigned long)messages.count, SPKClassName(current));
+            MGDMTrace(@"visual viewer current message idx=%ld/%lu class=%@", (long)idx, (unsigned long)messages.count, MGClassName(current));
             return current;
         }
     }
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
-    id message = [SPKUtils getIvarForObj:dataSource name:"_currentMessage"];
+    id message = [MGUtils getIvarForObj:dataSource name:"_currentMessage"];
     if (!message)
-        message = SPKKVCObject(dataSource, @"currentMessage");
+        message = MGKVCObject(dataSource, @"currentMessage");
 
     return message;
 }
 
-static NSArray *SPKItemsFromMediaContainer(id media) {
+static NSArray *MGItemsFromMediaContainer(id media) {
     if (!media)
         return nil;
 
-    NSArray *items = SPKArrayFromCollection(SPKObjectForSelector(media, @"items"));
+    NSArray *items = MGArrayFromCollection(MGObjectForSelector(media, @"items"));
     if (items.count == 0) {
-        items = SPKArrayFromCollection(SPKKVCObject(media, @"items"));
+        items = MGArrayFromCollection(MGKVCObject(media, @"items"));
     }
     return items.count > 0 ? items : nil;
 }
 
-id SPKDirectResolvedMediaFromController(UIViewController *controller) {
-    id message = SPKDirectCurrentMessageFromController(controller);
-    SPKDMTrace(@"resolved currentMessage class=%@", SPKClassName(message));
+id MGDirectResolvedMediaFromController(UIViewController *controller) {
+    id message = MGDirectCurrentMessageFromController(controller);
+    MGDMTrace(@"resolved currentMessage class=%@", MGClassName(message));
     if (!message)
         return nil;
 
-    if (SPKItemsFromMediaContainer(message).count > 0) {
-        SPKDMTrace(@"using currentMessage as media container (items=%lu)", (unsigned long)SPKItemsFromMediaContainer(message).count);
+    if (MGItemsFromMediaContainer(message).count > 0) {
+        MGDMTrace(@"using currentMessage as media container (items=%lu)", (unsigned long)MGItemsFromMediaContainer(message).count);
         return message;
     }
 
     for (NSString *nestedKey in @[ @"media", @"visualMessage", @"item" ]) {
-        id nested = SPKObjectForSelector(message, nestedKey);
+        id nested = MGObjectForSelector(message, nestedKey);
         if (!nested)
-            nested = SPKKVCObject(message, nestedKey);
+            nested = MGKVCObject(message, nestedKey);
         if (!nested || nested == message)
             continue;
 
-        if (SPKItemsFromMediaContainer(nested).count > 0) {
-            SPKDMTrace(@"using nested %@ as media container class=%@ (items=%lu)", nestedKey, SPKClassName(nested), (unsigned long)SPKItemsFromMediaContainer(nested).count);
+        if (MGItemsFromMediaContainer(nested).count > 0) {
+            MGDMTrace(@"using nested %@ as media container class=%@ (items=%lu)", nestedKey, MGClassName(nested), (unsigned long)MGItemsFromMediaContainer(nested).count);
             return nested;
         }
     }
 
-    SPKDMTrace(@"falling back to currentMessage without items");
+    MGDMTrace(@"falling back to currentMessage without items");
     return message;
 }
 
-NSInteger SPKDirectCurrentIndexFromController(UIViewController *controller) {
+NSInteger MGDirectCurrentIndexFromController(UIViewController *controller) {
     if (!controller)
         return 0;
 
-    if (SPKIsDirectVisualMessageViewer(controller)) {
-        NSInteger idx = SPKDirectVisualViewerIndex(controller);
+    if (MGIsDirectVisualMessageViewer(controller)) {
+        NSInteger idx = MGDirectVisualViewerIndex(controller);
         if (idx >= 0) {
-            SPKDMTrace(@"visual viewer current index = %ld", (long)idx);
+            MGDMTrace(@"visual viewer current index = %ld", (long)idx);
             return idx;
         }
     }
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (NSString *selectorName in @[ @"currentItemIndex", @"currentIndex", @"itemIndex" ]) {
-        NSNumber *n = [SPKUtils numericValueForObj:dataSource selectorName:selectorName];
+        NSNumber *n = [MGUtils numericValueForObj:dataSource selectorName:selectorName];
         if (n && n.integerValue >= 0) {
-            SPKDMTrace(@"resolved current index via selector %@ = %ld", selectorName, (long)n.integerValue);
+            MGDMTrace(@"resolved current index via selector %@ = %ld", selectorName, (long)n.integerValue);
             return n.integerValue;
         }
     }
 
     for (NSString *key in @[ @"currentItemIndex", @"currentIndex", @"itemIndex" ]) {
-        id v = SPKKVCObject(dataSource, key);
+        id v = MGKVCObject(dataSource, key);
         if ([v respondsToSelector:@selector(integerValue)] && [v integerValue] >= 0) {
-            SPKDMTrace(@"resolved current index via KVC %@ = %ld", key, (long)[v integerValue]);
+            MGDMTrace(@"resolved current index via KVC %@ = %ld", key, (long)[v integerValue]);
             return [v integerValue];
         }
     }
 
     for (NSString *key in @[ @"_currentItemIndex", @"_currentIndex", @"_itemIndex" ]) {
-        id v = [SPKUtils getIvarForObj:dataSource name:key.UTF8String];
+        id v = [MGUtils getIvarForObj:dataSource name:key.UTF8String];
         if ([v respondsToSelector:@selector(integerValue)] && [v integerValue] >= 0) {
-            SPKDMTrace(@"resolved current index via ivar %@ = %ld", key, (long)[v integerValue]);
+            MGDMTrace(@"resolved current index via ivar %@ = %ld", key, (long)[v integerValue]);
             return [v integerValue];
         }
     }
 
-    SPKDMTrace(@"could not resolve current index; defaulting to 0");
+    MGDMTrace(@"could not resolve current index; defaulting to 0");
     return 0;
 }
 
-NSString *SPKDirectUsernameFromController(UIViewController *controller) {
-    id message = SPKDirectCurrentMessageFromController(controller);
-    SPKDMTrace(@"resolving username from currentMessage class=%@", SPKClassName(message));
-    NSString *sessionUsername = SPKSessionUsernameFromController(controller);
+NSString *MGDirectUsernameFromController(UIViewController *controller) {
+    id message = MGDirectCurrentMessageFromController(controller);
+    MGDMTrace(@"resolving username from currentMessage class=%@", MGClassName(message));
+    NSString *sessionUsername = MGSessionUsernameFromController(controller);
     if (sessionUsername.length > 0) {
-        SPKDMTrace(@"current session username=%@", sessionUsername);
+        MGDMTrace(@"current session username=%@", sessionUsername);
     }
     // Aggregated media viewer: the current item carries the true `senderId`. Resolve
     // it first — the generic object-graph scan below would otherwise pick an arbitrary
     // participant in a group thread (there's no single "other" user to fall back to).
     if ([controller isKindOfClass:NSClassFromString(@"IGDirectAggregatedMediaViewerViewController")]) {
-        NSString *sender = SPKDirectUsernameFromSenderPK(controller, message, sessionUsername);
+        NSString *sender = MGDirectUsernameFromSenderPK(controller, message, sessionUsername);
         if (sender.length > 0) {
-            SPKDMTrace(@"aggregated viewer username via senderPk: %@", sender);
+            MGDMTrace(@"aggregated viewer username via senderPk: %@", sender);
             return sender;
         }
     }
 
-    NSString *username = SPKUsernameFromMediaObject(message);
+    NSString *username = MGUsernameFromMediaObject(message);
     if (username.length > 0) {
         if (sessionUsername.length > 0 &&
             [username caseInsensitiveCompare:sessionUsername] == NSOrderedSame) {
-            SPKDMTrace(@"username on currentMessage matched session user; continuing search");
+            MGDMTrace(@"username on currentMessage matched session user; continuing search");
         } else {
-            SPKDMTrace(@"username found on currentMessage: %@", username);
+            MGDMTrace(@"username found on currentMessage: %@", username);
             return username;
         }
     }
 
-    NSArray *items = SPKItemsFromMediaContainer(message);
-    SPKDMTrace(@"username fallback scanning items count=%lu", (unsigned long)items.count);
+    NSArray *items = MGItemsFromMediaContainer(message);
+    MGDMTrace(@"username fallback scanning items count=%lu", (unsigned long)items.count);
     for (id item in items) {
-        SPKDMTrace(@"checking item class=%@", SPKClassName(item));
-        username = SPKUsernameFromMediaObject(item);
+        MGDMTrace(@"checking item class=%@", MGClassName(item));
+        username = MGUsernameFromMediaObject(item);
         if (username.length > 0) {
             if (sessionUsername.length > 0 &&
                 [username caseInsensitiveCompare:sessionUsername] == NSOrderedSame) {
-                SPKDMTrace(@"username on item matched session user; continuing search");
+                MGDMTrace(@"username on item matched session user; continuing search");
             } else {
-                SPKDMTrace(@"username found on item: %@", username);
+                MGDMTrace(@"username found on item: %@", username);
                 return username;
             }
         }
 
         for (NSString *nestedKey in @[ @"media", @"visualMessage", @"item" ]) {
-            id nested = SPKObjectForSelector(item, nestedKey);
+            id nested = MGObjectForSelector(item, nestedKey);
             if (!nested)
-                nested = SPKKVCObject(item, nestedKey);
-            username = SPKUsernameFromMediaObject(nested);
+                nested = MGKVCObject(item, nestedKey);
+            username = MGUsernameFromMediaObject(nested);
             if (username.length > 0) {
                 if (sessionUsername.length > 0 &&
                     [username caseInsensitiveCompare:sessionUsername] == NSOrderedSame) {
-                    SPKDMTrace(@"username on item.%@ matched session user; continuing search", nestedKey);
+                    MGDMTrace(@"username on item.%@ matched session user; continuing search", nestedKey);
                 } else {
-                    SPKDMTrace(@"username found on item.%@: %@", nestedKey, username);
+                    MGDMTrace(@"username found on item.%@: %@", nestedKey, username);
                     return username;
                 }
             }
         }
     }
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (id root in @[ message ?: (id)NSNull.null, dataSource ?: (id)NSNull.null, controller ?: (id)NSNull.null ]) {
         if (!root || root == (id)NSNull.null)
             continue;
         NSString *foundPath = nil;
         NSUInteger depth = (root == controller) ? 4 : 6;
-        username = SPKUsernameFromObjectGraph(root, depth, sessionUsername, &foundPath);
+        username = MGUsernameFromObjectGraph(root, depth, sessionUsername, &foundPath);
         if (username.length > 0) {
-            SPKDMTrace(@"username found via graph on %@ path=%@: %@", SPKClassName(root), foundPath ?: @"(unknown)", username);
+            MGDMTrace(@"username found via graph on %@ path=%@: %@", MGClassName(root), foundPath ?: @"(unknown)", username);
             return username;
         }
     }
 
-    username = SPKDirectUsernameFromSenderPK(controller, message, sessionUsername);
+    username = MGDirectUsernameFromSenderPK(controller, message, sessionUsername);
     if (username.length > 0) {
         return username;
     }
 
-    SPKDMTrace(@"username not found on currentMessage or any items");
+    MGDMTrace(@"username not found on currentMessage or any items");
     return nil;
 }

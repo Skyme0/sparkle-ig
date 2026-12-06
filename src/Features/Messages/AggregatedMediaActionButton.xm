@@ -3,111 +3,111 @@
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
 #import "../../Features/Instants/InstantsResolver.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 // The aggregated media viewer (IGDirectAggregatedMediaViewerViewController) is the
 // full-screen viewer opened when tapping a permanent photo/video in a DM thread
 // (camera-roll media, chat-menu media, etc). IG only surfaces its own Save button in
 // the title bar when the media is savable, which excludes camera-roll media. This
 // feature forces the native Save slot on (via the title-view-model `canSave` flag),
-// then drops Sparkle's action button into that exact slot — hiding IG's Save — so
+// then drops MartyGram's action button into that exact slot — hiding IG's Save — so
 // every photo/video gets the full download / gallery / share menu, in the native
 // top-bar position.
 
-static NSInteger const kSPKAggregatedActionButtonTag = 921345;
-static const void *kSPKAggActionButtonMediaKey = &kSPKAggActionButtonMediaKey;
+static NSInteger const kMGAggregatedActionButtonTag = 921345;
+static const void *kMGAggActionButtonMediaKey = &kMGAggActionButtonMediaKey;
 
-static NSString *const kSPKAggregatedTitleViewClass =
+static NSString *const kMGAggregatedTitleViewClass =
     @"_TtC44IGDirectAggregatedMediaViewerComponentsSwift52IGDirectAggregatedMediaViewerViewControllerTitleView";
 
 // Stand-in interface for the Swift title view class, which is hooked by its mangled
 // runtime name (bound to this symbol in %init below).
-@interface SPKAggregatedTitleView : UIView
+@interface MGAggregatedTitleView : UIView
 @end
 
-static BOOL SPKAggregatedActionButtonEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_action_btn"] && [SPKUtils getBoolPref:@"msgs_action_btn_chat_media"];
+static BOOL MGAggregatedActionButtonEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_action_btn"] && [MGUtils getBoolPref:@"msgs_action_btn_chat_media"];
 }
 
 // Snap variant that also points the DASH pipeline at the underlying IGVideo, so the
-// download quality picker (SPKMediaQualityManager → SPKDashParser dashManifestForMedia:)
+// download quality picker (MGMediaQualityManager → MGDashParser dashManifestForMedia:)
 // can offer the video's quality ladder. The base snap only carries a single progressive
 // URL; the IGVideo carries the DASH MPD manifest with every tier.
-@interface SPKAggregatedResolvedSnap : SPKInstantsResolvedSnap
-@property (nonatomic, strong) id spkDashVideo;
-- (id)sparkleDashMedia;
+@interface MGAggregatedResolvedSnap : MGInstantsResolvedSnap
+@property (nonatomic, strong) id mgDashVideo;
+- (id)martygramDashMedia;
 @end
 
-@implementation SPKAggregatedResolvedSnap
-- (id)sparkleDashMedia {
-    return self.spkDashVideo;
+@implementation MGAggregatedResolvedSnap
+- (id)martygramDashMedia {
+    return self.mgDashVideo;
 }
 @end
 
-static const void *kSPKAggConfigObserverAssocKey = &kSPKAggConfigObserverAssocKey;
+static const void *kMGAggConfigObserverAssocKey = &kMGAggConfigObserverAssocKey;
 
 #pragma mark - Media resolution
 
 // Build a lightweight resolved snap the action button pipeline understands via the
-// sparkle*URL hint path (see SPKEntryFromMediaObject). The current media lives in
+// martygram*URL hint path (see MGEntryFromMediaObject). The current media lives in
 // `_mediaDisplayedInUI` (IGDirectAggregatedMedia); its `content`
 // (IGDirectAggregatedMediaContent) holds the underlying IGPhoto / IGVideo by ivar.
 // In-chat photo/video messages are single-asset (one photo OR one video, no
 // carousel) — reshared posts carry a full IGMedia, which the standard pipeline
 // resolves directly (including carousels).
-static id SPKAggregatedResolvedMediaFromController(UIViewController *controller) {
+static id MGAggregatedResolvedMediaFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id media = [SPKUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
+    id media = [MGUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
     if (!media)
-        media = SPKObjectForSelector(controller, @"mediaDisplayedInUI");
+        media = MGObjectForSelector(controller, @"mediaDisplayedInUI");
     if (!media)
         return nil;
 
-    id content = SPKObjectForSelector(media, @"content");
+    id content = MGObjectForSelector(media, @"content");
     if (!content)
-        content = [SPKUtils getIvarForObj:media name:"_content"];
+        content = [MGUtils getIvarForObj:media name:"_content"];
     if (!content) {
-        SPKLog(@"AggregatedMedia", @"resolve: no content on media class=%@", SPKClassName(media));
+        MGLog(@"AggregatedMedia", @"resolve: no content on media class=%@", MGClassName(media));
         return nil;
     }
 
-    id photo = [SPKUtils getIvarForObj:content name:"_photo_photo"];
-    id video = [SPKUtils getIvarForObj:content name:"_video_video"];
-    id reshareMedia = [SPKUtils getIvarForObj:content name:"_reshareMedia_media"];
+    id photo = [MGUtils getIvarForObj:content name:"_photo_photo"];
+    id video = [MGUtils getIvarForObj:content name:"_video_video"];
+    id reshareMedia = [MGUtils getIvarForObj:content name:"_reshareMedia_media"];
 
-    NSString *mediaPK = SPKStringFromValue(SPKObjectForSelector(media, @"mediaId"));
-    NSDate *timestamp = SPKObjectForSelector(media, @"timestamp");
+    NSString *mediaPK = MGStringFromValue(MGObjectForSelector(media, @"mediaId"));
+    NSDate *timestamp = MGObjectForSelector(media, @"timestamp");
 
     if (video) {
-        NSURL *videoURL = [SPKUtils getVideoUrl:video];
+        NSURL *videoURL = [MGUtils getVideoUrl:video];
         if (videoURL) {
-            id overlayPhoto = [SPKUtils getIvarForObj:content name:"_video_overlayPhoto"];
-            SPKAggregatedResolvedSnap *snap = [[SPKAggregatedResolvedSnap alloc] init];
-            snap.sparkleIsVideo = YES;
-            snap.sparkleVideoURL = videoURL;
-            snap.sparklePhotoURL = overlayPhoto ? [SPKUtils getPhotoUrl:overlayPhoto] : nil;
-            snap.sparkleMediaURL = videoURL;
+            id overlayPhoto = [MGUtils getIvarForObj:content name:"_video_overlayPhoto"];
+            MGAggregatedResolvedSnap *snap = [[MGAggregatedResolvedSnap alloc] init];
+            snap.martygramIsVideo = YES;
+            snap.martygramVideoURL = videoURL;
+            snap.martygramPhotoURL = overlayPhoto ? [MGUtils getPhotoUrl:overlayPhoto] : nil;
+            snap.martygramMediaURL = videoURL;
             snap.sourceMediaPK = mediaPK;
             snap.importPostedDate = [timestamp isKindOfClass:[NSDate class]] ? timestamp : nil;
             snap.backingMedia = media;
-            snap.spkDashVideo = video; // exposes the DASH manifest to the quality picker
+            snap.mgDashVideo = video; // exposes the DASH manifest to the quality picker
             snap.resolverPath = @"aggregatedMediaViewer.video";
             return snap;
         }
     }
 
     if (photo) {
-        NSURL *photoURL = [SPKUtils getPhotoUrl:photo];
+        NSURL *photoURL = [MGUtils getPhotoUrl:photo];
         if (photoURL) {
-            SPKInstantsResolvedSnap *snap = [[SPKInstantsResolvedSnap alloc] init];
-            snap.sparkleIsVideo = NO;
-            snap.sparklePhotoURL = photoURL;
-            snap.sparkleMediaURL = photoURL;
+            MGInstantsResolvedSnap *snap = [[MGInstantsResolvedSnap alloc] init];
+            snap.martygramIsVideo = NO;
+            snap.martygramPhotoURL = photoURL;
+            snap.martygramMediaURL = photoURL;
             snap.sourceMediaPK = mediaPK;
             snap.importPostedDate = [timestamp isKindOfClass:[NSDate class]] ? timestamp : nil;
             snap.backingMedia = media;
@@ -120,23 +120,23 @@ static id SPKAggregatedResolvedMediaFromController(UIViewController *controller)
     if (reshareMedia)
         return reshareMedia;
 
-    SPKLog(@"AggregatedMedia", @"resolve: nothing downloadable (mediaId=%@)", mediaPK ?: @"(nil)");
+    MGLog(@"AggregatedMedia", @"resolve: nothing downloadable (mediaId=%@)", mediaPK ?: @"(nil)");
     return nil;
 }
 
-static SPKActionButtonContext *SPKAggregatedActionContext(UIViewController *controller) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    context.source = SPKActionButtonSourceDirect;
+static MGActionButtonContext *MGAggregatedActionContext(UIViewController *controller) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    context.source = MGActionButtonSourceDirect;
     context.controller = controller;
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceDirect);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceDirect);
-    context.mediaResolver = ^id(SPKActionButtonContext *resolved) {
-        return SPKAggregatedResolvedMediaFromController(resolved.controller);
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceDirect);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceDirect);
+    context.mediaResolver = ^id(MGActionButtonContext *resolved) {
+        return MGAggregatedResolvedMediaFromController(resolved.controller);
     };
-    context.bulkMediaResolver = ^id(SPKActionButtonContext *resolved) {
-        return SPKAggregatedResolvedMediaFromController(resolved.controller);
+    context.bulkMediaResolver = ^id(MGActionButtonContext *resolved) {
+        return MGAggregatedResolvedMediaFromController(resolved.controller);
     };
-    context.currentIndexResolver = ^NSInteger(__unused SPKActionButtonContext *resolved) {
+    context.currentIndexResolver = ^NSInteger(__unused MGActionButtonContext *resolved) {
         return 0;
     };
     return context;
@@ -147,19 +147,19 @@ static SPKActionButtonContext *SPKAggregatedActionContext(UIViewController *cont
 // The native Save slot is only ~24pt, which is a small, easy-to-miss tap target next
 // to the author name. Expand the button's hit area to the standard 44pt, centered on
 // the native slot so the glyph stays visually in place.
-static CGFloat const kSPKAggregatedButtonHitSize = 44.0;
+static CGFloat const kMGAggregatedButtonHitSize = 44.0;
 
-static CGRect SPKAggregatedButtonFrame(UIView *nativeSave) {
+static CGRect MGAggregatedButtonFrame(UIView *nativeSave) {
     CGRect base = nativeSave.frame;
-    CGFloat w = MAX(kSPKAggregatedButtonHitSize, base.size.width);
-    CGFloat h = MAX(kSPKAggregatedButtonHitSize, base.size.height);
+    CGFloat w = MAX(kMGAggregatedButtonHitSize, base.size.width);
+    CGFloat h = MAX(kMGAggregatedButtonHitSize, base.size.height);
     return CGRectMake(CGRectGetMidX(base) - w / 2.0, CGRectGetMidY(base) - h / 2.0, w, h);
 }
 
 // Frame match used only for deciding whether to reposition. Deliberately ignores
 // hidden/alpha: during the iOS 26 menu morph UIKit hides the real button and animates
 // a snapshot, and we must not treat that transient state as "needs replacing".
-static BOOL SPKAggregatedFrameMatches(UIButton *button, CGRect frame) {
+static BOOL MGAggregatedFrameMatches(UIButton *button, CGRect frame) {
     if (![button isKindOfClass:[UIButton class]] || !button.superview)
         return NO;
     return ABS(CGRectGetMinX(button.frame) - CGRectGetMinX(frame)) < 0.5 &&
@@ -170,10 +170,10 @@ static BOOL SPKAggregatedFrameMatches(UIButton *button, CGRect frame) {
 
 // Title-bar styling: no shadow (the bar isn't over-media chrome), glyph tint follows
 // the device light/dark appearance via the dynamic label color.
-static void SPKStyleAggregatedButton(UIButton *button) {
-    if (![button isKindOfClass:[SPKChromeButton class]])
+static void MGStyleAggregatedButton(UIButton *button) {
+    if (![button isKindOfClass:[MGChromeButton class]])
         return;
-    SPKChromeButton *chrome = (SPKChromeButton *)button;
+    MGChromeButton *chrome = (MGChromeButton *)button;
     chrome.bubbleColor = UIColor.clearColor;
     chrome.iconTint = UIColor.labelColor;
     chrome.iconView.layer.shadowColor = UIColor.clearColor.CGColor;
@@ -183,16 +183,16 @@ static void SPKStyleAggregatedButton(UIButton *button) {
     chrome.iconView.layer.masksToBounds = NO;
 }
 
-// Changing the default tap action posts SPKActionButtonConfigurationDidChangeNotification;
+// Changing the default tap action posts MGActionButtonConfigurationDidChangeNotification;
 // the shared pipeline observer reacts by reconfiguring the button, which resets the glyph
 // tint to the fixed source color (white). Re-assert our dark-mode tint afterward. The
 // double main-queue hop guarantees we run after the pipeline's own async reconfigure
 // regardless of notification-observer ordering.
-static void SPKAggregatedRegisterRestyleObserver(UIButton *button) {
-    if (objc_getAssociatedObject(button, kSPKAggConfigObserverAssocKey))
+static void MGAggregatedRegisterRestyleObserver(UIButton *button) {
+    if (objc_getAssociatedObject(button, kMGAggConfigObserverAssocKey))
         return;
     __weak UIButton *weakButton = button;
-    id token = [[NSNotificationCenter defaultCenter] addObserverForName:SPKActionButtonConfigurationDidChangeNotification
+    id token = [[NSNotificationCenter defaultCenter] addObserverForName:MGActionButtonConfigurationDidChangeNotification
                                                                 object:nil
                                                                  queue:nil
                                                             usingBlock:^(__unused NSNotification *note) {
@@ -200,28 +200,28 @@ static void SPKAggregatedRegisterRestyleObserver(UIButton *button) {
             dispatch_async(dispatch_get_main_queue(), ^{
                 UIButton *strong = weakButton;
                 if (strong)
-                    SPKStyleAggregatedButton(strong);
+                    MGStyleAggregatedButton(strong);
             });
         });
     }];
-    objc_setAssociatedObject(button, kSPKAggConfigObserverAssocKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGAggConfigObserverAssocKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-// Drops the Sparkle action button into the title view, occupying the native Save
+// Drops the MartyGram action button into the title view, occupying the native Save
 // button's frame, and hides the native one. Called from the title view's
 // -layoutSubviews so it tracks the native slot.
-static void SPKInstallAggregatedActionButton(UIView *titleView) {
+static void MGInstallAggregatedActionButton(UIView *titleView) {
     if (![titleView isKindOfClass:[UIView class]])
         return;
 
-    id saveButtonObj = [SPKUtils getIvarForObj:titleView name:"saveButton"];
+    id saveButtonObj = [MGUtils getIvarForObj:titleView name:"saveButton"];
     UIView *nativeSave = [saveButtonObj isKindOfClass:[UIView class]] ? (UIView *)saveButtonObj : nil;
-    UIButton *existing = (UIButton *)[titleView viewWithTag:kSPKAggregatedActionButtonTag];
+    UIButton *existing = (UIButton *)[titleView viewWithTag:kMGAggregatedActionButtonTag];
 
-    id delegate = SPKObjectForSelector(titleView, @"delegate");
+    id delegate = MGObjectForSelector(titleView, @"delegate");
     UIViewController *controller = [delegate isKindOfClass:[UIViewController class]] ? (UIViewController *)delegate : nil;
 
-    if (!SPKAggregatedActionButtonEnabled() || !controller || !nativeSave) {
+    if (!MGAggregatedActionButtonEnabled() || !controller || !nativeSave) {
         [existing removeFromSuperview];
         nativeSave.hidden = NO;
         return;
@@ -231,11 +231,11 @@ static void SPKInstallAggregatedActionButton(UIView *titleView) {
     // builds it from media-independent actions only (that's the "only Deleted Messages
     // Log shows up" bug: the button is created during the viewer's early layout passes,
     // before `_mediaDisplayedInUI` is set).
-    id currentMedia = [SPKUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
+    id currentMedia = [MGUtils getIvarForObj:controller name:"_mediaDisplayedInUI"];
     if (!currentMedia && existing == nil)
         return;
 
-    id lastMedia = existing ? objc_getAssociatedObject(existing, kSPKAggActionButtonMediaKey) : nil;
+    id lastMedia = existing ? objc_getAssociatedObject(existing, kMGAggActionButtonMediaKey) : nil;
 
     // CRITICAL (iOS 26 menu morph): if our menu button is fully placed AND the media is
     // unchanged, return immediately and touch NOTHING. During the menu open/close
@@ -244,29 +244,29 @@ static void SPKInstallAggregatedActionButton(UIView *titleView) {
     // Never gate on button.hidden/alpha — those belong to the animation, not us. The
     // media pointer never changes mid-morph, so reconfiguring on media change is safe.
     if (existing && existing.menu != nil && existing.superview == titleView &&
-        SPKAggregatedFrameMatches(existing, SPKAggregatedButtonFrame(nativeSave)) && lastMedia == currentMedia) {
+        MGAggregatedFrameMatches(existing, MGAggregatedButtonFrame(nativeSave)) && lastMedia == currentMedia) {
         return;
     }
 
     UIButton *button = existing;
     if (button == nil) {
-        button = SPKActionButtonWithTag(titleView, kSPKAggregatedActionButtonTag);
+        button = MGActionButtonWithTag(titleView, kMGAggregatedActionButtonTag);
         button.translatesAutoresizingMaskIntoConstraints = YES;
-        SPKAggregatedRegisterRestyleObserver(button);
+        MGAggregatedRegisterRestyleObserver(button);
     }
 
     // Rebuild the menu whenever the displayed media changes (including the first time
     // real media arrives after an empty early build). Style AFTER configuring:
-    // SPKConfigureActionButton resets the glyph tint to the fixed source color, so our
+    // MGConfigureActionButton resets the glyph tint to the fixed source color, so our
     // dark-mode-aware tint has to win by going last.
     if (lastMedia != currentMedia) {
-        SPKConfigureActionButton(button, SPKAggregatedActionContext(controller));
-        SPKStyleAggregatedButton(button);
-        objc_setAssociatedObject(button, kSPKAggActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        MGConfigureActionButton(button, MGAggregatedActionContext(controller));
+        MGStyleAggregatedButton(button);
+        objc_setAssociatedObject(button, kMGAggActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     nativeSave.hidden = YES;
-    button.frame = SPKAggregatedButtonFrame(nativeSave);
+    button.frame = MGAggregatedButtonFrame(nativeSave);
     [titleView bringSubviewToFront:button];
 }
 
@@ -274,8 +274,8 @@ static void SPKInstallAggregatedActionButton(UIView *titleView) {
 // media (which it would otherwise mark canSave = NO). The title-view model derives
 // `canSave` from this flag; the ivar persists across per-item model rebuilds, so
 // setting it once before -viewDidLoad is enough. We then hide the native button and
-// occupy its frame with Sparkle's button.
-static void SPKAggregatedForceSavable(UIViewController *controller) {
+// occupy its frame with MartyGram's button.
+static void MGAggregatedForceSavable(UIViewController *controller) {
     if (!controller)
         return;
     @try {
@@ -284,19 +284,19 @@ static void SPKAggregatedForceSavable(UIViewController *controller) {
     }
 }
 
-%group SPKAggregatedMediaActionButtonHooks
+%group MGAggregatedMediaActionButtonHooks
 
 %hook IGDirectAggregatedMediaViewerViewController
 
 - (void)viewDidLoad {
-    if (SPKAggregatedActionButtonEnabled())
-        SPKAggregatedForceSavable((UIViewController *)self);
+    if (MGAggregatedActionButtonEnabled())
+        MGAggregatedForceSavable((UIViewController *)self);
     %orig;
 }
 
 - (void)viewWillAppear:(BOOL)animated {
-    if (SPKAggregatedActionButtonEnabled())
-        SPKAggregatedForceSavable((UIViewController *)self);
+    if (MGAggregatedActionButtonEnabled())
+        MGAggregatedForceSavable((UIViewController *)self);
     %orig;
 }
 
@@ -304,36 +304,36 @@ static void SPKAggregatedForceSavable(UIViewController *controller) {
 // the button reconfigures/repositions for the newly displayed media.
 - (void)scrollViewDidEndDecelerating:(id)scrollView {
     %orig;
-    if (!SPKAggregatedActionButtonEnabled())
+    if (!MGAggregatedActionButtonEnabled())
         return;
-    id titleView = [SPKUtils getIvarForObj:self name:"_titleView"];
+    id titleView = [MGUtils getIvarForObj:self name:"_titleView"];
     if ([titleView isKindOfClass:[UIView class]])
         [(UIView *)titleView setNeedsLayout];
 }
 
 %end
 
-%hook SPKAggregatedTitleView
+%hook MGAggregatedTitleView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"AggregatedMediaActionButton.layoutSubviews");
-    if (SPKAggregatedActionButtonEnabled()) {
-        SPKInstallAggregatedActionButton((UIView *)self);
+    MG_PERF_SCOPE(@"AggregatedMediaActionButton.layoutSubviews");
+    if (MGAggregatedActionButtonEnabled()) {
+        MGInstallAggregatedActionButton((UIView *)self);
     } else {
-        [[(UIView *)self viewWithTag:kSPKAggregatedActionButtonTag] removeFromSuperview];
+        [[(UIView *)self viewWithTag:kMGAggregatedActionButtonTag] removeFromSuperview];
     }
 }
 %end
 
 %end
 
-extern "C" void SPKInstallAggregatedMediaActionButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"msgs_action_btn_chat_media"])
+extern "C" void MGInstallAggregatedMediaActionButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"msgs_action_btn_chat_media"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKAggregatedMediaActionButtonHooks,
-              SPKAggregatedTitleView = objc_getClass(kSPKAggregatedTitleViewClass.UTF8String));
+        %init(MGAggregatedMediaActionButtonHooks,
+              MGAggregatedTitleView = objc_getClass(kMGAggregatedTitleViewClass.UTF8String));
     });
 }

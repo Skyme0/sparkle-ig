@@ -18,7 +18,7 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-static BOOL SPKIsStoryCameraGenAITool(id tool) {
+static BOOL MGIsStoryCameraGenAITool(id tool) {
     if ([tool respondsToSelector:@selector(identifier)]) {
         id identifier = [tool identifier];
         if ([identifier isKindOfClass:NSString.class] && [identifier hasPrefix:@"kIGStoryCameraToolIdentifierGenAI"])
@@ -29,39 +29,39 @@ static BOOL SPKIsStoryCameraGenAITool(id tool) {
     return NO;
 }
 
-static id SPKStoryCameraToolsWithoutGenAI(id tools) {
-    if (![SPKUtils getBoolPref:@"general_hide_meta_ai_creation"] || ![tools isKindOfClass:NSArray.class])
+static id MGStoryCameraToolsWithoutGenAI(id tools) {
+    if (![MGUtils getBoolPref:@"general_hide_meta_ai_creation"] || ![tools isKindOfClass:NSArray.class])
         return tools;
 
     NSIndexSet *kept = [(NSArray *)tools indexesOfObjectsPassingTest:^BOOL(id tool, NSUInteger idx, BOOL *stop) {
-        return !SPKIsStoryCameraGenAITool(tool);
+        return !MGIsStoryCameraGenAITool(tool);
     }];
     if (kept.count == [(NSArray *)tools count])
         return tools;
     return [(NSArray *)tools objectsAtIndexes:kept];
 }
 
-%group SPKHideMetaAIStoryCameraHooks
+%group MGHideMetaAIStoryCameraHooks
 
 %hook IGCameraToolsMenu
 
 - (id)initWithTools:(id)tools store:(id)store {
-    return %orig(SPKStoryCameraToolsWithoutGenAI(tools), store);
+    return %orig(MGStoryCameraToolsWithoutGenAI(tools), store);
 }
 
 - (id)initWithTools:(id)tools userSession:(id)session {
-    return %orig(SPKStoryCameraToolsWithoutGenAI(tools), session);
+    return %orig(MGStoryCameraToolsWithoutGenAI(tools), session);
 }
 
 %end
 
-%end // group SPKHideMetaAIStoryCameraHooks
+%end // group MGHideMetaAIStoryCameraHooks
 
-void SPKInstallHideMetaAIStoryCameraHooksIfNeeded(void) {
+void MGInstallHideMetaAIStoryCameraHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (NSClassFromString(@"IGCameraToolsMenu")) {
-            %init(SPKHideMetaAIStoryCameraHooks);
+            %init(MGHideMetaAIStoryCameraHooks);
         }
     });
 }

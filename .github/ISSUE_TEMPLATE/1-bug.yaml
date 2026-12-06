@@ -1,5 +1,5 @@
 name: 🐛 Bug Report
-description: "Something in Sparkle isn't working right. Give the issue a short, specific title, e.g. \"Reels action button missing after updating Instagram\"."
+description: "Something in MartyGram isn't working right. Give the issue a short, specific title, e.g. \"Reels action button missing after updating Instagram\"."
 labels:
   - Bug
 assignees:
@@ -10,13 +10,13 @@ body:
     attributes:
       label: Before reporting
       options:
-        - label: I searched existing issues and I'm on the latest version of Sparkle
+        - label: I searched existing issues and I'm on the latest version of MartyGram
           required: true
   - type: dropdown
     id: area
     attributes:
       label: Area
-      description: Where in Instagram or Sparkle does it happen?
+      description: Where in Instagram or MartyGram does it happen?
       options:
         - Feed
         - Stories
@@ -29,7 +29,7 @@ body:
         - Downloads
         - Interface
         - Notifications
-        - Sparkle Settings
+        - MartyGram Settings
         - Install, launch or crash on start
         - Other
     validations:
@@ -48,18 +48,18 @@ body:
       description: Exact steps. Screenshots or a screen recording help a lot; drag them in here.
       placeholder: |
         1. Open a reel
-        2. Tap the Sparkle action button
+        2. Tap the MartyGram action button
         3. ...
     validations:
       required: true
   - type: dropdown
-    id: without-sparkle
+    id: without-martygram
     attributes:
-      label: Does it also happen with Sparkle turned off?
-      description: Turn on Tools > Disable All Settings in Sparkle, restart Instagram, and try again.
+      label: Does it also happen with MartyGram turned off?
+      description: Turn on Tools > Disable All Settings in MartyGram, restart Instagram, and try again.
       options:
-        - No, only with Sparkle
-        - Yes, it also happens without Sparkle
+        - No, only with MartyGram
+        - Yes, it also happens without MartyGram
         - I didn't check
     validations:
       required: true
@@ -76,10 +76,10 @@ body:
     attributes:
       value: '---'
   - type: input
-    id: info-sparkle-version
+    id: info-martygram-version
     attributes:
-      label: Sparkle Version
-      description: Shown at the bottom of Sparkle's settings.
+      label: MartyGram Version
+      description: Shown at the bottom of MartyGram's settings.
       placeholder: e.g. v1.6.1
     validations:
       required: true
@@ -87,7 +87,7 @@ body:
     id: info-instagram-version
     attributes:
       label: Instagram Version
-      description: Also shown at the bottom of Sparkle's settings.
+      description: Also shown at the bottom of MartyGram's settings.
       placeholder: e.g. 455.0.0
     validations:
       required: true

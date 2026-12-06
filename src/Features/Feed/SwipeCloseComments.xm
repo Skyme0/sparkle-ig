@@ -24,44 +24,44 @@
 // sheet's own skip-partial flag is raised for that swipe, with a dismiss from
 // Partial as the fallback when the sheet still settles there.
 
-static char kSPKSwipeCloseCommentsInstalledKey;
-static char kSPKSwipeCloseCommentsControllerKey;
-static char kSPKSwipeCloseCommentsSignKey;
-static char kSPKSwipeCloseCommentsConsumedKey;
-static char kSPKSwipeCloseCommentsActiveKey;
+static char kMGSwipeCloseCommentsInstalledKey;
+static char kMGSwipeCloseCommentsControllerKey;
+static char kMGSwipeCloseCommentsSignKey;
+static char kMGSwipeCloseCommentsConsumedKey;
+static char kMGSwipeCloseCommentsActiveKey;
 
-static NSString *const kSPKSwipeCloseCommentsDirectionKey = @"general_comments_swipe_close_direction";
-static NSString *const kSPKSwipeCloseCommentsDirectionLeft = @"left";
-static NSString *const kSPKSwipeCloseCommentsDirectionRight = @"right";
-static NSString *const kSPKSwipeCloseCommentsDirectionBoth = @"both";
-static NSString *const kSPKSwipeCloseCommentsFullyKey = @"general_comments_swipe_close_fully";
+static NSString *const kMGSwipeCloseCommentsDirectionKey = @"general_comments_swipe_close_direction";
+static NSString *const kMGSwipeCloseCommentsDirectionLeft = @"left";
+static NSString *const kMGSwipeCloseCommentsDirectionRight = @"right";
+static NSString *const kMGSwipeCloseCommentsDirectionBoth = @"both";
+static NSString *const kMGSwipeCloseCommentsFullyKey = @"general_comments_swipe_close_fully";
 
-typedef NS_OPTIONS(NSUInteger, SPKSwipeCloseCommentsDirection) {
-    SPKSwipeCloseCommentsDirectionLeft = 1 << 0,
-    SPKSwipeCloseCommentsDirectionRight = 1 << 1,
+typedef NS_OPTIONS(NSUInteger, MGSwipeCloseCommentsDirection) {
+    MGSwipeCloseCommentsDirectionLeft = 1 << 0,
+    MGSwipeCloseCommentsDirectionRight = 1 << 1,
 };
 
 // IGDirectionalPanGestureRecognizer activation directions. The sheet's own pan
 // allows up|down (12) and reports down (8) while dragging toward closed.
-static unsigned long long const kSPKDirectionalPanLeft = 1;
-static unsigned long long const kSPKDirectionalPanRight = 2;
-static unsigned long long const kSPKDirectionalPanDown = 8;
+static unsigned long long const kMGDirectionalPanLeft = 1;
+static unsigned long long const kMGDirectionalPanRight = 2;
+static unsigned long long const kMGDirectionalPanDown = 8;
 
-static SPKSwipeCloseCommentsDirection SPKSwipeCloseCommentsDirectionFromPref(void) {
-    NSString *value = [SPKUtils getStringPref:kSPKSwipeCloseCommentsDirectionKey];
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionLeft]) {
-        return SPKSwipeCloseCommentsDirectionLeft;
+static MGSwipeCloseCommentsDirection MGSwipeCloseCommentsDirectionFromPref(void) {
+    NSString *value = [MGUtils getStringPref:kMGSwipeCloseCommentsDirectionKey];
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionLeft]) {
+        return MGSwipeCloseCommentsDirectionLeft;
     }
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionRight]) {
-        return SPKSwipeCloseCommentsDirectionRight;
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionRight]) {
+        return MGSwipeCloseCommentsDirectionRight;
     }
-    if ([value isEqualToString:kSPKSwipeCloseCommentsDirectionBoth]) {
-        return SPKSwipeCloseCommentsDirectionLeft | SPKSwipeCloseCommentsDirectionRight;
+    if ([value isEqualToString:kMGSwipeCloseCommentsDirectionBoth]) {
+        return MGSwipeCloseCommentsDirectionLeft | MGSwipeCloseCommentsDirectionRight;
     }
-    return SPKSwipeCloseCommentsDirectionLeft | SPKSwipeCloseCommentsDirectionRight;
+    return MGSwipeCloseCommentsDirectionLeft | MGSwipeCloseCommentsDirectionRight;
 }
 
-static NSString *SPKCommentsSwipeDescribe(id object) {
+static NSString *MGCommentsSwipeDescribe(id object) {
     if (!object)
         return @"nil";
     return [NSString stringWithFormat:@"%@<%p>", NSStringFromClass([object class]), object];
@@ -69,12 +69,12 @@ static NSString *SPKCommentsSwipeDescribe(id object) {
 
 #pragma mark - Sheet detection
 
-static BOOL SPKCommentsSwipeStringLooksCommentRelated(NSString *value) {
+static BOOL MGCommentsSwipeStringLooksCommentRelated(NSString *value) {
     // Messaging nil yields location 0, which would match every untitled sheet.
     return value.length > 0 && [value rangeOfString:@"comment" options:NSCaseInsensitiveSearch].location != NSNotFound;
 }
 
-static BOOL SPKCommentsSwipeStringLooksShareRelated(NSString *value) {
+static BOOL MGCommentsSwipeStringLooksShareRelated(NSString *value) {
     if (value.length == 0)
         return NO;
     // "Shared" is a common module/component word (IGCommentSharedComponents), not a share surface.
@@ -95,7 +95,7 @@ static BOOL SPKCommentsSwipeStringLooksShareRelated(NSString *value) {
     return NO;
 }
 
-static BOOL SPKCommentsSwipeViewTreeMatches(UIView *view, BOOL (*matcher)(NSString *), NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
+static BOOL MGCommentsSwipeViewTreeMatches(UIView *view, BOOL (*matcher)(NSString *), NSUInteger depth, NSUInteger *visitedCount, NSString **reason) {
     if (!view || depth > 8 || *visitedCount > 180) {
         return NO;
     }
@@ -130,7 +130,7 @@ static BOOL SPKCommentsSwipeViewTreeMatches(UIView *view, BOOL (*matcher)(NSStri
     }
 
     for (UIView *subview in view.subviews) {
-        if (SPKCommentsSwipeViewTreeMatches(subview, matcher, depth + 1, visitedCount, reason)) {
+        if (MGCommentsSwipeViewTreeMatches(subview, matcher, depth + 1, visitedCount, reason)) {
             return YES;
         }
     }
@@ -138,7 +138,7 @@ static BOOL SPKCommentsSwipeViewTreeMatches(UIView *view, BOOL (*matcher)(NSStri
     return NO;
 }
 
-static BOOL SPKCommentsSwipeControllerTreeMatches(UIViewController *controller, BOOL (*matcher)(NSString *), NSUInteger depth, NSString **reason) {
+static BOOL MGCommentsSwipeControllerTreeMatches(UIViewController *controller, BOOL (*matcher)(NSString *), NSUInteger depth, NSString **reason) {
     if (!controller || depth > 5) {
         return NO;
     }
@@ -158,14 +158,14 @@ static BOOL SPKCommentsSwipeControllerTreeMatches(UIViewController *controller, 
     }
 
     for (UIViewController *child in controller.childViewControllers) {
-        if (SPKCommentsSwipeControllerTreeMatches(child, matcher, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeMatches(child, matcher, depth + 1, reason)) {
             return YES;
         }
     }
 
     UIViewController *presented = controller.presentedViewController;
     if (presented && presented != controller) {
-        if (SPKCommentsSwipeControllerTreeMatches(presented, matcher, depth + 1, reason)) {
+        if (MGCommentsSwipeControllerTreeMatches(presented, matcher, depth + 1, reason)) {
             return YES;
         }
     }
@@ -176,7 +176,7 @@ static BOOL SPKCommentsSwipeControllerTreeMatches(UIViewController *controller, 
 #pragma mark - Swipe gesture class
 
 // IG's directional pan: a Swift class on current builds, plain ObjC on 410.
-static Class SPKCommentsSwipeDirectionalPanClass(void) {
+static Class MGCommentsSwipeDirectionalPanClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -190,58 +190,58 @@ static Class SPKCommentsSwipeDirectionalPanClass(void) {
 // Remapping applies only once the delegate has accepted a swipe. Before that,
 // IG's own activation logic reads translationInView: on this recognizer and
 // must see the real horizontal travel, or a swipe can never start.
-static BOOL SPKCommentsSwipeIsActive(UIPanGestureRecognizer *pan) {
-    return [objc_getAssociatedObject(pan, &kSPKSwipeCloseCommentsActiveKey) boolValue];
+static BOOL MGCommentsSwipeIsActive(UIPanGestureRecognizer *pan) {
+    return [objc_getAssociatedObject(pan, &kMGSwipeCloseCommentsActiveKey) boolValue];
 }
 
-static void SPKCommentsSwipeSetActive(UIPanGestureRecognizer *pan, BOOL active) {
-    objc_setAssociatedObject(pan, &kSPKSwipeCloseCommentsActiveKey, active ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+static void MGCommentsSwipeSetActive(UIPanGestureRecognizer *pan, BOOL active) {
+    objc_setAssociatedObject(pan, &kMGSwipeCloseCommentsActiveKey, active ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static CGFloat SPKCommentsSwipeSign(UIPanGestureRecognizer *pan) {
-    NSNumber *sign = objc_getAssociatedObject(pan, &kSPKSwipeCloseCommentsSignKey);
+static CGFloat MGCommentsSwipeSign(UIPanGestureRecognizer *pan) {
+    NSNumber *sign = objc_getAssociatedObject(pan, &kMGSwipeCloseCommentsSignKey);
     return sign ? sign.doubleValue : 1.0;
 }
 
 // Horizontal travel as measured by IG's directional pan itself.
-static CGPoint SPKCommentsSwipeRawTranslation(UIPanGestureRecognizer *pan, UIView *view) {
-    struct objc_super sup = {pan, SPKCommentsSwipeDirectionalPanClass()};
+static CGPoint MGCommentsSwipeRawTranslation(UIPanGestureRecognizer *pan, UIView *view) {
+    struct objc_super sup = {pan, MGCommentsSwipeDirectionalPanClass()};
     return ((CGPoint(*)(struct objc_super *, SEL, UIView *))objc_msgSendSuper)(&sup, @selector(translationInView:), view);
 }
 
 // Distance already handed to the sheet toward closed during this swipe. The
 // sheet consumes translation as per-frame deltas, so this is the only record
 // of where the drag stands relative to its starting height.
-static CGFloat SPKCommentsSwipeConsumed(UIPanGestureRecognizer *pan) {
-    return [objc_getAssociatedObject(pan, &kSPKSwipeCloseCommentsConsumedKey) doubleValue];
+static CGFloat MGCommentsSwipeConsumed(UIPanGestureRecognizer *pan) {
+    return [objc_getAssociatedObject(pan, &kMGSwipeCloseCommentsConsumedKey) doubleValue];
 }
 
-static void SPKCommentsSwipeSetConsumed(UIPanGestureRecognizer *pan, CGFloat consumed) {
-    objc_setAssociatedObject(pan, &kSPKSwipeCloseCommentsConsumedKey, @(consumed), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+static void MGCommentsSwipeSetConsumed(UIPanGestureRecognizer *pan, CGFloat consumed) {
+    objc_setAssociatedObject(pan, &kMGSwipeCloseCommentsConsumedKey, @(consumed), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // This frame's downward delta, never letting the drag rise above where it
 // started. Reversing past the start would otherwise read as an upward drag and
 // expand the sheet, which a sideways swipe should never do.
-static CGFloat SPKCommentsSwipeClampedDelta(UIPanGestureRecognizer *pan, UIView *view) {
-    CGFloat delta = SPKCommentsSwipeSign(pan) * SPKCommentsSwipeRawTranslation(pan, view).x;
-    return MAX(delta, -SPKCommentsSwipeConsumed(pan));
+static CGFloat MGCommentsSwipeClampedDelta(UIPanGestureRecognizer *pan, UIView *view) {
+    CGFloat delta = MGCommentsSwipeSign(pan) * MGCommentsSwipeRawTranslation(pan, view).x;
+    return MAX(delta, -MGCommentsSwipeConsumed(pan));
 }
 
-static CGPoint SPKCommentsSwipeTranslationInView(UIPanGestureRecognizer *pan, SEL _cmd, UIView *view) {
-    if (!SPKCommentsSwipeIsActive(pan))
-        return SPKCommentsSwipeRawTranslation(pan, view);
-    return CGPointMake(0.0, SPKCommentsSwipeClampedDelta(pan, view));
+static CGPoint MGCommentsSwipeTranslationInView(UIPanGestureRecognizer *pan, SEL _cmd, UIView *view) {
+    if (!MGCommentsSwipeIsActive(pan))
+        return MGCommentsSwipeRawTranslation(pan, view);
+    return CGPointMake(0.0, MGCommentsSwipeClampedDelta(pan, view));
 }
 
-static CGPoint SPKCommentsSwipeVelocityInView(UIPanGestureRecognizer *pan, SEL _cmd, UIView *view) {
-    struct objc_super sup = {pan, SPKCommentsSwipeDirectionalPanClass()};
+static CGPoint MGCommentsSwipeVelocityInView(UIPanGestureRecognizer *pan, SEL _cmd, UIView *view) {
+    struct objc_super sup = {pan, MGCommentsSwipeDirectionalPanClass()};
     CGPoint raw = ((CGPoint(*)(struct objc_super *, SEL, UIView *))objc_msgSendSuper)(&sup, _cmd, view);
-    if (!SPKCommentsSwipeIsActive(pan))
+    if (!MGCommentsSwipeIsActive(pan))
         return raw;
-    CGFloat velocity = SPKCommentsSwipeSign(pan) * raw.x;
+    CGFloat velocity = MGCommentsSwipeSign(pan) * raw.x;
     // Back at the starting height, an upward velocity would flick the sheet open.
-    if (velocity < 0.0 && SPKCommentsSwipeConsumed(pan) + SPKCommentsSwipeClampedDelta(pan, view) <= 0.5) {
+    if (velocity < 0.0 && MGCommentsSwipeConsumed(pan) + MGCommentsSwipeClampedDelta(pan, view) <= 0.5) {
         velocity = 0.0;
     }
     return CGPointMake(0.0, velocity);
@@ -249,60 +249,60 @@ static CGPoint SPKCommentsSwipeVelocityInView(UIPanGestureRecognizer *pan, SEL _
 
 // The sheet resets translation in its own vertical space after consuming it;
 // record what it consumed, then map the reset back onto x.
-static void SPKCommentsSwipeSetTranslation(UIPanGestureRecognizer *pan, SEL _cmd, CGPoint translation, UIView *view) {
-    if (!SPKCommentsSwipeIsActive(pan)) {
-        struct objc_super sup = {pan, SPKCommentsSwipeDirectionalPanClass()};
+static void MGCommentsSwipeSetTranslation(UIPanGestureRecognizer *pan, SEL _cmd, CGPoint translation, UIView *view) {
+    if (!MGCommentsSwipeIsActive(pan)) {
+        struct objc_super sup = {pan, MGCommentsSwipeDirectionalPanClass()};
         ((void (*)(struct objc_super *, SEL, CGPoint, UIView *))objc_msgSendSuper)(&sup, _cmd, translation, view);
         return;
     }
-    CGFloat consumed = SPKCommentsSwipeConsumed(pan) + SPKCommentsSwipeClampedDelta(pan, view) - translation.y;
-    SPKCommentsSwipeSetConsumed(pan, MAX(consumed, 0.0));
+    CGFloat consumed = MGCommentsSwipeConsumed(pan) + MGCommentsSwipeClampedDelta(pan, view) - translation.y;
+    MGCommentsSwipeSetConsumed(pan, MAX(consumed, 0.0));
 
-    struct objc_super sup = {pan, SPKCommentsSwipeDirectionalPanClass()};
-    CGPoint mapped = CGPointMake(SPKCommentsSwipeSign(pan) * translation.y, 0.0);
+    struct objc_super sup = {pan, MGCommentsSwipeDirectionalPanClass()};
+    CGPoint mapped = CGPointMake(MGCommentsSwipeSign(pan) * translation.y, 0.0);
     ((void (*)(struct objc_super *, SEL, CGPoint, UIView *))objc_msgSendSuper)(&sup, _cmd, mapped, view);
 }
 
 // Report the activation the sheet expects from its own pan: a downward drag.
-static unsigned long long SPKCommentsSwipeActivatedDirection(UIPanGestureRecognizer *pan, SEL _cmd) {
-    Class superclass = SPKCommentsSwipeDirectionalPanClass();
+static unsigned long long MGCommentsSwipeActivatedDirection(UIPanGestureRecognizer *pan, SEL _cmd) {
+    Class superclass = MGCommentsSwipeDirectionalPanClass();
     if (class_respondsToSelector(superclass, _cmd)) {
         struct objc_super sup = {pan, superclass};
         unsigned long long real = ((unsigned long long (*)(struct objc_super *, SEL))objc_msgSendSuper)(&sup, _cmd);
-        if (!SPKCommentsSwipeIsActive(pan))
+        if (!MGCommentsSwipeIsActive(pan))
             return real;
-        return real ? kSPKDirectionalPanDown : 0;
+        return real ? kMGDirectionalPanDown : 0;
     }
     UIGestureRecognizerState state = pan.state;
     BOOL dragging = state == UIGestureRecognizerStateBegan || state == UIGestureRecognizerStateChanged;
-    return (SPKCommentsSwipeIsActive(pan) && dragging) ? kSPKDirectionalPanDown : 0;
+    return (MGCommentsSwipeIsActive(pan) && dragging) ? kMGDirectionalPanDown : 0;
 }
 
-static Class SPKCommentsSwipePanClass(void) {
+static Class MGCommentsSwipePanClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        Class superclass = SPKCommentsSwipeDirectionalPanClass();
+        Class superclass = MGCommentsSwipeDirectionalPanClass();
         if (!superclass) {
-            SPKWarnLog(@"General", @"[Sparkle CommentsSwipe] IGDirectionalPanGestureRecognizer not found");
+            MGWarnLog(@"General", @"[MartyGram CommentsSwipe] IGDirectionalPanGestureRecognizer not found");
             return;
         }
-        Class subclass = objc_allocateClassPair(superclass, "SPKCommentsSwipePanGestureRecognizer", 0);
+        Class subclass = objc_allocateClassPair(superclass, "MGCommentsSwipePanGestureRecognizer", 0);
         if (!subclass) {
-            cls = NSClassFromString(@"SPKCommentsSwipePanGestureRecognizer");
+            cls = NSClassFromString(@"MGCommentsSwipePanGestureRecognizer");
             return;
         }
-        class_addMethod(subclass, @selector(translationInView:), (IMP)SPKCommentsSwipeTranslationInView, "{CGPoint=dd}@:@");
-        class_addMethod(subclass, @selector(velocityInView:), (IMP)SPKCommentsSwipeVelocityInView, "{CGPoint=dd}@:@");
-        class_addMethod(subclass, @selector(setTranslation:inView:), (IMP)SPKCommentsSwipeSetTranslation, "v@:{CGPoint=dd}@");
-        class_addMethod(subclass, @selector(activatedDirection), (IMP)SPKCommentsSwipeActivatedDirection, "Q@:");
+        class_addMethod(subclass, @selector(translationInView:), (IMP)MGCommentsSwipeTranslationInView, "{CGPoint=dd}@:@");
+        class_addMethod(subclass, @selector(velocityInView:), (IMP)MGCommentsSwipeVelocityInView, "{CGPoint=dd}@:@");
+        class_addMethod(subclass, @selector(setTranslation:inView:), (IMP)MGCommentsSwipeSetTranslation, "v@:{CGPoint=dd}@");
+        class_addMethod(subclass, @selector(activatedDirection), (IMP)MGCommentsSwipeActivatedDirection, "Q@:");
         objc_registerClassPair(subclass);
         cls = subclass;
     });
     return cls;
 }
 
-static void SPKCommentsSwipeSetActivationDirections(UIPanGestureRecognizer *pan, unsigned long long directions) {
+static void MGCommentsSwipeSetActivationDirections(UIPanGestureRecognizer *pan, unsigned long long directions) {
     SEL setter = NSSelectorFromString(@"setPermissableActivationDirections:");
     if ([pan respondsToSelector:setter]) {
         ((void (*)(id, SEL, unsigned long long))objc_msgSend)(pan, setter, directions);
@@ -316,17 +316,17 @@ static void SPKCommentsSwipeSetActivationDirections(UIPanGestureRecognizer *pan,
 
 #pragma mark - Touch filtering
 
-static BOOL SPKCommentsSwipeViewIsInsideCommentCell(UIView *view, UIView *stopView) {
+static BOOL MGCommentsSwipeViewIsInsideCommentCell(UIView *view, UIView *stopView) {
     for (UIView *current = view; current && current != stopView; current = current.superview) {
         if ([current isKindOfClass:[UICollectionViewCell class]] || [current isKindOfClass:[UITableViewCell class]]) {
-            return SPKCommentsSwipeStringLooksCommentRelated(NSStringFromClass([current class]));
+            return MGCommentsSwipeStringLooksCommentRelated(NSStringFromClass([current class]));
         }
     }
     return NO;
 }
 
 // Views whose own interaction a sideways swipe would break.
-static BOOL SPKCommentsSwipeViewKeepsTouch(UIView *view) {
+static BOOL MGCommentsSwipeViewKeepsTouch(UIView *view) {
     if ([view isKindOfClass:[UITextField class]] || [view isKindOfClass:[UISlider class]] || [view isKindOfClass:[UISwitch class]] ||
         [view isKindOfClass:[UIStepper class]] || [view isKindOfClass:[UISegmentedControl class]] || [view isKindOfClass:[UIDatePicker class]]) {
         return YES;
@@ -337,29 +337,29 @@ static BOOL SPKCommentsSwipeViewKeepsTouch(UIView *view) {
 #pragma mark - Sheet state
 
 // IGDSPartialModalSheetViewController sheet states.
-static unsigned long long const kSPKCommentsSheetStatePartial = 1;
-static unsigned long long const kSPKCommentsSheetStateExpanded = 2;
-static unsigned long long const kSPKCommentsSheetStateUnknown = NSUIntegerMax;
+static unsigned long long const kMGCommentsSheetStatePartial = 1;
+static unsigned long long const kMGCommentsSheetStateExpanded = 2;
+static unsigned long long const kMGCommentsSheetStateUnknown = NSUIntegerMax;
 
-static unsigned long long SPKCommentsSheetTargetState(UIViewController *sheet) {
+static unsigned long long MGCommentsSheetTargetState(UIViewController *sheet) {
     if ([sheet respondsToSelector:@selector(targetSheetState)]) {
         return ((IGDSDefaultPartialModalSheetViewController *)sheet).targetSheetState;
     }
     Ivar ivar = class_getInstanceVariable(object_getClass(sheet), "_targetSheetState");
-    return ivar ? *(unsigned long long *)((uint8_t *)(__bridge void *)sheet + ivar_getOffset(ivar)) : kSPKCommentsSheetStateUnknown;
+    return ivar ? *(unsigned long long *)((uint8_t *)(__bridge void *)sheet + ivar_getOffset(ivar)) : kMGCommentsSheetStateUnknown;
 }
 
 // The sheet's own "skip partial on pan" switch makes a released drag from
 // Expanded settle at Closed instead of Partial. The ivar is written directly
 // because 410 has no setter.
-static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
+static _Bool *MGCommentsSheetSkipPartialFlag(UIViewController *sheet) {
     Ivar ivar = sheet ? class_getInstanceVariable(object_getClass(sheet), "_skipPartialStateOnPan") : NULL;
     return ivar ? (_Bool *)((uint8_t *)(__bridge void *)sheet + ivar_getOffset(ivar)) : NULL;
 }
 
 #pragma mark - Controller
 
-@interface SPKSwipeCloseCommentsController : NSObject <UIGestureRecognizerDelegate>
+@interface MGSwipeCloseCommentsController : NSObject <UIGestureRecognizerDelegate>
 @property (nonatomic, weak) UIViewController *sheet;
 @property (nonatomic, strong) UIPanGestureRecognizer *swappedOutPan;
 // Set for a swipe that starts on an Expanded sheet with Close Fully on.
@@ -367,7 +367,7 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 @property (nonatomic) BOOL savedSkipPartial;
 @end
 
-@implementation SPKSwipeCloseCommentsController
+@implementation MGSwipeCloseCommentsController
 
 - (Ivar)verticalPanIvar {
     UIViewController *sheet = self.sheet;
@@ -401,7 +401,7 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
     IGDSDefaultPartialModalSheetViewController *sheet = (IGDSDefaultPartialModalSheetViewController *)self.sheet;
     if (!sheet) {
         [self restoreOriginalPan];
-        SPKCommentsSwipeSetActive(pan, NO);
+        MGCommentsSwipeSetActive(pan, NO);
         return;
     }
 
@@ -415,7 +415,7 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 
     if (state == UIGestureRecognizerStateEnded || state == UIGestureRecognizerStateCancelled || state == UIGestureRecognizerStateFailed) {
         [self restoreOriginalPan];
-        SPKCommentsSwipeSetActive(pan, NO);
+        MGCommentsSwipeSetActive(pan, NO);
         [self finishClosingFullyAfterRelease:state == UIGestureRecognizerStateEnded];
     }
 }
@@ -423,11 +423,11 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 - (void)beginClosingFullyIfNeeded {
     UIViewController *sheet = self.sheet;
     self.closingFully = NO;
-    if (![SPKUtils getBoolPref:kSPKSwipeCloseCommentsFullyKey] || SPKCommentsSheetTargetState(sheet) != kSPKCommentsSheetStateExpanded) {
+    if (![MGUtils getBoolPref:kMGSwipeCloseCommentsFullyKey] || MGCommentsSheetTargetState(sheet) != kMGCommentsSheetStateExpanded) {
         return;
     }
     self.closingFully = YES;
-    _Bool *skipPartial = SPKCommentsSheetSkipPartialFlag(sheet);
+    _Bool *skipPartial = MGCommentsSheetSkipPartialFlag(sheet);
     if (skipPartial) {
         self.savedSkipPartial = *skipPartial;
         *skipPartial = true;
@@ -444,17 +444,17 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 
     __weak typeof(self) weakSelf = self;
     dispatch_async(dispatch_get_main_queue(), ^{
-        SPKSwipeCloseCommentsController *strongSelf = weakSelf;
+        MGSwipeCloseCommentsController *strongSelf = weakSelf;
         UIViewController *sheet = strongSelf.sheet;
         if (!strongSelf || !sheet)
             return;
-        _Bool *skipPartial = SPKCommentsSheetSkipPartialFlag(sheet);
+        _Bool *skipPartial = MGCommentsSheetSkipPartialFlag(sheet);
         if (skipPartial) {
             *skipPartial = strongSelf.savedSkipPartial;
         }
-        if (released && SPKCommentsSheetTargetState(sheet) == kSPKCommentsSheetStatePartial && sheet.presentingViewController &&
+        if (released && MGCommentsSheetTargetState(sheet) == kMGCommentsSheetStatePartial && sheet.presentingViewController &&
             !sheet.isBeingDismissed) {
-            SPKLog(@"General", @"[Sparkle CommentsSwipe] Expanded release settled at Partial; closing");
+            MGLog(@"General", @"[MartyGram CommentsSwipe] Expanded release settled at Partial; closing");
             [sheet dismissViewControllerAnimated:YES completion:nil];
         }
     });
@@ -469,10 +469,10 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 - (BOOL)gestureRecognizer:(UIGestureRecognizer *)gestureRecognizer shouldReceiveTouch:(UITouch *)touch {
     UIView *hostView = gestureRecognizer.view;
     for (UIView *view = touch.view; view; view = view.superview) {
-        if (SPKCommentsSwipeViewKeepsTouch(view)) {
+        if (MGCommentsSwipeViewKeepsTouch(view)) {
             return NO;
         }
-        if ([view isKindOfClass:[UIControl class]] && !SPKCommentsSwipeViewIsInsideCommentCell(view, hostView)) {
+        if ([view isKindOfClass:[UIControl class]] && !MGCommentsSwipeViewIsInsideCommentCell(view, hostView)) {
             return NO;
         }
     }
@@ -492,13 +492,13 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
         return NO;
     }
     if ([otherView isKindOfClass:[UIScrollView class]] && otherGestureRecognizer == ((UIScrollView *)otherView).panGestureRecognizer) {
-        return SPKCommentsSwipeViewIsInsideCommentCell(otherView, hostView);
+        return MGCommentsSwipeViewIsInsideCommentCell(otherView, hostView);
     }
     return YES;
 }
 
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
-    if (![gestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] || ![SPKUtils getBoolPref:@"general_comments_swipe_close"]) {
+    if (![gestureRecognizer isKindOfClass:[UIPanGestureRecognizer class]] || ![MGUtils getBoolPref:@"general_comments_swipe_close"]) {
         return NO;
     }
 
@@ -514,25 +514,25 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
     // IG's pan already enforces a horizontal activation; this only applies the
     // direction preference and fixes which way counts as "down" for this swipe.
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gestureRecognizer;
-    CGFloat dx = SPKCommentsSwipeRawTranslation(pan, pan.view).x;
+    CGFloat dx = MGCommentsSwipeRawTranslation(pan, pan.view).x;
     if (dx == 0.0) {
-        struct objc_super sup = {pan, SPKCommentsSwipeDirectionalPanClass()};
+        struct objc_super sup = {pan, MGCommentsSwipeDirectionalPanClass()};
         dx = ((CGPoint(*)(struct objc_super *, SEL, UIView *))objc_msgSendSuper)(&sup, @selector(velocityInView:), pan.view).x;
     }
     if (dx == 0.0) {
         return NO;
     }
 
-    SPKSwipeCloseCommentsDirection allowed = SPKSwipeCloseCommentsDirectionFromPref();
+    MGSwipeCloseCommentsDirection allowed = MGSwipeCloseCommentsDirectionFromPref();
     BOOL leftward = dx < 0.0;
-    BOOL directionAllowed = leftward ? (allowed & SPKSwipeCloseCommentsDirectionLeft) != 0 : (allowed & SPKSwipeCloseCommentsDirectionRight) != 0;
+    BOOL directionAllowed = leftward ? (allowed & MGSwipeCloseCommentsDirectionLeft) != 0 : (allowed & MGSwipeCloseCommentsDirectionRight) != 0;
     if (!directionAllowed) {
         return NO;
     }
 
-    objc_setAssociatedObject(pan, &kSPKSwipeCloseCommentsSignKey, @(leftward ? -1.0 : 1.0), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKCommentsSwipeSetConsumed(pan, 0.0);
-    SPKCommentsSwipeSetActive(pan, YES);
+    objc_setAssociatedObject(pan, &kMGSwipeCloseCommentsSignKey, @(leftward ? -1.0 : 1.0), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGCommentsSwipeSetConsumed(pan, 0.0);
+    MGCommentsSwipeSetActive(pan, YES);
     return YES;
 }
 
@@ -540,12 +540,12 @@ static _Bool *SPKCommentsSheetSkipPartialFlag(UIViewController *sheet) {
 
 #pragma mark - Install
 
-static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
-    if (![SPKUtils getBoolPref:@"general_comments_swipe_close"]) {
+static void MGInstallSwipeCloseCommentsGesture(UIViewController *controller) {
+    if (![MGUtils getBoolPref:@"general_comments_swipe_close"]) {
         return;
     }
     if (![controller respondsToSelector:@selector(_didPan:)]) {
-        SPKWarnLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@: no _didPan:", SPKCommentsSwipeDescribe(controller));
+        MGWarnLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@: no _didPan:", MGCommentsSwipeDescribe(controller));
         return;
     }
 
@@ -556,7 +556,7 @@ static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
         return; // not laid out yet; the delayed retry installs it
     }
 
-    if ([objc_getAssociatedObject(hostView, &kSPKSwipeCloseCommentsInstalledKey) boolValue]) {
+    if ([objc_getAssociatedObject(hostView, &kMGSwipeCloseCommentsInstalledKey) boolValue]) {
         return;
     }
 
@@ -564,59 +564,59 @@ static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
     // when no controller names the surface, since a comments sheet's view tree
     // can hold share-looking controls (a share button, shared components).
     NSString *reason = nil;
-    if (SPKCommentsSwipeControllerTreeMatches(controller, SPKCommentsSwipeStringLooksShareRelated, 0, &reason)) {
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@: share sheet (%@)", SPKCommentsSwipeDescribe(controller), reason);
+    if (MGCommentsSwipeControllerTreeMatches(controller, MGCommentsSwipeStringLooksShareRelated, 0, &reason)) {
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@: share sheet (%@)", MGCommentsSwipeDescribe(controller), reason);
         return;
     }
-    if (!SPKCommentsSwipeControllerTreeMatches(controller, SPKCommentsSwipeStringLooksCommentRelated, 0, &reason)) {
+    if (!MGCommentsSwipeControllerTreeMatches(controller, MGCommentsSwipeStringLooksCommentRelated, 0, &reason)) {
         NSUInteger visitedCount = 0;
-        if (SPKCommentsSwipeViewTreeMatches(hostView, SPKCommentsSwipeStringLooksShareRelated, 0, &visitedCount, &reason)) {
-            SPKLog(@"General", @"[Sparkle CommentsSwipe] Skipping %@: share sheet (%@)", SPKCommentsSwipeDescribe(controller), reason);
+        if (MGCommentsSwipeViewTreeMatches(hostView, MGCommentsSwipeStringLooksShareRelated, 0, &visitedCount, &reason)) {
+            MGLog(@"General", @"[MartyGram CommentsSwipe] Skipping %@: share sheet (%@)", MGCommentsSwipeDescribe(controller), reason);
             return;
         }
         visitedCount = 0;
-        if (!SPKCommentsSwipeViewTreeMatches(hostView, SPKCommentsSwipeStringLooksCommentRelated, 0, &visitedCount, &reason)) {
+        if (!MGCommentsSwipeViewTreeMatches(hostView, MGCommentsSwipeStringLooksCommentRelated, 0, &visitedCount, &reason)) {
             return;
         }
     }
 
-    Class panClass = SPKCommentsSwipePanClass();
+    Class panClass = MGCommentsSwipePanClass();
     if (!panClass) {
         return;
     }
 
-    SPKSwipeCloseCommentsController *swipeController = [[SPKSwipeCloseCommentsController alloc] init];
+    MGSwipeCloseCommentsController *swipeController = [[MGSwipeCloseCommentsController alloc] init];
     swipeController.sheet = controller;
 
     UIPanGestureRecognizer *pan = [[panClass alloc] initWithTarget:swipeController action:@selector(handlePan:)];
-    SPKCommentsSwipeSetActivationDirections(pan, kSPKDirectionalPanLeft | kSPKDirectionalPanRight);
+    MGCommentsSwipeSetActivationDirections(pan, kMGDirectionalPanLeft | kMGDirectionalPanRight);
     pan.maximumNumberOfTouches = 1;
     pan.delegate = swipeController;
     [hostView addGestureRecognizer:pan];
 
     // Gesture targets and delegates are weak; the host view keeps the controller alive.
-    objc_setAssociatedObject(hostView, &kSPKSwipeCloseCommentsControllerKey, swipeController, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(hostView, &kSPKSwipeCloseCommentsInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(hostView, &kMGSwipeCloseCommentsControllerKey, swipeController, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(hostView, &kMGSwipeCloseCommentsInstalledKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
-    SPKLog(@"General", @"[Sparkle CommentsSwipe] Installed on %@ host=%@ reason=%@",
-           SPKCommentsSwipeDescribe(controller),
-           SPKCommentsSwipeDescribe(hostView),
+    MGLog(@"General", @"[MartyGram CommentsSwipe] Installed on %@ host=%@ reason=%@",
+           MGCommentsSwipeDescribe(controller),
+           MGCommentsSwipeDescribe(hostView),
            reason ?: @"unknown");
 }
 
-%group SPKSwipeCloseCommentsHooks
+%group MGSwipeCloseCommentsHooks
 
 %hook IGDSDefaultPartialModalSheetViewController
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    SPKInstallSwipeCloseCommentsGesture((UIViewController *)self);
+    MGInstallSwipeCloseCommentsGesture((UIViewController *)self);
 
     __weak UIViewController *weakController = (UIViewController *)self;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         UIViewController *controller = weakController;
         if (controller) {
-            SPKInstallSwipeCloseCommentsGesture(controller);
+            MGInstallSwipeCloseCommentsGesture(controller);
         }
     });
 }
@@ -625,13 +625,13 @@ static void SPKInstallSwipeCloseCommentsGesture(UIViewController *controller) {
 
 %end
 
-extern "C" void SPKInstallSwipeCloseCommentsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"general_comments_swipe_close"])
+extern "C" void MGInstallSwipeCloseCommentsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"general_comments_swipe_close"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKLog(@"General", @"[Sparkle CommentsSwipe] Installing hooks");
-        %init(SPKSwipeCloseCommentsHooks);
+        MGLog(@"General", @"[MartyGram CommentsSwipe] Installing hooks");
+        %init(MGSwipeCloseCommentsHooks);
     });
 }

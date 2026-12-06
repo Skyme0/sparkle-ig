@@ -61,8 +61,8 @@ headers/
 plans/
 .cache/
 modules/*
-!modules/OpenInSparkleSafariExtension.appex/
+!modules/OpenInMartyGramSafariExtension.appex/
 !modules/SafariExtensionHandler/
-!modules/SPKSideloadFix/
+!modules/MGSideloadFix/
 
 diff-*

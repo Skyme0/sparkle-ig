@@ -7,13 +7,13 @@ extern "C" {
 #endif
 
 /// Second lock behind Manually Mark Seen: stops any read receipt for a chat that
-/// manual seen covers unless Sparkle itself is sending it.
-void SPKInstallDirectSeenReceiptGuardIfNeeded(void);
+/// manual seen covers unless MartyGram itself is sending it.
+void MGInstallDirectSeenReceiptGuardIfNeeded(void);
 
-/// Sparkle is about to send a read receipt for this chat on purpose (the eye
+/// MartyGram is about to send a read receipt for this chat on purpose (the eye
 /// button, Mark Seen On). Lets receipts for it through for a moment. A nil chat
 /// lets any chat through.
-void SPKDirectSeenReceiptGuardAllow(NSString *_Nullable threadId);
+void MGDirectSeenReceiptGuardAllow(NSString *_Nullable threadId);
 
 #ifdef __cplusplus
 }

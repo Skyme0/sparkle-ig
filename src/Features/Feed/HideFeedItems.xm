@@ -1,69 +1,69 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 #import <objc/runtime.h>
 
-typedef NS_ENUM(NSInteger, SPKFeedFilterSurface) {
-    SPKFeedFilterSurfaceFeed,
-    SPKFeedFilterSurfaceReels,
-    SPKFeedFilterSurfaceExplore,
-    SPKFeedFilterSurfaceOther,
+typedef NS_ENUM(NSInteger, MGFeedFilterSurface) {
+    MGFeedFilterSurfaceFeed,
+    MGFeedFilterSurfaceReels,
+    MGFeedFilterSurfaceExplore,
+    MGFeedFilterSurfaceOther,
 };
 
-static BOOL SPKShouldHideAdsForSurface(SPKFeedFilterSurface surface) {
+static BOOL MGShouldHideAdsForSurface(MGFeedFilterSurface surface) {
     switch (surface) {
-    case SPKFeedFilterSurfaceFeed:
-    case SPKFeedFilterSurfaceOther:
-        return [SPKUtils getBoolPref:@"general_hide_ads_feed"];
-    case SPKFeedFilterSurfaceReels:
-        return [SPKUtils getBoolPref:@"general_hide_ads_reels"];
-    case SPKFeedFilterSurfaceExplore:
-        return [SPKUtils getBoolPref:@"general_hide_ads_explore"];
+    case MGFeedFilterSurfaceFeed:
+    case MGFeedFilterSurfaceOther:
+        return [MGUtils getBoolPref:@"general_hide_ads_feed"];
+    case MGFeedFilterSurfaceReels:
+        return [MGUtils getBoolPref:@"general_hide_ads_reels"];
+    case MGFeedFilterSurfaceExplore:
+        return [MGUtils getBoolPref:@"general_hide_ads_explore"];
     }
     return NO;
 }
 
-static BOOL SPKShouldHideSuggestedAccountsForSurface(SPKFeedFilterSurface surface) {
+static BOOL MGShouldHideSuggestedAccountsForSurface(MGFeedFilterSurface surface) {
     switch (surface) {
-    case SPKFeedFilterSurfaceFeed:
-        return [SPKUtils getBoolPref:@"general_hide_suggested_users_feed"];
-    case SPKFeedFilterSurfaceReels:
-        return [SPKUtils getBoolPref:@"general_hide_suggested_users_reels"];
-    case SPKFeedFilterSurfaceExplore:
-    case SPKFeedFilterSurfaceOther:
+    case MGFeedFilterSurfaceFeed:
+        return [MGUtils getBoolPref:@"general_hide_suggested_users_feed"];
+    case MGFeedFilterSurfaceReels:
+        return [MGUtils getBoolPref:@"general_hide_suggested_users_reels"];
+    case MGFeedFilterSurfaceExplore:
+    case MGFeedFilterSurfaceOther:
         return NO;
     }
     return NO;
 }
 
-static BOOL SPKShouldHideStoryAds(void) {
-    return [SPKUtils getBoolPref:@"general_hide_ads_stories"];
+static BOOL MGShouldHideStoryAds(void) {
+    return [MGUtils getBoolPref:@"general_hide_ads_stories"];
 }
 
 // IG 436+ moved this model into the IGInFeedStories Swift module (mangled runtime
 // name), so a bare %c() resolves to nil. Resolve across versions, cached.
-static Class SPKInFeedStoriesTrayModelClass(void) {
+static Class MGInFeedStoriesTrayModelClass(void) {
     static Class cls;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        cls = SPKResolveIGClass(@"IGInFeedStories.IGInFeedStoriesTrayModel", @"IGInFeedStoriesTrayModel");
+        cls = MGResolveIGClass(@"IGInFeedStories.IGInFeedStoriesTrayModel", @"IGInFeedStoriesTrayModel");
     });
     return cls;
 }
 
 // Swift class on every supported version; its runtime name is mangled, so a
 // plain objc_getClass() on the dotted spelling can miss it.
-static Class SPKThreadsInFeedModelClass(void) {
+static Class MGThreadsInFeedModelClass(void) {
     static Class cls;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        cls = SPKResolveIGClass(@"IGThreadsInFeedModels.IGThreadsInFeedModel", nil);
+        cls = MGResolveIGClass(@"IGThreadsInFeedModels.IGThreadsInFeedModel", nil);
     });
     return cls;
 }
 
-static void SPKStoryAdBlockingLogClassAvailability(void) {
+static void MGStoryAdBlockingLogClassAvailability(void) {
     for (NSString *className in @[
              @"IGStoryAdPool",
              @"IGStoryAdsManager",
@@ -71,40 +71,40 @@ static void SPKStoryAdBlockingLogClassAvailability(void) {
              @"IGStoryAdsResponseParser",
              @"IGStoryAdsOptInTextView"
          ]) {
-        SPKLog(@"Ads", @"Story ad hook target %@ %@", className, NSClassFromString(className) ? @"available" : @"missing");
+        MGLog(@"Ads", @"Story ad hook target %@ %@", className, NSClassFromString(className) ? @"available" : @"missing");
     }
 }
 
-static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
-    BOOL isFeed = surface == SPKFeedFilterSurfaceFeed;
+static NSArray *removeItemsInList(NSArray *list, MGFeedFilterSurface surface) {
+    BOOL isFeed = surface == MGFeedFilterSurfaceFeed;
     NSArray *originalObjs = list;
     NSMutableArray *filteredObjs = [NSMutableArray arrayWithCapacity:[originalObjs count]];
 
     for (id obj in originalObjs) {
         // Remove suggested posts
-        if (isFeed && [SPKUtils getBoolPref:@"feed_hide_suggested_posts"]) {
+        if (isFeed && [MGUtils getBoolPref:@"feed_hide_suggested_posts"]) {
 
             // Posts
             if (
                 ([obj isKindOfClass:%c(IGMedia)] && [((IGMedia *)obj).explorePostInFeed isEqual:@YES]) || ([obj isKindOfClass:%c(IGFeedGroupHeaderViewModel)] && [[obj title] isEqualToString:@"Suggested Posts"])) {
-                SPKLog(@"General", @"[Sparkle] Removing suggested posts");
+                MGLog(@"General", @"[MartyGram] Removing suggested posts");
 
                 continue;
             }
 
             // Suggested stories (carousel)
-            if ([obj isKindOfClass:SPKInFeedStoriesTrayModelClass()]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested stories carousel");
+            if ([obj isKindOfClass:MGInFeedStoriesTrayModelClass()]) {
+                MGLog(@"General", @"[MartyGram] Hiding suggested stories carousel");
 
                 continue;
             }
         }
 
         // Remove suggested reels
-        if (isFeed && [SPKUtils getBoolPref:@"feed_hide_suggested_reels"]) {
+        if (isFeed && [MGUtils getBoolPref:@"feed_hide_suggested_reels"]) {
             // Carousel
             if ([obj isKindOfClass:%c(IGFeedScrollableClipsModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested reels carousel");
+                MGLog(@"General", @"[MartyGram] Hiding suggested reels carousel");
 
                 continue;
             }
@@ -112,37 +112,37 @@ static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
             // Single reels: newer builds place suggested reels inline as
             // recommended IGMedia items instead of the carousel.
             if ([obj isKindOfClass:%c(IGMedia)] && [((IGMedia *)obj).explorePostInFeed isEqual:@YES] && [obj respondsToSelector:@selector(isClipsMedia)] && [(IGMedia *)obj isClipsMedia]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested reel");
+                MGLog(@"General", @"[MartyGram] Hiding suggested reel");
 
                 continue;
             }
         }
 
         // Remove suggested for you (accounts)
-        if (SPKShouldHideSuggestedAccountsForSurface(surface)) {
+        if (MGShouldHideSuggestedAccountsForSurface(surface)) {
 
             // Feed
             if (isFeed && [obj isKindOfClass:%c(IGHScrollAYMFModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding accounts suggested for you (feed)");
+                MGLog(@"General", @"[MartyGram] Hiding accounts suggested for you (feed)");
 
                 continue;
             }
 
             // Reels
             if ([obj isKindOfClass:%c(IGSuggestedUserInReelsModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding accounts suggested for you (reels)");
+                MGLog(@"General", @"[MartyGram] Hiding accounts suggested for you (reels)");
 
                 continue;
             }
         }
 
         // Remove suggested threads posts
-        if ([SPKUtils getBoolPref:@"feed_hide_suggested_threads"]) {
+        if ([MGUtils getBoolPref:@"feed_hide_suggested_threads"]) {
 
             // Feed (carousel)
             if (isFeed) {
-                if ([obj isKindOfClass:SPKThreadsInFeedModelClass()]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding suggested threads posts (carousel)");
+                if ([obj isKindOfClass:MGThreadsInFeedModelClass()]) {
+                    MGLog(@"General", @"[MartyGram] Hiding suggested threads posts (carousel)");
 
                     continue;
                 }
@@ -150,7 +150,7 @@ static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
 
             // Reels
             if ([obj isKindOfClass:%c(IGSundialNetegoItem)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested threads posts (reels)");
+                MGLog(@"General", @"[MartyGram] Hiding suggested threads posts (reels)");
 
                 continue;
             }
@@ -159,37 +159,37 @@ static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
         // Remove Meta's promotions for its own products (Meta Verified offers,
         // suggested Facebook pages). The server builds these from its own-product
         // ads and lays them out in Bloks, so every unit of this class is one.
-        if (isFeed && [SPKUtils getBoolPref:@"feed_hide_meta_promotions"]) {
+        if (isFeed && [MGUtils getBoolPref:@"feed_hide_meta_promotions"]) {
             if ([obj isKindOfClass:%c(IGBloksFeedUnitModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding Meta promotion");
+                MGLog(@"General", @"[MartyGram] Hiding Meta promotion");
 
                 continue;
             }
         }
 
         // Remove story tray
-        if (isFeed && [SPKUtils getBoolPref:@"feed_hide_stories_tray"]) {
+        if (isFeed && [MGUtils getBoolPref:@"feed_hide_stories_tray"]) {
             if ([obj isKindOfClass:%c(IGStoryDataController)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding stories tray");
+                MGLog(@"General", @"[MartyGram] Hiding stories tray");
 
                 continue;
             }
         }
 
         // Hide entire feed
-        if (isFeed && [SPKUtils getBoolPref:@"feed_hide_entire_feed"]) {
+        if (isFeed && [MGUtils getBoolPref:@"feed_hide_entire_feed"]) {
             if ([obj isKindOfClass:%c(IGPostCreationManager)] || [obj isKindOfClass:%c(IGMedia)] || [obj isKindOfClass:%c(IGEndOfFeedDemarcatorModel)] || [obj isKindOfClass:%c(IGSpinnerLabelViewModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding entire feed");
+                MGLog(@"General", @"[MartyGram] Hiding entire feed");
 
                 continue;
             }
         }
 
         // Remove ads
-        if (SPKShouldHideAdsForSurface(surface)) {
+        if (MGShouldHideAdsForSurface(surface)) {
             if (
                 ([obj isKindOfClass:%c(IGFeedItem)] && ([obj isSponsored] || [obj isSponsoredApp])) || ([obj isKindOfClass:%c(IGDiscoveryGridItem)] && [[obj model] isKindOfClass:%c(IGAdItem)]) || [obj isKindOfClass:%c(IGAdItem)]) {
-                SPKLog(@"General", @"[Sparkle] Removing ads");
+                MGLog(@"General", @"[MartyGram] Removing ads");
 
                 continue;
             }
@@ -201,13 +201,13 @@ static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
     return [filteredObjs copy];
 }
 
-%group SPKFeedFilteringHooks
+%group MGFeedFilteringHooks
 
 // Suggested posts/reels
 %hook IGMainFeedListAdapterDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
     // Preserve native loading items even when the feed is initially empty or short.
-    return removeItemsInList(%orig, SPKFeedFilterSurfaceFeed);
+    return removeItemsInList(%orig, MGFeedFilterSurfaceFeed);
 }
 %end
 
@@ -216,15 +216,15 @@ static NSArray *removeItemsInList(NSArray *list, SPKFeedFilterSurface surface) {
 // IGMainFeedViewController_swift; accounts in that group never hit the class above.
 %hook _TtC22IGMainFeedSwiftHelpers37IGMainFeedListAdapterDataSource_swift
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    return removeItemsInList(%orig, SPKFeedFilterSurfaceFeed);
+    return removeItemsInList(%orig, MGFeedFilterSurfaceFeed);
 }
 %end
 
 %end
 
-%group SPKFeedFilteringDeferredHooks
+%group MGFeedFilteringDeferredHooks
 
-static id SPKSundialObjectIvar(id object, const char *name) {
+static id MGSundialObjectIvar(id object, const char *name) {
     if (!object || !name)
         return nil;
 
@@ -237,7 +237,7 @@ static id SPKSundialObjectIvar(id object, const char *name) {
     return nil;
 }
 
-static BOOL SPKSundialBoolForSelector(id object, SEL selector) {
+static BOOL MGSundialBoolForSelector(id object, SEL selector) {
     if (!object || !selector || ![object respondsToSelector:selector])
         return NO;
 
@@ -245,13 +245,13 @@ static BOOL SPKSundialBoolForSelector(id object, SEL selector) {
     return implementation ? ((BOOL (*)(id, SEL))implementation)(object, selector) : NO;
 }
 
-static BOOL SPKSundialIsReelsHomeOrTab(id dataSource) {
-    id networkSource = SPKSundialObjectIvar(dataSource, "_networkSource");
+static BOOL MGSundialIsReelsHomeOrTab(id dataSource) {
+    id networkSource = MGSundialObjectIvar(dataSource, "_networkSource");
 
     if (!networkSource) {
-        id context = SPKSundialObjectIvar(dataSource, "context");
+        id context = MGSundialObjectIvar(dataSource, "context");
         if (!context)
-            context = SPKSundialObjectIvar(dataSource, "_context");
+            context = MGSundialObjectIvar(dataSource, "_context");
 
         if ([context respondsToSelector:@selector(networkSource)]) {
             IMP implementation = [context methodForSelector:@selector(networkSource)];
@@ -260,14 +260,14 @@ static BOOL SPKSundialIsReelsHomeOrTab(id dataSource) {
         }
     }
 
-    return SPKSundialBoolForSelector(networkSource, @selector(isReelsHomeOrTab));
+    return MGSundialBoolForSelector(networkSource, @selector(isReelsHomeOrTab));
 }
 
-static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
-    NSArray *filteredList = removeItemsInList(list, SPKFeedFilterSurfaceReels);
+static NSArray *mgSundialFilterAndLimit(NSArray *list, id dataSource) {
+    NSArray *filteredList = removeItemsInList(list, MGFeedFilterSurfaceReels);
 
-    if ([SPKUtils getBoolPref:@"reels_prevent_doom_scroll"] && SPKSundialIsReelsHomeOrTab(dataSource)) {
-        NSUInteger reelCount = (NSUInteger)[SPKUtils getDoublePref:@"reels_doom_scroll_limit"];
+    if ([MGUtils getBoolPref:@"reels_prevent_doom_scroll"] && MGSundialIsReelsHomeOrTab(dataSource)) {
+        NSUInteger reelCount = (NSUInteger)[MGUtils getDoublePref:@"reels_doom_scroll_limit"];
         return [filteredList subarrayWithRange:NSMakeRange(0, MIN(reelCount, filteredList.count))];
     }
 
@@ -276,32 +276,32 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %hook IGSundialFeedDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    return spkSundialFilterAndLimit(%orig, self);
+    return mgSundialFilterAndLimit(%orig, self);
 }
 %end
 
 // Demangled name: IGSundialFeed.IGSundialFeedDataSource (IG <= 433)
 %hook _TtC13IGSundialFeed23IGSundialFeedDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    return spkSundialFilterAndLimit(%orig, self);
+    return mgSundialFilterAndLimit(%orig, self);
 }
 %end
 
 // Demangled name: IGSundialFeedDataSource.IGSundialFeedDataSource (IG 434+, class moved module)
 %hook _TtC23IGSundialFeedDataSource23IGSundialFeedDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    return spkSundialFilterAndLimit(%orig, self);
+    return mgSundialFilterAndLimit(%orig, self);
 }
 %end
 
 %end
 
-%group SPKAdBlockingEarlyHooks
+%group MGAdBlockingEarlyHooks
 
 %hook IGContextualFeedViewController
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_feed"]) {
-        return removeItemsInList(%orig, SPKFeedFilterSurfaceOther);
+    if ([MGUtils getBoolPref:@"general_hide_ads_feed"]) {
+        return removeItemsInList(%orig, MGFeedFilterSurfaceOther);
     }
 
     return %orig;
@@ -309,8 +309,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 %end
 %hook IGVideoFeedViewController
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_feed"]) {
-        return removeItemsInList(%orig, SPKFeedFilterSurfaceOther);
+    if ([MGUtils getBoolPref:@"general_hide_ads_feed"]) {
+        return removeItemsInList(%orig, MGFeedFilterSurfaceOther);
     }
 
     return %orig;
@@ -318,8 +318,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 %end
 %hook IGChainingFeedViewController
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_feed"]) {
-        return removeItemsInList(%orig, SPKFeedFilterSurfaceOther);
+    if ([MGUtils getBoolPref:@"general_hide_ads_feed"]) {
+        return removeItemsInList(%orig, MGFeedFilterSurfaceOther);
     }
 
     return %orig;
@@ -327,8 +327,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 %end
 %hook IGSundialAdsResponseParser
 - (id)parsedObjectFromResponse:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_reels"]) {
-        SPKLog(@"General", @"[Sparkle] Removing ads");
+    if ([MGUtils getBoolPref:@"general_hide_ads_reels"]) {
+        MGLog(@"General", @"[MartyGram] Removing ads");
 
         return nil;
     }
@@ -336,8 +336,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
     return %orig;
 }
 - (id)initWithMediaStore:(id)arg1 userStore:(id)arg2 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_reels"]) {
-        SPKLog(@"General", @"[Sparkle] Removing ads");
+    if ([MGUtils getBoolPref:@"general_hide_ads_reels"]) {
+        MGLog(@"General", @"[MartyGram] Removing ads");
 
         return nil;
     }
@@ -348,8 +348,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 // "Sponsored" posts on discover/search page
 %hook IGExploreListKitDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_explore"]) {
-        return removeItemsInList(%orig, SPKFeedFilterSurfaceExplore);
+    if ([MGUtils getBoolPref:@"general_hide_ads_explore"]) {
+        return removeItemsInList(%orig, MGFeedFilterSurfaceExplore);
     }
 
     return %orig;
@@ -358,8 +358,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 // Demangled name: IGExploreViewControllerSwift.IGExploreListKitDataSource
 %hook _TtC28IGExploreViewControllerSwift26IGExploreListKitDataSource
 - (NSArray *)objectsForListAdapter:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_ads_explore"]) {
-        return removeItemsInList(%orig, SPKFeedFilterSurfaceExplore);
+    if ([MGUtils getBoolPref:@"general_hide_ads_explore"]) {
+        return removeItemsInList(%orig, MGFeedFilterSurfaceExplore);
     }
 
     return %orig;
@@ -370,7 +370,7 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 // Demangled name: IGCommentThreadCommerceCarouselPill.IGCommentThreadCommerceCarousel
 %hook _TtC35IGCommentThreadCommerceCarouselPill31IGCommentThreadCommerceCarousel
 - (id)initWithFrame:(CGRect)frame pillText:(id)text pillStyle:(NSInteger)style {
-    if ([SPKUtils getBoolPref:@"general_comments_hide_shopping"]) {
+    if ([MGUtils getBoolPref:@"general_comments_hide_shopping"]) {
         return nil;
     }
 
@@ -383,7 +383,7 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 // Demangled name: IGShoppableEverythingCommon.IGRapEntrypointResolver
 %hook _TtC27IGShoppableEverythingCommon23IGRapEntrypointResolver
 - (id)initWithLauncherSet:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
+    if ([MGUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
         return nil;
     }
 
@@ -394,9 +394,9 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 %hook _TtC32IGSundialOrganicCTAContainerView32IGSundialOrganicCTAContainerView
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"HideFeedItems.didMoveToWindow");
+    MG_PERF_SCOPE(@"HideFeedItems.didMoveToWindow");
 
-    if ([SPKUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
+    if ([MGUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
         [self removeFromSuperview];
     }
 }
@@ -404,12 +404,12 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %end
 
-%group SPKStoryAdBlockingHooks
+%group MGStoryAdBlockingHooks
 
 %hook IGStoryAdPool
 - (id)initWithUserSession:(id)arg1 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdPool initWithUserSession:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdPool initWithUserSession:");
         return nil;
     }
 
@@ -419,8 +419,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %hook IGStoryAdsManager
 - (id)initWithUserSession:(id)arg1 storyViewerLoggingContext:(id)arg2 storyFullscreenSectionLoggingContext:(id)arg3 viewController:(id)arg4 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdsManager initWithUserSession:storyViewerLoggingContext:storyFullscreenSectionLoggingContext:viewController:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdsManager initWithUserSession:storyViewerLoggingContext:storyFullscreenSectionLoggingContext:viewController:");
         return nil;
     }
 
@@ -430,8 +430,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %hook IGStoryAdsFetcher
 - (id)initWithUserSession:(id)arg1 delegate:(id)arg2 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdsFetcher initWithUserSession:delegate:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdsFetcher initWithUserSession:delegate:");
         return nil;
     }
 
@@ -442,16 +442,16 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 // IG 148.0
 %hook IGStoryAdsResponseParser
 - (id)parsedObjectFromResponse:(id)arg1 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdsResponseParser parsedObjectFromResponse:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdsResponseParser parsedObjectFromResponse:");
         return nil;
     }
 
     return %orig;
 }
 - (id)initWithReelStore:(id)arg1 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdsResponseParser initWithReelStore:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdsResponseParser initWithReelStore:");
         return nil;
     }
 
@@ -461,8 +461,8 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %hook IGStoryAdsOptInTextView
 - (id)initWithBrandedContentStyledString:(id)arg1 sponsoredPostLabel:(id)arg2 {
-    if (SPKShouldHideStoryAds()) {
-        SPKLog(@"Ads", @"Story ad hook fired: IGStoryAdsOptInTextView initWithBrandedContentStyledString:sponsoredPostLabel:");
+    if (MGShouldHideStoryAds()) {
+        MGLog(@"Ads", @"Story ad hook fired: IGStoryAdsOptInTextView initWithBrandedContentStyledString:sponsoredPostLabel:");
         return nil;
     }
 
@@ -472,15 +472,15 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %end
 
-%group SPKFeedEndDemarcatorHooks
+%group MGFeedEndDemarcatorHooks
 
 // Hide "suggested for you" text at end of feed
 %hook IGEndOfFeedDemarcatorCellTopOfFeed
 - (void)configureWithViewConfig:(id)arg1 {
     %orig;
 
-    if ([SPKUtils getBoolPref:@"feed_hide_suggested_posts"]) {
-        SPKLog(@"General", @"[Sparkle] Hiding end of feed message");
+    if ([MGUtils getBoolPref:@"feed_hide_suggested_posts"]) {
+        MGLog(@"General", @"[MartyGram] Hiding end of feed message");
 
         // Hide suggested for you text
         UILabel *_titleLabel = MSHookIvar<UILabel *>(self, "_titleLabel");
@@ -496,7 +496,7 @@ static NSArray *spkSundialFilterAndLimit(NSArray *list, id dataSource) {
 
 %end
 
-static BOOL SPKAnyFeedFilteringPrefEnabled(void) {
+static BOOL MGAnyFeedFilteringPrefEnabled(void) {
     for (NSString *key in @[
              @"general_hide_ads_feed",
              @"general_hide_ads_reels",
@@ -511,7 +511,7 @@ static BOOL SPKAnyFeedFilteringPrefEnabled(void) {
              @"feed_hide_entire_feed",
              @"reels_prevent_doom_scroll"
          ]) {
-        if ([SPKUtils getBoolPref:key]) {
+        if ([MGUtils getBoolPref:key]) {
             return YES;
         }
     }
@@ -519,59 +519,59 @@ static BOOL SPKAnyFeedFilteringPrefEnabled(void) {
     return NO;
 }
 
-extern "C" void SPKInstallFeedFilteringFeedHooksIfEnabled(void) {
-    if (!SPKAnyFeedFilteringPrefEnabled()) {
+extern "C" void MGInstallFeedFilteringFeedHooksIfEnabled(void) {
+    if (!MGAnyFeedFilteringPrefEnabled()) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKFeedFilteringHooks);
+        %init(MGFeedFilteringHooks);
     });
 }
 
-extern "C" void SPKInstallFeedFilteringHooksIfEnabled(void) {
-    if (!SPKAnyFeedFilteringPrefEnabled()) {
+extern "C" void MGInstallFeedFilteringHooksIfEnabled(void) {
+    if (!MGAnyFeedFilteringPrefEnabled()) {
         return;
     }
 
-    SPKInstallFeedFilteringFeedHooksIfEnabled();
+    MGInstallFeedFilteringFeedHooksIfEnabled();
 
     static dispatch_once_t deferredOnceToken;
     dispatch_once(&deferredOnceToken, ^{
-        %init(SPKFeedFilteringDeferredHooks);
-        %init(SPKFeedEndDemarcatorHooks);
+        %init(MGFeedFilteringDeferredHooks);
+        %init(MGFeedEndDemarcatorHooks);
     });
 }
 
-extern "C" void SPKInstallAdBlockingEarlyHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"general_hide_ads_feed"] &&
-        ![SPKUtils getBoolPref:@"general_hide_ads_reels"] &&
-        ![SPKUtils getBoolPref:@"general_hide_ads_explore"] &&
-        ![SPKUtils getBoolPref:@"general_comments_hide_shopping"] &&
-        ![SPKUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
+extern "C" void MGInstallAdBlockingEarlyHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"general_hide_ads_feed"] &&
+        ![MGUtils getBoolPref:@"general_hide_ads_reels"] &&
+        ![MGUtils getBoolPref:@"general_hide_ads_explore"] &&
+        ![MGUtils getBoolPref:@"general_comments_hide_shopping"] &&
+        ![MGUtils getBoolPref:@"general_hide_reels_shopping_cta"]) {
         return;
     }
 
     static dispatch_once_t earlyAdsOnceToken;
     dispatch_once(&earlyAdsOnceToken, ^{
-        %init(SPKAdBlockingEarlyHooks,
-                       IGContextualFeedViewController = SPKResolveIGClass(@"IGContextualFeedViewController.IGContextualFeedViewController", @"IGContextualFeedViewController"),
-                       IGChainingFeedViewController = SPKResolveIGClass(@"IGPostChainingFeed.IGChainingFeedViewController", @"IGChainingFeedViewController"));
+        %init(MGAdBlockingEarlyHooks,
+                       IGContextualFeedViewController = MGResolveIGClass(@"IGContextualFeedViewController.IGContextualFeedViewController", @"IGContextualFeedViewController"),
+                       IGChainingFeedViewController = MGResolveIGClass(@"IGPostChainingFeed.IGChainingFeedViewController", @"IGChainingFeedViewController"));
     });
 }
 
-extern "C" void SPKInstallStoryAdBlockingHooksIfEnabled(void) {
-    if (!SPKShouldHideStoryAds()) {
+extern "C" void MGInstallStoryAdBlockingHooksIfEnabled(void) {
+    if (!MGShouldHideStoryAds()) {
         return;
     }
 
-    SPKStoryAdBlockingLogClassAvailability();
+    MGStoryAdBlockingLogClassAvailability();
 
     static dispatch_once_t storyAdsOnceToken;
     dispatch_once(&storyAdsOnceToken, ^{
-        %init(SPKStoryAdBlockingHooks,
-                       IGStoryAdsManager = SPKResolveIGClass(@"IGStoryAdsManager.IGStoryAdsManager", @"IGStoryAdsManager"),
-                       IGStoryAdsOptInTextView = SPKResolveIGClass(@"IGStoryAdsUI.IGStoryAdsOptInTextView", @"IGStoryAdsOptInTextView"));
+        %init(MGStoryAdBlockingHooks,
+                       IGStoryAdsManager = MGResolveIGClass(@"IGStoryAdsManager.IGStoryAdsManager", @"IGStoryAdsManager"),
+                       IGStoryAdsOptInTextView = MGResolveIGClass(@"IGStoryAdsUI.IGStoryAdsOptInTextView", @"IGStoryAdsOptInTextView"));
     });
 }

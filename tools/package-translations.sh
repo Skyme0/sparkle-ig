@@ -1,6 +1,6 @@
 #!/usr/bin/env bash
 # Bundles every community catalog into one pack per language, for attaching to a
-# GitHub release. Each pack holds a single <code>.lproj, which is what Sparkle's
+# GitHub release. Each pack holds a single <code>.lproj, which is what MartyGram's
 # Import Language Pack accepts.
 #
 # There is deliberately no combined archive: the importer installs the first
@@ -18,9 +18,9 @@ mkdir -p "$OUTPUT_DIR"
 for catalog in "$ROOT_DIR"/translations/*.lproj; do
     [ -d "$catalog" ] || continue
     code="$(basename "$catalog" .lproj)"
-    staging="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-lang.XXXXXX")"
+    staging="$(mktemp -d "${TMPDIR:-/tmp}/martygram-lang.XXXXXX")"
     cp -R "$catalog" "$staging/"
-    (cd "$staging" && zip -q -r -X "$OUTPUT_DIR/Sparkle-$code.zip" "$code.lproj")
+    (cd "$staging" && zip -q -r -X "$OUTPUT_DIR/MartyGram-$code.zip" "$code.lproj")
     rm -rf "$staging"
     echo "Packaged $code"
 done

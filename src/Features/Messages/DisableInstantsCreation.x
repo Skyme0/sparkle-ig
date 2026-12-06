@@ -1,4 +1,4 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 // Instants (QuickSnap) creation controls.
 //
 // Three user-facing behaviours:
@@ -23,100 +23,100 @@
 #import <os/lock.h>
 #import <substrate.h>
 
-#import "../../Settings/SPKPreferences.h"
-#import "../../Shared/Account/SPKAccountManager.h"
-#import "../../Shared/Instants/SPKInstantsVideoConfirmation.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Settings/MGPreferences.h"
+#import "../../Shared/Account/MGAccountManager.h"
+#import "../../Shared/Instants/MGInstantsVideoConfirmation.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 
-static NSString *const kSPKQuickSnapDisableCreationPref = @"instants_disable_creation";
-static NSString *const kSPKQuickSnapConfirmCapturePref = @"instants_confirm_capture";
-static NSString *const kSPKQuickSnapDisableCameraControlPref = @"instants_disable_camera_control";
-static NSString *const kSPKQuickSnapSkipCameraAfterViewingPref = @"instants_skip_camera_after_viewing";
-NSNotificationName const SPKInstantsVideoSendConfirmedNotification = @"SPKInstantsVideoSendConfirmedNotification";
+static NSString *const kMGQuickSnapDisableCreationPref = @"instants_disable_creation";
+static NSString *const kMGQuickSnapConfirmCapturePref = @"instants_confirm_capture";
+static NSString *const kMGQuickSnapDisableCameraControlPref = @"instants_disable_camera_control";
+static NSString *const kMGQuickSnapSkipCameraAfterViewingPref = @"instants_skip_camera_after_viewing";
+NSNotificationName const MGInstantsVideoSendConfirmedNotification = @"MGInstantsVideoSendConfirmedNotification";
 
-typedef void (*SPKQuickSnapVoidIMP)(id, SEL);
-typedef void (*SPKQuickSnapVoidOneArgIMP)(id, SEL, id);
-typedef void (*SPKQuickSnapVoidLongLongIMP)(id, SEL, long long);
-typedef void (*SPKQuickSnapViewAppearIMP)(id, SEL, _Bool);
-typedef void (*SPKQuickSnapLayoutIMP)(id, SEL);
+typedef void (*MGQuickSnapVoidIMP)(id, SEL);
+typedef void (*MGQuickSnapVoidOneArgIMP)(id, SEL, id);
+typedef void (*MGQuickSnapVoidLongLongIMP)(id, SEL, long long);
+typedef void (*MGQuickSnapViewAppearIMP)(id, SEL, _Bool);
+typedef void (*MGQuickSnapLayoutIMP)(id, SEL);
 
 // IGCameraCaptureButtonDelegate surface (QuickSnap camera control view) — used to
 // hard-block capture in "Disable Creation" mode only.
-static SPKQuickSnapVoidIMP orig_captureButtonDidTouchDown = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidBeginExpanding = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidEndExpanding = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidReleaseBeforeExpandingFinished = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidReleaseAfterExpandingFinished = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidReleaseFromInterruption = NULL;
-static SPKQuickSnapVoidIMP orig_captureButtonDidConfirm = NULL;
-static SPKQuickSnapLayoutIMP orig_cameraControlViewLayoutSubviews = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidTouchDown = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidBeginExpanding = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidEndExpanding = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidReleaseBeforeExpandingFinished = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidReleaseAfterExpandingFinished = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidReleaseFromInterruption = NULL;
+static MGQuickSnapVoidIMP orig_captureButtonDidConfirm = NULL;
+static MGQuickSnapLayoutIMP orig_cameraControlViewLayoutSubviews = NULL;
 
-static SPKQuickSnapVoidOneArgIMP orig_quickSnapPeekViewDidSelectCamera = NULL;
-static SPKQuickSnapVoidOneArgIMP orig_cornerStackDidSelectCamera = NULL;
-static SPKQuickSnapVoidLongLongIMP orig_didTapCameraButtonWithCameraEntryPoint = NULL;
-static SPKQuickSnapVoidIMP orig_headerDidTapCameraButton = NULL;
-static SPKQuickSnapViewAppearIMP orig_consumptionViewDidAppear = NULL;
-static SPKQuickSnapViewAppearIMP orig_consumptionViewDidDisappear = NULL;
-static SPKQuickSnapViewAppearIMP orig_creationViewWillAppear = NULL;
+static MGQuickSnapVoidOneArgIMP orig_quickSnapPeekViewDidSelectCamera = NULL;
+static MGQuickSnapVoidOneArgIMP orig_cornerStackDidSelectCamera = NULL;
+static MGQuickSnapVoidLongLongIMP orig_didTapCameraButtonWithCameraEntryPoint = NULL;
+static MGQuickSnapVoidIMP orig_headerDidTapCameraButton = NULL;
+static MGQuickSnapViewAppearIMP orig_consumptionViewDidAppear = NULL;
+static MGQuickSnapViewAppearIMP orig_consumptionViewDidDisappear = NULL;
+static MGQuickSnapViewAppearIMP orig_creationViewWillAppear = NULL;
 
 // Skip-camera state. We arm a flag when the consumption (viewing) controller is
 // the last thing the user saw, and consume it when the creation camera tries to
 // appear — instead of relying on a fragile time window. Explicit camera entry
 // (tapping the camera button) clears the flag so we never skip a camera the
 // user actually asked for.
-static BOOL sSPKQuickSnapConsumptionWasVisible = NO;
-static BOOL sSPKQuickSnapSkipNextCreation = NO;
-static BOOL sSPKQuickSnapExplicitCameraEntry = NO;
+static BOOL sMGQuickSnapConsumptionWasVisible = NO;
+static BOOL sMGQuickSnapSkipNextCreation = NO;
+static BOOL sMGQuickSnapExplicitCameraEntry = NO;
 
-static BOOL sSPKQuickSnapSendConfirmVisible = NO;
-static NSUInteger sSPKQuickSnapSendConfirmGeneration = 0;
+static BOOL sMGQuickSnapSendConfirmVisible = NO;
+static NSUInteger sMGQuickSnapSendConfirmGeneration = 0;
 
 // The writer may finish off the main thread. Protect the narrow recording flag
 // independently; all alert and camera-control state remains main-thread-owned.
-static os_unfair_lock sSPKQuickSnapVideoStateLock = OS_UNFAIR_LOCK_INIT;
-static BOOL sSPKQuickSnapVideoCaptureArmed = NO;
-static NSUInteger sSPKQuickSnapVideoCaptureGeneration = 0;
+static os_unfair_lock sMGQuickSnapVideoStateLock = OS_UNFAIR_LOCK_INIT;
+static BOOL sMGQuickSnapVideoCaptureArmed = NO;
+static NSUInteger sMGQuickSnapVideoCaptureGeneration = 0;
 
 // Posted by the settings toggle so a visible camera refreshes its darken state
 // live (no app or Instants restart needed).
-static NSString *const kSPKQuickSnapCreationPrefChangedNotification = @"SPKQuickSnapCreationPrefChangedNotification";
+static NSString *const kMGQuickSnapCreationPrefChangedNotification = @"MGQuickSnapCreationPrefChangedNotification";
 
 // The currently on-screen camera control view, tracked from its layout pass so a
 // live pref change can re-apply the lock state to it immediately.
-static __weak UIView *sSPKQuickSnapVisibleControlView = nil;
+static __weak UIView *sMGQuickSnapVisibleControlView = nil;
 
 // Tracks whether the QuickSnap camera UI is currently on screen, so the global
 // setEnabled: and asset-writer hooks only act in that context (not the main
 // Stories/Reels camera).
-static BOOL sSPKQuickSnapCameraOnScreen = NO;
+static BOOL sMGQuickSnapCameraOnScreen = NO;
 
-static BOOL SPKQuickSnapCreationDisabled(void) {
-    return [SPKUtils getBoolPref:kSPKQuickSnapDisableCreationPref];
+static BOOL MGQuickSnapCreationDisabled(void) {
+    return [MGUtils getBoolPref:kMGQuickSnapDisableCreationPref];
 }
 
-static BOOL SPKQuickSnapSendConfirmEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKQuickSnapConfirmCapturePref];
+static BOOL MGQuickSnapSendConfirmEnabled(void) {
+    return [MGUtils getBoolPref:kMGQuickSnapConfirmCapturePref];
 }
 
-static BOOL SPKQuickSnapDisableCameraControlEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKQuickSnapDisableCameraControlPref] && SPKDeviceHasCameraControl();
+static BOOL MGQuickSnapDisableCameraControlEnabled(void) {
+    return [MGUtils getBoolPref:kMGQuickSnapDisableCameraControlPref] && MGDeviceHasCameraControl();
 }
 
-static BOOL SPKQuickSnapHardwareCaptureShouldBeDisabled(void) {
-    return SPKDeviceHasCameraControl() &&
-           (SPKQuickSnapDisableCameraControlEnabled() || SPKQuickSnapSendConfirmEnabled());
+static BOOL MGQuickSnapHardwareCaptureShouldBeDisabled(void) {
+    return MGDeviceHasCameraControl() &&
+           (MGQuickSnapDisableCameraControlEnabled() || MGQuickSnapSendConfirmEnabled());
 }
 
-static BOOL SPKQuickSnapSkipCameraAfterViewingEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKQuickSnapSkipCameraAfterViewingPref];
+static BOOL MGQuickSnapSkipCameraAfterViewingEnabled(void) {
+    return [MGUtils getBoolPref:kMGQuickSnapSkipCameraAfterViewingPref];
 }
 
 // MARK: - Capture confirmation
 
-static UIView *SPKQuickSnapFindCaptureButton(UIView *root);
+static UIView *MGQuickSnapFindCaptureButton(UIView *root);
 
-static BOOL SPKQuickSnapViewIsModernControlView(UIView *view) {
+static BOOL MGQuickSnapViewIsModernControlView(UIView *view) {
     Class controlClass = NSClassFromString(@"_TtC34IGQuickSnapCameraControlController28IGQuickSnapCameraControlView");
     if (!controlClass)
         return NO;
@@ -127,50 +127,50 @@ static BOOL SPKQuickSnapViewIsModernControlView(UIView *view) {
     return NO;
 }
 
-static void SPKQuickSnapSetVideoCaptureArmed(BOOL armed) {
-    os_unfair_lock_lock(&sSPKQuickSnapVideoStateLock);
-    sSPKQuickSnapVideoCaptureArmed = armed;
-    sSPKQuickSnapVideoCaptureGeneration += 1;
-    os_unfair_lock_unlock(&sSPKQuickSnapVideoStateLock);
+static void MGQuickSnapSetVideoCaptureArmed(BOOL armed) {
+    os_unfair_lock_lock(&sMGQuickSnapVideoStateLock);
+    sMGQuickSnapVideoCaptureArmed = armed;
+    sMGQuickSnapVideoCaptureGeneration += 1;
+    os_unfair_lock_unlock(&sMGQuickSnapVideoStateLock);
 }
 
-static NSUInteger SPKQuickSnapArmVideoCapture(void) {
-    os_unfair_lock_lock(&sSPKQuickSnapVideoStateLock);
-    sSPKQuickSnapVideoCaptureArmed = YES;
-    sSPKQuickSnapVideoCaptureGeneration += 1;
-    NSUInteger generation = sSPKQuickSnapVideoCaptureGeneration;
-    os_unfair_lock_unlock(&sSPKQuickSnapVideoStateLock);
+static NSUInteger MGQuickSnapArmVideoCapture(void) {
+    os_unfair_lock_lock(&sMGQuickSnapVideoStateLock);
+    sMGQuickSnapVideoCaptureArmed = YES;
+    sMGQuickSnapVideoCaptureGeneration += 1;
+    NSUInteger generation = sMGQuickSnapVideoCaptureGeneration;
+    os_unfair_lock_unlock(&sMGQuickSnapVideoStateLock);
     return generation;
 }
 
-static void SPKQuickSnapExpireVideoCapture(NSUInteger generation) {
-    os_unfair_lock_lock(&sSPKQuickSnapVideoStateLock);
-    if (generation == sSPKQuickSnapVideoCaptureGeneration) {
-        sSPKQuickSnapVideoCaptureArmed = NO;
-        sSPKQuickSnapVideoCaptureGeneration += 1;
+static void MGQuickSnapExpireVideoCapture(NSUInteger generation) {
+    os_unfair_lock_lock(&sMGQuickSnapVideoStateLock);
+    if (generation == sMGQuickSnapVideoCaptureGeneration) {
+        sMGQuickSnapVideoCaptureArmed = NO;
+        sMGQuickSnapVideoCaptureGeneration += 1;
     }
-    os_unfair_lock_unlock(&sSPKQuickSnapVideoStateLock);
+    os_unfair_lock_unlock(&sMGQuickSnapVideoStateLock);
 }
 
-static BOOL SPKQuickSnapConsumeVideoCaptureArmed(NSUInteger *generation) {
-    os_unfair_lock_lock(&sSPKQuickSnapVideoStateLock);
-    BOOL armed = sSPKQuickSnapVideoCaptureArmed;
-    sSPKQuickSnapVideoCaptureArmed = NO;
+static BOOL MGQuickSnapConsumeVideoCaptureArmed(NSUInteger *generation) {
+    os_unfair_lock_lock(&sMGQuickSnapVideoStateLock);
+    BOOL armed = sMGQuickSnapVideoCaptureArmed;
+    sMGQuickSnapVideoCaptureArmed = NO;
     if (generation)
-        *generation = sSPKQuickSnapVideoCaptureGeneration;
-    os_unfair_lock_unlock(&sSPKQuickSnapVideoStateLock);
+        *generation = sMGQuickSnapVideoCaptureGeneration;
+    os_unfair_lock_unlock(&sMGQuickSnapVideoStateLock);
     return armed;
 }
 
-static BOOL SPKQuickSnapVideoCaptureGenerationIsCurrent(NSUInteger generation) {
-    os_unfair_lock_lock(&sSPKQuickSnapVideoStateLock);
-    BOOL current = generation == sSPKQuickSnapVideoCaptureGeneration;
-    os_unfair_lock_unlock(&sSPKQuickSnapVideoStateLock);
+static BOOL MGQuickSnapVideoCaptureGenerationIsCurrent(NSUInteger generation) {
+    os_unfair_lock_lock(&sMGQuickSnapVideoStateLock);
+    BOOL current = generation == sMGQuickSnapVideoCaptureGeneration;
+    os_unfair_lock_unlock(&sMGQuickSnapVideoStateLock);
     return current;
 }
 
-static void SPKQuickSnapRearmCaptureControl(UIView *controlView) {
-    UIView *captureButton = SPKQuickSnapFindCaptureButton(controlView);
+static void MGQuickSnapRearmCaptureControl(UIView *controlView) {
+    UIView *captureButton = MGQuickSnapFindCaptureButton(controlView);
     if (!captureButton)
         return;
 
@@ -200,78 +200,78 @@ static void SPKQuickSnapRearmCaptureControl(UIView *controlView) {
     }
 }
 
-static void SPKQuickSnapInvalidateConfirmation(void) {
-    sSPKQuickSnapSendConfirmGeneration += 1;
-    sSPKQuickSnapSendConfirmVisible = NO;
-    SPKQuickSnapSetVideoCaptureArmed(NO);
+static void MGQuickSnapInvalidateConfirmation(void) {
+    sMGQuickSnapSendConfirmGeneration += 1;
+    sMGQuickSnapSendConfirmVisible = NO;
+    MGQuickSnapSetVideoCaptureArmed(NO);
 }
 
-static NSUInteger SPKQuickSnapBeginConfirmation(void) {
-    if (sSPKQuickSnapSendConfirmVisible)
+static NSUInteger MGQuickSnapBeginConfirmation(void) {
+    if (sMGQuickSnapSendConfirmVisible)
         return 0;
-    sSPKQuickSnapSendConfirmVisible = YES;
-    sSPKQuickSnapSendConfirmGeneration += 1;
-    return sSPKQuickSnapSendConfirmGeneration;
+    sMGQuickSnapSendConfirmVisible = YES;
+    sMGQuickSnapSendConfirmGeneration += 1;
+    return sMGQuickSnapSendConfirmGeneration;
 }
 
-static BOOL SPKQuickSnapResolveConfirmation(NSUInteger generation) {
-    if (!sSPKQuickSnapSendConfirmVisible || generation != sSPKQuickSnapSendConfirmGeneration)
+static BOOL MGQuickSnapResolveConfirmation(NSUInteger generation) {
+    if (!sMGQuickSnapSendConfirmVisible || generation != sMGQuickSnapSendConfirmGeneration)
         return NO;
-    sSPKQuickSnapSendConfirmVisible = NO;
+    sMGQuickSnapSendConfirmVisible = NO;
     return YES;
 }
 
-static void SPKQuickSnapPresentVideoConfirmation(void (^completion)(void), NSUInteger videoGeneration) {
-    if (!SPKQuickSnapVideoCaptureGenerationIsCurrent(videoGeneration))
+static void MGQuickSnapPresentVideoConfirmation(void (^completion)(void), NSUInteger videoGeneration) {
+    if (!MGQuickSnapVideoCaptureGenerationIsCurrent(videoGeneration))
         return;
-    UIView *controlView = sSPKQuickSnapVisibleControlView;
-    if (!controlView.window || !SPKQuickSnapSendConfirmEnabled())
+    UIView *controlView = sMGQuickSnapVisibleControlView;
+    if (!controlView.window || !MGQuickSnapSendConfirmEnabled())
         return;
 
-    NSUInteger generation = SPKQuickSnapBeginConfirmation();
+    NSUInteger generation = MGQuickSnapBeginConfirmation();
     if (generation == 0)
         return;
-    SPKQuickSnapRearmCaptureControl(controlView);
+    MGQuickSnapRearmCaptureControl(controlView);
     __weak UIView *weakControlView = controlView;
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
-            if (!SPKQuickSnapResolveConfirmation(generation))
+            if (!MGQuickSnapResolveConfirmation(generation))
                 return;
             if (completion)
                 completion();
-            [[NSNotificationCenter defaultCenter] postNotificationName:SPKInstantsVideoSendConfirmedNotification
+            [[NSNotificationCenter defaultCenter] postNotificationName:MGInstantsVideoSendConfirmedNotification
                                                                 object:nil];
             dispatch_async(dispatch_get_main_queue(), ^{
-                SPKQuickSnapRearmCaptureControl(weakControlView);
+                MGQuickSnapRearmCaptureControl(weakControlView);
             });
         }
         cancelHandler:^{
-            if (!SPKQuickSnapResolveConfirmation(generation))
+            if (!MGQuickSnapResolveConfirmation(generation))
                 return;
-            SPKQuickSnapRearmCaptureControl(weakControlView);
+            MGQuickSnapRearmCaptureControl(weakControlView);
         }
-        title:SPKL(@"INSTANTS_CONFIRMATION_SEND_VIDEO_TITLE")
-        message:SPKL(@"INSTANTS_CONFIRMATION_SEND_VIDEO_MESSAGE")];
+        title:MGL(@"INSTANTS_CONFIRMATION_SEND_VIDEO_TITLE")
+        message:MGL(@"INSTANTS_CONFIRMATION_SEND_VIDEO_MESSAGE")];
 }
 
-void SPKInstantsVideoConfirmationHandleLongPress(UIView *captureButton, UIGestureRecognizer *gesture) {
-    if (!SPKQuickSnapViewIsModernControlView(captureButton))
+void MGInstantsVideoConfirmationHandleLongPress(UIView *captureButton, UIGestureRecognizer *gesture) {
+    if (!MGQuickSnapViewIsModernControlView(captureButton))
         return;
     switch (gesture.state) {
     case UIGestureRecognizerStateBegan:
-        if (SPKQuickSnapSendConfirmEnabled() && !SPKQuickSnapCreationDisabled()) {
-            NSUInteger generation = SPKQuickSnapArmVideoCapture();
+        if (MGQuickSnapSendConfirmEnabled() && !MGQuickSnapCreationDisabled()) {
+            NSUInteger generation = MGQuickSnapArmVideoCapture();
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC)),
                            dispatch_get_main_queue(), ^{
-                               SPKQuickSnapExpireVideoCapture(generation);
+                               MGQuickSnapExpireVideoCapture(generation);
                            });
         } else {
-            SPKQuickSnapSetVideoCaptureArmed(NO);
+            MGQuickSnapSetVideoCaptureArmed(NO);
         }
         break;
     case UIGestureRecognizerStateCancelled:
     case UIGestureRecognizerStateFailed:
-        SPKQuickSnapSetVideoCaptureArmed(NO);
+        MGQuickSnapSetVideoCaptureArmed(NO);
         break;
     default:
         break;
@@ -287,19 +287,19 @@ static void (*orig_assetWriterStartSession)(id, SEL, CMTime) = NULL;
 static void replaced_assetWriterStartSession(id self, SEL _cmd, CMTime startTime) {
     if (orig_assetWriterStartSession)
         orig_assetWriterStartSession(self, _cmd, startTime);
-    if (!sSPKQuickSnapCameraOnScreen || !SPKQuickSnapSendConfirmEnabled() || SPKQuickSnapCreationDisabled())
+    if (!sMGQuickSnapCameraOnScreen || !MGQuickSnapSendConfirmEnabled() || MGQuickSnapCreationDisabled())
         return;
-    NSUInteger generation = SPKQuickSnapArmVideoCapture();
+    NSUInteger generation = MGQuickSnapArmVideoCapture();
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(15 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKQuickSnapExpireVideoCapture(generation);
+        MGQuickSnapExpireVideoCapture(generation);
     });
 }
 
 static void (*orig_assetWriterFinishWriting)(id, SEL, void (^)(void)) = NULL;
 static void replaced_assetWriterFinishWriting(id self, SEL _cmd, void (^completion)(void)) {
     NSUInteger videoGeneration = 0;
-    BOOL shouldConfirm = completion && SPKQuickSnapSendConfirmEnabled() &&
-                         SPKQuickSnapConsumeVideoCaptureArmed(&videoGeneration);
+    BOOL shouldConfirm = completion && MGQuickSnapSendConfirmEnabled() &&
+                         MGQuickSnapConsumeVideoCaptureArmed(&videoGeneration);
     if (!shouldConfirm || !orig_assetWriterFinishWriting) {
         if (orig_assetWriterFinishWriting)
             orig_assetWriterFinishWriting(self, _cmd, completion);
@@ -309,56 +309,56 @@ static void replaced_assetWriterFinishWriting(id self, SEL _cmd, void (^completi
     void (^capturedCompletion)(void) = [completion copy];
     orig_assetWriterFinishWriting(self, _cmd, ^{
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKQuickSnapPresentVideoConfirmation(capturedCompletion, videoGeneration);
+            MGQuickSnapPresentVideoConfirmation(capturedCompletion, videoGeneration);
         });
     });
 }
 
 // MARK: - Capture button delegate gate
 
-static BOOL SPKQuickSnapShouldBlockCapture(SEL selector) {
-    if (SPKQuickSnapCreationDisabled()) {
-        SPKLog(@"General", @"[Sparkle] Blocking Instant capture (%@)", NSStringFromSelector(selector));
+static BOOL MGQuickSnapShouldBlockCapture(SEL selector) {
+    if (MGQuickSnapCreationDisabled()) {
+        MGLog(@"General", @"[MartyGram] Blocking Instant capture (%@)", NSStringFromSelector(selector));
         return YES;
     }
     return NO;
 }
 
 static void replaced_captureButtonDidTouchDown(id self, SEL _cmd) {
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidTouchDown)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidTouchDown)
         orig_captureButtonDidTouchDown(self, _cmd);
 }
 
 static void replaced_captureButtonDidBeginExpanding(id self, SEL _cmd) {
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidBeginExpanding)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidBeginExpanding)
         orig_captureButtonDidBeginExpanding(self, _cmd);
 }
 
 static void replaced_captureButtonDidEndExpanding(id self, SEL _cmd) {
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidEndExpanding)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidEndExpanding)
         orig_captureButtonDidEndExpanding(self, _cmd);
 }
 
 static void replaced_captureButtonDidReleaseBeforeExpandingFinished(id self, SEL _cmd) {
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseBeforeExpandingFinished)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseBeforeExpandingFinished)
         orig_captureButtonDidReleaseBeforeExpandingFinished(self, _cmd);
 }
 
 static void replaced_captureButtonDidReleaseAfterExpandingFinished(id self, SEL _cmd) {
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseAfterExpandingFinished)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseAfterExpandingFinished)
         orig_captureButtonDidReleaseAfterExpandingFinished(self, _cmd);
 }
 
 static void replaced_captureButtonDidReleaseFromInterruption(id self, SEL _cmd) {
-    SPKQuickSnapInvalidateConfirmation();
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseFromInterruption)
+    MGQuickSnapInvalidateConfirmation();
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidReleaseFromInterruption)
         orig_captureButtonDidReleaseFromInterruption(self, _cmd);
 }
 
 static void replaced_captureButtonDidConfirm(id self, SEL _cmd) {
-    if (sSPKQuickSnapSendConfirmVisible)
+    if (sMGQuickSnapSendConfirmVisible)
         return;
-    if (!SPKQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidConfirm)
+    if (!MGQuickSnapShouldBlockCapture(_cmd) && orig_captureButtonDidConfirm)
         orig_captureButtonDidConfirm(self, _cmd);
 }
 
@@ -370,10 +370,10 @@ static void replaced_nativeShutterPress(id self, SEL _cmd, id gesture) {
     UIGestureRecognizerState state = [gesture isKindOfClass:UIGestureRecognizer.class]
                                          ? [(UIGestureRecognizer *)gesture state]
                                          : UIGestureRecognizerStatePossible;
-    if (SPKQuickSnapShouldBlockCapture(_cmd))
+    if (MGQuickSnapShouldBlockCapture(_cmd))
         return;
     if (state == UIGestureRecognizerStateCancelled || state == UIGestureRecognizerStateFailed)
-        SPKQuickSnapSetVideoCaptureArmed(NO);
+        MGQuickSnapSetVideoCaptureArmed(NO);
     if (orig_nativeShutterPress)
         orig_nativeShutterPress(self, _cmd, gesture);
 }
@@ -393,21 +393,21 @@ static void replaced_nativeShutterPress(id self, SEL _cmd, id gesture) {
 
 static void (*orig_avCaptureEventInteraction_setEnabled)(id, SEL, BOOL) = NULL;
 static void replaced_avCaptureEventInteraction_setEnabled(id self, SEL _cmd, BOOL enabled) {
-    if (enabled && sSPKQuickSnapCameraOnScreen && SPKQuickSnapHardwareCaptureShouldBeDisabled()) {
+    if (enabled && sMGQuickSnapCameraOnScreen && MGQuickSnapHardwareCaptureShouldBeDisabled()) {
         enabled = NO;
     }
     if (orig_avCaptureEventInteraction_setEnabled)
         orig_avCaptureEventInteraction_setEnabled(self, _cmd, enabled);
 }
 
-static void SPKQuickSnapDisableHardwareCaptureInTree(UIView *root) {
+static void MGQuickSnapDisableHardwareCaptureInTree(UIView *root) {
     if (!root)
         return;
     Class interactionClass = NSClassFromString(@"AVCaptureEventInteraction");
     if (!interactionClass)
         return;
 
-    BOOL disable = SPKQuickSnapHardwareCaptureShouldBeDisabled();
+    BOOL disable = MGQuickSnapHardwareCaptureShouldBeDisabled();
 
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
     while (queue.count > 0) {
@@ -429,7 +429,7 @@ static void SPKQuickSnapDisableHardwareCaptureInTree(UIView *root) {
 
 // MARK: - Darkened shutter (Disable Creation only)
 
-static UIView *SPKQuickSnapFindCaptureButton(UIView *root) {
+static UIView *MGQuickSnapFindCaptureButton(UIView *root) {
     if (!root)
         return nil;
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:root];
@@ -450,12 +450,12 @@ static UIView *SPKQuickSnapFindCaptureButton(UIView *root) {
     return nil;
 }
 
-static void SPKQuickSnapApplyLockState(UIView *controlView) {
-    UIView *captureButton = SPKQuickSnapFindCaptureButton(controlView);
+static void MGQuickSnapApplyLockState(UIView *controlView) {
+    UIView *captureButton = MGQuickSnapFindCaptureButton(controlView);
     if (!captureButton)
         return;
 
-    if (SPKQuickSnapCreationDisabled()) {
+    if (MGQuickSnapCreationDisabled()) {
         captureButton.userInteractionEnabled = NO;
         captureButton.alpha = 0.4;
     } else {
@@ -469,11 +469,11 @@ static void replaced_cameraControlViewLayoutSubviews(id self, SEL _cmd) {
         orig_cameraControlViewLayoutSubviews(self, _cmd);
     if ([self isKindOfClass:[UIView class]]) {
         UIView *controlView = (UIView *)self;
-        sSPKQuickSnapVisibleControlView = controlView;
-        sSPKQuickSnapCameraOnScreen = (controlView.window != nil);
-        SPKQuickSnapApplyLockState(controlView);
+        sMGQuickSnapVisibleControlView = controlView;
+        sMGQuickSnapCameraOnScreen = (controlView.window != nil);
+        MGQuickSnapApplyLockState(controlView);
         UIView *scope = controlView.window ?: controlView;
-        SPKQuickSnapDisableHardwareCaptureInTree(scope);
+        MGQuickSnapDisableHardwareCaptureInTree(scope);
     }
 }
 
@@ -483,23 +483,23 @@ static void replaced_cameraControlViewWillMoveToWindow(id self, SEL _cmd, id win
         orig_cameraControlViewWillMoveToWindow(self, _cmd, window);
     // Track QuickSnap camera presence so the global AVCaptureEventInteraction
     // clamp only applies while the Instants camera is up.
-    sSPKQuickSnapCameraOnScreen = (window != nil);
+    sMGQuickSnapCameraOnScreen = (window != nil);
     if (!window) {
-        if (sSPKQuickSnapVisibleControlView == (UIView *)self)
-            sSPKQuickSnapVisibleControlView = nil;
-        SPKQuickSnapInvalidateConfirmation();
+        if (sMGQuickSnapVisibleControlView == (UIView *)self)
+            sMGQuickSnapVisibleControlView = nil;
+        MGQuickSnapInvalidateConfirmation();
     }
     if (window && [self isKindOfClass:[UIView class]]) {
         UIView *controlView = (UIView *)self;
-        sSPKQuickSnapVisibleControlView = controlView;
-        SPKQuickSnapApplyLockState(controlView);
-        SPKQuickSnapDisableHardwareCaptureInTree(window);
+        sMGQuickSnapVisibleControlView = controlView;
+        MGQuickSnapApplyLockState(controlView);
+        MGQuickSnapDisableHardwareCaptureInTree(window);
     }
 }
 
 // MARK: - Skip camera after viewing
 
-static void SPKDismissQuickSnapCreationController(id controller) {
+static void MGDismissQuickSnapCreationController(id controller) {
     if (![controller isKindOfClass:[UIViewController class]])
         return;
 
@@ -514,13 +514,13 @@ static void SPKDismissQuickSnapCreationController(id controller) {
     });
 }
 
-static void SPKMarkQuickSnapExplicitCameraEntry(void) {
-    sSPKQuickSnapExplicitCameraEntry = YES;
-    sSPKQuickSnapSkipNextCreation = NO;
+static void MGMarkQuickSnapExplicitCameraEntry(void) {
+    sMGQuickSnapExplicitCameraEntry = YES;
+    sMGQuickSnapSkipNextCreation = NO;
 }
 
 static void replaced_quickSnapPeekViewDidSelectCamera(id self, SEL _cmd, id arg) {
-    SPKMarkQuickSnapExplicitCameraEntry();
+    MGMarkQuickSnapExplicitCameraEntry();
     if (orig_quickSnapPeekViewDidSelectCamera)
         orig_quickSnapPeekViewDidSelectCamera(self, _cmd, arg);
 }
@@ -529,13 +529,13 @@ static void replaced_quickSnapPeekViewDidSelectCamera(id self, SEL _cmd, id arg)
 // dedicated router. Keep a separate replacement/original pair in case a transition build
 // temporarily exposes the selector on both classes.
 static void replaced_cornerStackDidSelectCamera(id self, SEL _cmd, id arg) {
-    SPKMarkQuickSnapExplicitCameraEntry();
+    MGMarkQuickSnapExplicitCameraEntry();
     if (orig_cornerStackDidSelectCamera)
         orig_cornerStackDidSelectCamera(self, _cmd, arg);
 }
 
 static void replaced_didTapCameraButtonWithCameraEntryPoint(id self, SEL _cmd, long long point) {
-    SPKMarkQuickSnapExplicitCameraEntry();
+    MGMarkQuickSnapExplicitCameraEntry();
     if (orig_didTapCameraButtonWithCameraEntryPoint)
         orig_didTapCameraButtonWithCameraEntryPoint(self, _cmd, point);
 }
@@ -546,7 +546,7 @@ static void replaced_didTapCameraButtonWithCameraEntryPoint(id self, SEL _cmd, l
 // armed made the creation page open and immediately get dismissed again, which read as
 // "the camera button just closes the viewer".
 static void replaced_headerDidTapCameraButton(id self, SEL _cmd) {
-    SPKMarkQuickSnapExplicitCameraEntry();
+    MGMarkQuickSnapExplicitCameraEntry();
     if (orig_headerDidTapCameraButton)
         orig_headerDidTapCameraButton(self, _cmd);
 }
@@ -555,29 +555,29 @@ static void replaced_consumptionViewDidAppear(id self, SEL _cmd, _Bool animated)
     if (orig_consumptionViewDidAppear)
         orig_consumptionViewDidAppear(self, _cmd, animated);
 
-    if (SPKQuickSnapSkipCameraAfterViewingEnabled()) {
-        sSPKQuickSnapConsumptionWasVisible = YES;
-        sSPKQuickSnapSkipNextCreation = YES;
-        sSPKQuickSnapExplicitCameraEntry = NO;
+    if (MGQuickSnapSkipCameraAfterViewingEnabled()) {
+        sMGQuickSnapConsumptionWasVisible = YES;
+        sMGQuickSnapSkipNextCreation = YES;
+        sMGQuickSnapExplicitCameraEntry = NO;
     }
 }
 
 static void replaced_consumptionViewDidDisappear(id self, SEL _cmd, _Bool animated) {
     if (orig_consumptionViewDidDisappear)
         orig_consumptionViewDidDisappear(self, _cmd, animated);
-    sSPKQuickSnapConsumptionWasVisible = NO;
+    sMGQuickSnapConsumptionWasVisible = NO;
 }
 
 static void replaced_creationViewWillAppear(id self, SEL _cmd, _Bool animated) {
-    BOOL shouldSkip = SPKQuickSnapSkipCameraAfterViewingEnabled() &&
-                      sSPKQuickSnapSkipNextCreation &&
-                      !sSPKQuickSnapExplicitCameraEntry;
+    BOOL shouldSkip = MGQuickSnapSkipCameraAfterViewingEnabled() &&
+                      sMGQuickSnapSkipNextCreation &&
+                      !sMGQuickSnapExplicitCameraEntry;
 
-    sSPKQuickSnapSkipNextCreation = NO;
+    sMGQuickSnapSkipNextCreation = NO;
 
     if (shouldSkip) {
-        SPKLog(@"General", @"[Sparkle] Skipping Instant camera after viewing");
-        SPKDismissQuickSnapCreationController(self);
+        MGLog(@"General", @"[MartyGram] Skipping Instant camera after viewing");
+        MGDismissQuickSnapCreationController(self);
         return;
     }
 
@@ -587,7 +587,7 @@ static void replaced_creationViewWillAppear(id self, SEL _cmd, _Bool animated) {
 
 // MARK: - Install
 
-static void SPKHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
+static void MGHookInstanceMethod(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     if (!cls || !class_getInstanceMethod(cls, selector))
         return;
@@ -595,7 +595,7 @@ static void SPKHookInstanceMethod(const char *className, SEL selector, IMP repla
     MSHookMessageEx(cls, selector, replacement, original);
 }
 
-void SPKInstallDisableInstantsCreationHooksIfEnabled(void) {
+void MGInstallDisableInstantsCreationHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         const char *cameraControlView = "_TtC34IGQuickSnapCameraControlController28IGQuickSnapCameraControlView";
@@ -604,38 +604,38 @@ void SPKInstallDisableInstantsCreationHooksIfEnabled(void) {
         // do per-mode at call time by reading the live pref. This lets the toggles
         // take effect without an app restart. The hooks only ever fire while the
         // QuickSnap (Instants) camera is on screen, so they're free otherwise.
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidTouchDown),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidTouchDown),
                               (IMP)replaced_captureButtonDidTouchDown,
                               (IMP *)&orig_captureButtonDidTouchDown);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidBeginExpanding),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidBeginExpanding),
                               (IMP)replaced_captureButtonDidBeginExpanding,
                               (IMP *)&orig_captureButtonDidBeginExpanding);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidEndExpanding),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidEndExpanding),
                               (IMP)replaced_captureButtonDidEndExpanding,
                               (IMP *)&orig_captureButtonDidEndExpanding);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseBeforeExpandingFinished),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseBeforeExpandingFinished),
                               (IMP)replaced_captureButtonDidReleaseBeforeExpandingFinished,
                               (IMP *)&orig_captureButtonDidReleaseBeforeExpandingFinished);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseAfterExpandingFinished),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseAfterExpandingFinished),
                               (IMP)replaced_captureButtonDidReleaseAfterExpandingFinished,
                               (IMP *)&orig_captureButtonDidReleaseAfterExpandingFinished);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseFromInterruption),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidReleaseFromInterruption),
                               (IMP)replaced_captureButtonDidReleaseFromInterruption,
                               (IMP *)&orig_captureButtonDidReleaseFromInterruption);
-        SPKHookInstanceMethod(cameraControlView, @selector(captureButtonDidConfirm),
+        MGHookInstanceMethod(cameraControlView, @selector(captureButtonDidConfirm),
                               (IMP)replaced_captureButtonDidConfirm,
                               (IMP *)&orig_captureButtonDidConfirm);
 
         // Darken + hardware-disable are driven from the control view layout;
-        // SPKQuickSnapApplyLockState no-ops when creation isn't disabled.
-        SPKHookInstanceMethod(cameraControlView, @selector(layoutSubviews),
+        // MGQuickSnapApplyLockState no-ops when creation isn't disabled.
+        MGHookInstanceMethod(cameraControlView, @selector(layoutSubviews),
                               (IMP)replaced_cameraControlViewLayoutSubviews,
                               (IMP *)&orig_cameraControlViewLayoutSubviews);
-        SPKHookInstanceMethod(cameraControlView, @selector(willMoveToWindow:),
+        MGHookInstanceMethod(cameraControlView, @selector(willMoveToWindow:),
                               (IMP)replaced_cameraControlViewWillMoveToWindow,
                               (IMP *)&orig_cameraControlViewWillMoveToWindow);
 
-        SPKHookInstanceMethod("_TtC24IGQuickSnapCaptureButton24IGQuickSnapCaptureButton",
+        MGHookInstanceMethod("_TtC24IGQuickSnapCaptureButton24IGQuickSnapCaptureButton",
                               @selector(handlePressGesture:),
                               (IMP)replaced_nativeShutterPress,
                               (IMP *)&orig_nativeShutterPress);
@@ -645,11 +645,11 @@ void SPKInstallDisableInstantsCreationHooksIfEnabled(void) {
         Class modernControlClass = objc_getClass(cameraControlView);
         if (modernControlClass &&
             class_getInstanceMethod(modernControlClass, @selector(captureButtonDidReleaseBeforeExpandingFinished))) {
-            SPKHookInstanceMethod("AVAssetWriter",
+            MGHookInstanceMethod("AVAssetWriter",
                                   @selector(startSessionAtSourceTime:),
                                   (IMP)replaced_assetWriterStartSession,
                                   (IMP *)&orig_assetWriterStartSession);
-            SPKHookInstanceMethod("AVAssetWriter",
+            MGHookInstanceMethod("AVAssetWriter",
                                   @selector(finishWritingWithCompletionHandler:),
                                   (IMP)replaced_assetWriterFinishWriting,
                                   (IMP *)&orig_assetWriterFinishWriting);
@@ -667,57 +667,57 @@ void SPKInstallDisableInstantsCreationHooksIfEnabled(void) {
 
         // Live refresh: when the creation pref toggles, re-apply the darken
         // state to the on-screen camera so it updates without leaving Instants.
-        [[NSNotificationCenter defaultCenter] addObserverForName:kSPKQuickSnapCreationPrefChangedNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:kMGQuickSnapCreationPrefChangedNotification
                                                           object:nil
                                                            queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(__unused NSNotification *note) {
-                                                          if (SPKQuickSnapCreationDisabled() || !SPKQuickSnapSendConfirmEnabled())
-                                                              SPKQuickSnapInvalidateConfirmation();
-                                                          UIView *controlView = sSPKQuickSnapVisibleControlView;
+                                                          if (MGQuickSnapCreationDisabled() || !MGQuickSnapSendConfirmEnabled())
+                                                              MGQuickSnapInvalidateConfirmation();
+                                                          UIView *controlView = sMGQuickSnapVisibleControlView;
                                                           if (!controlView.window)
                                                               return;
-                                                          SPKQuickSnapApplyLockState(controlView);
+                                                          MGQuickSnapApplyLockState(controlView);
                                                           UIView *scope = controlView.window ?: controlView;
-                                                          SPKQuickSnapDisableHardwareCaptureInTree(scope);
+                                                          MGQuickSnapDisableHardwareCaptureInTree(scope);
                                                           [controlView setNeedsLayout];
                                                       }];
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKAccountDidChangeNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGAccountDidChangeNotification
                                                           object:nil
                                                            queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(__unused NSNotification *note) {
-                                                          SPKQuickSnapInvalidateConfirmation();
+                                                          MGQuickSnapInvalidateConfirmation();
                                                       }];
 
         // Explicit camera entry points (clear the skip flag).
-        SPKHookInstanceMethod("_TtC30IGQuickSnapPresentationManager30IGQuickSnapPresentationManager",
+        MGHookInstanceMethod("_TtC30IGQuickSnapPresentationManager30IGQuickSnapPresentationManager",
                               @selector(quickSnapPeekViewDidSelectCamera:),
                               (IMP)replaced_quickSnapPeekViewDidSelectCamera,
                               (IMP *)&orig_quickSnapPeekViewDidSelectCamera);
-        SPKHookInstanceMethod("_TtC34IGQuickSnapCornerStackIntentRouter34IGQuickSnapCornerStackIntentRouter",
+        MGHookInstanceMethod("_TtC34IGQuickSnapCornerStackIntentRouter34IGQuickSnapCornerStackIntentRouter",
                               @selector(quickSnapPeekViewDidSelectCamera:),
                               (IMP)replaced_cornerStackDidSelectCamera,
                               (IMP *)&orig_cornerStackDidSelectCamera);
-        SPKHookInstanceMethod("_TtC44IGQuickSnapImmersiveViewerSectionControllers45IGQuickSnapStandaloneHistorySectionController",
+        MGHookInstanceMethod("_TtC44IGQuickSnapImmersiveViewerSectionControllers45IGQuickSnapStandaloneHistorySectionController",
                               @selector(didTapCameraButtonWithCameraEntryPoint:),
                               (IMP)replaced_didTapCameraButtonWithCameraEntryPoint,
                               (IMP *)&orig_didTapCameraButtonWithCameraEntryPoint);
-        SPKHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController45IGQuickSnapNavigationV3HeaderButtonController",
+        MGHookInstanceMethod("_TtC45IGQuickSnapNavigationV3HeaderButtonController45IGQuickSnapNavigationV3HeaderButtonController",
                               @selector(didTapCameraButton),
                               (IMP)replaced_headerDidTapCameraButton,
                               (IMP *)&orig_headerDidTapCameraButton);
 
         // Viewing (consumption) lifecycle — arm/disarm the skip flag.
-        SPKHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+        MGHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                               @selector(viewDidAppear:),
                               (IMP)replaced_consumptionViewDidAppear,
                               (IMP *)&orig_consumptionViewDidAppear);
-        SPKHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
+        MGHookInstanceMethod("_TtC26IGQuickSnapConsumptionCore36IGQuickSnapConsumptionViewController",
                               @selector(viewDidDisappear:),
                               (IMP)replaced_consumptionViewDidDisappear,
                               (IMP *)&orig_consumptionViewDidDisappear);
 
         // Creation camera appearance — consume the skip flag.
-        SPKHookInstanceMethod("_TtC23IGQuickSnapCreationCore33IGQuickSnapCreationViewController",
+        MGHookInstanceMethod("_TtC23IGQuickSnapCreationCore33IGQuickSnapCreationViewController",
                               @selector(viewWillAppear:),
                               (IMP)replaced_creationViewWillAppear,
                               (IMP *)&orig_creationViewWillAppear);

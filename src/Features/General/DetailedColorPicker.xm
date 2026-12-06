@@ -1,11 +1,11 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 // The Swift controls expose the button as a property and have no underscored ivar,
 // so MSHookIvar would dereference NULL there; the Obj-C variants keep the ivar
-static IGStoryEyedropperToggleButton *SPKEyedropperToggleButton(UIView *controls) {
+static IGStoryEyedropperToggleButton *MGEyedropperToggleButton(UIView *controls) {
     SEL getter = @selector(eyedropperToggleButton);
     if ([controls respondsToSelector:getter]) {
         id button = ((id (*)(id, SEL))objc_msgSend)(controls, getter);
@@ -19,14 +19,14 @@ static IGStoryEyedropperToggleButton *SPKEyedropperToggleButton(UIView *controls
     return [button isKindOfClass:%c(IGStoryEyedropperToggleButton)] ? button : nil;
 }
 
-%group SPKDetailedColorPickerHooks
+%group MGDetailedColorPickerHooks
 
 %hook IGStoryEyedropperToggleButton
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"DetailedColorPicker.didMoveToWindow");
+    MG_PERF_SCOPE(@"DetailedColorPicker.didMoveToWindow");
 
-    if ([SPKUtils getBoolPref:@"stories_detailed_color_picker"]) {
+    if ([MGUtils getBoolPref:@"stories_detailed_color_picker"]) {
         [self addLongPressGestureRecognizer];
     }
 
@@ -35,7 +35,7 @@ static IGStoryEyedropperToggleButton *SPKEyedropperToggleButton(UIView *controls
 
 %new - (void)addLongPressGestureRecognizer {
 if ([self.gestureRecognizers count] == 0) {
-    SPKLog(@"General", @"[Sparkle] Adding color eyedroppper long press gesture recognizer");
+    MGLog(@"General", @"[MartyGram] Adding color eyedroppper long press gesture recognizer");
 
     UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(handleLongPress:)];
     longPress.minimumPressDuration = 0.25;
@@ -49,12 +49,12 @@ if (sender.state != UIGestureRecognizerStateBegan)
 UIColorPickerViewController *colorPickerController = [[UIColorPickerViewController alloc] init];
 
 colorPickerController.delegate = (id<UIColorPickerViewControllerDelegate>)self; // cast to suppress warnings
-colorPickerController.title = SPKL(@"GENERAL_DETAILED_COLOR_PICKER_SELECT_COLOR_TEXT");
+colorPickerController.title = MGL(@"GENERAL_DETAILED_COLOR_PICKER_SELECT_COLOR_TEXT");
 colorPickerController.modalPresentationStyle = UIModalPresentationPopover;
 colorPickerController.supportsAlpha = NO;
 colorPickerController.selectedColor = self.color;
 
-UIViewController *presentingVC = [SPKUtils nearestViewControllerForView:self];
+UIViewController *presentingVC = [MGUtils nearestViewControllerForView:self];
 
 if (presentingVC != nil) {
     [presentingVC presentViewController:colorPickerController animated:YES completion:nil];
@@ -65,7 +65,7 @@ if (presentingVC != nil) {
 %new - (void)colorPickerViewController:(UIColorPickerViewController *)viewController
 didSelectColor : (UIColor *)color
                  continuously : (BOOL)continuously {
-    SPKLog(@"General", @"[Sparkle] Selected text color: %@", color);
+    MGLog(@"General", @"[MartyGram] Selected text color: %@", color);
 
     UIColor *opaque = [color colorWithAlphaComponent:1.0];
     self.color = opaque;
@@ -73,7 +73,7 @@ didSelectColor : (UIColor *)color
     [self setPushedDown:YES];
 
     // Trigger change for text color
-    id presentingVC = [SPKUtils nearestViewControllerForView:self];
+    id presentingVC = [MGUtils nearestViewControllerForView:self];
 
     if ([presentingVC isKindOfClass:%c(IGStoryTextEntryViewController)]) {
         // 446 added a trailing text color effect argument; nil keeps the plain color
@@ -83,7 +83,7 @@ didSelectColor : (UIColor *)color
             [presentingVC textViewControllerDidUpdateWithColor:color colorSource:0];
         }
     } else if (
-        [presentingVC isKindOfClass:SPKResolveIGClass(@"IGStoryPostCaptureDrawing.IGStoryCreationDrawingViewController", @"IGStoryCreationDrawingViewController")] || [presentingVC isKindOfClass:%c(IGDirectThreadViewDrawingViewController)]) {
+        [presentingVC isKindOfClass:MGResolveIGClass(@"IGStoryPostCaptureDrawing.IGStoryCreationDrawingViewController", @"IGStoryCreationDrawingViewController")] || [presentingVC isKindOfClass:%c(IGDirectThreadViewDrawingViewController)]) {
         [presentingVC drawingControls:nil didSelectColor:color];
     }
 };
@@ -94,8 +94,8 @@ didSelectColor : (UIColor *)color
     UIView *colorPickingControls = [self superview];
 
     if (
-        [colorPickingControls isKindOfClass:SPKResolveIGClass(@"IGStoryPostCaptureDrawingControls.IGStoryColorPickingControls", @"IGStoryColorPickingControls")] || [colorPickingControls isKindOfClass:%c(IGDirectThreadColorPickingControls)]) {
-        IGStoryEyedropperToggleButton *eyedropperToggleButton = SPKEyedropperToggleButton(colorPickingControls);
+        [colorPickingControls isKindOfClass:MGResolveIGClass(@"IGStoryPostCaptureDrawingControls.IGStoryColorPickingControls", @"IGStoryColorPickingControls")] || [colorPickingControls isKindOfClass:%c(IGDirectThreadColorPickingControls)]) {
+        IGStoryEyedropperToggleButton *eyedropperToggleButton = MGEyedropperToggleButton(colorPickingControls);
         if ([eyedropperToggleButton respondsToSelector:@selector(setPushedDown:)]) {
             [eyedropperToggleButton setPushedDown:NO];
         }
@@ -107,12 +107,12 @@ didSelectColor : (UIColor *)color
 
 %end
 
-extern "C" void SPKInstallDetailedColorPickerHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"stories_detailed_color_picker"])
+extern "C" void MGInstallDetailedColorPickerHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"stories_detailed_color_picker"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDetailedColorPickerHooks);
+        %init(MGDetailedColorPickerHooks);
     });
 }

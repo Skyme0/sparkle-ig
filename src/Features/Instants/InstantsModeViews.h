@@ -15,17 +15,17 @@
 
 /// The single visibility test for mode detection: the view itself is on a window, not hidden,
 /// not faded out, and not collapsed.
-FOUNDATION_EXPORT BOOL SPKInstantsModeViewIsVisible(UIView *view);
+FOUNDATION_EXPORT BOOL MGInstantsModeViewIsVisible(UIView *view);
 
 /// YES when a snap view (`IGQuickSnapImmersiveViewerSingleSnapView`) is visible in `window`.
-FOUNDATION_EXPORT BOOL SPKInstantsWindowShowsSnapView(UIWindow *window);
+FOUNDATION_EXPORT BOOL MGInstantsWindowShowsSnapView(UIWindow *window);
 
 /// YES when the creation camera view (`IGQuickSnapCreationView`) is visible in `window`.
-FOUNDATION_EXPORT BOOL SPKInstantsWindowShowsCreationView(UIWindow *window);
+FOUNDATION_EXPORT BOOL MGInstantsWindowShowsCreationView(UIWindow *window);
 
 /// The visible Instants header button view in `window`, or nil.
-FOUNDATION_EXPORT UIView *SPKInstantsVisibleHeaderInWindow(UIWindow *window);
+FOUNDATION_EXPORT UIView *MGInstantsVisibleHeaderInWindow(UIWindow *window);
 
 /// Installs the window-entry hooks that keep the registry current. Idempotent; call it from every
 /// installer that queries the functions above, before the first query.
-FOUNDATION_EXPORT void SPKInstallInstantsModeViewHooks(void);
+FOUNDATION_EXPORT void MGInstallInstantsModeViewHooks(void);

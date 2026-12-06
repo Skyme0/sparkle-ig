@@ -5,12 +5,12 @@ extern "C" {
 #endif
 
 /// Whether this Instagram build has the share sheet Muse destination (not 410).
-BOOL SPKHideMuseShareSheetIsAvailable(void);
+BOOL MGHideMuseShareSheetIsAvailable(void);
 
 /// Whether this Instagram build has the profile navigation bar Muse button (not 410).
-BOOL SPKHideMuseProfileButtonIsAvailable(void);
+BOOL MGHideMuseProfileButtonIsAvailable(void);
 
-void SPKInstallHideMuseHooksIfNeeded(void);
+void MGInstallHideMuseHooksIfNeeded(void);
 
 #ifdef __cplusplus
 }

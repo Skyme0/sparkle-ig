@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Generate the shared count entries used by SPKLP from reviewed noun forms."""
+"""Generate the shared count entries used by MGLP from reviewed noun forms."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ import plistlib
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-BUNDLE = ROOT / "resources" / "Sparkle.bundle"
+BUNDLE = ROOT / "resources" / "MartyGram.bundle"
 TRANSLATIONS = ROOT / "translations"
 
 

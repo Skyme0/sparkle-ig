@@ -15,4 +15,4 @@
 ///
 /// `hint` is any view in the viewer's window, used to find the snap stack without searching
 /// every window. Returns NO when there is no visible snap stack to advance.
-FOUNDATION_EXPORT BOOL SPKInstantsAdvanceViewer(UIView *hint);
+FOUNDATION_EXPORT BOOL MGInstantsAdvanceViewer(UIView *hint);

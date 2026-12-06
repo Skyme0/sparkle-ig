@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Strict source/catalog checks for Sparkle internationalization."""
+"""Strict source/catalog checks for MartyGram internationalization."""
 
 from __future__ import annotations
 
@@ -12,25 +12,25 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
 SOURCE = ROOT / "src"
-BUNDLE = ROOT / "resources" / "Sparkle.bundle"
+BUNDLE = ROOT / "resources" / "MartyGram.bundle"
 TRANSLATIONS = ROOT / "translations"
-# Sparkle ships only catalogs a native speaker has reviewed. Everything else lives
+# MartyGram ships only catalogs a native speaker has reviewed. Everything else lives
 # in translations/ as a starting point for contributors and as an importable
 # language pack, and is held to a looser standard so an unfinished review still
 # passes: an incomplete catalog warns, a broken one still fails. Promoting a
 # reviewed language is a directory move, so the split is discovered, not listed.
 SOURCE_SUFFIXES = {".m", ".mm", ".x", ".xm"}
 STRING_RE = re.compile(r'^"((?:\\.|[^"\\])*)"\s*=\s*"((?:\\.|[^"\\])*)";\s*$')
-NORMAL_CALL_RE = re.compile(r'\bSPKL\(@"([A-Z][A-Z0-9_]*)"\)|\bSPKLC\(@"([A-Z][A-Z0-9_]*)"')
-PLURAL_CALL_RE = re.compile(r'\bSPKLP\(@"([A-Z][A-Z0-9_]*)"')
+NORMAL_CALL_RE = re.compile(r'\bMGL\(@"([A-Z][A-Z0-9_]*)"\)|\bMGLC\(@"([A-Z][A-Z0-9_]*)"')
+PLURAL_CALL_RE = re.compile(r'\bMGLP\(@"([A-Z][A-Z0-9_]*)"')
 PLACEHOLDER_RE = re.compile(r'%(?!%)(?:\d+\$)?[-+ #0\']*(?:\d+|\*)?(?:\.(?:\d+|\*))?(?:hh|h|ll|l|j|z|t|L)?[@diuoxXfFeEgGaAcCsSp]')
-BAD_KEY_RE = re.compile(r'^(?:FEAT_)|VIEWCONTROLLER|(?:^|_)SPK[A-Z0-9_]*CONTROLLER|_[0-9]+$|CONTEXT_[A-F0-9]+$')
-UNSAFE_LINE_RE = re.compile(r'(?:isEqualToString|hasPrefix|hasSuffix|imageNamed|instagramIconNamed|menuIconNamed|menuSizedIcon|URLWithString|get(?:Bool|String|Double)Pref|forKey)\s*:\s*SPKL[CP]?\s*\(')
+BAD_KEY_RE = re.compile(r'^(?:FEAT_)|VIEWCONTROLLER|(?:^|_)MG[A-Z0-9_]*CONTROLLER|_[0-9]+$|CONTEXT_[A-F0-9]+$')
+UNSAFE_LINE_RE = re.compile(r'(?:isEqualToString|hasPrefix|hasSuffix|imageNamed|instagramIconNamed|menuIconNamed|menuSizedIcon|URLWithString|get(?:Bool|String|Double)Pref|forKey)\s*:\s*MGL[CP]?\s*\(')
 RAW_UI_RE = re.compile(r'(?:\.title|\.text|\.placeholder|\.accessibilityLabel|\.accessibilityHint|\.emptyTitle|\.emptySubtitle|\.infoText|\.successTitle|\.pickerTitle|\.masterTitle|\.finishTitleOverride|\btitle|\bmessage|\bsubtitle|\bheader|\bfooter)\s*[:=]\s*@"[^"\\]*[A-Za-z][^"\\]*"')
 RAW_CHROME_RE = re.compile(
-    r'SPKMediaChromeBottomBarButtonItem\(\s*@"[^"]+"\s*,\s*@"[^"\\]*[A-Za-z]'
-    r'|SPKMediaChromeTopBarButtonItemWithTint\([^;]{0,500}?,\s*@"[^"\\]*[A-Za-z]"\s*\)'
-    r'|SPKMediaChromeTopBarMenuButtonItem(?:WithTint)?\([^;]{0,500}?,\s*@"[^"\\]*[A-Za-z]"\s*\)',
+    r'MGMediaChromeBottomBarButtonItem\(\s*@"[^"]+"\s*,\s*@"[^"\\]*[A-Za-z]'
+    r'|MGMediaChromeTopBarButtonItemWithTint\([^;]{0,500}?,\s*@"[^"\\]*[A-Za-z]"\s*\)'
+    r'|MGMediaChromeTopBarMenuButtonItem(?:WithTint)?\([^;]{0,500}?,\s*@"[^"\\]*[A-Za-z]"\s*\)',
     re.DOTALL,
 )
 # Dictionary literals feed menus, notification rows, progress stages and settings
@@ -39,7 +39,7 @@ RAW_DICTIONARY_UI_RE = re.compile(
     r'@"(?:title|label|subtitle|stage|detail|caption|footer|header|message)"\s*:\s*@"[^"\\]*[A-Za-z][^"\\]*"'
 )
 RAW_ERROR_DESCRIPTION_RE = re.compile(r'NSLocalizedDescriptionKey\s*:\s*@"[^"\\]*[A-Za-z][^"\\]*"')
-RAW_BULK_MENU_RE = re.compile(r'SPKBulkActionMenuElementForContext\([^;]{0,900}?,\s*@"[^"\\]*[A-Za-z]"\s*,\s*kSPK', re.DOTALL)
+RAW_BULK_MENU_RE = re.compile(r'MGBulkActionMenuElementForContext\([^;]{0,900}?,\s*@"[^"\\]*[A-Za-z]"\s*,\s*kMG', re.DOTALL)
 RAW_SELECTOR_UI_RE = re.compile(
     r'(?:WithTitle|updateProgressTitle|\btitle|\bmessage|\bsubtitle|\bplaceholder|\bfooter|\bheader|accessibilityLabel|accessibilityHint)'
     r'\s*:\s*@"[^"\\]*[A-Za-z][^"\\]*"'
@@ -51,7 +51,7 @@ RAW_FORMATTED_SELECTOR_UI_RE = re.compile(
 # Brand names, product surfaces and technical tokens that stay in English in every
 # locale, so a run made only of these is not evidence of an untranslated string.
 UNTRANSLATED_TOKENS = frozenset("""
-instagram sparkle ffmpeg ffmpegkit gif gifs reels reel meta ai ios url urls
+instagram martygram ffmpeg ffmpegkit gif gifs reels reel meta ai ios url urls
 id ok live story stories http https png jpg jpeg mp4 mp3 m4a hdr sdr qr flex json
 zip pdf regram giphy plus app apps api cdn ui hd fps kbps mbps threads igtv boomerang
 liquid glass theos core data gallery settings analyzer profile testflight beta home
@@ -59,11 +59,11 @@ vault mediavault otf ttf ttc crf explorer hook hooks push instant instants web m
 face touch s
 ryuk ryukgram socuul scinsta instasane zxpluginsinject
 """.split())
-# Keys for dev-build-only tooling (SPK_DEV). They live in the English catalog only:
+# Keys for dev-build-only tooling (MG_DEV). They live in the English catalog only:
 # release users never see them, so no other catalog carries or translates them, and
 # lookups fall back to English.
 DEV_ONLY_KEY_PREFIX = "DEV_"
-DEV_ONLY_SOURCE_GUARD = "#if SPK_DEV"
+DEV_ONLY_SOURCE_GUARD = "#if MG_DEV"
 # English a native reviewer of a shipped catalog chose to keep. Checked per key, so
 # the same words left untranslated anywhere else still count against the catalog.
 REVIEWED_ENGLISH = {
@@ -108,17 +108,17 @@ def english_carryover(value, english_value):
     return None
 
 
-LOCALIZED_CALL_RE = re.compile(r'\bSPKL(?:C|P)?\(\s*@"[A-Z][A-Z0-9_]*"[^)]*\)')
+LOCALIZED_CALL_RE = re.compile(r'\bMGL(?:C|P)?\(\s*@"[A-Z][A-Z0-9_]*"[^)]*\)')
 RAW_LITERAL_RE = re.compile(r'@"((?:\\.|[^"\\])*)"')
 C_UI_SINKS = {
-    "SPKNotify": ((1, "raw user-facing notification title"), (2, "raw user-facing notification subtitle")),
-    "SPKNotifyProgress": ((1, "raw user-facing progress title"),),
-    "SPKNotificationItem": ((1, "raw user-facing notification row title"),),
-    "SPKAudioDMNotify": ((0, "raw user-facing notification title"), (1, "raw user-facing notification subtitle")),
-    "SPKFFmpegError": ((0, "raw user-facing FFmpeg error message"),),
-    "SPKDownloadError": ((1, "raw user-facing download error message"),),
-    "SPKMediaSection": ((0, "raw user-facing media section title"),),
-    "SPKTopicSection": ((0, "raw user-facing settings section title"), (2, "raw user-facing settings section footer")),
+    "MGNotify": ((1, "raw user-facing notification title"), (2, "raw user-facing notification subtitle")),
+    "MGNotifyProgress": ((1, "raw user-facing progress title"),),
+    "MGNotificationItem": ((1, "raw user-facing notification row title"),),
+    "MGAudioDMNotify": ((0, "raw user-facing notification title"), (1, "raw user-facing notification subtitle")),
+    "MGFFmpegError": ((0, "raw user-facing FFmpeg error message"),),
+    "MGDownloadError": ((1, "raw user-facing download error message"),),
+    "MGMediaSection": ((0, "raw user-facing media section title"),),
+    "MGTopicSection": ((0, "raw user-facing settings section title"), (2, "raw user-facing settings section footer")),
     "setProgress": ((1, "raw user-facing progress title"),),
     "report": ((1, "raw user-facing progress title"),),
     "fail": ((0, "raw user-facing failure title"), (1, "raw user-facing failure message")),
@@ -226,7 +226,7 @@ def ignored_at_offset(text: str, offset: int) -> bool:
     line_end = text.find("\n", offset)
     if line_end < 0:
         line_end = len(text)
-    return "SPK_I18N_IGNORE" in text[line_start:line_end]
+    return "MG_I18N_IGNORE" in text[line_start:line_end]
 
 
 
@@ -363,7 +363,7 @@ def main(only_locale: str | None = None, emit_table: bool = False) -> int:
             normal_uses[match.group(1) or match.group(2)] += 1
         for match in PLURAL_CALL_RE.finditer(text):
             plural_uses[match.group(1)] += 1
-        # A source wrapped in SPK_DEV from its first line is dev-build-only tooling:
+        # A source wrapped in MG_DEV from its first line is dev-build-only tooling:
         # release users never see its text, so it is not checked for raw strings.
         # Its key uses still count, like the DEV_ keys it may look up.
         if text.lstrip().startswith(DEV_ONLY_SOURCE_GUARD):
@@ -377,7 +377,7 @@ def main(only_locale: str | None = None, emit_table: bool = False) -> int:
             (RAW_ERROR_DESCRIPTION_RE, "raw user-facing error description"),
         ):
             for match in pattern.finditer(text):
-                if "SPK_I18N_IGNORE" not in match.group(0) and not ignored_at_offset(text, match.start()):
+                if "MG_I18N_IGNORE" not in match.group(0) and not ignored_at_offset(text, match.start()):
                     line_number = text.count("\n", 0, match.start()) + 1
                     errors.append(f"{path.relative_to(ROOT)}:{line_number}: {description}")
         for function_name, positions in C_UI_SINKS.items():
@@ -390,7 +390,7 @@ def main(only_locale: str | None = None, emit_table: bool = False) -> int:
         for line_number, line in enumerate(text.splitlines(), 1):
             if UNSAFE_LINE_RE.search(line):
                 errors.append(f"{path.relative_to(ROOT)}:{line_number}: localized value used as an internal identifier or comparison")
-            if RAW_UI_RE.search(line) and "SPK_I18N_IGNORE" not in line and '@"\\u' not in line:
+            if RAW_UI_RE.search(line) and "MG_I18N_IGNORE" not in line and '@"\\u' not in line:
                 errors.append(f"{path.relative_to(ROOT)}:{line_number}: raw user-facing UI string")
 
     english_directory = BUNDLE / "en.lproj"
@@ -447,7 +447,7 @@ def main(only_locale: str | None = None, emit_table: bool = False) -> int:
         print("community catalogs: " + ", ".join(f"{locale} {percent}%" for locale, percent in community))
     if emit_table:
         print()
-        print("| Language | Coverage | Ships in Sparkle |")
+        print("| Language | Coverage | Ships in MartyGram |")
         print("| --- | --- | --- |")
         print(f"| en | 100% | yes |")
         for locale, percent in coverage:

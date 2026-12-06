@@ -3,20 +3,20 @@
 
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
+#import "../../Shared/UI/MGChrome.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static NSInteger const kSPKReelsActionButtonTag = 921342;
-static const void *kSPKReelsActionButtonMediaKey = &kSPKReelsActionButtonMediaKey;
-static const void *kSPKReelsActionButtonCarouselIndexKey = &kSPKReelsActionButtonCarouselIndexKey;
-static CGFloat const kSPKReelsActionButtonSize = 44.0;
-static CGFloat const kSPKReelsActionButtonBottomOffset = -5.0;
+static NSInteger const kMGReelsActionButtonTag = 921342;
+static const void *kMGReelsActionButtonMediaKey = &kMGReelsActionButtonMediaKey;
+static const void *kMGReelsActionButtonCarouselIndexKey = &kMGReelsActionButtonCarouselIndexKey;
+static CGFloat const kMGReelsActionButtonSize = 44.0;
+static CGFloat const kMGReelsActionButtonBottomOffset = -5.0;
 
 // Instagram changes the native reel-UFI tint when the current media enters or
-// leaves HDR/EDR. Reuse that tint instead of pinning Sparkle's icon to white.
-static UIColor *SPKReelsNativeUFIColor(UIView *verticalUFIView) {
+// leaves HDR/EDR. Reuse that tint instead of pinning MartyGram's icon to white.
+static UIColor *MGReelsNativeUFIColor(UIView *verticalUFIView) {
     if (!verticalUFIView)
         return UIColor.whiteColor;
 
@@ -34,14 +34,14 @@ static UIColor *SPKReelsNativeUFIColor(UIView *verticalUFIView) {
     return tint ?: UIColor.whiteColor;
 }
 
-static void SPKApplyReelsNativeUFIColor(UIButton *button, UIColor *color) {
+static void MGApplyReelsNativeUFIColor(UIButton *button, UIColor *color) {
     if (![button isKindOfClass:[UIButton class]])
         return;
 
     color = color ?: UIColor.whiteColor;
-    // Instagram's UFI icon is EDR-capable. Sparkle's icon is nested inside
-    // SPKChromeCanvas, so opt the custom layers into the same compositing path.
-    SPKChromeEnableExtendedDynamicRangeContent(button);
+    // Instagram's UFI icon is EDR-capable. MartyGram's icon is nested inside
+    // MGChromeCanvas, so opt the custom layers into the same compositing path.
+    MGChromeEnableExtendedDynamicRangeContent(button);
     button.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
     button.tintColor = color;
 
@@ -55,10 +55,10 @@ static void SPKApplyReelsNativeUFIColor(UIButton *button, UIColor *color) {
             buttonImageView.image = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     }
 
-    // Sparkle action buttons use a private icon view so bundled Instagram icons
+    // MartyGram action buttons use a private icon view so bundled Instagram icons
     // and SF Symbols share the same chrome. Keep that path in sync as well.
-    if ([button isKindOfClass:[SPKChromeButton class]]) {
-        SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+    if ([button isKindOfClass:[MGChromeButton class]]) {
+        MGChromeButton *chromeButton = (MGChromeButton *)button;
         chromeButton.iconTint = color;
 
         chromeButton.iconView.tintAdjustmentMode = UIViewTintAdjustmentModeNormal;
@@ -73,14 +73,14 @@ static void SPKApplyReelsNativeUFIColor(UIButton *button, UIColor *color) {
 // UFI, so it misses that shadow; copy it onto the icon so both columns match,
 // including when Instagram changes the shadow for EDR reels. When the UFI casts
 // none, the style's default glyph shadow stays.
-static void SPKMirrorReelsUFIShadow(UIButton *button, UIView *verticalUFIView) {
-    if (![button isKindOfClass:[SPKChromeButton class]] || !verticalUFIView)
+static void MGMirrorReelsUFIShadow(UIButton *button, UIView *verticalUFIView) {
+    if (![button isKindOfClass:[MGChromeButton class]] || !verticalUFIView)
         return;
     CALayer *source = verticalUFIView.layer;
     if (source.shadowOpacity <= 0.0 || !source.shadowColor)
         return;
 
-    CALayer *target = ((SPKChromeButton *)button).iconView.layer;
+    CALayer *target = ((MGChromeButton *)button).iconView.layer;
     if (target.shadowOpacity != source.shadowOpacity)
         target.shadowOpacity = source.shadowOpacity;
     if (target.shadowRadius != source.shadowRadius)
@@ -96,7 +96,7 @@ static void SPKMirrorReelsUFIShadow(UIButton *button, UIView *verticalUFIView) {
 // MARK: - Deterministic resolution from IGUnifiedVideoCollectionView (Layer 2)
 
 /// Walk up from `view` to find the paging collection view that holds all reel cells.
-static UICollectionView *SPKReelsFindPagingCollectionView(UIView *view) {
+static UICollectionView *MGReelsFindPagingCollectionView(UIView *view) {
     Class pagingClass = NSClassFromString(@"IGUnifiedVideoCollectionView");
     if (!pagingClass)
         return nil;
@@ -112,7 +112,7 @@ static UICollectionView *SPKReelsFindPagingCollectionView(UIView *view) {
 /// Given the paging collection view, find the currently visible reel cell
 /// using contentOffset + cell height. Returns a UICollectionViewCell that is
 /// an IGSundialViewerVideoCell, CarouselCell, or PhotoCell.
-static UICollectionViewCell *SPKReelsCurrentCellFromPagingView(UICollectionView *pagingView) {
+static UICollectionViewCell *MGReelsCurrentCellFromPagingView(UICollectionView *pagingView) {
     if (!pagingView)
         return nil;
 
@@ -142,11 +142,11 @@ static UICollectionViewCell *SPKReelsCurrentCellFromPagingView(UICollectionView 
 
 /// Read the cell's media passthrough ivar (VideoCell and CarouselCell).
 /// Falls back to scanning all object-typed ivars for IGMedia.
-static id SPKReelsMediaFromCell(UICollectionViewCell *cell) {
+static id MGReelsMediaFromCell(UICollectionViewCell *cell) {
     if (!cell)
         return nil;
 
-    id passthrough = SPKSundialCellMedia(cell);
+    id passthrough = MGSundialCellMedia(cell);
     if (passthrough)
         return passthrough;
 
@@ -158,10 +158,10 @@ static id SPKReelsMediaFromCell(UICollectionViewCell *cell) {
     // also store a GraphQL fragment in `_media` instead of an IGMedia and add a
     // Swift twin whose ivars carry no type encoding, so ask the cell's controls
     // overlay controller and section controller, which both expose the IGMedia.
-    id overlayMedia = SPKObjectForSelector(SPKObjectForSelector(cell, @"overlayController"), @"media");
+    id overlayMedia = MGObjectForSelector(MGObjectForSelector(cell, @"overlayController"), @"media");
     if ([overlayMedia isKindOfClass:mediaClass])
         return overlayMedia;
-    id delegateMedia = SPKObjectForSelector(SPKObjectForSelector(cell, @"delegate"), @"media");
+    id delegateMedia = MGObjectForSelector(MGObjectForSelector(cell, @"delegate"), @"media");
     if ([delegateMedia isKindOfClass:mediaClass])
         return delegateMedia;
 
@@ -190,17 +190,17 @@ static id SPKReelsMediaFromCell(UICollectionViewCell *cell) {
 
 // MARK: - Carousel helpers
 
-static NSArray *SPKReelsCarouselChildren(id parentMedia) {
-    return SPKActionButtonCarouselChildren(parentMedia);
+static NSArray *MGReelsCarouselChildren(id parentMedia) {
+    return MGActionButtonCarouselChildren(parentMedia);
 }
 
 /// Read the carousel's current page index from a **specific** carousel cell.
 /// Only reads ivars from the cell we deterministically found — never from a BFS result.
-static NSInteger SPKReelsCarouselCurrentIndex(UICollectionViewCell *carouselCell, id parentMedia) {
+static NSInteger MGReelsCarouselCurrentIndex(UICollectionViewCell *carouselCell, id parentMedia) {
     if (!carouselCell || !parentMedia)
         return -1;
 
-    NSArray *children = SPKReelsCarouselChildren(parentMedia);
+    NSArray *children = MGReelsCarouselChildren(parentMedia);
     if (children.count == 0)
         return -1;
     if (children.count == 1)
@@ -250,7 +250,7 @@ static NSInteger SPKReelsCarouselCurrentIndex(UICollectionViewCell *carouselCell
 /// Walk UP the superview chain to find the cell that actually CONTAINS this UFI/button.
 /// This is the cell the button belongs to — independent of which cell is currently
 /// centered, so it doesn't drift with scroll timing.
-static UICollectionViewCell *SPKReelsOwnEnclosingCell(UIView *view) {
+static UICollectionViewCell *MGReelsOwnEnclosingCell(UIView *view) {
     Class carouselClass = NSClassFromString(@"IGSundialViewerCarouselCell");
     Class videoCellClass = NSClassFromString(@"IGSundialViewerVideoCell");
     Class photoCellClass = NSClassFromString(@"IGSundialViewerPhotoCell");
@@ -271,22 +271,22 @@ static UICollectionViewCell *SPKReelsOwnEnclosingCell(UIView *view) {
 
 /// Primary resolution: the UFI's OWN enclosing cell (per-button correct, timing-independent).
 /// Fallback: globally-centered cell via the paging collection view, then the delegate chain.
-static id SPKReelsMediaProvider(UIView *sourceView) {
+static id MGReelsMediaProvider(UIView *sourceView) {
     // --- PRIMARY: resolve THIS UFI's own enclosing cell ---
-    UICollectionViewCell *ownCell = SPKReelsOwnEnclosingCell(sourceView);
+    UICollectionViewCell *ownCell = MGReelsOwnEnclosingCell(sourceView);
     if (ownCell) {
-        id media = SPKReelsMediaFromCell(ownCell);
+        id media = MGReelsMediaFromCell(ownCell);
         if (media) {
             return media; // carousel parent returned as-is; currentIndexResolver picks the child
         }
     }
 
     // --- FALLBACK: globally-centered cell via IGUnifiedVideoCollectionView ---
-    UICollectionView *pagingView = SPKReelsFindPagingCollectionView(sourceView);
+    UICollectionView *pagingView = MGReelsFindPagingCollectionView(sourceView);
     if (pagingView) {
-        UICollectionViewCell *currentCell = SPKReelsCurrentCellFromPagingView(pagingView);
+        UICollectionViewCell *currentCell = MGReelsCurrentCellFromPagingView(pagingView);
         if (currentCell) {
-            id media = SPKReelsMediaFromCell(currentCell);
+            id media = MGReelsMediaFromCell(currentCell);
             if (media) {
                 return media;
             }
@@ -294,38 +294,38 @@ static id SPKReelsMediaProvider(UIView *sourceView) {
     }
 
     // Last resort: delegate chain
-    id delegate = SPKObjectForSelector(sourceView, @"delegate");
-    id media = SPKObjectForSelector(delegate, @"media");
+    id delegate = MGObjectForSelector(sourceView, @"delegate");
+    id media = MGObjectForSelector(delegate, @"media");
     if (!media)
-        media = SPKKVCObject(delegate, @"media");
+        media = MGKVCObject(delegate, @"media");
     return media;
 }
 
-static id SPKReelsBulkMediaProvider(UIView *sourceView) {
-    UICollectionViewCell *ownCell = SPKReelsOwnEnclosingCell(sourceView);
+static id MGReelsBulkMediaProvider(UIView *sourceView) {
+    UICollectionViewCell *ownCell = MGReelsOwnEnclosingCell(sourceView);
     if (ownCell) {
-        id media = SPKReelsMediaFromCell(ownCell);
+        id media = MGReelsMediaFromCell(ownCell);
         Class carouselClass = NSClassFromString(@"IGSundialViewerCarouselCell");
         if (media && carouselClass && [ownCell isKindOfClass:carouselClass]) {
-            NSArray *children = SPKReelsCarouselChildren(media);
+            NSArray *children = MGReelsCarouselChildren(media);
             if (children.count > 1)
                 return media;
         }
     }
-    return SPKReelsMediaProvider(sourceView);
+    return MGReelsMediaProvider(sourceView);
 }
 
 // MARK: - Current index resolution
 
-static NSInteger SPKReelsCurrentIndexFromVerticalUFI(UIView *verticalUFIView) {
+static NSInteger MGReelsCurrentIndexFromVerticalUFI(UIView *verticalUFIView) {
     if (!verticalUFIView)
         return -1;
 
     for (NSString *selectorName in @[ @"pageIndicator", @"pagingControl" ]) {
-        id indicator = SPKObjectForSelector(verticalUFIView, selectorName);
+        id indicator = MGObjectForSelector(verticalUFIView, selectorName);
         if ([indicator isKindOfClass:[UIPageControl class]])
             return (NSInteger)((UIPageControl *)indicator).currentPage;
-        NSNumber *currentPageNumber = [SPKUtils numericValueForObj:indicator selectorName:@"currentPage"];
+        NSNumber *currentPageNumber = [MGUtils numericValueForObj:indicator selectorName:@"currentPage"];
         if (currentPageNumber)
             return currentPageNumber.integerValue;
     }
@@ -343,39 +343,39 @@ static NSInteger SPKReelsCurrentIndexFromVerticalUFI(UIView *verticalUFIView) {
     return -1;
 }
 
-static NSInteger SPKReelsCurrentIndexForContext(UIView *sourceView) {
+static NSInteger MGReelsCurrentIndexForContext(UIView *sourceView) {
     // PRIMARY: this UFI's own enclosing carousel cell.
-    UICollectionViewCell *ownCell = SPKReelsOwnEnclosingCell(sourceView);
+    UICollectionViewCell *ownCell = MGReelsOwnEnclosingCell(sourceView);
     if (ownCell) {
-        id parentMedia = SPKReelsMediaFromCell(ownCell);
+        id parentMedia = MGReelsMediaFromCell(ownCell);
         Class carouselClass = NSClassFromString(@"IGSundialViewerCarouselCell");
         if (carouselClass && [ownCell isKindOfClass:carouselClass] && parentMedia) {
-            NSInteger carouselIndex = SPKReelsCarouselCurrentIndex(ownCell, parentMedia);
+            NSInteger carouselIndex = MGReelsCarouselCurrentIndex(ownCell, parentMedia);
             if (carouselIndex >= 0)
                 return carouselIndex;
         }
     }
 
     // Fallback: UFI page indicator
-    NSInteger ufiIndex = SPKReelsCurrentIndexFromVerticalUFI(sourceView);
+    NSInteger ufiIndex = MGReelsCurrentIndexFromVerticalUFI(sourceView);
     return ufiIndex >= 0 ? ufiIndex : 0;
 }
 
 // MARK: - Caption & repost
 
-static NSString *SPKReelsCaptionForContext(SPKActionButtonContext *context, id media, NSArray *entries, NSInteger currentIndex) {
-    NSString *caption = SPKCaptionFromMediaObject(media);
+static NSString *MGReelsCaptionForContext(MGActionButtonContext *context, id media, NSArray *entries, NSInteger currentIndex) {
+    NSString *caption = MGCaptionFromMediaObject(media);
     if (caption.length > 0)
         return caption;
     NSInteger idx = MAX(0, MIN((NSInteger)entries.count - 1, currentIndex));
     if (entries.count > 0) {
         id entryMedia = [entries[idx] valueForKey:@"mediaObject"];
-        caption = SPKCaptionFromMediaObject(entryMedia);
+        caption = MGCaptionFromMediaObject(entryMedia);
     }
     return caption;
 }
 
-static BOOL SPKReelsTriggerRepost(SPKActionButtonContext *context) {
+static BOOL MGReelsTriggerRepost(MGActionButtonContext *context) {
     if (!context.view)
         return NO;
 
@@ -405,26 +405,26 @@ static BOOL SPKReelsTriggerRepost(SPKActionButtonContext *context) {
 
 // MARK: - Action context
 
-static SPKActionButtonContext *SPKReelsActionContext(UIView *verticalUFIView) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    context.source = SPKActionButtonSourceReels;
+static MGActionButtonContext *MGReelsActionContext(UIView *verticalUFIView) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    context.source = MGActionButtonSourceReels;
     context.view = verticalUFIView;
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceReels);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceReels);
-    context.mediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKReelsMediaProvider(resolvedContext.view);
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceReels);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceReels);
+    context.mediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGReelsMediaProvider(resolvedContext.view);
     };
-    context.bulkMediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKReelsBulkMediaProvider(resolvedContext.view);
+    context.bulkMediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGReelsBulkMediaProvider(resolvedContext.view);
     };
-    context.currentIndexResolver = ^NSInteger(SPKActionButtonContext *resolvedContext) {
-        return SPKReelsCurrentIndexForContext(resolvedContext.view);
+    context.currentIndexResolver = ^NSInteger(MGActionButtonContext *resolvedContext) {
+        return MGReelsCurrentIndexForContext(resolvedContext.view);
     };
-    context.captionResolver = ^NSString *(SPKActionButtonContext *resolvedContext, id media, NSArray *entries, NSInteger currentIndex) {
-        return SPKReelsCaptionForContext(resolvedContext, media, entries, currentIndex);
+    context.captionResolver = ^NSString *(MGActionButtonContext *resolvedContext, id media, NSArray *entries, NSInteger currentIndex) {
+        return MGReelsCaptionForContext(resolvedContext, media, entries, currentIndex);
     };
-    context.repostHandler = ^BOOL(SPKActionButtonContext *resolvedContext) {
-        return SPKReelsTriggerRepost(resolvedContext);
+    context.repostHandler = ^BOOL(MGActionButtonContext *resolvedContext) {
+        return MGReelsTriggerRepost(resolvedContext);
     };
     return context;
 }
@@ -439,36 +439,36 @@ static SPKActionButtonContext *SPKReelsActionContext(UIView *verticalUFIView) {
 // next full layout pass (cell reuse after a scroll). The button's position is
 // fully determined without the engine, so it is placed by frame instead and the
 // constraint system never sees it.
-static CGRect SPKReelsActionButtonFrame(UIView *host, UIView *verticalUFIView) {
+static CGRect MGReelsActionButtonFrame(UIView *host, UIView *verticalUFIView) {
     CGRect ufiFrame = [host convertRect:verticalUFIView.bounds fromView:verticalUFIView];
     if (CGRectIsEmpty(ufiFrame) && CGRectIsEmpty(verticalUFIView.bounds))
         return CGRectZero;
 
-    CGFloat bottom = CGRectGetMinY(ufiFrame) + kSPKReelsActionButtonBottomOffset;
-    return CGRectMake(CGRectGetMidX(ufiFrame) - kSPKReelsActionButtonSize / 2.0,
-                      bottom - kSPKReelsActionButtonSize,
-                      kSPKReelsActionButtonSize,
-                      kSPKReelsActionButtonSize);
+    CGFloat bottom = CGRectGetMinY(ufiFrame) + kMGReelsActionButtonBottomOffset;
+    return CGRectMake(CGRectGetMidX(ufiFrame) - kMGReelsActionButtonSize / 2.0,
+                      bottom - kMGReelsActionButtonSize,
+                      kMGReelsActionButtonSize,
+                      kMGReelsActionButtonSize);
 }
 
-static void SPKApplyReelsActionButtonFrame(UIButton *button, UIView *host, UIView *verticalUFIView) {
+static void MGApplyReelsActionButtonFrame(UIButton *button, UIView *host, UIView *verticalUFIView) {
     if (!button || !host || !verticalUFIView)
         return;
 
-    CGRect frame = SPKReelsActionButtonFrame(host, verticalUFIView);
+    CGRect frame = MGReelsActionButtonFrame(host, verticalUFIView);
     if (CGRectIsEmpty(frame))
         return;
     if (!CGRectEqualToRect(button.frame, frame))
         button.frame = frame;
 }
 
-static UIButton *SPKReelsHostedActionButton(UIView *verticalUFIView);
+static UIButton *MGReelsHostedActionButton(UIView *verticalUFIView);
 
 // The button used to live in IGSundialViewerControlsOverlayContainerView, the
 // same container whose chrome Instagram measures when it positions the media.
 // Hosting it one level further out, beside the overlay's Metal layer view, keeps
 // it clear of that measurement; it is where Instagram puts its own media buttons.
-static UIView *SPKReelsActionButtonHost(UIView *verticalUFIView) {
+static UIView *MGReelsActionButtonHost(UIView *verticalUFIView) {
     UIView *node = verticalUFIView.superview;
     for (NSInteger depth = 0; node && depth < 4; depth++) {
         if ([NSStringFromClass(node.class) containsString:@"MetalLayerView"] && node.superview)
@@ -485,27 +485,27 @@ static UIView *SPKReelsActionButtonHost(UIView *verticalUFIView) {
 // the engine re-solved against the UFI's new frame in the same pass. This is the
 // frame-based equivalent: reposition from the UFI's own position setters, which
 // also means that inside an animation block the button animates with it.
-static void SPKReelsRepositionActionButton(UIView *verticalUFIView) {
-    UIView *host = SPKReelsActionButtonHost(verticalUFIView);
+static void MGReelsRepositionActionButton(UIView *verticalUFIView) {
+    UIView *host = MGReelsActionButtonHost(verticalUFIView);
     if (!host)
         return;
 
-    UIButton *button = SPKReelsHostedActionButton(verticalUFIView);
+    UIButton *button = MGReelsHostedActionButton(verticalUFIView);
     if (!button)
         return;
 
-    SPKApplyReelsActionButtonFrame(button, host, verticalUFIView);
+    MGApplyReelsActionButtonFrame(button, host, verticalUFIView);
 }
 
-static BOOL SPKReelsActionButtonLayoutIsCurrent(UIButton *button) {
+static BOOL MGReelsActionButtonLayoutIsCurrent(UIButton *button) {
     return [button isKindOfClass:[UIButton class]] && !button.hidden && button.superview != nil;
 }
 
 // MARK: - Visibility
 
-static UIButton *SPKReelsHostedActionButton(UIView *verticalUFIView) {
-    for (UIView *subview in SPKReelsActionButtonHost(verticalUFIView).subviews) {
-        if (subview.tag == kSPKReelsActionButtonTag && [subview isKindOfClass:[UIButton class]])
+static UIButton *MGReelsHostedActionButton(UIView *verticalUFIView) {
+    for (UIView *subview in MGReelsActionButtonHost(verticalUFIView).subviews) {
+        if (subview.tag == kMGReelsActionButtonTag && [subview isKindOfClass:[UIButton class]])
             return (UIButton *)subview;
     }
     return nil;
@@ -517,12 +517,12 @@ static UIButton *SPKReelsHostedActionButton(UIView *verticalUFIView) {
 // controls overlay also fades every subview of its container, ours included, and
 // only restores its own controls; the alpha source makes those writes follow the
 // UFI instead of stranding the button at zero until the next layout pass.
-static void SPKReelsSyncActionButtonVisibility(UIView *verticalUFIView) {
-    UIButton *button = SPKReelsHostedActionButton(verticalUFIView);
+static void MGReelsSyncActionButtonVisibility(UIView *verticalUFIView) {
+    UIButton *button = MGReelsHostedActionButton(verticalUFIView);
     if (!button)
         return;
-    if ([button isKindOfClass:[SPKActionMenuButton class]] && ((SPKActionMenuButton *)button).spk_alphaSource != verticalUFIView)
-        ((SPKActionMenuButton *)button).spk_alphaSource = verticalUFIView;
+    if ([button isKindOfClass:[MGActionMenuButton class]] && ((MGActionMenuButton *)button).mg_alphaSource != verticalUFIView)
+        ((MGActionMenuButton *)button).mg_alphaSource = verticalUFIView;
     CGFloat alpha = verticalUFIView.hidden ? 0.0 : verticalUFIView.alpha;
     if (ABS(button.alpha - alpha) > 0.001)
         button.alpha = alpha;
@@ -535,7 +535,7 @@ static void SPKReelsSyncActionButtonVisibility(UIView *verticalUFIView) {
 // a touch or a cell reuse redrew them. The action button used to set this by
 // living inside the UFI (the icon's ancestor walk reached the UFI layer); now
 // that it lives beside it, set it directly.
-static void SPKEnableReelsUFIEDR(UIView *verticalUFIView) {
+static void MGEnableReelsUFIEDR(UIView *verticalUFIView) {
     CALayer *layer = verticalUFIView.layer;
     SEL getter = NSSelectorFromString(@"wantsExtendedDynamicRangeContent");
     SEL setter = NSSelectorFromString(@"setWantsExtendedDynamicRangeContent:");
@@ -548,7 +548,7 @@ static void SPKEnableReelsUFIEDR(UIView *verticalUFIView) {
 
 // MARK: - Installer (with media-change gate — Layer 1)
 
-void SPKInstallReelsActionButton(UIView *verticalUFIView) {
+void MGInstallReelsActionButton(UIView *verticalUFIView) {
     if (!verticalUFIView)
         return;
 
@@ -557,25 +557,25 @@ void SPKInstallReelsActionButton(UIView *verticalUFIView) {
     // silhouette became an opaque black shape whenever UIKit re-rendered it for
     // the touch highlight and the context-menu morph. The UFI's bounds also do
     // not contain the button, which sits above its top edge.
-    UIView *host = SPKReelsActionButtonHost(verticalUFIView);
+    UIView *host = MGReelsActionButtonHost(verticalUFIView);
     // Older builds hosted the button inside the UFI, and then inside the overlay
     // container. Clear both so a stale one cannot linger beside the new host.
     for (UIView *previousHost in @[ verticalUFIView, verticalUFIView.superview ?: verticalUFIView ]) {
         if (previousHost == host)
             continue;
-        UIView *stale = [previousHost viewWithTag:kSPKReelsActionButtonTag];
+        UIView *stale = [previousHost viewWithTag:kMGReelsActionButtonTag];
         if (stale)
             [stale removeFromSuperview];
     }
 
-    UIButton *button = SPKReelsHostedActionButton(verticalUFIView);
-    if (![SPKUtils getBoolPref:@"reels_action_btn"]) {
+    UIButton *button = MGReelsHostedActionButton(verticalUFIView);
+    if (![MGUtils getBoolPref:@"reels_action_btn"]) {
         [button removeFromSuperview];
         return;
     }
 
-    SPKEnableReelsUFIEDR(verticalUFIView);
-    SPKReelsSyncActionButtonVisibility(verticalUFIView);
+    MGEnableReelsUFIEDR(verticalUFIView);
+    MGReelsSyncActionButtonVisibility(verticalUFIView);
     // Siblings are added and reordered on cell reuse; keep the button on top.
     if (button && host.subviews.lastObject != button)
         [host bringSubviewToFront:button];
@@ -586,95 +586,95 @@ void SPKInstallReelsActionButton(UIView *verticalUFIView) {
     // that change neither the media nor the carousel index, and nothing else
     // repositions the button now that it is placed by frame.
     if (button) {
-        SPKApplyReelsNativeUFIColor(button, SPKReelsNativeUFIColor(verticalUFIView));
-        SPKMirrorReelsUFIShadow(button, verticalUFIView);
-        SPKApplyReelsActionButtonFrame(button, host, verticalUFIView);
+        MGApplyReelsNativeUFIColor(button, MGReelsNativeUFIColor(verticalUFIView));
+        MGMirrorReelsUFIShadow(button, verticalUFIView);
+        MGApplyReelsActionButtonFrame(button, host, verticalUFIView);
     }
 
     // Resolve current media to detect whether we need to reconfigure
-    id currentMedia = SPKReelsMediaProvider(verticalUFIView);
-    NSInteger currentCarouselIdx = SPKReelsCurrentIndexForContext(verticalUFIView);
-    id lastMedia = button ? objc_getAssociatedObject(button, kSPKReelsActionButtonMediaKey) : nil;
-    NSNumber *lastCarouselIdx = button ? objc_getAssociatedObject(button, kSPKReelsActionButtonCarouselIndexKey) : nil;
+    id currentMedia = MGReelsMediaProvider(verticalUFIView);
+    NSInteger currentCarouselIdx = MGReelsCurrentIndexForContext(verticalUFIView);
+    id lastMedia = button ? objc_getAssociatedObject(button, kMGReelsActionButtonMediaKey) : nil;
+    NSNumber *lastCarouselIdx = button ? objc_getAssociatedObject(button, kMGReelsActionButtonCarouselIndexKey) : nil;
 
     BOOL mediaChanged = (lastMedia != currentMedia) ||
                         (lastCarouselIdx && lastCarouselIdx.integerValue != currentCarouselIdx);
 
-    if (SPKReelsActionButtonLayoutIsCurrent(button) && !mediaChanged) {
+    if (MGReelsActionButtonLayoutIsCurrent(button) && !mediaChanged) {
         return;
     }
 
-    button = button ?: SPKActionButtonWithTag(host, kSPKReelsActionButtonTag);
-    SPKReelsSyncActionButtonVisibility(verticalUFIView);
-    SPKConfigureActionButton(button, SPKReelsActionContext(verticalUFIView));
+    button = button ?: MGActionButtonWithTag(host, kMGReelsActionButtonTag);
+    MGReelsSyncActionButtonVisibility(verticalUFIView);
+    MGConfigureActionButton(button, MGReelsActionContext(verticalUFIView));
 
     // Store the resolved media + carousel index for change detection on next call
-    objc_setAssociatedObject(button, kSPKReelsActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kSPKReelsActionButtonCarouselIndexKey, @(currentCarouselIdx), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGReelsActionButtonMediaKey, currentMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGReelsActionButtonCarouselIndexKey, @(currentCarouselIdx), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     if (button.hidden)
         return;
 
     button.translatesAutoresizingMaskIntoConstraints = YES;
     button.autoresizingMask = UIViewAutoresizingNone;
-    SPKApplyReelsActionButtonFrame(button, host, verticalUFIView);
+    MGApplyReelsActionButtonFrame(button, host, verticalUFIView);
 
     [host bringSubviewToFront:button];
-    SPKApplyButtonStyle(button, SPKActionButtonSourceReels);
-    SPKApplyReelsNativeUFIColor(button, SPKReelsNativeUFIColor(verticalUFIView));
-    SPKMirrorReelsUFIShadow(button, verticalUFIView);
+    MGApplyButtonStyle(button, MGActionButtonSourceReels);
+    MGApplyReelsNativeUFIColor(button, MGReelsNativeUFIColor(verticalUFIView));
+    MGMirrorReelsUFIShadow(button, verticalUFIView);
 }
 
-%group SPKReelsActionButtonHooks
+%group MGReelsActionButtonHooks
 
 %hook IGSundialViewerVerticalUFI
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"ReelsActionButton.layoutSubviews");
-    SPKInstallReelsActionButton((UIView *)self);
+    MG_PERF_SCOPE(@"ReelsActionButton.layoutSubviews");
+    MGInstallReelsActionButton((UIView *)self);
 }
 
 - (void)setFrame:(CGRect)frame {
     %orig;
-    SPKReelsRepositionActionButton((UIView *)self);
+    MGReelsRepositionActionButton((UIView *)self);
 }
 
 - (void)setCenter:(CGPoint)center {
     %orig;
-    SPKReelsRepositionActionButton((UIView *)self);
+    MGReelsRepositionActionButton((UIView *)self);
 }
 
 - (void)setAlpha:(CGFloat)alpha {
     %orig;
-    SPKReelsSyncActionButtonVisibility((UIView *)self);
+    MGReelsSyncActionButtonVisibility((UIView *)self);
 }
 
 - (void)setHidden:(BOOL)hidden {
     %orig;
-    SPKReelsSyncActionButtonVisibility((UIView *)self);
+    MGReelsSyncActionButtonVisibility((UIView *)self);
 }
 
 - (void)didMoveToSuperview {
     %orig;
-    SPKReelsSyncActionButtonVisibility((UIView *)self);
+    MGReelsSyncActionButtonVisibility((UIView *)self);
 }
 %end
 
 %end
 
-extern "C" void SPKInstallReelsActionButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"reels_action_btn"])
+extern "C" void MGInstallReelsActionButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"reels_action_btn"])
         return;
 
     // IG 436+ renamed the Reels UFI class to a Swift-mangled symbol; resolve it at
     // runtime and bind the hook group to it. Bail (without burning the once token)
     // if the class isn't registered yet so a later pass can retry.
-    Class ufiClass = SPKReelsVerticalUFIClass();
+    Class ufiClass = MGReelsVerticalUFIClass();
     if (!ufiClass)
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKReelsActionButtonHooks, IGSundialViewerVerticalUFI = ufiClass);
+        %init(MGReelsActionButtonHooks, IGSundialViewerVerticalUFI = ufiClass);
     });
 }

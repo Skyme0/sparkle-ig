@@ -3,24 +3,24 @@
 
 NS_ASSUME_NONNULL_BEGIN
 
-// Point size for icons in Sparkle's own menus.
-FOUNDATION_EXPORT const CGFloat kSPKMenuIconPointSize;
-// Native point size of Instagram's menu glyphs, for rows Sparkle adds to them.
-FOUNDATION_EXPORT const CGFloat kSPKInstagramMenuIconPointSize;
+// Point size for icons in MartyGram's own menus.
+FOUNDATION_EXPORT const CGFloat kMGMenuIconPointSize;
+// Native point size of Instagram's menu glyphs, for rows MartyGram adds to them.
+FOUNDATION_EXPORT const CGFloat kMGInstagramMenuIconPointSize;
 
-typedef NS_ENUM(NSInteger, SPKAssetCatalogSource) {
-    SPKAssetCatalogSourceAutomatic = 0,
-    SPKAssetCatalogSourceFBSharedFramework = 1,
-    SPKAssetCatalogSourceMainApp = 2,
+typedef NS_ENUM(NSInteger, MGAssetCatalogSource) {
+    MGAssetCatalogSourceAutomatic = 0,
+    MGAssetCatalogSourceFBSharedFramework = 1,
+    MGAssetCatalogSourceMainApp = 2,
 };
 
-typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
-    SPKResolvedImageSourceAutomatic = 0,
-    SPKResolvedImageSourceInstagramIcon = 1,
-    SPKResolvedImageSourceSystemSymbol = 2,
+typedef NS_ENUM(NSInteger, MGResolvedImageSource) {
+    MGResolvedImageSourceAutomatic = 0,
+    MGResolvedImageSourceInstagramIcon = 1,
+    MGResolvedImageSourceSystemSymbol = 2,
 };
 
-@interface SPKAssetUtils : NSObject
+@interface MGAssetUtils : NSObject
 
 + (nullable UIImage *)instagramIconNamed:(NSString *)name;
 + (nullable UIImage *)instagramIconNamed:(NSString *)name pointSize:(CGFloat)pointSize;
@@ -28,7 +28,7 @@ typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
 
 + (nullable UIImage *)instagramIconNamed:(NSString *)name
                                pointSize:(CGFloat)pointSize
-                                  source:(SPKAssetCatalogSource)source
+                                  source:(MGAssetCatalogSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 // Icon for a UIMenu / UIAction / UIContextualAction slot. Loads the pristine
@@ -40,8 +40,8 @@ typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
 // AlwaysTemplate image.
 + (nullable UIImage *)menuIconNamed:(NSString *)name;
 
-// menuIconNamed: at an explicit point size. Pass kSPKInstagramMenuIconPointSize
-// for a row Sparkle inserts into one of Instagram's own menus, whose glyphs are
+// menuIconNamed: at an explicit point size. Pass kMGInstagramMenuIconPointSize
+// for a row MartyGram inserts into one of Instagram's own menus, whose glyphs are
 // 24pt: a 22pt row next to them reads as a smaller, foreign icon.
 + (nullable UIImage *)menuIconNamed:(NSString *)name pointSize:(CGFloat)pointSize;
 
@@ -59,14 +59,14 @@ typedef NS_ENUM(NSInteger, SPKResolvedImageSource) {
 + (nullable UIImage *)resolvedImageNamed:(NSString *)name
                                pointSize:(CGFloat)pointSize
                                   weight:(UIImageSymbolWeight)weight
-                                  source:(SPKResolvedImageSource)source
+                                  source:(MGResolvedImageSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 + (nullable UIImage *)resolvedImageNamed:(nullable NSString *)name
                       fallbackSystemName:(nullable NSString *)fallbackSystemName
                                pointSize:(CGFloat)pointSize
                                   weight:(UIImageSymbolWeight)weight
-                                  source:(SPKResolvedImageSource)source
+                                  source:(MGResolvedImageSource)source
                            renderingMode:(UIImageRenderingMode)renderingMode;
 
 // Resolves a name (shorthand alias like "carousel"/"action", or a raw

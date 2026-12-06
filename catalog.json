@@ -5,7 +5,7 @@
       "code": "ar",
       "name": "Arabic",
       "endonym": "العربية",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-ar.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-ar.zip",
       "sha256": "a119b1451db130561394cc5be058ed038c0d8dae587f59541f348166ad38510f",
       "bytes": 66319,
       "coverage": 98
@@ -14,7 +14,7 @@
       "code": "de",
       "name": "German",
       "endonym": "Deutsch",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-de.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-de.zip",
       "sha256": "cd98ac1d61ad026723a82fc607ca3b204268064520dc2c5fccdca06e2804b592",
       "bytes": 65044,
       "coverage": 98
@@ -23,7 +23,7 @@
       "code": "el",
       "name": "Greek",
       "endonym": "Ελληνικά",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-el.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-el.zip",
       "sha256": "18cb7126dd2c3dc5ee7317d735b7cf81606a989d8a2ae8235f068d04c6e1badd",
       "bytes": 77429,
       "coverage": 98
@@ -32,7 +32,7 @@
       "code": "es-419",
       "name": "Spanish (Latin America)",
       "endonym": "Español (Latinoamérica)",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-es-419.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-es-419.zip",
       "sha256": "9d13c149a6d78d35fa78304dce0f27f8472a6e03fd373977b743c74be153ee62",
       "bytes": 63046,
       "coverage": 98
@@ -41,7 +41,7 @@
       "code": "es-ES",
       "name": "Spanish",
       "endonym": "Español",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-es-ES.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-es-ES.zip",
       "sha256": "d0de8c4ac489cef4dfa2cffa72c5afb9a0c205cb557dd5b792bcce7f20e9156b",
       "bytes": 63039,
       "coverage": 98
@@ -50,7 +50,7 @@
       "code": "fa",
       "name": "Persian",
       "endonym": "فارسی",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-fa.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-fa.zip",
       "sha256": "838880a5d9e81906afdb9d39942505ba7b82bd2350d8b8bb21166d2a86a6ae7d",
       "bytes": 67248,
       "coverage": 98
@@ -59,7 +59,7 @@
       "code": "fil",
       "name": "Filipino",
       "endonym": "Filipino",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-fil.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-fil.zip",
       "sha256": "57ace5e5f3f46ffbec7d022a7fe82eafad4aad0001891c45617ad39c46b8ae96",
       "bytes": 63479,
       "coverage": 98
@@ -68,7 +68,7 @@
       "code": "fr",
       "name": "French",
       "endonym": "Français",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-fr.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-fr.zip",
       "sha256": "893b15a94298c5f502a92636d38cec86180b89dc091209389c6b97e262988dd2",
       "bytes": 64837,
       "coverage": 98
@@ -77,7 +77,7 @@
       "code": "gsw-BE",
       "name": "Swiss German (Bern)",
       "endonym": "Bärndütsch",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-gsw-BE.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-gsw-BE.zip",
       "sha256": "a9edd32dc991d340df3653c38cca767dbe02cccfb157d99591566cfd10ebf889",
       "bytes": 64411,
       "coverage": 98
@@ -86,7 +86,7 @@
       "code": "hi",
       "name": "Hindi",
       "endonym": "हिन्दी",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-hi.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-hi.zip",
       "sha256": "d98da38067e1b567a7a9ae8356e832cbe2d64599039dea04980ec3120ad69d1e",
       "bytes": 73801,
       "coverage": 98
@@ -95,7 +95,7 @@
       "code": "id",
       "name": "Indonesian",
       "endonym": "Bahasa Indonesia",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-id.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-id.zip",
       "sha256": "ede3e30b40c4db74cc5f5f3b4aed32aa2ac9d2f1bda92046128221694549ab78",
       "bytes": 59377,
       "coverage": 98
@@ -104,7 +104,7 @@
       "code": "it",
       "name": "Italian",
       "endonym": "Italiano",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-it.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-it.zip",
       "sha256": "c5ebbabf030467507e7794709c3fb2e0697ce9fb9339f1e38b0b5bd4dc548594",
       "bytes": 62961,
       "coverage": 98
@@ -113,7 +113,7 @@
       "code": "ko",
       "name": "Korean",
       "endonym": "한국어",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-ko.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-ko.zip",
       "sha256": "9f8225691e42d20496acde43086e2ab4e3696b88ceced76c98922ae6f307889f",
       "bytes": 61803,
       "coverage": 98
@@ -122,7 +122,7 @@
       "code": "lt",
       "name": "Lithuanian",
       "endonym": "Lietuvių",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-lt.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-lt.zip",
       "sha256": "53f7a5a5ab605671aace4288ce0aae1f4a99df74260f8907f49734ff0d0288a1",
       "bytes": 64226,
       "coverage": 98
@@ -131,7 +131,7 @@
       "code": "pt-BR",
       "name": "Portuguese (Brazil)",
       "endonym": "Português (Brasil)",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-pt-BR.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-pt-BR.zip",
       "sha256": "0b5fbb0b84b1db9979fe276a72e948fdb75d6a80980df4a9fe3d8506d7be6b6d",
       "bytes": 63250,
       "coverage": 98
@@ -140,7 +140,7 @@
       "code": "ro",
       "name": "Romanian",
       "endonym": "Română",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-ro.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-ro.zip",
       "sha256": "5be703b9ac0376848107fd84083057363633fd10cf37475a79557a38ee3165a8",
       "bytes": 64481,
       "coverage": 98
@@ -149,7 +149,7 @@
       "code": "ru",
       "name": "Russian",
       "endonym": "Русский",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-ru.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-ru.zip",
       "sha256": "3d8b2a969da4db53e04d092818947cba50543e784d6cf1648471f3b4e2584667",
       "bytes": 72877,
       "coverage": 98
@@ -158,7 +158,7 @@
       "code": "th",
       "name": "Thai",
       "endonym": "ไทย",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-th.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-th.zip",
       "sha256": "7a3141c0f78f571b6493b7ac53c89444c7e13bd31a953245c4d6dd02f6c05080",
       "bytes": 68596,
       "coverage": 98
@@ -167,7 +167,7 @@
       "code": "tr",
       "name": "Turkish",
       "endonym": "Türkçe",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-tr.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-tr.zip",
       "sha256": "dcbc5d1d581f9a64826584d6035cfce39b4c7dc604da655eaa054a9d10e160fd",
       "bytes": 63264,
       "coverage": 98
@@ -176,7 +176,7 @@
       "code": "uk",
       "name": "Ukrainian",
       "endonym": "Українська",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-uk.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-uk.zip",
       "sha256": "a42d397b34bcf2f58013e54fc08e8dd693d7283dd8d3463ca3e8c552e8b51cea",
       "bytes": 72735,
       "coverage": 98
@@ -185,7 +185,7 @@
       "code": "vi",
       "name": "Vietnamese",
       "endonym": "Tiếng Việt",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-vi.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-vi.zip",
       "sha256": "73c94fff9df66e2374f722beb832ebc8848a0625ad5ec9164952c33c5844c0ac",
       "bytes": 62626,
       "coverage": 98
@@ -194,7 +194,7 @@
       "code": "zh-Hans",
       "name": "Chinese (Simplified)",
       "endonym": "简体中文",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-zh-Hans.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-zh-Hans.zip",
       "sha256": "789354bd6ebd243a6dd03c0277670ee1859c2d440ec464bb64d13590baebdf1e",
       "bytes": 60824,
       "coverage": 98
@@ -203,7 +203,7 @@
       "code": "zh-Hant",
       "name": "Chinese (Traditional)",
       "endonym": "繁體中文",
-      "url": "https://github.com/efibalogh/sparkle-ig/releases/download/v1.7.0/Sparkle-zh-Hant.zip",
+      "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.7.0/MartyGram-zh-Hant.zip",
       "sha256": "022c4ae43a40fa8d3a5b97c2e84c04c1616843b818e50c0cc100f7b1771d4710",
       "bytes": 61281,
       "coverage": 98

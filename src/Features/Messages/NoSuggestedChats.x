@@ -2,14 +2,14 @@
 #import "../../Utils.h"
 
 // Channels dms tab (header)
-%group SPKNoSuggestedChatsHooks
+%group MGNoSuggestedChatsHooks
 
 %hook IGDirectInboxHeaderSectionController
 - (id)viewModel {
     if ([[%orig title] isEqualToString:@"Suggested"]) {
 
-        if ([SPKUtils getBoolPref:@"msgs_hide_suggested_chats"]) {
-            SPKLog(@"General", @"[Sparkle] Hiding suggested chats (header: channels tab)");
+        if ([MGUtils getBoolPref:@"msgs_hide_suggested_chats"]) {
+            MGLog(@"General", @"[MartyGram] Hiding suggested chats (header: channels tab)");
 
             return nil;
         }
@@ -21,13 +21,13 @@
 
 %end
 
-void SPKInstallNoSuggestedChatsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"msgs_hide_suggested_chats"])
+void MGInstallNoSuggestedChatsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"msgs_hide_suggested_chats"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKNoSuggestedChatsHooks,
-                       IGDirectInboxHeaderSectionController = SPKResolveIGClass(@"IGDirectInboxViewControllerSwift.IGDirectInboxHeaderSectionController", @"IGDirectInboxHeaderSectionController"));
+        %init(MGNoSuggestedChatsHooks,
+                       IGDirectInboxHeaderSectionController = MGResolveIGClass(@"IGDirectInboxViewControllerSwift.IGDirectInboxHeaderSectionController", @"IGDirectInboxHeaderSectionController"));
     });
 }

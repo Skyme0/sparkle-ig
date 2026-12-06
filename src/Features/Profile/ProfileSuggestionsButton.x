@@ -13,33 +13,33 @@
 // Hide Profile Suggestions keeps the panel closed until that button is tapped.
 // With the button off as well, action 3 is removed so nothing is left behind.
 
-static NSString *const kSPKProfileSuggestionsButtonKey = @"profile_force_suggestions_button";
-static NSString *const kSPKProfileSuggestionsHideKey = @"general_hide_suggested_users_profile";
+static NSString *const kMGProfileSuggestionsButtonKey = @"profile_force_suggestions_button";
+static NSString *const kMGProfileSuggestionsHideKey = @"general_hide_suggested_users_profile";
 
 // A tap on the button arrives as a toggle request right after it; anything older
 // is Instagram expanding on its own, for example after a follow.
-static const CFTimeInterval kSPKProfileSuggestionsTapWindow = 1.5;
+static const CFTimeInterval kMGProfileSuggestionsTapWindow = 1.5;
 
-static CFTimeInterval sSPKLastSuggestionsTap = 0;
-static const void *kSPKProfileSuggestionsRevealedKey = &kSPKProfileSuggestionsRevealedKey;
-static const void *kSPKProfileSuggestionsPanelVisibleKey = &kSPKProfileSuggestionsPanelVisibleKey;
-static const void *kSPKProfileSuggestionsDismissedKey = &kSPKProfileSuggestionsDismissedKey;
-static const void *kSPKProfileSuggestionsAdapterKey = &kSPKProfileSuggestionsAdapterKey;
-static __weak UIView *sSPKLastTappedSuggestionsHeader;
+static CFTimeInterval sMGLastSuggestionsTap = 0;
+static const void *kMGProfileSuggestionsRevealedKey = &kMGProfileSuggestionsRevealedKey;
+static const void *kMGProfileSuggestionsPanelVisibleKey = &kMGProfileSuggestionsPanelVisibleKey;
+static const void *kMGProfileSuggestionsDismissedKey = &kMGProfileSuggestionsDismissedKey;
+static const void *kMGProfileSuggestionsAdapterKey = &kMGProfileSuggestionsAdapterKey;
+static __weak UIView *sMGLastTappedSuggestionsHeader;
 
-static BOOL SPKProfileSuggestionsButtonEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKProfileSuggestionsButtonKey];
+static BOOL MGProfileSuggestionsButtonEnabled(void) {
+    return [MGUtils getBoolPref:kMGProfileSuggestionsButtonKey];
 }
 
-static BOOL SPKProfileSuggestionsHidden(void) {
-    return [SPKUtils getBoolPref:kSPKProfileSuggestionsHideKey];
+static BOOL MGProfileSuggestionsHidden(void) {
+    return [MGUtils getBoolPref:kMGProfileSuggestionsHideKey];
 }
 
-static BOOL SPKProfileSuggestionsRecentTap(void) {
-    return sSPKLastSuggestionsTap > 0 && CACurrentMediaTime() - sSPKLastSuggestionsTap < kSPKProfileSuggestionsTapWindow;
+static BOOL MGProfileSuggestionsRecentTap(void) {
+    return sMGLastSuggestionsTap > 0 && CACurrentMediaTime() - sMGLastSuggestionsTap < kMGProfileSuggestionsTapWindow;
 }
 
-static BOOL SPKProfileSuggestionsActionBarSelected(id view) {
+static BOOL MGProfileSuggestionsActionBarSelected(id view) {
     @try {
         return [[view valueForKey:@"chainingSelected"] boolValue];
     } @catch (__unused NSException *exception) {
@@ -49,8 +49,8 @@ static BOOL SPKProfileSuggestionsActionBarSelected(id view) {
 
 // The chaining model carries no usable profile identity, so the revealed state
 // lives on the profile header view that hosts both the button and the panel.
-static UIView *SPKProfileSuggestionsHeaderForView(UIView *view) {
-    Class headerClass = SPKResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView");
+static UIView *MGProfileSuggestionsHeaderForView(UIView *view) {
+    Class headerClass = MGResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView");
     for (UIView *candidate = view; candidate; candidate = candidate.superview) {
         if (headerClass && [candidate isKindOfClass:headerClass])
             return candidate;
@@ -60,62 +60,62 @@ static UIView *SPKProfileSuggestionsHeaderForView(UIView *view) {
 
 // Opening marks the header as revealed; closing clears it, so a later automatic
 // expansion on the same profile is collapsed again.
-static void SPKProfileSuggestionsRecordTap(id view) {
-    UIView *header = [view isKindOfClass:[UIView class]] ? SPKProfileSuggestionsHeaderForView(view) : nil;
+static void MGProfileSuggestionsRecordTap(id view) {
+    UIView *header = [view isKindOfClass:[UIView class]] ? MGProfileSuggestionsHeaderForView(view) : nil;
     // Instagram can open the panel before an added button exists, leaving the
     // button unselected over an open panel, so its tap would ask to open again.
     // Mark it selected first so the tap closes the panel instead.
-    BOOL panelVisible = header && [objc_getAssociatedObject(header, kSPKProfileSuggestionsPanelVisibleKey) boolValue];
-    if (panelVisible && !SPKProfileSuggestionsActionBarSelected(view)) {
+    BOOL panelVisible = header && [objc_getAssociatedObject(header, kMGProfileSuggestionsPanelVisibleKey) boolValue];
+    if (panelVisible && !MGProfileSuggestionsActionBarSelected(view)) {
         @try {
             [view setValue:@YES forKey:@"chainingSelected"];
         } @catch (__unused NSException *exception) {
         }
     }
-    BOOL closing = SPKProfileSuggestionsActionBarSelected(view);
-    sSPKLastSuggestionsTap = closing ? 0 : CACurrentMediaTime();
-    sSPKLastTappedSuggestionsHeader = header;
+    BOOL closing = MGProfileSuggestionsActionBarSelected(view);
+    sMGLastSuggestionsTap = closing ? 0 : CACurrentMediaTime();
+    sMGLastTappedSuggestionsHeader = header;
     if (header) {
-        objc_setAssociatedObject(header, kSPKProfileSuggestionsRevealedKey, closing ? nil : @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(header, kMGProfileSuggestionsRevealedKey, closing ? nil : @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (!closing)
-            objc_setAssociatedObject(header, kSPKProfileSuggestionsDismissedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(header, kMGProfileSuggestionsDismissedKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
 // Instagram only closes a panel it opened through its own toggle. A panel that
 // arrived already expanded ignores the close request, so it is removed here.
-static void SPKProfileSuggestionsDismissPanel(UIView *header) {
-    if (!header || ![objc_getAssociatedObject(header, kSPKProfileSuggestionsPanelVisibleKey) boolValue])
+static void MGProfileSuggestionsDismissPanel(UIView *header) {
+    if (!header || ![objc_getAssociatedObject(header, kMGProfileSuggestionsPanelVisibleKey) boolValue])
         return;
-    objc_setAssociatedObject(header, kSPKProfileSuggestionsDismissedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    id adapter = objc_getAssociatedObject(header, kSPKProfileSuggestionsAdapterKey);
+    objc_setAssociatedObject(header, kMGProfileSuggestionsDismissedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    id adapter = objc_getAssociatedObject(header, kMGProfileSuggestionsAdapterKey);
     if ([adapter respondsToSelector:@selector(performUpdatesAnimated:completion:)])
         ((void (*)(id, SEL, BOOL, id))objc_msgSend)(adapter, @selector(performUpdatesAnimated:completion:), NO, nil);
 }
 
 // Called from the profile header filter, which is where the panel is actually
 // kept closed: Instagram builds the chaining model whenever it decides to expand.
-FOUNDATION_EXPORT BOOL SPKProfileSuggestionsShouldDropChainingModel(id header, id model) {
-    if (!SPKProfileSuggestionsHidden())
+FOUNDATION_EXPORT BOOL MGProfileSuggestionsShouldDropChainingModel(id header, id model) {
+    if (!MGProfileSuggestionsHidden())
         return NO;
-    if (!SPKProfileSuggestionsButtonEnabled())
+    if (!MGProfileSuggestionsButtonEnabled())
         return YES;
 
     // Only suggestions opened from the button survive; Instagram's own expansion
     // does not always mark the model as auto-expanded.
-    BOOL revealed = header && [objc_getAssociatedObject(header, kSPKProfileSuggestionsRevealedKey) boolValue];
-    return !revealed && !SPKProfileSuggestionsRecentTap();
+    BOOL revealed = header && [objc_getAssociatedObject(header, kMGProfileSuggestionsRevealedKey) boolValue];
+    return !revealed && !MGProfileSuggestionsRecentTap();
 }
 
 #pragma mark - Panel tracking
 
 static void (*orig_ActionBarController_setChainingSelected)(id, SEL, BOOL, id, long long);
 
-static UIView *SPKProfileSuggestionsFindActionBar(UIView *root, Class actionBarClass) {
+static UIView *MGProfileSuggestionsFindActionBar(UIView *root, Class actionBarClass) {
     if ([root isKindOfClass:actionBarClass])
         return root;
     for (UIView *subview in root.subviews) {
-        UIView *found = SPKProfileSuggestionsFindActionBar(subview, actionBarClass);
+        UIView *found = MGProfileSuggestionsFindActionBar(subview, actionBarClass);
         if (found)
             return found;
     }
@@ -125,21 +125,21 @@ static UIView *SPKProfileSuggestionsFindActionBar(UIView *root, Class actionBarC
 // A panel that arrives already expanded leaves the button unselected, so its icon
 // stays outlined. Select it to match what is on screen. The action bar cell can
 // be laid out after the header objects, so one late retry covers that.
-static void SPKProfileSuggestionsSyncButton(UIView *header, NSInteger attempt) {
-    Class actionBarClass = SPKResolveIGClass(@"IGProfileActionBar.IGProfileActionBarView", @"IGProfileActionBarView");
-    if (!header || !actionBarClass || ![objc_getAssociatedObject(header, kSPKProfileSuggestionsPanelVisibleKey) boolValue])
+static void MGProfileSuggestionsSyncButton(UIView *header, NSInteger attempt) {
+    Class actionBarClass = MGResolveIGClass(@"IGProfileActionBar.IGProfileActionBarView", @"IGProfileActionBarView");
+    if (!header || !actionBarClass || ![objc_getAssociatedObject(header, kMGProfileSuggestionsPanelVisibleKey) boolValue])
         return;
-    UIView *actionBar = SPKProfileSuggestionsFindActionBar(header, actionBarClass);
+    UIView *actionBar = MGProfileSuggestionsFindActionBar(header, actionBarClass);
     if (!actionBar) {
         if (attempt == 0) {
             __weak UIView *weakHeader = header;
             dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.3 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-                SPKProfileSuggestionsSyncButton(weakHeader, 1);
+                MGProfileSuggestionsSyncButton(weakHeader, 1);
             });
         }
         return;
     }
-    if (SPKProfileSuggestionsActionBarSelected(actionBar))
+    if (MGProfileSuggestionsActionBarSelected(actionBar))
         return;
     // The icon only follows the controller's selection path; setting the view's
     // property stores the state without redrawing it.
@@ -158,9 +158,9 @@ static id (*orig_ProfileHeader_objectsForListAdapter)(id, SEL, id);
 static id hook_ProfileHeader_objectsForListAdapter(id self, SEL _cmd, id adapter) {
     id objects = orig_ProfileHeader_objectsForListAdapter(self, _cmd, adapter);
     if (adapter)
-        objc_setAssociatedObject(self, kSPKProfileSuggestionsAdapterKey, adapter, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self, kMGProfileSuggestionsAdapterKey, adapter, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     Class chainingClass = objc_getClass("IGProfileChainingModel");
-    BOOL dismissed = [objc_getAssociatedObject(self, kSPKProfileSuggestionsDismissedKey) boolValue];
+    BOOL dismissed = [objc_getAssociatedObject(self, kMGProfileSuggestionsDismissedKey) boolValue];
     BOOL visible = NO;
     if (chainingClass && [objects isKindOfClass:[NSArray class]]) {
         NSMutableArray *kept = dismissed ? [NSMutableArray arrayWithCapacity:[objects count]] : nil;
@@ -175,12 +175,12 @@ static id hook_ProfileHeader_objectsForListAdapter(id self, SEL _cmd, id adapter
         if (dismissed)
             objects = [kept copy];
     }
-    BOOL wasVisible = [objc_getAssociatedObject(self, kSPKProfileSuggestionsPanelVisibleKey) boolValue];
-    objc_setAssociatedObject(self, kSPKProfileSuggestionsPanelVisibleKey, visible ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    BOOL wasVisible = [objc_getAssociatedObject(self, kMGProfileSuggestionsPanelVisibleKey) boolValue];
+    objc_setAssociatedObject(self, kMGProfileSuggestionsPanelVisibleKey, visible ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (visible && !wasVisible && [self isKindOfClass:[UIView class]]) {
         __weak UIView *weakHeader = self;
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKProfileSuggestionsSyncButton(weakHeader, 0);
+            MGProfileSuggestionsSyncButton(weakHeader, 0);
         });
     }
     return objects;
@@ -194,9 +194,9 @@ static id hook_ProfileHeader_objectsForListAdapter(id self, SEL _cmd, id adapter
 static id (*orig_IGBaseUser_hasChaining)(id, SEL);
 static id hook_IGBaseUser_hasChaining(id self, SEL _cmd) {
     id original = orig_IGBaseUser_hasChaining(self, _cmd);
-    if (SPKProfileSuggestionsButtonEnabled())
+    if (MGProfileSuggestionsButtonEnabled())
         return @YES;
-    if (SPKProfileSuggestionsHidden())
+    if (MGProfileSuggestionsHidden())
         return @NO;
     return original;
 }
@@ -204,7 +204,7 @@ static id hook_IGBaseUser_hasChaining(id self, SEL _cmd) {
 static id (*orig_IGBaseUser_autoExpandChaining)(id, SEL);
 static id hook_IGBaseUser_autoExpandChaining(id self, SEL _cmd) {
     id original = orig_IGBaseUser_autoExpandChaining(self, _cmd);
-    if (SPKProfileSuggestionsHidden() && [original respondsToSelector:@selector(boolValue)] && [original boolValue])
+    if (MGProfileSuggestionsHidden() && [original respondsToSelector:@selector(boolValue)] && [original boolValue])
         return @NO;
     return original;
 }
@@ -213,21 +213,21 @@ static id hook_IGBaseUser_autoExpandChaining(id self, SEL _cmd) {
 
 static void (*orig_ActionBarView_didTapSuggestedUsers)(id, SEL);
 static void hook_ActionBarView_didTapSuggestedUsers(id self, SEL _cmd) {
-    SPKProfileSuggestionsRecordTap(self);
+    MGProfileSuggestionsRecordTap(self);
     orig_ActionBarView_didTapSuggestedUsers(self, _cmd);
 }
 
 static void (*orig_ActionBarView_didTapSuggestedUsersLegacy)(id, SEL, id);
 static void hook_ActionBarView_didTapSuggestedUsersLegacy(id self, SEL _cmd, id sender) {
-    SPKProfileSuggestionsRecordTap(self);
+    MGProfileSuggestionsRecordTap(self);
     orig_ActionBarView_didTapSuggestedUsersLegacy(self, _cmd, sender);
 }
 
 #pragma mark - Expansion requests
 
 static void hook_ActionBarController_setChainingSelected(id self, SEL _cmd, BOOL selected, id view, long long action) {
-    if (selected && SPKProfileSuggestionsHidden() && !SPKProfileSuggestionsRecentTap()) {
-        SPKLog(@"ProfileSuggestions", @"Blocked automatic chaining select (action %lld)", action);
+    if (selected && MGProfileSuggestionsHidden() && !MGProfileSuggestionsRecentTap()) {
+        MGLog(@"ProfileSuggestions", @"Blocked automatic chaining select (action %lld)", action);
         return;
     }
     orig_ActionBarController_setChainingSelected(self, _cmd, selected, view, action);
@@ -235,46 +235,46 @@ static void hook_ActionBarController_setChainingSelected(id self, SEL _cmd, BOOL
 
 static void (*orig_ProfileVC_wantsToggleUserChaining)(id, SEL, id, BOOL, long long);
 static void hook_ProfileVC_wantsToggleUserChaining(id self, SEL _cmd, id controller, BOOL chaining, long long action) {
-    if (chaining && SPKProfileSuggestionsHidden() && !SPKProfileSuggestionsRecentTap()) {
-        SPKLog(@"ProfileSuggestions", @"Blocked automatic chaining expand (action %lld)", action);
+    if (chaining && MGProfileSuggestionsHidden() && !MGProfileSuggestionsRecentTap()) {
+        MGLog(@"ProfileSuggestions", @"Blocked automatic chaining expand (action %lld)", action);
         return;
     }
     orig_ProfileVC_wantsToggleUserChaining(self, _cmd, controller, chaining, action);
-    if (!chaining && SPKProfileSuggestionsRecentTap() == NO) {
-        UIView *header = sSPKLastTappedSuggestionsHeader;
+    if (!chaining && MGProfileSuggestionsRecentTap() == NO) {
+        UIView *header = sMGLastTappedSuggestionsHeader;
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKProfileSuggestionsDismissPanel(header);
+            MGProfileSuggestionsDismissPanel(header);
         });
     }
 }
 
 #pragma mark - Action bar
 
-static NSNumber *SPKProfileSuggestionsAction(void) {
+static NSNumber *MGProfileSuggestionsAction(void) {
     return @3;
 }
 
-static NSOrderedSet *SPKProfileSuggestionsWithoutAction(NSOrderedSet *set) {
-    if (![set isKindOfClass:[NSOrderedSet class]] || ![set containsObject:SPKProfileSuggestionsAction()])
+static NSOrderedSet *MGProfileSuggestionsWithoutAction(NSOrderedSet *set) {
+    if (![set isKindOfClass:[NSOrderedSet class]] || ![set containsObject:MGProfileSuggestionsAction()])
         return set;
     NSMutableOrderedSet *copy = [set mutableCopy];
-    [copy removeObject:SPKProfileSuggestionsAction()];
+    [copy removeObject:MGProfileSuggestionsAction()];
     return [copy copy];
 }
 
-static NSOrderedSet *SPKProfileSuggestionsWithAction(NSOrderedSet *set) {
-    if (![set isKindOfClass:[NSOrderedSet class]] || [set containsObject:SPKProfileSuggestionsAction()])
+static NSOrderedSet *MGProfileSuggestionsWithAction(NSOrderedSet *set) {
+    if (![set isKindOfClass:[NSOrderedSet class]] || [set containsObject:MGProfileSuggestionsAction()])
         return set;
     NSMutableOrderedSet *copy = [set mutableCopy];
-    [copy addObject:SPKProfileSuggestionsAction()];
+    [copy addObject:MGProfileSuggestionsAction()];
     return [copy copy];
 }
 
 // Rewrites the action bar inputs in place. Instagram lays the suggestions button
 // out as a trailing icon, so it is appended to the last row.
-static void SPKProfileSuggestionsAdjustActions(id *rows, id *all, id *overflow, id user) {
-    BOOL show = SPKProfileSuggestionsButtonEnabled();
-    BOOL removeAll = !show && SPKProfileSuggestionsHidden();
+static void MGProfileSuggestionsAdjustActions(id *rows, id *all, id *overflow, id user) {
+    BOOL show = MGProfileSuggestionsButtonEnabled();
+    BOOL removeAll = !show && MGProfileSuggestionsHidden();
     if (!show && !removeAll)
         return;
     if (![*rows isKindOfClass:[NSArray class]] || ![*all isKindOfClass:[NSOrderedSet class]])
@@ -283,71 +283,71 @@ static void SPKProfileSuggestionsAdjustActions(id *rows, id *all, id *overflow, 
     if (removeAll) {
         NSMutableArray *newRows = [NSMutableArray arrayWithCapacity:[*rows count]];
         for (id row in *rows)
-            [newRows addObject:SPKProfileSuggestionsWithoutAction(row)];
+            [newRows addObject:MGProfileSuggestionsWithoutAction(row)];
         *rows = [newRows copy];
-        *all = SPKProfileSuggestionsWithoutAction(*all);
-        *overflow = SPKProfileSuggestionsWithoutAction(*overflow);
+        *all = MGProfileSuggestionsWithoutAction(*all);
+        *overflow = MGProfileSuggestionsWithoutAction(*overflow);
         return;
     }
 
-    if ([*all containsObject:SPKProfileSuggestionsAction()] || [*overflow containsObject:SPKProfileSuggestionsAction()])
+    if ([*all containsObject:MGProfileSuggestionsAction()] || [*overflow containsObject:MGProfileSuggestionsAction()])
         return;
     if (![*rows count])
         return;
     NSMutableArray *newRows = [*rows mutableCopy];
-    newRows[newRows.count - 1] = SPKProfileSuggestionsWithAction(newRows.lastObject);
+    newRows[newRows.count - 1] = MGProfileSuggestionsWithAction(newRows.lastObject);
     *rows = [newRows copy];
-    *all = SPKProfileSuggestionsWithAction(*all);
+    *all = MGProfileSuggestionsWithAction(*all);
 }
 
 static id (*orig_ABVM_init454)(id, SEL, id, id, id, id, id, id, id, id, id, id, id, BOOL);
 static id hook_ABVM_init454(id self, SEL _cmd, id ident, id rows, id all, id overflow, id badges, id biz, id bizOverflow, id contact, id user, id sponsored, id color, BOOL tools) {
-    SPKProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
+    MGProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
     return orig_ABVM_init454(self, _cmd, ident, rows, all, overflow, badges, biz, bizOverflow, contact, user, sponsored, color, tools);
 }
 
 static id (*orig_ABVM_init453)(id, SEL, id, id, id, id, id, id, id, id, id, id, id, long long);
 static id hook_ABVM_init453(id self, SEL _cmd, id ident, id rows, id all, id overflow, id badges, id biz, id bizOverflow, id contact, id user, id sponsored, id color, long long variant) {
-    SPKProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
+    MGProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
     return orig_ABVM_init453(self, _cmd, ident, rows, all, overflow, badges, biz, bizOverflow, contact, user, sponsored, color, variant);
 }
 
 static id (*orig_ABVM_init410)(id, SEL, id, id, id, id, id, id, id, id, id, id, id, id);
 static id hook_ABVM_init410(id self, SEL _cmd, id ident, id rows, id all, id overflow, id badges, id biz, id bizOverflow, id contact, id user, id fanClubText, id sponsored, id color) {
-    SPKProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
+    MGProfileSuggestionsAdjustActions(&rows, &all, &overflow, user);
     return orig_ABVM_init410(self, _cmd, ident, rows, all, overflow, badges, biz, bizOverflow, contact, user, fanClubText, sponsored, color);
 }
 
 #pragma mark - Install
 
-static void SPKProfileSuggestionsHook(Class cls, SEL selector, IMP replacement, IMP *original) {
+static void MGProfileSuggestionsHook(Class cls, SEL selector, IMP replacement, IMP *original) {
     if (!cls || !class_getInstanceMethod(cls, selector)) {
-        SPKLog(@"ProfileSuggestions", @"Missing -[%@ %@]", cls ? NSStringFromClass(cls) : @"(nil)", NSStringFromSelector(selector));
+        MGLog(@"ProfileSuggestions", @"Missing -[%@ %@]", cls ? NSStringFromClass(cls) : @"(nil)", NSStringFromSelector(selector));
         return;
     }
     MSHookMessageEx(cls, selector, replacement, original);
 }
 
-void SPKInstallProfileSuggestionsButtonHooksIfEnabled(void) {
-    if (!SPKProfileSuggestionsButtonEnabled() && !SPKProfileSuggestionsHidden())
+void MGInstallProfileSuggestionsButtonHooksIfEnabled(void) {
+    if (!MGProfileSuggestionsButtonEnabled() && !MGProfileSuggestionsHidden())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKProfileSuggestionsHook(objc_getClass("IGBaseUser"), @selector(hasChaining), (IMP)hook_IGBaseUser_hasChaining, (IMP *)&orig_IGBaseUser_hasChaining);
-        SPKProfileSuggestionsHook(objc_getClass("IGBaseUser"), @selector(autoExpandChaining), (IMP)hook_IGBaseUser_autoExpandChaining, (IMP *)&orig_IGBaseUser_autoExpandChaining);
+        MGProfileSuggestionsHook(objc_getClass("IGBaseUser"), @selector(hasChaining), (IMP)hook_IGBaseUser_hasChaining, (IMP *)&orig_IGBaseUser_hasChaining);
+        MGProfileSuggestionsHook(objc_getClass("IGBaseUser"), @selector(autoExpandChaining), (IMP)hook_IGBaseUser_autoExpandChaining, (IMP *)&orig_IGBaseUser_autoExpandChaining);
 
-        SPKProfileSuggestionsHook(SPKResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView"), @selector(objectsForListAdapter:),
+        MGProfileSuggestionsHook(MGResolveIGClass(@"IGProfileHeader.IGProfileHeaderView", @"IGProfileHeaderView"), @selector(objectsForListAdapter:),
                                   (IMP)hook_ProfileHeader_objectsForListAdapter, (IMP *)&orig_ProfileHeader_objectsForListAdapter);
 
-        Class actionBarView = SPKResolveIGClass(@"IGProfileActionBar.IGProfileActionBarView", @"IGProfileActionBarView");
+        Class actionBarView = MGResolveIGClass(@"IGProfileActionBar.IGProfileActionBarView", @"IGProfileActionBarView");
         if (class_getInstanceMethod(actionBarView, @selector(didTapSuggestedUsers)))
-            SPKProfileSuggestionsHook(actionBarView, @selector(didTapSuggestedUsers), (IMP)hook_ActionBarView_didTapSuggestedUsers, (IMP *)&orig_ActionBarView_didTapSuggestedUsers);
+            MGProfileSuggestionsHook(actionBarView, @selector(didTapSuggestedUsers), (IMP)hook_ActionBarView_didTapSuggestedUsers, (IMP *)&orig_ActionBarView_didTapSuggestedUsers);
         else
-            SPKProfileSuggestionsHook(actionBarView, @selector(_didTapSuggestedUsers:), (IMP)hook_ActionBarView_didTapSuggestedUsersLegacy, (IMP *)&orig_ActionBarView_didTapSuggestedUsersLegacy);
+            MGProfileSuggestionsHook(actionBarView, @selector(_didTapSuggestedUsers:), (IMP)hook_ActionBarView_didTapSuggestedUsersLegacy, (IMP *)&orig_ActionBarView_didTapSuggestedUsersLegacy);
 
-        Class actionBarController = SPKResolveIGClass(@"IGProfileActionBar.IGProfileActionBarController", @"IGProfileActionBarController");
-        SPKProfileSuggestionsHook(actionBarController, @selector(setChainingSelected:forActionBarView:fromUserAction:),
+        Class actionBarController = MGResolveIGClass(@"IGProfileActionBar.IGProfileActionBarController", @"IGProfileActionBarController");
+        MGProfileSuggestionsHook(actionBarController, @selector(setChainingSelected:forActionBarView:fromUserAction:),
                                   (IMP)hook_ActionBarController_setChainingSelected, (IMP *)&orig_ActionBarController_setChainingSelected);
 
         Class abvm = objc_getClass("IGProfileActionBarViewModel");
@@ -355,13 +355,13 @@ void SPKInstallProfileSuggestionsButtonHooksIfEnabled(void) {
         SEL init453 = NSSelectorFromString(@"initWithIdentifier:rows:allActionsToDisplay:overflowActions:actionToBadgeInfoMap:allBusinessActions:overflowBusinessActions:contactSheetActions:user:sponsoredInfoProvider:profileBackgroundColor:buttonSwapVariant:");
         SEL init410 = NSSelectorFromString(@"initWithIdentifier:rows:allActionsToDisplay:overflowActions:actionToBadgeInfoMap:allBusinessActions:overflowBusinessActions:contactSheetActions:user:fanClubProfileButtonText:sponsoredInfoProvider:profileBackgroundColor:");
         if (class_getInstanceMethod(abvm, init454))
-            SPKProfileSuggestionsHook(abvm, init454, (IMP)hook_ABVM_init454, (IMP *)&orig_ABVM_init454);
+            MGProfileSuggestionsHook(abvm, init454, (IMP)hook_ABVM_init454, (IMP *)&orig_ABVM_init454);
         else if (class_getInstanceMethod(abvm, init453))
-            SPKProfileSuggestionsHook(abvm, init453, (IMP)hook_ABVM_init453, (IMP *)&orig_ABVM_init453);
+            MGProfileSuggestionsHook(abvm, init453, (IMP)hook_ABVM_init453, (IMP *)&orig_ABVM_init453);
         else
-            SPKProfileSuggestionsHook(abvm, init410, (IMP)hook_ABVM_init410, (IMP *)&orig_ABVM_init410);
+            MGProfileSuggestionsHook(abvm, init410, (IMP)hook_ABVM_init410, (IMP *)&orig_ABVM_init410);
 
-        SPKProfileSuggestionsHook(objc_getClass("IGProfileViewController"), @selector(profileActionBarController:wantsToggleUserChaining:fromUserAction:),
+        MGProfileSuggestionsHook(objc_getClass("IGProfileViewController"), @selector(profileActionBarController:wantsToggleUserChaining:fromUserAction:),
                                   (IMP)hook_ProfileVC_wantsToggleUserChaining, (IMP *)&orig_ProfileVC_wantsToggleUserChaining);
     });
 }

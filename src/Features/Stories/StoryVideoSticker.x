@@ -1,32 +1,32 @@
 #import <UIKit/UIKit.h>
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <AVFoundation/AVFoundation.h>
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 #import "../../AssetUtils.h"
-#import "../../Shared/Gallery/SPKGalleryPickerViewController.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/Gallery/MGGalleryPickerViewController.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/UI/MGChrome.h"
 
-FOUNDATION_EXPORT void SPKInstallStoryVideoStickerHooksIfEnabled(void);
+FOUNDATION_EXPORT void MGInstallStoryVideoStickerHooksIfEnabled(void);
 
-static NSString *const kSPKCategory = @"StoryVideoSticker";
-static const NSInteger kSPKStickerGalleryButtonTag = 921341;
+static NSString *const kMGCategory = @"StoryVideoSticker";
+static const NSInteger kMGStickerGalleryButtonTag = 921341;
 
 
-@interface IGStickerGalleryViewController (Sparkle)
-- (void)spk_setupSparkleGalleryButton;
-- (void)spk_didTapSparkleGallery;
+@interface IGStickerGalleryViewController (MartyGram)
+- (void)mg_setupMartyGramGalleryButton;
+- (void)mg_didTapMartyGramGallery;
 @end
 
-@interface IGStoryStickerTrayViewController (Sparkle)
-- (void)spk_setupStickerTrayGalleryButton;
-- (void)spk_didTapStickerTrayGallery;
+@interface IGStoryStickerTrayViewController (MartyGram)
+- (void)mg_setupStickerTrayGalleryButton;
+- (void)mg_didTapStickerTrayGallery;
 @end
 
 #pragma mark - Helpers
 
-static IGStoryMediaCompositionEditingViewController *SPKFindStoryEditingViewController(UIViewController *startVC) {
+static IGStoryMediaCompositionEditingViewController *MGFindStoryEditingViewController(UIViewController *startVC) {
     if (!startVC) startVC = topMostController();
 
     UIViewController *curr = startVC;
@@ -63,10 +63,10 @@ static IGStoryMediaCompositionEditingViewController *SPKFindStoryEditingViewCont
     return nil;
 }
 
-/// Creates a 24px icon-only navigation button wrapped inside SPKChromeCanvas so it
+/// Creates a 24px icon-only navigation button wrapped inside MGChromeCanvas so it
 /// automatically redacts from screenshots and screen recordings when "Hide UI on Capture" is ON.
-static UIView *SPKMakeGalleryIconButtonCanvas(NSInteger tag, id target, SEL action) {
-    SPKChromeCanvas *canvas = [SPKChromeCanvas new];
+static UIView *MGMakeGalleryIconButtonCanvas(NSInteger tag, id target, SEL action) {
+    MGChromeCanvas *canvas = [MGChromeCanvas new];
     canvas.tag = tag;
     canvas.translatesAutoresizingMaskIntoConstraints = NO;
 
@@ -75,7 +75,7 @@ static UIView *SPKMakeGalleryIconButtonCanvas(NSInteger tag, id target, SEL acti
     btn.tintColor = [UIColor whiteColor];
     [btn addTarget:target action:action forControlEvents:UIControlEventTouchUpInside];
 
-    UIImage *iconImg = [SPKAssetUtils instagramIconNamed:@"sparkle_gallery" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
+    UIImage *iconImg = [MGAssetUtils instagramIconNamed:@"martygram_gallery" pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
     UIImageView *iconView = [[UIImageView alloc] initWithImage:iconImg];
     iconView.translatesAutoresizingMaskIntoConstraints = NO;
     iconView.tintColor = [UIColor whiteColor];
@@ -104,7 +104,7 @@ static UIView *SPKMakeGalleryIconButtonCanvas(NSInteger tag, id target, SEL acti
 }
 
 /// Traverses root subviews to find the header container holding IGGalleryTitleView
-static UIView *SPKFindStickerGalleryNavContainer(UIView *root) {
+static UIView *MGFindStickerGalleryNavContainer(UIView *root) {
     if (!root) return nil;
     for (UIView *sub in root.subviews) {
         for (UIView *child in sub.subviews) {
@@ -113,33 +113,33 @@ static UIView *SPKFindStickerGalleryNavContainer(UIView *root) {
                 return sub;
             }
         }
-        UIView *found = SPKFindStickerGalleryNavContainer(sub);
+        UIView *found = MGFindStickerGalleryNavContainer(sub);
         if (found) return found;
     }
     return nil;
 }
 
-@interface UIView (SparkleVideoStickerCompat)
+@interface UIView (MartyGramVideoStickerCompat)
 - (id)initWithModel:(id)model launcherSetProvider:(id)provider;
 @end
 
-static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompositionEditingViewController *editingVC) {
+static void MGAddStickerFromGalleryFile(MGGalleryFile *file, IGStoryMediaCompositionEditingViewController *editingVC) {
     if (!file || !file.filePath) {
-        SPKWarnLog(kSPKCategory, @"Gallery file or path is nil");
+        MGWarnLog(kMGCategory, @"Gallery file or path is nil");
         return;
     }
 
     if (!editingVC) {
-        editingVC = SPKFindStoryEditingViewController(nil);
+        editingVC = MGFindStoryEditingViewController(nil);
     }
     if (!editingVC) {
-        SPKWarnLog(kSPKCategory, @"Could not find IGStoryMediaCompositionEditingViewController");
+        MGWarnLog(kMGCategory, @"Could not find IGStoryMediaCompositionEditingViewController");
         return;
     }
 
     UIView *stickerView = nil;
 
-    if (file.mediaType == SPKGalleryMediaTypeImage) {
+    if (file.mediaType == MGGalleryMediaTypeImage) {
         UIImage *image = [UIImage imageWithContentsOfFile:file.filePath];
         if (image) {
             Class stickerClass = %c(IGGalleryImageStickerView);
@@ -147,7 +147,7 @@ static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompo
                 stickerView = [[stickerClass alloc] initWithImage:image showStyleEducation:NO isCroppingEnabled:YES];
             }
         }
-    } else if (file.mediaType == SPKGalleryMediaTypeVideo) {
+    } else if (file.mediaType == MGGalleryMediaTypeVideo) {
         NSURL *videoURL = [NSURL fileURLWithPath:file.filePath];
         AVURLAsset *avAsset = [AVURLAsset URLAssetWithURL:videoURL options:nil];
         Class clipClass = %c(IGVideoClip);
@@ -201,7 +201,7 @@ static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompo
     }
 
     if (!stickerView) {
-        SPKWarnLog(kSPKCategory, @"Failed to create sticker (type=%ld)", (long)file.mediaType);
+        MGWarnLog(kMGCategory, @"Failed to create sticker (type=%ld)", (long)file.mediaType);
         return;
     }
 
@@ -246,7 +246,7 @@ static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompo
     }
 
     // Method 3: direct video sticker selector
-    if (file.mediaType == SPKGalleryMediaTypeVideo) {
+    if (file.mediaType == MGGalleryMediaTypeVideo) {
         SEL selVideo = @selector(stickerViewController:didSelectGalleryVideoSticker:);
         if ([editingVC respondsToSelector:selVideo]) {
             NSMethodSignature *sig = [editingVC methodSignatureForSelector:selVideo];
@@ -262,7 +262,7 @@ static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompo
         }
     }
 
-    SPKLog(kSPKCategory, @"Inserted %@ sticker successfully", file.mediaType == SPKGalleryMediaTypeVideo ? @"video" : @"image");
+    MGLog(kMGCategory, @"Inserted %@ sticker successfully", file.mediaType == MGGalleryMediaTypeVideo ? @"video" : @"image");
 
     // Ensure editing controls (toolbars, Next button) reappear immediately
     if ([editingVC respondsToSelector:@selector(setEditingControlsOverlayViewHidden:animated:)]) {
@@ -271,26 +271,26 @@ static void SPKAddStickerFromGalleryFile(SPKGalleryFile *file, IGStoryMediaCompo
 }
 
 /// Shared completion handler for both gallery-button entry points.
-static void SPKHandleGalleryPickerSelection(NSArray<SPKGalleryFile *> *selectedFiles, UIViewController *presenter) {
-    SPKGalleryFile *file = selectedFiles.firstObject;
+static void MGHandleGalleryPickerSelection(NSArray<MGGalleryFile *> *selectedFiles, UIViewController *presenter) {
+    MGGalleryFile *file = selectedFiles.firstObject;
     if (!file) return;
 
-    IGStoryMediaCompositionEditingViewController *editingVC = SPKFindStoryEditingViewController(presenter);
+    IGStoryMediaCompositionEditingViewController *editingVC = MGFindStoryEditingViewController(presenter);
     UIViewController *dismissTarget = editingVC ?: presenter;
     [dismissTarget dismissViewControllerAnimated:YES completion:^{
-        SPKAddStickerFromGalleryFile(file, editingVC);
+        MGAddStickerFromGalleryFile(file, editingVC);
     }];
 }
 
-static void SPKPresentGalleryPickerFromHost(UIViewController *host) {
-    BOOL allowVideo = [SPKUtils getBoolPref:@"stories_allow_video_sticker"];
-    NSSet<NSNumber *> *allowedTypes = allowVideo ? [NSSet setWithObjects:@(SPKGalleryMediaTypeImage), @(SPKGalleryMediaTypeVideo), nil] : [NSSet setWithObject:@(SPKGalleryMediaTypeImage)];
-    [SPKGalleryPickerViewController presentFromViewController:host
-                                                       title:SPKL(@"MENU_SPARKLE_GALLERY")
+static void MGPresentGalleryPickerFromHost(UIViewController *host) {
+    BOOL allowVideo = [MGUtils getBoolPref:@"stories_allow_video_sticker"];
+    NSSet<NSNumber *> *allowedTypes = allowVideo ? [NSSet setWithObjects:@(MGGalleryMediaTypeImage), @(MGGalleryMediaTypeVideo), nil] : [NSSet setWithObject:@(MGGalleryMediaTypeImage)];
+    [MGGalleryPickerViewController presentFromViewController:host
+                                                       title:MGL(@"MENU_MARTYGRAM_GALLERY")
                                            allowedMediaTypes:allowedTypes
                                      allowsMultipleSelection:NO
-                                                  completion:^(NSArray<SPKGalleryFile *> *selectedFiles) {
-        SPKHandleGalleryPickerSelection(selectedFiles, host);
+                                                  completion:^(NSArray<MGGalleryFile *> *selectedFiles) {
+        MGHandleGalleryPickerSelection(selectedFiles, host);
     }];
 }
 
@@ -302,31 +302,31 @@ static void SPKPresentGalleryPickerFromHost(UIViewController *host) {
 /// fullScreen without also killing the tray's own translucency (the tray and the
 /// sticker gallery share one navigation controller), so pause the composition
 /// instead and resume it once the picker is gone.
-static void SPKQuietStoryCanvasWhilePickerIsUp(UIViewController *presenter) {
-    IGStoryMediaCompositionEditingViewController *editingVC = SPKFindStoryEditingViewController(presenter);
+static void MGQuietStoryCanvasWhilePickerIsUp(UIViewController *presenter) {
+    IGStoryMediaCompositionEditingViewController *editingVC = MGFindStoryEditingViewController(presenter);
     if (![editingVC respondsToSelector:@selector(pause)]) {
         return;
     }
 
     [editingVC pause];
-    SPKLog(kSPKCategory, @"Paused story canvas for gallery picker");
+    MGLog(kMGCategory, @"Paused story canvas for gallery picker");
 
     __block id token =
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKGalleryPickerDidDismissNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGGalleryPickerDidDismissNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(__unused NSNotification *note) {
                                                           if ([editingVC respondsToSelector:@selector(play)]) {
                                                               [editingVC play];
-                                                              SPKLog(kSPKCategory, @"Resumed story canvas");
+                                                              MGLog(kMGCategory, @"Resumed story canvas");
                                                           }
                                                           [[NSNotificationCenter defaultCenter] removeObserver:token];
                                                       }];
 }
 
-static void SPKPresentGalleryPicker(UIViewController *presenter) {
-    SPKQuietStoryCanvasWhilePickerIsUp(presenter);
-    SPKPresentGalleryPickerFromHost(presenter);
+static void MGPresentGalleryPicker(UIViewController *presenter) {
+    MGQuietStoryCanvasWhilePickerIsUp(presenter);
+    MGPresentGalleryPickerFromHost(presenter);
 }
 
 #pragma mark - IGStickerGalleryViewController (Photo Sticker Picker)
@@ -334,7 +334,7 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 %hook IGStickerGalleryViewController
 
 - (id)initWithUserSession:(id)session interfaceConfiguration:(id)configuration preferredMediaTypes:(NSArray *)types rangeStartDate:(id)startDate rangeEndDate:(id)endDate cameraDestination:(long long)destination {
-    if ([SPKUtils getBoolPref:@"stories_allow_video_sticker"]) {
+    if ([MGUtils getBoolPref:@"stories_allow_video_sticker"]) {
         if (types.count == 1 && [types.firstObject integerValue] == 1) {
             types = @[@1, @2];
         }
@@ -344,18 +344,18 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 
 - (void)viewDidLoad {
     %orig;
-    if ([SPKUtils getBoolPref:@"stories_gallery_upload_sticker"]) {
+    if ([MGUtils getBoolPref:@"stories_gallery_upload_sticker"]) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            [self spk_setupSparkleGalleryButton];
+            [self mg_setupMartyGramGalleryButton];
         });
     }
 }
 
 %new
-- (void)spk_setupSparkleGalleryButton {
-    if ([self.view viewWithTag:kSPKStickerGalleryButtonTag]) return;
+- (void)mg_setupMartyGramGalleryButton {
+    if ([self.view viewWithTag:kMGStickerGalleryButtonTag]) return;
 
-    UIView *iconButtonView = SPKMakeGalleryIconButtonCanvas(kSPKStickerGalleryButtonTag, self, @selector(spk_didTapSparkleGallery));
+    UIView *iconButtonView = MGMakeGalleryIconButtonCanvas(kMGStickerGalleryButtonTag, self, @selector(mg_didTapMartyGramGallery));
     [self.view addSubview:iconButtonView];
     [self.view bringSubviewToFront:iconButtonView];
 
@@ -366,8 +366,8 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 }
 
 %new
-- (void)spk_didTapSparkleGallery {
-    SPKPresentGalleryPicker(self);
+- (void)mg_didTapMartyGramGallery {
+    MGPresentGalleryPicker(self);
 }
 
 %end
@@ -379,7 +379,7 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 %hook IGGalleryDataSource
 
 - (void)setPreferredMediaTypes:(NSArray *)types {
-    if ([SPKUtils getBoolPref:@"stories_allow_video_sticker"]) {
+    if ([MGUtils getBoolPref:@"stories_allow_video_sticker"]) {
         if (types.count == 1 && [types.firstObject integerValue] == 1) {
             types = @[@1, @2];
         }
@@ -392,7 +392,7 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 %hook IGGalleryAssetProvider
 
 - (void)setPreferredMediaTypes:(NSArray *)types {
-    if ([SPKUtils getBoolPref:@"stories_allow_video_sticker"]) {
+    if ([MGUtils getBoolPref:@"stories_allow_video_sticker"]) {
         if (types.count == 1 && [types.firstObject integerValue] == 1) {
             types = @[@1, @2];
         }
@@ -404,9 +404,9 @@ static void SPKPresentGalleryPicker(UIViewController *presenter) {
 
 #pragma mark - Installer
 
-void SPKInstallStoryVideoStickerHooksIfEnabled(void) {
+void MGInstallStoryVideoStickerHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKLog(kSPKCategory, @"Initialized");
+        MGLog(kMGCategory, @"Initialized");
     });
 }

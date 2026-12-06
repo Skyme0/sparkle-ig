@@ -1,8 +1,8 @@
-# Translating Sparkle
+# Translating MartyGram
 
-Sparkle ships its own localization bundle because it runs inside Instagram and cannot use Instagram's main localization table.
+MartyGram ships its own localization bundle because it runs inside Instagram and cannot use Instagram's main localization table.
 
-**Sparkle ships English only.** Every other language lives in `translations/` as a community catalog, and reaches users in one of two ways:
+**MartyGram ships English only.** Every other language lives in `translations/` as a community catalog, and reaches users in one of two ways:
 
 - as a **language pack** the user installs from Settings, at any time, without waiting for a release;
 - by being **promoted into the shipped bundle** once a native speaker has reviewed it, after which it needs no pack at all.
@@ -18,7 +18,7 @@ Two consequences for contributors:
 
 ## Report a single correction
 
-No code, no checkout. Use **Report a Translation Issue** at the bottom of the language sheet (the Translate button in Sparkle Settings), or [open a translation issue](https://github.com/efibalogh/sparkle-ig/issues/new?template=3-translation.yaml). The form asks for the language, where the text appears, what it says now, and what it should say, and the language is prefilled when Sparkle is already running in it.
+No code, no checkout. Use **Report a Translation Issue** at the bottom of the language sheet (the Translate button in MartyGram Settings), or [open a translation issue](https://github.com/efibalogh/martygram-ig/issues/new?template=3-translation.yaml). The form asks for the language, where the text appears, what it says now, and what it should say, and the language is prefilled when MartyGram is already running in it.
 
 The **Contribute a Translation** row beside it opens this guide.
 
@@ -43,12 +43,12 @@ The seed starts as English, so a half-finished catalog is still usable and the l
 Any translation, finished or not, can be installed as a language pack:
 
 1. Zip the `<locale>.lproj` folder. In Files, long-press the folder and choose Compress.
-2. In Sparkle Settings, tap **Translate** → **Import Language Pack** and pick the zip. Several can be picked at once.
+2. In MartyGram Settings, tap **Translate** → **Import Language Pack** and pick the zip. Several can be picked at once.
 3. The language appears in the list above. Tap it to switch, then restart when prompted.
 
 A zip is the only accepted shape, and that is an iOS constraint rather than a preference: the file picker will navigate into a `.lproj` folder but never let you select it, and a file picked on its own is copied out of its folder before the app sees it, so a bare `Localizable.strings` arrives with nothing to say what language it is. The archive keeps the folder name, and the folder name is the language.
 
-An imported pack overrides a shipped catalog of the same language, so this also works for previewing corrections to a language that already ships. Re-import to update it; swipe a language left to remove its pack. The share button at the top of the language sheet (**Export Strings**) shares a zip of exactly that shape for the language you pick. English (`en.lproj`) is what a new translation starts from, and it is the easiest way to get the strings onto a phone or over to someone else. Any other language listed, shipped or installed, exports the catalog Sparkle is currently using for it, which is the file to start from when correcting a language that already ships.
+An imported pack overrides a shipped catalog of the same language, so this also works for previewing corrections to a language that already ships. Re-import to update it; swipe a language left to remove its pack. The share button at the top of the language sheet (**Export Strings**) shares a zip of exactly that shape for the language you pick. English (`en.lproj`) is what a new translation starts from, and it is the easiest way to get the strings onto a phone or over to someone else. Any other language listed, shipped or installed, exports the catalog MartyGram is currently using for it, which is the file to start from when correcting a language that already ships.
 
 ## Rules
 
@@ -73,7 +73,7 @@ The linter fails on anything that would break at runtime or leave a pack incompl
 
 ## Getting a language shipped
 
-A catalog is promoted out of `translations/` and into `resources/Sparkle.bundle/` when a native speaker has read it end to end. Nothing else changes: the language list, the picker, and the linter all discover the split from the directories, so promotion is a directory move plus a line in `README.md` and `FEATURES.md`.
+A catalog is promoted out of `translations/` and into `resources/MartyGram.bundle/` when a native speaker has read it end to end. Nothing else changes: the language list, the picker, and the linter all discover the split from the directories, so promotion is a directory move plus a line in `README.md` and `FEATURES.md`.
 
 Translators are credited in `README.md` and the in-app About page if they want public attribution. The translation issue form and pull request template both ask.
 

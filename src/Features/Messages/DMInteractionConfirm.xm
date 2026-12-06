@@ -1,37 +1,37 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
-#import "../../Shared/Messages/SPKDirectSeenContext.h"
+#import "../../Shared/Messages/MGDirectSeenContext.h"
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKMarkDirectThreadSeenAfterReaction(id source);
+void MGMarkDirectThreadSeenAfterReaction(id source);
 #ifdef __cplusplus
 }
 #endif
 
 #pragma mark - Hook group
 
-%group SPKDMInteractionConfirmHooks
+%group MGDMInteractionConfirmHooks
 
 // ─── Double-tap like ────────────────────────────────────────────────
 
 %hook IGDirectMessageSectionController
 
 - (void)messageCellDidDoubleTap:(id)cell {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_double_tap"]) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_double_tap"]) {
         %orig;
-        SPKMarkDirectThreadSeenAfterReaction(self);
+        MGMarkDirectThreadSeenAfterReaction(self);
         return;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             %orig;
-            SPKMarkDirectThreadSeenAfterReaction(self);
+            MGMarkDirectThreadSeenAfterReaction(self);
         }
-                   title:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_DOUBLE_TAP_MESSAGE")
-                 message:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_DOUBLE_TAP_MESSAGE_CONFIRMATION_MESSAGE")];
+                   title:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_DOUBLE_TAP_MESSAGE")
+                 message:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_DOUBLE_TAP_MESSAGE_CONFIRMATION_MESSAGE")];
 }
 
 %end
@@ -52,19 +52,19 @@ void SPKMarkDirectThreadSeenAfterReaction(id source);
 %hook IGDirectMessageReactionSelectionViewController
 
 - (void)reactionContainerView:(id)containerView didSelectEmojiAtIndex:(NSInteger)index {
-    if (![SPKUtils getBoolPref:@"msgs_confirm_reaction"]) {
+    if (![MGUtils getBoolPref:@"msgs_confirm_reaction"]) {
         %orig;
-        SPKMarkDirectThreadSeenAfterReaction(self);
+        MGMarkDirectThreadSeenAfterReaction(self);
         return;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             %orig;
-            SPKMarkDirectThreadSeenAfterReaction(self);
+            MGMarkDirectThreadSeenAfterReaction(self);
         }
-                   title:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_REACTION_MESSAGE")
-                 message:SPKL(@"MESSAGES_DMINTERACTION_CONFIRM_REACT_MESSAGE_CONFIRMATION_MESSAGE")];
+                   title:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_CONFIRM_MESSAGE_REACTION_MESSAGE")
+                 message:MGL(@"MESSAGES_DMINTERACTION_CONFIRM_REACT_MESSAGE_CONFIRMATION_MESSAGE")];
 }
 
 %end
@@ -77,9 +77,9 @@ void SPKMarkDirectThreadSeenAfterReaction(id source);
 // path may forward into the button handler, so a reentrancy flag keeps
 // one tap to one prompt.
 
-static BOOL sSPKReelSendToThreadConfirmed = NO;
+static BOOL sMGReelSendToThreadConfirmed = NO;
 
-static id SPKReelSendKVC(id object, NSString *key) {
+static id MGReelSendKVC(id object, NSString *key) {
     if (!object)
         return nil;
     @try {
@@ -89,7 +89,7 @@ static id SPKReelSendKVC(id object, NSString *key) {
     }
 }
 
-static NSString *SPKReelSendString(id value) {
+static NSString *MGReelSendString(id value) {
     if ([value isKindOfClass:NSString.class])
         return [(NSString *)value length] ? value : nil;
     if ([value isKindOfClass:NSNumber.class])
@@ -101,7 +101,7 @@ static NSString *SPKReelSendString(id value) {
 // navigation stack or as the presenter. Only that controller carries the
 // roster, so its context is accepted only when its thread id matches the
 // viewer's own.
-static SPKDirectThreadContext *SPKReelSendThreadContext(UIViewController *viewer, NSString *threadId) {
+static MGDirectThreadContext *MGReelSendThreadContext(UIViewController *viewer, NSString *threadId) {
     NSMutableArray<UIViewController *> *candidates = [NSMutableArray array];
     for (UIViewController *vc in viewer.navigationController.viewControllers.reverseObjectEnumerator) {
         if (vc != viewer)
@@ -119,7 +119,7 @@ static SPKDirectThreadContext *SPKReelSendThreadContext(UIViewController *viewer
     for (UIViewController *vc in candidates) {
         if (threadClass && ![vc isKindOfClass:threadClass])
             continue;
-        SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(vc);
+        MGDirectThreadContext *context = MGDirectThreadContextFromSource(vc);
         if (context.threadId.length && (!threadId.length || [context.threadId isEqualToString:threadId]))
             return context;
     }
@@ -129,14 +129,14 @@ static SPKDirectThreadContext *SPKReelSendThreadContext(UIViewController *viewer
 // "@username" for a 1:1 chat, the group's title for a group. Nil when neither
 // can be resolved, so the prompt falls back to the generic copy. outIsGroup
 // picks the format: only a group title is quoted, a handle already reads as one.
-static NSString *SPKReelSendTargetName(UIViewController *viewer, BOOL *outIsGroup) {
+static NSString *MGReelSendTargetName(UIViewController *viewer, BOOL *outIsGroup) {
     *outIsGroup = NO;
-    NSString *threadId = SPKReelSendString([SPKUtils getIvarForObj:viewer name:"_threadId"]);
-    BOOL isGroup = [SPKReelSendKVC(viewer, @"isGroup") boolValue];
+    NSString *threadId = MGReelSendString([MGUtils getIvarForObj:viewer name:"_threadId"]);
+    BOOL isGroup = [MGReelSendKVC(viewer, @"isGroup") boolValue];
 
-    SPKDirectThreadContext *context = SPKReelSendThreadContext(viewer, threadId);
+    MGDirectThreadContext *context = MGReelSendThreadContext(viewer, threadId);
     if (context) {
-        NSString *name = SPKDirectHandleNameForThreadContext(context);
+        NSString *name = MGDirectHandleNameForThreadContext(context);
         if (name.length && (context.isGroup || [name hasPrefix:@"@"])) {
             *outIsGroup = context.isGroup;
             return name;
@@ -146,67 +146,67 @@ static NSString *SPKReelSendTargetName(UIViewController *viewer, BOOL *outIsGrou
 
     if (isGroup) {
         *outIsGroup = YES;
-        return SPKReelSendString(SPKReelSendKVC(viewer, @"threadName"));
+        return MGReelSendString(MGReelSendKVC(viewer, @"threadName"));
     }
 
     // 1:1 fallback: the reel's sharer is the partner unless it was you.
-    id sender = [SPKUtils getIvarForObj:viewer name:"_sender"];
-    NSString *senderPk = SPKReelSendString(SPKReelSendKVC(sender, @"pk"));
-    NSString *username = SPKReelSendString(SPKReelSendKVC(sender, @"username"));
-    NSString *currentPk = [SPKUtils currentUserPK];
+    id sender = [MGUtils getIvarForObj:viewer name:"_sender"];
+    NSString *senderPk = MGReelSendString(MGReelSendKVC(sender, @"pk"));
+    NSString *username = MGReelSendString(MGReelSendKVC(sender, @"username"));
+    NSString *currentPk = [MGUtils currentUserPK];
     if (username.length && senderPk.length && currentPk.length && ![senderPk isEqualToString:currentPk])
         return [@"@" stringByAppendingString:username];
     return nil;
 }
 
-static void SPKConfirmReelSendToThread(UIViewController *viewer, void (^send)(void)) {
-    if (sSPKReelSendToThreadConfirmed || ![SPKUtils getBoolPref:@"msgs_confirm_reel_send_to_thread"]) {
+static void MGConfirmReelSendToThread(UIViewController *viewer, void (^send)(void)) {
+    if (sMGReelSendToThreadConfirmed || ![MGUtils getBoolPref:@"msgs_confirm_reel_send_to_thread"]) {
         send();
         return;
     }
 
     BOOL isGroup = NO;
-    NSString *target = SPKReelSendTargetName(viewer, &isGroup);
-    NSString *message = SPKL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_MESSAGE");
+    NSString *target = MGReelSendTargetName(viewer, &isGroup);
+    NSString *message = MGL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_MESSAGE");
     if (target.length) {
-        NSString *format = isGroup ? SPKL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_GROUP_FORMAT")
-                                   : SPKL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_USER_FORMAT");
+        NSString *format = isGroup ? MGL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_GROUP_FORMAT")
+                                   : MGL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_USER_FORMAT");
         message = [NSString stringWithFormat:format, target];
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
-            sSPKReelSendToThreadConfirmed = YES;
+            sMGReelSendToThreadConfirmed = YES;
             send();
-            sSPKReelSendToThreadConfirmed = NO;
+            sMGReelSendToThreadConfirmed = NO;
         }
-                   title:SPKL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_TITLE")
+                   title:MGL(@"MESSAGES_REEL_SEND_TO_THREAD_CONFIRM_TITLE")
                  message:message];
 }
 
 %hook IGDirectReplySundialFeedViewController
 
 - (void)_handleShareButtonTap {
-    SPKConfirmReelSendToThread((UIViewController *)self, ^{
+    MGConfirmReelSendToThread((UIViewController *)self, ^{
         %orig;
     });
 }
 
 - (void)directReplySundialButtonTrayDidTapShareToThreadButton {
-    SPKConfirmReelSendToThread((UIViewController *)self, ^{
+    MGConfirmReelSendToThread((UIViewController *)self, ^{
         %orig;
     });
 }
 
 %end
 
-%end // group SPKDMInteractionConfirmHooks
+%end // group MGDMInteractionConfirmHooks
 
 #pragma mark - Entry point
 
-extern "C" void SPKInstallDMInteractionConfirmHooksIfEnabled(void) {
+extern "C" void MGInstallDMInteractionConfirmHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDMInteractionConfirmHooks);
+        %init(MGDMInteractionConfirmHooks);
     });
 }

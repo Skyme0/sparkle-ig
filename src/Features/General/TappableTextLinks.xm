@@ -2,17 +2,17 @@
 #import <objc/runtime.h>
 
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Links/SPKWebLinkOpener.h"
+#import "../../Shared/Links/MGWebLinkOpener.h"
 #import "../../Utils.h"
 
-static const void *kSPKTappableTextLinksProcessedKey = &kSPKTappableTextLinksProcessedKey;
-static const void *kSPKTappableTextLinksStyledURLsKey = &kSPKTappableTextLinksStyledURLsKey;
-static const void *kSPKTappableTextLinksURLsKey = &kSPKTappableTextLinksURLsKey;
-static const void *kSPKTappableTextLinksProxyKey = &kSPKTappableTextLinksProxyKey;
-static const void *kSPKTappableTextLinksManagedCaptionViewKey = &kSPKTappableTextLinksManagedCaptionViewKey;
-static const void *kSPKUnifiedCaptionDiagnosticKey = &kSPKUnifiedCaptionDiagnosticKey;
+static const void *kMGTappableTextLinksProcessedKey = &kMGTappableTextLinksProcessedKey;
+static const void *kMGTappableTextLinksStyledURLsKey = &kMGTappableTextLinksStyledURLsKey;
+static const void *kMGTappableTextLinksURLsKey = &kMGTappableTextLinksURLsKey;
+static const void *kMGTappableTextLinksProxyKey = &kMGTappableTextLinksProxyKey;
+static const void *kMGTappableTextLinksManagedCaptionViewKey = &kMGTappableTextLinksManagedCaptionViewKey;
+static const void *kMGUnifiedCaptionDiagnosticKey = &kMGUnifiedCaptionDiagnosticKey;
 
-static NSString *SPKTextLinkTrimmedURLString(NSString *candidate) {
+static NSString *MGTextLinkTrimmedURLString(NSString *candidate) {
     if (candidate.length == 0)
         return nil;
 
@@ -23,7 +23,7 @@ static NSString *SPKTextLinkTrimmedURLString(NSString *candidate) {
     return [candidate substringToIndex:end];
 }
 
-static NSArray<NSDictionary *> *SPKTextLinkRanges(NSString *text) {
+static NSArray<NSDictionary *> *MGTextLinkRanges(NSString *text) {
     if (text.length == 0 || text.length > 4096)
         return @[];
 
@@ -41,11 +41,11 @@ static NSArray<NSDictionary *> *SPKTextLinkRanges(NSString *text) {
         (void)flags;
         (void)stop;
         NSString *raw = [text substringWithRange:match.range];
-        NSString *trimmed = SPKTextLinkTrimmedURLString(raw);
+        NSString *trimmed = MGTextLinkTrimmedURLString(raw);
         if (trimmed.length == 0)
             return;
         NSURL *url = [NSURL URLWithString:trimmed];
-        if (!SPKWebLinkIsWebURL(url))
+        if (!MGWebLinkIsWebURL(url))
             return;
         NSUInteger length = trimmed.length;
         [results addObject:@{ @"range" : [NSValue valueWithRange:NSMakeRange(match.range.location, length)],
@@ -54,7 +54,7 @@ static NSArray<NSDictionary *> *SPKTextLinkRanges(NSString *text) {
     return results;
 }
 
-static IGCoreTextView *SPKFeedHeaderCoreTextView(id view) {
+static IGCoreTextView *MGFeedHeaderCoreTextView(id view) {
     @try {
         return [view valueForKey:@"coreTextView"];
     } @catch (__unused NSException *exception) {
@@ -65,8 +65,8 @@ static IGCoreTextView *SPKFeedHeaderCoreTextView(id view) {
 // The nearest ancestor controller may already be presenting something (a
 // caption or comments sheet over the host viewer), and presenting on it would
 // silently fail. Descend to the controller that actually owns the screen.
-static UIViewController *SPKTappableTextLinkPresenter(UIView *sourceView) {
-    UIViewController *presenter = [SPKUtils viewControllerForAncestralView:sourceView] ?: topMostController();
+static UIViewController *MGTappableTextLinkPresenter(UIView *sourceView) {
+    UIViewController *presenter = [MGUtils viewControllerForAncestralView:sourceView] ?: topMostController();
     for (NSUInteger depth = 0; depth < 8; depth++) {
         UIViewController *presented = presenter.presentedViewController;
         if (!presented || presented.isBeingDismissed)
@@ -76,31 +76,31 @@ static UIViewController *SPKTappableTextLinkPresenter(UIView *sourceView) {
     return presenter;
 }
 
-static void SPKOpenTappableTextURL(NSURL *url, UIView *sourceView) {
-    if (!SPKWebLinkIsWebURL(url))
+static void MGOpenTappableTextURL(NSURL *url, UIView *sourceView) {
+    if (!MGWebLinkIsWebURL(url))
         return;
 
-    NSString *mode = SPKTappableLinkOpeningMode();
-    SPKLog(@"TappableLinks", @"Opening tapped web link host=%@ mode=%@", url.host ?: @"(none)", mode ?: @"(unset)");
-    SPKOpenWebLink(url, mode, SPKTappableTextLinkPresenter(sourceView), nil);
+    NSString *mode = MGTappableLinkOpeningMode();
+    MGLog(@"TappableLinks", @"Opening tapped web link host=%@ mode=%@", url.host ?: @"(none)", mode ?: @"(unset)");
+    MGOpenWebLink(url, mode, MGTappableTextLinkPresenter(sourceView), nil);
 }
 
-@interface SPKTappableTextLinkHandlerProxy : NSObject
+@interface MGTappableTextLinkHandlerProxy : NSObject
 @property (nonatomic, weak) id originalHandler;
 @property (nonatomic, weak) IGCoreTextView *view;
-@property (nonatomic, copy) NSSet<NSString *> *sparkleURLs;
+@property (nonatomic, copy) NSSet<NSString *> *martygramURLs;
 @property (nonatomic, copy) NSString *lastOpenedURL;
 @property (nonatomic, assign) CFAbsoluteTime lastOpenTime;
 @end
 
-@implementation SPKTappableTextLinkHandlerProxy
+@implementation MGTappableTextLinkHandlerProxy
 
 // Instagram may deliver a single tap through both the required callback and the
 // optional atPoint: variant. Its own handlers implement only one of the two, so
 // they never notice; the proxy implements both and would forward twice, pushing
 // a hashtag or mention view controller once per delivery. Collapse repeat
 // deliveries of the same URL inside one tap.
-- (BOOL)spk_shouldSuppressRepeatDeliveryOfURL:(NSURL *)url {
+- (BOOL)mg_shouldSuppressRepeatDeliveryOfURL:(NSURL *)url {
     NSString *absolute = url.absoluteString ?: @"";
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
     if ([self.lastOpenedURL isEqualToString:absolute] && now - self.lastOpenTime < 0.25)
@@ -110,17 +110,17 @@ static void SPKOpenTappableTextURL(NSURL *url, UIView *sourceView) {
     return NO;
 }
 
-- (void)spk_handleTapOnString:(NSString *)string
+- (void)mg_handleTapOnString:(NSString *)string
                           URL:(NSURL *)url
                          view:(IGCoreTextView *)view
                         point:(CGPoint)point
                      hasPoint:(BOOL)hasPoint {
-    if ([self spk_shouldSuppressRepeatDeliveryOfURL:url])
+    if ([self mg_shouldSuppressRepeatDeliveryOfURL:url])
         return;
 
-    if ([self.sparkleURLs containsObject:url.absoluteString]) {
-        SPKLog(@"TappableLinks", @"Sparkle URL callback received host=%@", url.host ?: @"(none)");
-        SPKOpenTappableTextURL(url, view);
+    if ([self.martygramURLs containsObject:url.absoluteString]) {
+        MGLog(@"TappableLinks", @"MartyGram URL callback received host=%@", url.host ?: @"(none)");
+        MGOpenTappableTextURL(url, view);
         return;
     }
 
@@ -137,16 +137,16 @@ static void SPKOpenTappableTextURL(NSURL *url, UIView *sourceView) {
     } else if (originalTakesPlain) {
         [original coreTextView:view didTapOnString:string URL:url];
     } else {
-        SPKLog(@"TappableLinks", @"Non-Sparkle URL callback had no compatible original handler");
+        MGLog(@"TappableLinks", @"Non-MartyGram URL callback had no compatible original handler");
     }
 }
 
 - (void)coreTextView:(IGCoreTextView *)view didTapOnString:(NSString *)string URL:(NSURL *)url {
-    [self spk_handleTapOnString:string URL:url view:view point:CGPointZero hasPoint:NO];
+    [self mg_handleTapOnString:string URL:url view:view point:CGPointZero hasPoint:NO];
 }
 
 - (void)coreTextView:(IGCoreTextView *)view didTapOnString:(NSString *)string URL:(NSURL *)url atPoint:(CGPoint)point {
-    [self spk_handleTapOnString:string URL:url view:view point:point hasPoint:YES];
+    [self mg_handleTapOnString:string URL:url view:view point:point hasPoint:YES];
 }
 
 - (BOOL)respondsToSelector:(SEL)selector {
@@ -162,16 +162,16 @@ static void SPKOpenTappableTextURL(NSURL *url, UIView *sourceView) {
 }
 @end
 
-static NSSet<NSString *> *SPKDecorateTappableTextLinks(IGStyledString *styledString, BOOL *didDecorate) {
+static NSSet<NSString *> *MGDecorateTappableTextLinks(IGStyledString *styledString, BOOL *didDecorate) {
     if (didDecorate)
         *didDecorate = NO;
     if (!styledString)
         return [NSSet set];
-    NSSet<NSString *> *urls = objc_getAssociatedObject(styledString, kSPKTappableTextLinksStyledURLsKey);
-    if (!objc_getAssociatedObject(styledString, kSPKTappableTextLinksProcessedKey)) {
-        objc_setAssociatedObject(styledString, kSPKTappableTextLinksProcessedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    NSSet<NSString *> *urls = objc_getAssociatedObject(styledString, kMGTappableTextLinksStyledURLsKey);
+    if (!objc_getAssociatedObject(styledString, kMGTappableTextLinksProcessedKey)) {
+        objc_setAssociatedObject(styledString, kMGTappableTextLinksProcessedKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         NSString *text = styledString.attributedString.string;
-        NSArray<NSDictionary *> *links = SPKTextLinkRanges(text);
+        NSArray<NSDictionary *> *links = MGTextLinkRanges(text);
         NSMutableSet<NSString *> *newURLs = [NSMutableSet set];
         for (NSDictionary *entry in links) {
             NSRange range = [entry[@"range"] rangeValue];
@@ -184,52 +184,52 @@ static NSSet<NSString *> *SPKDecorateTappableTextLinks(IGStyledString *styledStr
             [styledString setURL:url range:range];
             // Instagram's accent is a violet-leaning blue, not the iOS system
             // blue, so decorated links match the mentions and hashtags beside them.
-            [styledString setColor:[SPKUtils SPKColor_InstagramBlue] range:range];
+            [styledString setColor:[MGUtils MGColor_InstagramBlue] range:range];
             [newURLs addObject:url.absoluteString];
             if (didDecorate)
                 *didDecorate = YES;
         }
         urls = [newURLs copy];
-        objc_setAssociatedObject(styledString, kSPKTappableTextLinksStyledURLsKey, urls, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(styledString, kMGTappableTextLinksStyledURLsKey, urls, OBJC_ASSOCIATION_COPY_NONATOMIC);
         if (urls.count > 0)
-            SPKLog(@"TappableLinks", @"Added %lu tappable URL range(s) textLength=%lu",
+            MGLog(@"TappableLinks", @"Added %lu tappable URL range(s) textLength=%lu",
                    (unsigned long)urls.count, (unsigned long)text.length);
     }
     return urls ?: [NSSet set];
 }
 
-static void SPKAttachTappableTextLinkHandler(IGCoreTextView *view, NSSet<NSString *> *urls) {
+static void MGAttachTappableTextLinkHandler(IGCoreTextView *view, NSSet<NSString *> *urls) {
     if (!view)
         return;
 
     if (urls.count == 0) {
-        objc_setAssociatedObject(view, kSPKTappableTextLinksURLsKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
-        SPKTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(view, kSPKTappableTextLinksProxyKey);
-        proxy.sparkleURLs = [NSSet set];
+        objc_setAssociatedObject(view, kMGTappableTextLinksURLsKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        MGTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(view, kMGTappableTextLinksProxyKey);
+        proxy.martygramURLs = [NSSet set];
         return;
     }
 
-    objc_setAssociatedObject(view, kSPKTappableTextLinksURLsKey, urls, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(view, kMGTappableTextLinksURLsKey, urls, OBJC_ASSOCIATION_COPY_NONATOMIC);
     id currentHandler = view.linkHandler;
-    SPKTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(view, kSPKTappableTextLinksProxyKey);
+    MGTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(view, kMGTappableTextLinksProxyKey);
     if (!proxy) {
-        proxy = [SPKTappableTextLinkHandlerProxy new];
+        proxy = [MGTappableTextLinkHandlerProxy new];
         proxy.view = view;
-        objc_setAssociatedObject(view, kSPKTappableTextLinksProxyKey, proxy, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(view, kMGTappableTextLinksProxyKey, proxy, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (currentHandler != proxy)
         proxy.originalHandler = currentHandler;
-    proxy.sparkleURLs = urls;
+    proxy.martygramURLs = urls;
     if (currentHandler != proxy)
         view.linkHandler = proxy;
 }
 
-static void SPKProcessTappableTextLinks(IGCoreTextView *view, IGStyledString *styledString) {
+static void MGProcessTappableTextLinks(IGCoreTextView *view, IGStyledString *styledString) {
     if (!view || !styledString)
         return;
 
     BOOL decorated = NO;
-    NSSet<NSString *> *urls = SPKDecorateTappableTextLinks(styledString, &decorated);
+    NSSet<NSString *> *urls = MGDecorateTappableTextLinks(styledString, &decorated);
 
     // Fallback for a caller that decorates after Instagram has already installed
     // and laid out the string: reassigning it is the only way to rebuild the
@@ -237,16 +237,16 @@ static void SPKProcessTappableTextLinks(IGCoreTextView *view, IGStyledString *st
     // decorate in place, so this should stay quiet; the log names any caller that
     // still reaches it.
     if (decorated && view.styledString == styledString) {
-        SPKLog(@"TappableLinks", @"Forcing relayout to refresh link map handler=%@ length=%lu",
+        MGLog(@"TappableLinks", @"Forcing relayout to refresh link map handler=%@ length=%lu",
                NSStringFromClass([view.linkHandler class]) ?: @"(none)",
                (unsigned long)styledString.attributedString.length);
         view.styledString = styledString;
     }
 
-    SPKAttachTappableTextLinkHandler(view, urls);
+    MGAttachTappableTextLinkHandler(view, urls);
 }
 
-static IGCoreTextView *SPKCommentCellCoreTextView(id cell) {
+static IGCoreTextView *MGCommentCellCoreTextView(id cell) {
     SEL commentViewSelector = @selector(commentView);
     if (![cell respondsToSelector:commentViewSelector])
         return nil;
@@ -259,7 +259,7 @@ static IGCoreTextView *SPKCommentCellCoreTextView(id cell) {
     return [textView isKindOfClass:objc_getClass("IGCoreTextView")] ? textView : nil;
 }
 
-static IGCoreTextView *SPKUnifiedCaptionTextView(id captionView, const char *ivarName) {
+static IGCoreTextView *MGUnifiedCaptionTextView(id captionView, const char *ivarName) {
     Ivar ivar = class_getInstanceVariable([captionView class], ivarName);
     if (!ivar)
         return nil;
@@ -267,64 +267,64 @@ static IGCoreTextView *SPKUnifiedCaptionTextView(id captionView, const char *iva
     return [textView isKindOfClass:objc_getClass("IGCoreTextView")] ? textView : nil;
 }
 
-static void SPKMarkManagedCaptionTextView(IGCoreTextView *view) {
-    if (!view || objc_getAssociatedObject(view, kSPKTappableTextLinksManagedCaptionViewKey))
+static void MGMarkManagedCaptionTextView(IGCoreTextView *view) {
+    if (!view || objc_getAssociatedObject(view, kMGTappableTextLinksManagedCaptionViewKey))
         return;
-    objc_setAssociatedObject(view, kSPKTappableTextLinksManagedCaptionViewKey, @YES,
+    objc_setAssociatedObject(view, kMGTappableTextLinksManagedCaptionViewKey, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // A text view whose current styled string has already been decorated needs no
 // further work, and the styled string carries that flag itself.
-static BOOL SPKUnifiedCaptionTextViewIsProcessed(IGCoreTextView *view) {
+static BOOL MGUnifiedCaptionTextViewIsProcessed(IGCoreTextView *view) {
     if (!view)
         return YES;
     IGStyledString *styledString = view.styledString;
     if (!styledString)
         return YES;
-    return objc_getAssociatedObject(styledString, kSPKTappableTextLinksProcessedKey) != nil;
+    return objc_getAssociatedObject(styledString, kMGTappableTextLinksProcessedKey) != nil;
 }
 
-static void SPKProcessUnifiedVideoCaption(id captionView) {
-    IGCoreTextView *collapsed = SPKUnifiedCaptionTextView(captionView, "_collapsedTextView");
-    IGCoreTextView *expanded = SPKUnifiedCaptionTextView(captionView, "_expandedTextView");
-    SPKMarkManagedCaptionTextView(collapsed);
-    SPKMarkManagedCaptionTextView(expanded);
+static void MGProcessUnifiedVideoCaption(id captionView) {
+    IGCoreTextView *collapsed = MGUnifiedCaptionTextView(captionView, "_collapsedTextView");
+    IGCoreTextView *expanded = MGUnifiedCaptionTextView(captionView, "_expandedTextView");
+    MGMarkManagedCaptionTextView(collapsed);
+    MGMarkManagedCaptionTextView(expanded);
 
     // This runs from -sizeThatFits:, so it is hit on every sizing pass while
     // scrolling and throughout the expansion animation. Bail out before the
     // decoration work once the current text has been handled.
-    if (SPKUnifiedCaptionTextViewIsProcessed(collapsed) && SPKUnifiedCaptionTextViewIsProcessed(expanded))
+    if (MGUnifiedCaptionTextViewIsProcessed(collapsed) && MGUnifiedCaptionTextViewIsProcessed(expanded))
         return;
 
-    if (!objc_getAssociatedObject(captionView, kSPKUnifiedCaptionDiagnosticKey)
+    if (!objc_getAssociatedObject(captionView, kMGUnifiedCaptionDiagnosticKey)
         && (collapsed.styledString || expanded.styledString)) {
-        objc_setAssociatedObject(captionView, kSPKUnifiedCaptionDiagnosticKey, @YES,
+        objc_setAssociatedObject(captionView, kMGUnifiedCaptionDiagnosticKey, @YES,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        SPKLog(@"TappableLinks", @"Reels caption text ready collapsedLength=%lu expandedLength=%lu",
+        MGLog(@"TappableLinks", @"Reels caption text ready collapsedLength=%lu expandedLength=%lu",
                (unsigned long)collapsed.styledString.attributedString.length,
                (unsigned long)expanded.styledString.attributedString.length);
     }
-    SPKProcessTappableTextLinks(collapsed, collapsed.styledString);
+    MGProcessTappableTextLinks(collapsed, collapsed.styledString);
     if (expanded != collapsed)
-        SPKProcessTappableTextLinks(expanded, expanded.styledString);
+        MGProcessTappableTextLinks(expanded, expanded.styledString);
 }
 
-static void SPKProcessCoreTextDescendants(UIView *root) {
+static void MGProcessCoreTextDescendants(UIView *root) {
     Class coreTextClass = objc_getClass("IGCoreTextView");
     for (UIView *subview in root.subviews) {
         if ([subview isKindOfClass:coreTextClass]) {
             IGCoreTextView *textView = (IGCoreTextView *)subview;
-            objc_setAssociatedObject(textView, kSPKTappableTextLinksManagedCaptionViewKey, @YES,
+            objc_setAssociatedObject(textView, kMGTappableTextLinksManagedCaptionViewKey, @YES,
                                      OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            SPKProcessTappableTextLinks(textView, textView.styledString);
+            MGProcessTappableTextLinks(textView, textView.styledString);
         } else {
-            SPKProcessCoreTextDescendants(subview);
+            MGProcessCoreTextDescendants(subview);
         }
     }
 }
 
-static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
+static BOOL MGIsSupportedCaptionLinkHandler(id handler) {
     if (!handler)
         return NO;
 
@@ -337,9 +337,9 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         unifiedCaptionClass = objc_getClass("IGUnifiedVideoCaptionView");
-        richCaptionControllerClass = SPKResolveIGClass(@"IGCommentRichCaptionView.IGCommentRichCaptionSectionController", nil);
+        richCaptionControllerClass = MGResolveIGClass(@"IGCommentRichCaptionView.IGCommentRichCaptionSectionController", nil);
         feedTextCellClass = objc_getClass("IGFeedItemTextCell");
-        SPKLog(@"TappableLinks", @"Caption handler classes resolved unified=%@ richCaption=%@ feedTextCell=%@",
+        MGLog(@"TappableLinks", @"Caption handler classes resolved unified=%@ richCaption=%@ feedTextCell=%@",
                unifiedCaptionClass ? @"YES" : @"NO", richCaptionControllerClass ? @"YES" : @"NO",
                feedTextCellClass ? @"YES" : @"NO");
     });
@@ -348,24 +348,24 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
         || (feedTextCellClass && [handler isKindOfClass:feedTextCellClass]);
 }
 
-%group SPKTappableTextLinksHooks
+%group MGTappableTextLinksHooks
 %hook IGCoreTextView
 - (void)setStyledString:(IGStyledString *)styledString {
     id handler = self.linkHandler;
-    SPKTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(self, kSPKTappableTextLinksProxyKey);
+    MGTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(self, kMGTappableTextLinksProxyKey);
     id nativeHandler = handler == proxy ? proxy.originalHandler : handler;
-    BOOL managedCaption = [objc_getAssociatedObject(self, kSPKTappableTextLinksManagedCaptionViewKey) boolValue]
-        || SPKIsSupportedCaptionLinkHandler(nativeHandler);
+    BOOL managedCaption = [objc_getAssociatedObject(self, kMGTappableTextLinksManagedCaptionViewKey) boolValue]
+        || MGIsSupportedCaptionLinkHandler(nativeHandler);
     if (!managedCaption) {
         %orig;
         return;
     }
 
-    objc_setAssociatedObject(self, kSPKTappableTextLinksManagedCaptionViewKey, @YES,
+    objc_setAssociatedObject(self, kMGTappableTextLinksManagedCaptionViewKey, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    NSSet<NSString *> *urls = SPKDecorateTappableTextLinks(styledString, NULL);
+    NSSet<NSString *> *urls = MGDecorateTappableTextLinks(styledString, NULL);
     %orig;
-    SPKAttachTappableTextLinkHandler(self, urls);
+    MGAttachTappableTextLinkHandler(self, urls);
 }
 
 - (void)setLinkHandler:(id)handler {
@@ -373,36 +373,36 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
         // Instagram clears the handler when it recycles the view. Tear the proxy
         // down with it, otherwise it stays installed with no original handler and
         // silently swallows taps on Instagram's own mentions and hashtags.
-        SPKTappableTextLinkHandlerProxy *staleProxy = objc_getAssociatedObject(self, kSPKTappableTextLinksProxyKey);
+        MGTappableTextLinkHandlerProxy *staleProxy = objc_getAssociatedObject(self, kMGTappableTextLinksProxyKey);
         if (staleProxy) {
             staleProxy.originalHandler = nil;
-            staleProxy.sparkleURLs = [NSSet set];
-            objc_setAssociatedObject(self, kSPKTappableTextLinksProxyKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            staleProxy.martygramURLs = [NSSet set];
+            objc_setAssociatedObject(self, kMGTappableTextLinksProxyKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        objc_setAssociatedObject(self, kSPKTappableTextLinksURLsKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(self, kMGTappableTextLinksURLsKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
         %orig;
         return;
     }
 
-    BOOL managedCaption = [objc_getAssociatedObject(self, kSPKTappableTextLinksManagedCaptionViewKey) boolValue]
-        || SPKIsSupportedCaptionLinkHandler(handler);
+    BOOL managedCaption = [objc_getAssociatedObject(self, kMGTappableTextLinksManagedCaptionViewKey) boolValue]
+        || MGIsSupportedCaptionLinkHandler(handler);
     if (!managedCaption) {
         %orig;
         return;
     }
 
-    objc_setAssociatedObject(self, kSPKTappableTextLinksManagedCaptionViewKey, @YES,
+    objc_setAssociatedObject(self, kMGTappableTextLinksManagedCaptionViewKey, @YES,
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(self, kSPKTappableTextLinksProxyKey);
-    NSSet<NSString *> *urls = objc_getAssociatedObject(self, kSPKTappableTextLinksURLsKey);
+    MGTappableTextLinkHandlerProxy *proxy = objc_getAssociatedObject(self, kMGTappableTextLinksProxyKey);
+    NSSet<NSString *> *urls = objc_getAssociatedObject(self, kMGTappableTextLinksURLsKey);
     if (proxy && urls.count > 0 && handler != proxy) {
         proxy.originalHandler = handler;
         %orig(proxy);
         return;
     }
     %orig;
-    if (SPKIsSupportedCaptionLinkHandler(handler))
-        SPKProcessTappableTextLinks(self, self.styledString);
+    if (MGIsSupportedCaptionLinkHandler(handler))
+        MGProcessTappableTextLinks(self, self.styledString);
 }
 %end
 
@@ -421,25 +421,25 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
                      touchHandlerDelegate:(id)touchHandlerDelegate
                                topPadding:(double)topPadding
                               userSession:(id)userSession {
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKMarkManagedCaptionTextView(self.coreTextView);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGMarkManagedCaptionTextView(self.coreTextView);
     %orig;
 }
 
 - (void)updateStyledString {
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKMarkManagedCaptionTextView(self.coreTextView);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGMarkManagedCaptionTextView(self.coreTextView);
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"]) {
-        SPKProcessTappableTextLinks(self.coreTextView, self.styledString);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"]) {
+        MGProcessTappableTextLinks(self.coreTextView, self.styledString);
     }
 }
 
 - (void)coreTextView:(IGCoreTextView *)view didTapOnString:(NSString *)string URL:(NSURL *)url {
-    NSSet<NSString *> *urls = objc_getAssociatedObject(view, kSPKTappableTextLinksURLsKey);
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"] && [urls containsObject:url.absoluteString]) {
-        SPKLog(@"TappableLinks", @"Feed URL callback received host=%@", url.host ?: @"(none)");
-        SPKOpenTappableTextURL(url, view);
+    NSSet<NSString *> *urls = objc_getAssociatedObject(view, kMGTappableTextLinksURLsKey);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"] && [urls containsObject:url.absoluteString]) {
+        MGLog(@"TappableLinks", @"Feed URL callback received host=%@", url.host ?: @"(none)");
+        MGOpenTappableTextURL(url, view);
         return;
     }
     %orig;
@@ -449,9 +449,9 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
 %hook IGCommentCell
 - (void)bindViewModel:(id)viewModel {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"]) {
-        IGCoreTextView *textView = SPKCommentCellCoreTextView(self);
-        SPKProcessTappableTextLinks(textView, textView.styledString);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"]) {
+        IGCoreTextView *textView = MGCommentCellCoreTextView(self);
+        MGProcessTappableTextLinks(textView, textView.styledString);
     }
 }
 %end
@@ -459,9 +459,9 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
 %hook IGFeedItemHeaderCoreTextView
 - (void)setStyledString:(IGStyledString *)styledString {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"]) {
-        IGCoreTextView *textView = SPKFeedHeaderCoreTextView(self);
-        SPKProcessTappableTextLinks(textView, textView.styledString ?: styledString);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"]) {
+        IGCoreTextView *textView = MGFeedHeaderCoreTextView(self);
+        MGProcessTappableTextLinks(textView, textView.styledString ?: styledString);
     }
 }
 %end
@@ -470,28 +470,28 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
 %hook IGUnifiedVideoCaptionView
 - (void)setViewModel:(id)viewModel {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKProcessUnifiedVideoCaption(self);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGProcessUnifiedVideoCaption(self);
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize result = %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKProcessUnifiedVideoCaption(self);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGProcessUnifiedVideoCaption(self);
     return result;
 }
 
 - (void)prepareForAnimationToExpansionPercentage:(double)percentage {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKProcessUnifiedVideoCaption(self);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGProcessUnifiedVideoCaption(self);
 }
 
 - (void)coreTextView:(IGCoreTextView *)view didTapOnString:(NSString *)string URL:(NSURL *)url {
-    NSSet<NSString *> *urls = objc_getAssociatedObject(view, kSPKTappableTextLinksURLsKey);
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"] && [urls containsObject:url.absoluteString]) {
-        SPKLog(@"TappableLinks", @"Reels URL callback received host=%@", url.host ?: @"(none)");
-        SPKOpenTappableTextURL(url, view);
+    NSSet<NSString *> *urls = objc_getAssociatedObject(view, kMGTappableTextLinksURLsKey);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"] && [urls containsObject:url.absoluteString]) {
+        MGLog(@"TappableLinks", @"Reels URL callback received host=%@", url.host ?: @"(none)");
+        MGOpenTappableTextURL(url, view);
         return;
     }
     %orig;
@@ -502,28 +502,28 @@ static BOOL SPKIsSupportedCaptionLinkHandler(id handler) {
 %hook IGCommentRichCaptionView
 - (void)configureWith:(id)viewModel {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKProcessCoreTextDescendants(self);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGProcessCoreTextDescendants(self);
 }
 
 - (void)setCoreTextLinkHandler:(id)handler {
     %orig;
-    if ([SPKUtils getBoolPref:@"general_tappable_text_links"])
-        SPKProcessCoreTextDescendants(self);
+    if ([MGUtils getBoolPref:@"general_tappable_text_links"])
+        MGProcessCoreTextDescendants(self);
 }
 %end
 %end
 
-extern "C" void SPKInstallTappableTextLinksHooksIfEnabled(void) {
-    BOOL enabled = [SPKUtils getBoolPref:@"general_tappable_text_links"];
-    SPKLog(@"TappableLinks", @"Installer reached enabled=%@", enabled ? @"YES" : @"NO");
+extern "C" void MGInstallTappableTextLinksHooksIfEnabled(void) {
+    BOOL enabled = [MGUtils getBoolPref:@"general_tappable_text_links"];
+    MGLog(@"TappableLinks", @"Installer reached enabled=%@", enabled ? @"YES" : @"NO");
     if (!enabled)
         return;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKTappableTextLinksHooks,
-              IGCommentCell = SPKResolveIGClass(@"IGCommentCells.IGCommentCell", @"IGCommentCell"),
-              IGCommentRichCaptionView = SPKResolveIGClass(@"IGCommentRichCaptionView.IGCommentRichCaptionView", nil));
-        SPKLog(@"TappableLinks", @"Caption and comment hooks installed");
+        %init(MGTappableTextLinksHooks,
+              IGCommentCell = MGResolveIGClass(@"IGCommentCells.IGCommentCell", @"IGCommentCell"),
+              IGCommentRichCaptionView = MGResolveIGClass(@"IGCommentRichCaptionView.IGCommentRichCaptionView", nil));
+        MGLog(@"TappableLinks", @"Caption and comment hooks installed");
     });
 }

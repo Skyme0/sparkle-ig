@@ -17,29 +17,29 @@
 // The hook is installed unconditionally and self-gates on the pref, so toggling
 // takes effect without a restart. IGTapButton exists across IG versions.
 
-static NSString *const kSPKAuraUpsellButtonIdentifier = @"aura_upsell_button";
+static NSString *const kMGAuraUpsellButtonIdentifier = @"aura_upsell_button";
 
-static inline BOOL SPKHideViewerPlusButtonEnabled(void) {
-    return [SPKUtils getBoolPref:@"stories_hide_ig_plus_button"];
+static inline BOOL MGHideViewerPlusButtonEnabled(void) {
+    return [MGUtils getBoolPref:@"stories_hide_ig_plus_button"];
 }
 
-%group SPKHideViewerPlusButtonHooks
+%group MGHideViewerPlusButtonHooks
 
 %hook IGTapButton
 
 - (void)setAccessibilityIdentifier:(NSString *)identifier {
     %orig(identifier);
 
-    if ([identifier isEqualToString:kSPKAuraUpsellButtonIdentifier] && SPKHideViewerPlusButtonEnabled()) {
+    if ([identifier isEqualToString:kMGAuraUpsellButtonIdentifier] && MGHideViewerPlusButtonEnabled()) {
         self.hidden = YES;
-        SPKLog(@"Upsell", @"[Sparkle] Hid Instagram Plus upsell button");
+        MGLog(@"Upsell", @"[MartyGram] Hid Instagram Plus upsell button");
     }
 }
 
 - (void)setHidden:(BOOL)hidden {
     // Keep our target hidden if IG tries to show it again.
-    if (!hidden && SPKHideViewerPlusButtonEnabled() &&
-        [self.accessibilityIdentifier isEqualToString:kSPKAuraUpsellButtonIdentifier]) {
+    if (!hidden && MGHideViewerPlusButtonEnabled() &&
+        [self.accessibilityIdentifier isEqualToString:kMGAuraUpsellButtonIdentifier]) {
         %orig(YES);
         return;
     }
@@ -50,9 +50,9 @@ static inline BOOL SPKHideViewerPlusButtonEnabled(void) {
 
 %end
 
-void SPKInstallHideViewerPlusButtonHooksIfEnabled(void) {
+void MGInstallHideViewerPlusButtonHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideViewerPlusButtonHooks);
+        %init(MGHideViewerPlusButtonHooks);
     });
 }

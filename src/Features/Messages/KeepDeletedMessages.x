@@ -1,14 +1,14 @@
 #import "../../AssetUtils.h"
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Messages/SPKDirectSeenContext.h"
-#import "../../Shared/Messages/SPKDirectUserResolver.h"
-#import "../../Shared/Messages/SPKPresenceTracking.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/Messages/MGDirectSeenContext.h"
+#import "../../Shared/Messages/MGDirectUserResolver.h"
+#import "../../Shared/Messages/MGPresenceTracking.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
-#import "DeletedMessagesLog/SPKDeletedMessagesCapture.h"
-#import "DeletedMessagesLog/SPKDeletedMessagesStorage.h"
-#import "DeletedMessagesLog/SPKDeletedMessagesViewController.h"
+#import "DeletedMessagesLog/MGDeletedMessagesCapture.h"
+#import "DeletedMessagesLog/MGDeletedMessagesStorage.h"
+#import "DeletedMessagesLog/MGDeletedMessagesViewController.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <substrate.h>
@@ -17,56 +17,56 @@
 // Reason 0 = unsend, reason 2 = delete-for-you.
 // Lighter version: no class-list scan, uses the known remove mutation processor.
 
-#define SPK_SENDER_MAP_MAX 3000
-#define SPK_CONTENT_MAP_MAX 2500
-#define SPK_PRESERVED_MAX 200
-#define SPK_UNSENT_TOAST_DEDUPE_MAX 200
-#define SPK_UNSENT_TOAST_DEDUPE_TTL 5.0
+#define MG_SENDER_MAP_MAX 3000
+#define MG_CONTENT_MAP_MAX 2500
+#define MG_PRESERVED_MAX 200
+#define MG_UNSENT_TOAST_DEDUPE_MAX 200
+#define MG_UNSENT_TOAST_DEDUPE_TTL 5.0
 // Coalescing: collapse a burst of unsent toasts into one summary pill so a
 // backlog sync after being away doesn't bombard the user with pills. We wait
 // for a short quiet window (IDLE) after the last event, but never hold a pill
 // longer than MAX after the first buffered event so a steady stream still
 // resolves periodically.
-#define SPK_UNSENT_COALESCE_IDLE 0.8
-#define SPK_UNSENT_COALESCE_MAX 3.0
-#define SPK_PRESERVED_IDS_KEY @"SPKPreservedMsgIdsByPk"
-#define SPK_PRESERVED_LEGACY_KEY @"SPKPreservedMsgIds"
-#define SPK_PRESERVED_TAG 1399
+#define MG_UNSENT_COALESCE_IDLE 0.8
+#define MG_UNSENT_COALESCE_MAX 3.0
+#define MG_PRESERVED_IDS_KEY @"MGPreservedMsgIdsByPk"
+#define MG_PRESERVED_LEGACY_KEY @"MGPreservedMsgIds"
+#define MG_PRESERVED_TAG 1399
 
-static NSMutableDictionary<NSString *, NSDate *> *spkDeleteForYouKeys;
-static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *spkPreservedByPk;
-static NSMutableDictionary<NSString *, NSString *> *spkSenderPkBySid;
-static NSMutableDictionary<NSString *, NSString *> *spkSenderNameBySid;
-static NSMutableDictionary<NSString *, NSString *> *spkContentClassBySid;
-static NSMutableDictionary<NSString *, NSNumber *> *spkSentByOwnerBySid;
-static NSMutableSet<NSString *> *spkPendingLocalSids;
-static NSMutableDictionary<NSString *, NSDate *> *spkUnsentToastDedupe;
+static NSMutableDictionary<NSString *, NSDate *> *mgDeleteForYouKeys;
+static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *mgPreservedByPk;
+static NSMutableDictionary<NSString *, NSString *> *mgSenderPkBySid;
+static NSMutableDictionary<NSString *, NSString *> *mgSenderNameBySid;
+static NSMutableDictionary<NSString *, NSString *> *mgContentClassBySid;
+static NSMutableDictionary<NSString *, NSNumber *> *mgSentByOwnerBySid;
+static NSMutableSet<NSString *> *mgPendingLocalSids;
+static NSMutableDictionary<NSString *, NSDate *> *mgUnsentToastDedupe;
 // Reaction unsend previews collected during a single _applyThreadUpdates pass,
 // drained by new_applyUpdates to fire reaction toasts.
-static NSMutableArray<NSDictionary *> *spkPendingReactionPreviews;
-static char kSPKPreservedIndicatorOwnMessageKey;
-static char kSPKPreservedIndicatorStyleKey;
+static NSMutableArray<NSDictionary *> *mgPendingReactionPreviews;
+static char kMGPreservedIndicatorOwnMessageKey;
+static char kMGPreservedIndicatorStyleKey;
 // Per-cell reference to its live indicator badge (nil when none). Lets the hot
 // layoutSubviews path skip the full re-evaluation for the common, non-preserved
 // cell without a subtree viewWithTag: search or metadata resolution.
-static char kSPKPreservedIndicatorBadgeKey;
+static char kMGPreservedIndicatorBadgeKey;
 
-static void spkUpdateCellIndicator(id cell);
+static void mgUpdateCellIndicator(id cell);
 
-static inline BOOL spkKeepDeletedEnabled(void) { return [SPKUtils getBoolPref:@"msgs_keep_deleted"]; }
-static inline BOOL spkDeletedLogEnabled(void) { return [SPKUtils getBoolPref:@"msgs_deleted_log"]; }
-static inline BOOL spkIndicatorEnabled(void) { return spkKeepDeletedEnabled(); }
-static inline BOOL spkReactionLogEnabled(void) { return [SPKUtils getBoolPref:@"msgs_deleted_log_reactions"]; }
+static inline BOOL mgKeepDeletedEnabled(void) { return [MGUtils getBoolPref:@"msgs_keep_deleted"]; }
+static inline BOOL mgDeletedLogEnabled(void) { return [MGUtils getBoolPref:@"msgs_deleted_log"]; }
+static inline BOOL mgIndicatorEnabled(void) { return mgKeepDeletedEnabled(); }
+static inline BOOL mgReactionLogEnabled(void) { return [MGUtils getBoolPref:@"msgs_deleted_log_reactions"]; }
 
-static BOOL spkThreadBlockedBySeenList(NSString *threadId) {
-    if (![SPKUtils getBoolPref:@"msgs_deleted_log_respect_seen_list"])
+static BOOL mgThreadBlockedBySeenList(NSString *threadId) {
+    if (![MGUtils getBoolPref:@"msgs_deleted_log_respect_seen_list"])
         return NO;
     if (threadId.length == 0)
         return NO;
-    return SPKDirectManualSeenListContainsThreadId(threadId, [SPKUtils getBoolPref:@"msgs_manual_seen"]);
+    return MGDirectManualSeenListContainsThreadId(threadId, [MGUtils getBoolPref:@"msgs_manual_seen"]);
 }
 
-static id spkIvar(id obj, const char *name) {
+static id mgIvar(id obj, const char *name) {
     if (!obj || !name)
         return nil;
     Ivar iv = class_getInstanceVariable([obj class], name);
@@ -79,7 +79,7 @@ static id spkIvar(id obj, const char *name) {
     }
 }
 
-static void spkSetIvar(id obj, const char *name, id value) {
+static void mgSetIvar(id obj, const char *name, id value) {
     if (!obj || !name)
         return;
     Ivar iv = class_getInstanceVariable([obj class], name);
@@ -94,16 +94,16 @@ static void spkSetIvar(id obj, const char *name, id value) {
 // First non-nil object ivar among several candidate names. IG 434 turned
 // IGDirectMessageCell into a Swift class, so several ivars lost their `_`
 // prefix and lazy-stored ones gained a `$__lazy_storage_$` prefix.
-static id spkIvarAny(id obj, NSArray<NSString *> *names) {
+static id mgIvarAny(id obj, NSArray<NSString *> *names) {
     for (NSString *n in names) {
-        id v = spkIvar(obj, n.UTF8String);
+        id v = mgIvar(obj, n.UTF8String);
         if (v)
             return v;
     }
     return nil;
 }
 
-static double spkDoubleIvarAny(id obj, NSArray<NSString *> *names, double fallback) {
+static double mgDoubleIvarAny(id obj, NSArray<NSString *> *names, double fallback) {
     if (!obj)
         return fallback;
     for (NSString *n in names) {
@@ -121,7 +121,7 @@ static double spkDoubleIvarAny(id obj, NSArray<NSString *> *names, double fallba
 
 // IGDirectMessageCell is an Obj-C class up to ~433 and a Swift class from 434
 // (runtime name mangled as `_TtC<n>IGDirectMessageCell<n>IGDirectMessageCell`).
-static Class spkDirectMessageCellClass(void) {
+static Class mgDirectMessageCellClass(void) {
     static Class cls;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -132,7 +132,7 @@ static Class spkDirectMessageCellClass(void) {
     return cls;
 }
 
-static long long spkIntegerIvar(id obj, const char *name, long long fallback) {
+static long long mgIntegerIvar(id obj, const char *name, long long fallback) {
     if (!obj || !name)
         return fallback;
     Ivar iv = class_getInstanceVariable([obj class], name);
@@ -146,7 +146,7 @@ static long long spkIntegerIvar(id obj, const char *name, long long fallback) {
     }
 }
 
-static NSString *spkStringValue(id value) {
+static NSString *mgStringValue(id value) {
     if ([value isKindOfClass:NSString.class])
         return [(NSString *)value length] ? value : nil;
     if ([value isKindOfClass:NSNumber.class])
@@ -154,42 +154,42 @@ static NSString *spkStringValue(id value) {
     return nil;
 }
 
-static NSString *spkFirstStringIvar(id obj, const char **names, int count) {
+static NSString *mgFirstStringIvar(id obj, const char **names, int count) {
     for (int i = 0; i < count; i++) {
-        NSString *s = spkStringValue(spkIvar(obj, names[i]));
+        NSString *s = mgStringValue(mgIvar(obj, names[i]));
         if (s.length)
             return s;
     }
     return nil;
 }
 
-static NSString *spkServerIdFromKey(id key) {
+static NSString *mgServerIdFromKey(id key) {
     static const char *names[] = {"_messageServerId", "_serverId"};
-    return spkFirstStringIvar(key, names, 2);
+    return mgFirstStringIvar(key, names, 2);
 }
 
-static NSString *spkServerIdFromMetadata(id meta) {
+static NSString *mgServerIdFromMetadata(id meta) {
     static const char *names[] = {"_serverId", "_messageServerId"};
-    NSString *sid = spkFirstStringIvar(meta, names, 2);
+    NSString *sid = mgFirstStringIvar(meta, names, 2);
     if (sid.length)
         return sid;
-    return spkServerIdFromKey(spkIvar(meta, "_key"));
+    return mgServerIdFromKey(mgIvar(meta, "_key"));
 }
 
-static NSString *spkServerIdFromMessage(id message) {
-    NSString *sid = spkServerIdFromMetadata(spkIvar(message, "_metadata"));
+static NSString *mgServerIdFromMessage(id message) {
+    NSString *sid = mgServerIdFromMetadata(mgIvar(message, "_metadata"));
     if (sid.length)
         return sid;
-    return spkServerIdFromMetadata(message);
+    return mgServerIdFromMetadata(message);
 }
 
-static NSString *spkSenderPkFromMessage(id message) {
-    id meta = spkIvar(message, "_metadata");
-    NSString *pk = spkStringValue(spkIvar(meta, "_senderPk"));
-    return pk.length ? pk : spkStringValue(spkIvar(message, "_senderPk"));
+static NSString *mgSenderPkFromMessage(id message) {
+    id meta = mgIvar(message, "_metadata");
+    NSString *pk = mgStringValue(mgIvar(meta, "_senderPk"));
+    return pk.length ? pk : mgStringValue(mgIvar(message, "_senderPk"));
 }
 
-static void spkTrimMap(NSMutableDictionary *map, NSUInteger max) {
+static void mgTrimMap(NSMutableDictionary *map, NSUInteger max) {
     if (map.count <= max)
         return;
     NSArray *keys = map.allKeys;
@@ -198,104 +198,104 @@ static void spkTrimMap(NSMutableDictionary *map, NSUInteger max) {
         [map removeObjectForKey:keys[i]];
 }
 
-static NSMutableDictionary<NSString *, NSString *> *spkSenderMap(void) {
-    if (!spkSenderPkBySid)
-        spkSenderPkBySid = NSMutableDictionary.dictionary;
-    return spkSenderPkBySid;
+static NSMutableDictionary<NSString *, NSString *> *mgSenderMap(void) {
+    if (!mgSenderPkBySid)
+        mgSenderPkBySid = NSMutableDictionary.dictionary;
+    return mgSenderPkBySid;
 }
 
-static NSMutableDictionary<NSString *, NSString *> *spkSenderNameMap(void) {
-    if (!spkSenderNameBySid)
-        spkSenderNameBySid = NSMutableDictionary.dictionary;
-    return spkSenderNameBySid;
+static NSMutableDictionary<NSString *, NSString *> *mgSenderNameMap(void) {
+    if (!mgSenderNameBySid)
+        mgSenderNameBySid = NSMutableDictionary.dictionary;
+    return mgSenderNameBySid;
 }
 
-static NSMutableDictionary<NSString *, NSString *> *spkContentMap(void) {
-    if (!spkContentClassBySid)
-        spkContentClassBySid = NSMutableDictionary.dictionary;
-    return spkContentClassBySid;
+static NSMutableDictionary<NSString *, NSString *> *mgContentMap(void) {
+    if (!mgContentClassBySid)
+        mgContentClassBySid = NSMutableDictionary.dictionary;
+    return mgContentClassBySid;
 }
 
-static NSMutableDictionary<NSString *, NSNumber *> *spkSentByOwnerMap(void) {
-    if (!spkSentByOwnerBySid)
-        spkSentByOwnerBySid = NSMutableDictionary.dictionary;
-    return spkSentByOwnerBySid;
+static NSMutableDictionary<NSString *, NSNumber *> *mgSentByOwnerMap(void) {
+    if (!mgSentByOwnerBySid)
+        mgSentByOwnerBySid = NSMutableDictionary.dictionary;
+    return mgSentByOwnerBySid;
 }
 
-static NSMutableSet<NSString *> *spkPendingLocalSet(void) {
-    if (!spkPendingLocalSids)
-        spkPendingLocalSids = NSMutableSet.set;
-    return spkPendingLocalSids;
+static NSMutableSet<NSString *> *mgPendingLocalSet(void) {
+    if (!mgPendingLocalSids)
+        mgPendingLocalSids = NSMutableSet.set;
+    return mgPendingLocalSids;
 }
 
-static void spkTrackSenderPk(NSString *sid, NSString *pk) {
+static void mgTrackSenderPk(NSString *sid, NSString *pk) {
     if (!sid.length || !pk.length)
         return;
-    NSMutableDictionary *m = spkSenderMap();
+    NSMutableDictionary *m = mgSenderMap();
     m[sid] = pk;
-    spkTrimMap(m, SPK_SENDER_MAP_MAX);
+    mgTrimMap(m, MG_SENDER_MAP_MAX);
 }
 
-static void spkTrackSenderName(NSString *sid, NSString *name) {
+static void mgTrackSenderName(NSString *sid, NSString *name) {
     if (!sid.length || !name.length)
         return;
-    NSMutableDictionary *m = spkSenderNameMap();
+    NSMutableDictionary *m = mgSenderNameMap();
     m[sid] = name;
-    spkTrimMap(m, SPK_SENDER_MAP_MAX);
+    mgTrimMap(m, MG_SENDER_MAP_MAX);
 }
 
-static void spkTrackContentClass(NSString *sid, NSString *cls) {
+static void mgTrackContentClass(NSString *sid, NSString *cls) {
     if (!sid.length || !cls.length)
         return;
-    NSMutableDictionary *m = spkContentMap();
+    NSMutableDictionary *m = mgContentMap();
     m[sid] = cls;
-    spkTrimMap(m, SPK_CONTENT_MAP_MAX);
+    mgTrimMap(m, MG_CONTENT_MAP_MAX);
 }
 
-static void spkTrackSentByOwner(NSString *sid, BOOL sentByOwner) {
+static void mgTrackSentByOwner(NSString *sid, BOOL sentByOwner) {
     if (!sid.length)
         return;
-    NSMutableDictionary *m = spkSentByOwnerMap();
+    NSMutableDictionary *m = mgSentByOwnerMap();
     m[sid] = @(sentByOwner);
-    spkTrimMap(m, SPK_SENDER_MAP_MAX);
+    mgTrimMap(m, MG_SENDER_MAP_MAX);
 }
 
 // Whether `sid` was sent by the account that owns the thread — i.e. a message
 // the user unsent themselves. In IG a message's sender is its unsender, so
 // these shouldn't fire an "unsent" toast. Returns NO when ownership is unknown
 // so a genuine unsend by someone else still notifies.
-static BOOL spkSidSentByOwner(NSString *sid, NSString *ownerPk) {
+static BOOL mgSidSentByOwner(NSString *sid, NSString *ownerPk) {
     if (!sid.length)
         return NO;
-    NSNumber *flag = spkSentByOwnerMap()[sid];
+    NSNumber *flag = mgSentByOwnerMap()[sid];
     if (flag)
         return flag.boolValue;
-    NSString *senderPk = spkSenderMap()[sid];
+    NSString *senderPk = mgSenderMap()[sid];
     return senderPk.length && ownerPk.length && [senderPk isEqualToString:ownerPk];
 }
 
-static BOOL spkIsReactionOrActionLog(NSString *sid) {
-    NSString *cls = sid.length ? spkContentMap()[sid] : nil;
+static BOOL mgIsReactionOrActionLog(NSString *sid) {
+    NSString *cls = sid.length ? mgContentMap()[sid] : nil;
     if (!cls.length)
         return NO;
     return [cls localizedCaseInsensitiveContainsString:@"reaction"] || [cls localizedCaseInsensitiveContainsString:@"actionlog"];
 }
 
-static NSString *spkUserPKFromObject(id user) {
-    return spkDirectUserResolverPKFromUser(user);
+static NSString *mgUserPKFromObject(id user) {
+    return mgDirectUserResolverPKFromUser(user);
 }
 
-static NSString *spkOwningPkFromApplicator(id applicator) {
-    return spkUserPKFromObject(spkIvar(applicator, "_user"));
+static NSString *mgOwningPkFromApplicator(id applicator) {
+    return mgUserPKFromObject(mgIvar(applicator, "_user"));
 }
 
-static NSString *spkUsernameFromUserObject(id user) {
+static NSString *mgUsernameFromUserObject(id user) {
     if (!user)
         return nil;
     @try {
-        id fc = spkIvar(user, "_fieldCache");
+        id fc = mgIvar(user, "_fieldCache");
         if ([fc isKindOfClass:NSDictionary.class]) {
-            NSString *un = spkStringValue(fc[@"username"]);
+            NSString *un = mgStringValue(fc[@"username"]);
             if (un.length)
                 return un;
         }
@@ -303,7 +303,7 @@ static NSString *spkUsernameFromUserObject(id user) {
     }
     @
     try {
-        NSString *un = spkStringValue([user valueForKey:@"username"]);
+        NSString *un = mgStringValue([user valueForKey:@"username"]);
         if (un.length)
             return un;
     } @catch (__unused id e) {
@@ -311,11 +311,11 @@ static NSString *spkUsernameFromUserObject(id user) {
     return nil;
 }
 
-static NSString *spkOwnerUsernameFromApplicator(id applicator) {
-    return spkUsernameFromUserObject(spkIvar(applicator, "_user"));
+static NSString *mgOwnerUsernameFromApplicator(id applicator) {
+    return mgUsernameFromUserObject(mgIvar(applicator, "_user"));
 }
 
-static NSString *spkCurrentUserPk(void) {
+static NSString *mgCurrentUserPk(void) {
     @try {
         for (UIWindow *w in UIApplication.sharedApplication.windows) {
             id session = nil;
@@ -328,7 +328,7 @@ static NSString *spkCurrentUserPk(void) {
                 user = [session valueForKey:@"user"];
             } @catch (__unused id e) {
             }
-            NSString *pk = spkUserPKFromObject(user);
+            NSString *pk = mgUserPKFromObject(user);
             if (pk.length)
                 return pk;
         }
@@ -337,38 +337,38 @@ static NSString *spkCurrentUserPk(void) {
     return nil;
 }
 
-static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *spkPreservedStore(void) {
-    if (spkPreservedByPk)
-        return spkPreservedByPk;
+static NSMutableDictionary<NSString *, NSMutableSet<NSString *> *> *mgPreservedStore(void) {
+    if (mgPreservedByPk)
+        return mgPreservedByPk;
 
-    spkPreservedByPk = NSMutableDictionary.dictionary;
-    NSDictionary *saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:SPK_PRESERVED_IDS_KEY];
+    mgPreservedByPk = NSMutableDictionary.dictionary;
+    NSDictionary *saved = [NSUserDefaults.standardUserDefaults dictionaryForKey:MG_PRESERVED_IDS_KEY];
 
     if ([saved isKindOfClass:NSDictionary.class]) {
         for (NSString *pk in saved) {
             NSArray *arr = [saved[pk] isKindOfClass:NSArray.class] ? saved[pk] : nil;
             if (arr.count)
-                spkPreservedByPk[pk] = [NSMutableSet setWithArray:arr];
+                mgPreservedByPk[pk] = [NSMutableSet setWithArray:arr];
         }
     }
 
-    NSArray *legacy = [NSUserDefaults.standardUserDefaults arrayForKey:SPK_PRESERVED_LEGACY_KEY];
-    NSString *currentPk = legacy.count ? spkCurrentUserPk() : nil;
+    NSArray *legacy = [NSUserDefaults.standardUserDefaults arrayForKey:MG_PRESERVED_LEGACY_KEY];
+    NSString *currentPk = legacy.count ? mgCurrentUserPk() : nil;
 
     if (legacy.count && currentPk.length) {
-        NSMutableSet *bucket = spkPreservedByPk[currentPk] ?: NSMutableSet.set;
+        NSMutableSet *bucket = mgPreservedByPk[currentPk] ?: NSMutableSet.set;
         [bucket addObjectsFromArray:legacy];
-        spkPreservedByPk[currentPk] = bucket;
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:SPK_PRESERVED_LEGACY_KEY];
+        mgPreservedByPk[currentPk] = bucket;
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:MG_PRESERVED_LEGACY_KEY];
     }
 
-    return spkPreservedByPk;
+    return mgPreservedByPk;
 }
 
-static NSMutableSet<NSString *> *spkBucketForPk(NSString *pk) {
+static NSMutableSet<NSString *> *mgBucketForPk(NSString *pk) {
     if (!pk.length)
         return nil;
-    NSMutableDictionary *store = spkPreservedStore();
+    NSMutableDictionary *store = mgPreservedStore();
     NSMutableSet *bucket = store[pk];
     if (!bucket) {
         bucket = NSMutableSet.set;
@@ -377,81 +377,81 @@ static NSMutableSet<NSString *> *spkBucketForPk(NSString *pk) {
     return bucket;
 }
 
-NSMutableSet *spkGetPreservedIds(void) {
-    NSString *pk = spkCurrentUserPk();
-    return pk.length ? spkBucketForPk(pk) : NSMutableSet.set;
+NSMutableSet *mgGetPreservedIds(void) {
+    NSString *pk = mgCurrentUserPk();
+    return pk.length ? mgBucketForPk(pk) : NSMutableSet.set;
 }
 
-static void spkSavePreservedIds(void) {
+static void mgSavePreservedIds(void) {
     NSMutableDictionary *out = NSMutableDictionary.dictionary;
 
-    for (NSString *pk in spkPreservedStore()) {
-        NSMutableSet *set = spkPreservedByPk[pk];
-        while (set.count > SPK_PRESERVED_MAX)
+    for (NSString *pk in mgPreservedStore()) {
+        NSMutableSet *set = mgPreservedByPk[pk];
+        while (set.count > MG_PRESERVED_MAX)
             [set removeObject:set.anyObject];
         if (set.count)
             out[pk] = set.allObjects;
     }
 
     if (out.count)
-        [NSUserDefaults.standardUserDefaults setObject:out forKey:SPK_PRESERVED_IDS_KEY];
+        [NSUserDefaults.standardUserDefaults setObject:out forKey:MG_PRESERVED_IDS_KEY];
     else
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:SPK_PRESERVED_IDS_KEY];
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:MG_PRESERVED_IDS_KEY];
 }
 
-void spkClearPreservedIds(void) {
-    NSString *pk = spkCurrentUserPk();
+void mgClearPreservedIds(void) {
+    NSString *pk = mgCurrentUserPk();
     if (!pk.length)
         return;
-    [spkPreservedStore() removeObjectForKey:pk];
-    spkSavePreservedIds();
+    [mgPreservedStore() removeObjectForKey:pk];
+    mgSavePreservedIds();
 }
 
-static void spkPruneDeleteForYouKeys(void) {
-    if (!spkDeleteForYouKeys.count)
+static void mgPruneDeleteForYouKeys(void) {
+    if (!mgDeleteForYouKeys.count)
         return;
     NSDate *cutoff = [NSDate dateWithTimeIntervalSinceNow:-10.0];
-    for (NSString *sid in spkDeleteForYouKeys.allKeys) {
-        if ([spkDeleteForYouKeys[sid] compare:cutoff] == NSOrderedAscending)
-            [spkDeleteForYouKeys removeObjectForKey:sid];
+    for (NSString *sid in mgDeleteForYouKeys.allKeys) {
+        if ([mgDeleteForYouKeys[sid] compare:cutoff] == NSOrderedAscending)
+            [mgDeleteForYouKeys removeObjectForKey:sid];
     }
 }
 
-static void spkCaptureMessage(id message) {
-    NSString *sid = spkServerIdFromMessage(message);
+static void mgCaptureMessage(id message) {
+    NSString *sid = mgServerIdFromMessage(message);
     if (!sid.length)
         return;
 
-    NSString *pk = spkSenderPkFromMessage(message);
+    NSString *pk = mgSenderPkFromMessage(message);
     if (pk.length)
-        spkTrackSenderPk(sid, pk);
+        mgTrackSenderPk(sid, pk);
 
-    spkTrackContentClass(sid, NSStringFromClass([message class]));
+    mgTrackContentClass(sid, NSStringFromClass([message class]));
 }
 
-static void spkCaptureMessagesFromUpdate(id update, NSString *ownerPk, NSString *threadId, SPKDMCandidateMode candidateMode) {
-    NSArray *inserts = spkIvar(update, "_insertMessages");
+static void mgCaptureMessagesFromUpdate(id update, NSString *ownerPk, NSString *threadId, MGDMCandidateMode candidateMode) {
+    NSArray *inserts = mgIvar(update, "_insertMessages");
     if ([inserts isKindOfClass:NSArray.class]) {
         for (id m in inserts) {
-            spkCaptureMessage(m);
-            spkDMCaptureNoteInsert(m, ownerPk, threadId, candidateMode);
+            mgCaptureMessage(m);
+            mgDMCaptureNoteInsert(m, ownerPk, threadId, candidateMode);
         }
     }
 
-    NSArray *replaces = spkIvar(update, "_replaceMessages_messages");
+    NSArray *replaces = mgIvar(update, "_replaceMessages_messages");
     if ([replaces isKindOfClass:NSArray.class]) {
         for (id m in replaces) {
-            spkCaptureMessage(m);
-            spkDMCaptureNoteInsert(m, ownerPk, threadId, candidateMode);
+            mgCaptureMessage(m);
+            mgDMCaptureNoteInsert(m, ownerPk, threadId, candidateMode);
         }
     }
 }
 
-static BOOL spkKeysContainPendingLocalSid(NSArray *keys) {
-    NSMutableSet *pending = spkPendingLocalSet();
+static BOOL mgKeysContainPendingLocalSid(NSArray *keys) {
+    NSMutableSet *pending = mgPendingLocalSet();
 
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
+        NSString *sid = mgServerIdFromKey(key);
         if (sid.length && [pending containsObject:sid])
             return YES;
     }
@@ -459,53 +459,53 @@ static BOOL spkKeysContainPendingLocalSid(NSArray *keys) {
     return NO;
 }
 
-static void spkRemovePendingSidsForKeys(NSArray *keys) {
-    NSMutableSet *pending = spkPendingLocalSet();
+static void mgRemovePendingSidsForKeys(NSArray *keys) {
+    NSMutableSet *pending = mgPendingLocalSet();
 
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
+        NSString *sid = mgServerIdFromKey(key);
         if (sid.length)
             [pending removeObject:sid];
     }
 }
 
-static BOOL spkKeysContainDeleteForYouSid(NSArray *keys) {
+static BOOL mgKeysContainDeleteForYouSid(NSArray *keys) {
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
-        if (sid.length && spkDeleteForYouKeys[sid])
+        NSString *sid = mgServerIdFromKey(key);
+        if (sid.length && mgDeleteForYouKeys[sid])
             return YES;
     }
     return NO;
 }
 
-static void spkRemoveDeleteForYouSids(NSArray *keys) {
+static void mgRemoveDeleteForYouSids(NSArray *keys) {
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
+        NSString *sid = mgServerIdFromKey(key);
         if (sid.length)
-            [spkDeleteForYouKeys removeObjectForKey:sid];
+            [mgDeleteForYouKeys removeObjectForKey:sid];
     }
 }
 
-static void spkTrackDeleteForYouKeys(NSArray *keys) {
-    if (!spkDeleteForYouKeys)
-        spkDeleteForYouKeys = NSMutableDictionary.dictionary;
+static void mgTrackDeleteForYouKeys(NSArray *keys) {
+    if (!mgDeleteForYouKeys)
+        mgDeleteForYouKeys = NSMutableDictionary.dictionary;
     NSDate *now = NSDate.date;
 
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
+        NSString *sid = mgServerIdFromKey(key);
         if (sid.length)
-            spkDeleteForYouKeys[sid] = now;
+            mgDeleteForYouKeys[sid] = now;
     }
 }
 
-static BOOL spkReactionNotifyEnabled(void) {
+static BOOL mgReactionNotifyEnabled(void) {
     // Active, not enabled: Haptic Only still needs the reaction detected.
-    return SPKNotificationIsActive(kSPKNotificationUnsentReaction);
+    return MGNotificationIsActive(kMGNotificationUnsentReaction);
 }
 
 // Resolve the message a reaction targeted, for a preview. Best-effort: the
 // in-memory weak cache, then the applicator's per-thread state.
-static id spkReactionTargetMessage(NSString *messageId, id applicator, NSString *threadId) {
+static id mgReactionTargetMessage(NSString *messageId, id applicator, NSString *threadId) {
     if (!messageId.length)
         return nil;
     @try {
@@ -533,35 +533,35 @@ static id spkReactionTargetMessage(NSString *messageId, id applicator, NSString 
 
 // Examine one content mutation; if it is an "unreact by another user" event,
 // capture + collect a toast preview. Returns YES when a reaction was handled.
-static BOOL spkHandleReactionMutation(id mutation, NSString *messageId, NSString *ownerPk, NSString *threadId, id applicator) {
+static BOOL mgHandleReactionMutation(id mutation, NSString *messageId, NSString *ownerPk, NSString *threadId, id applicator) {
     if (!mutation)
         return NO;
 
     // Only "unreact by other" — `_unreact_reaction` is set when someone removes
     // a reaction they placed. `_unreactSelf_reaction` is the owner's own removal.
-    id reaction = spkIvar(mutation, "_unreact_reaction");
+    id reaction = mgIvar(mutation, "_unreact_reaction");
     if (!reaction)
         return NO;
 
-    NSString *reactorPk = spkStringValue(spkIvar(mutation, "_unreact_userPk"));
+    NSString *reactorPk = mgStringValue(mgIvar(mutation, "_unreact_userPk"));
     if (!reactorPk.length)
-        reactorPk = spkStringValue(spkIvar(reaction, "_userBasedReaction_userId"));
+        reactorPk = mgStringValue(mgIvar(reaction, "_userBasedReaction_userId"));
     // Skip the owner removing their own reaction.
     if (reactorPk.length && ownerPk.length && [reactorPk isEqualToString:ownerPk])
         return NO;
-    if (reactorPk.length && [SPKDeletedMessagesStorage isSenderBlocked:reactorPk ownerPK:ownerPk])
+    if (reactorPk.length && [MGDeletedMessagesStorage isSenderBlocked:reactorPk ownerPK:ownerPk])
         return YES;
 
-    BOOL logOn = spkReactionLogEnabled();
-    BOOL notifyOn = spkReactionNotifyEnabled();
+    BOOL logOn = mgReactionLogEnabled();
+    BOOL notifyOn = mgReactionNotifyEnabled();
     if (!logOn && !notifyOn)
         return YES;
 
-    id target = spkReactionTargetMessage(messageId, applicator, threadId);
+    id target = mgReactionTargetMessage(messageId, applicator, threadId);
 
     NSDictionary *info = nil;
     if (logOn) {
-        info = spkDMCaptureNoteReactionUnsend(reaction, reactorPk, target, messageId, applicator, ownerPk, threadId);
+        info = mgDMCaptureNoteReactionUnsend(reaction, reactorPk, target, messageId, applicator, ownerPk, threadId);
     }
     if (notifyOn) {
         // Build a lightweight preview even when logging is off.
@@ -569,52 +569,52 @@ static BOOL spkHandleReactionMutation(id mutation, NSString *messageId, NSString
         if (!preview[@"senderPk"] && reactorPk.length)
             preview[@"senderPk"] = reactorPk;
         if (!preview[@"emoji"]) {
-            NSString *emoji = spkStringValue(spkIvar(reaction, "_userBasedReaction_emojiUnicode"));
+            NSString *emoji = mgStringValue(mgIvar(reaction, "_userBasedReaction_emojiUnicode"));
             if (emoji.length)
                 preview[@"emoji"] = emoji;
         }
         if (!preview[@"senderUsername"] && reactorPk.length) {
-            NSString *uname = spkDirectUserResolverUsernameForPK(reactorPk);
+            NSString *uname = mgDirectUserResolverUsernameForPK(reactorPk);
             if (uname.length)
                 preview[@"senderUsername"] = uname;
         }
         // When log capture is off, `info` is nil so the target message preview was
         // never resolved — do it here so the toast can show what was reacted to.
         if (![preview[@"targetPreview"] isKindOfClass:NSString.class] && messageId.length) {
-            NSString *tp = spkDMCaptureReactionTargetPreview(messageId, applicator, threadId);
+            NSString *tp = mgDMCaptureReactionTargetPreview(messageId, applicator, threadId);
             if (tp.length)
                 preview[@"targetPreview"] = tp;
         }
         if (preview.count) {
-            if (!spkPendingReactionPreviews)
-                spkPendingReactionPreviews = NSMutableArray.array;
-            [spkPendingReactionPreviews addObject:preview.copy];
+            if (!mgPendingReactionPreviews)
+                mgPendingReactionPreviews = NSMutableArray.array;
+            [mgPendingReactionPreviews addObject:preview.copy];
         }
     }
     return YES;
 }
 
-static void spkProcessReactionMutations(id update, NSString *ownerPk, NSString *threadId, id applicator) {
+static void mgProcessReactionMutations(id update, NSString *ownerPk, NSString *threadId, id applicator) {
     if (!update)
         return;
-    if (!spkReactionLogEnabled() && !spkReactionNotifyEnabled())
+    if (!mgReactionLogEnabled() && !mgReactionNotifyEnabled())
         return;
 
     // Single mutation.
-    id singleMutation = spkIvar(update, "_mutateMessage_contentMutation");
+    id singleMutation = mgIvar(update, "_mutateMessage_contentMutation");
     if (singleMutation) {
-        NSString *mid = spkStringValue(spkIvar(update, "_mutateMessage_messageId"));
-        spkHandleReactionMutation(singleMutation, mid, ownerPk, threadId, applicator);
+        NSString *mid = mgStringValue(mgIvar(update, "_mutateMessage_messageId"));
+        mgHandleReactionMutation(singleMutation, mid, ownerPk, threadId, applicator);
     }
 
     // Multiple mutations — array of IGDirectMessageContentMutationPair (KVC).
-    id multi = spkIvar(update, "_mutateMultipleMessages_contentMutations");
+    id multi = mgIvar(update, "_mutateMultipleMessages_contentMutations");
     if ([multi isKindOfClass:NSArray.class]) {
         for (id pair in (NSArray *)multi) {
             NSString *mid = nil;
             id mutation = nil;
             @try {
-                mid = spkStringValue([pair valueForKey:@"messageId"]);
+                mid = mgStringValue([pair valueForKey:@"messageId"]);
             } @catch (__unused id e) {
             }
             @
@@ -623,67 +623,67 @@ static void spkProcessReactionMutations(id update, NSString *ownerPk, NSString *
             } @catch (__unused id e) {
             }
             if (mutation)
-                spkHandleReactionMutation(mutation, mid, ownerPk, threadId, applicator);
+                mgHandleReactionMutation(mutation, mid, ownerPk, threadId, applicator);
         }
     }
 }
 
-static BOOL spkProcessMessageUpdate(id update, NSString *ownerPk, NSString *threadId, id applicator, NSMutableSet<NSString *> *preserved, NSMutableSet<NSString *> *detected, NSMutableArray<NSDictionary *> *previews, BOOL loggingAllowed) {
+static BOOL mgProcessMessageUpdate(id update, NSString *ownerPk, NSString *threadId, id applicator, NSMutableSet<NSString *> *preserved, NSMutableSet<NSString *> *detected, NSMutableArray<NSDictionary *> *previews, BOOL loggingAllowed) {
     if (!update || !ownerPk.length)
         return NO;
 
-    SPKDMCandidateMode candidateMode = SPKDMCandidateModeNone;
-    if (loggingAllowed && spkDeletedLogEnabled())
-        candidateMode = spkKeepDeletedEnabled() ? SPKDMCandidateModeExpiringMediaOnly : SPKDMCandidateModeAll;
-    spkCaptureMessagesFromUpdate(update, ownerPk, threadId, candidateMode);
+    MGDMCandidateMode candidateMode = MGDMCandidateModeNone;
+    if (loggingAllowed && mgDeletedLogEnabled())
+        candidateMode = mgKeepDeletedEnabled() ? MGDMCandidateModeExpiringMediaOnly : MGDMCandidateModeAll;
+    mgCaptureMessagesFromUpdate(update, ownerPk, threadId, candidateMode);
     if (loggingAllowed)
-        spkProcessReactionMutations(update, ownerPk, threadId, applicator);
+        mgProcessReactionMutations(update, ownerPk, threadId, applicator);
 
-    NSArray *keys = spkIvar(update, "_removeMessages_messageKeys");
+    NSArray *keys = mgIvar(update, "_removeMessages_messageKeys");
     if (![keys isKindOfClass:NSArray.class] || !keys.count)
         return NO;
 
-    long long reason = spkIntegerIvar(update, "_removeMessages_reason", -1);
+    long long reason = mgIntegerIvar(update, "_removeMessages_reason", -1);
 
     if (reason == 2) {
-        spkTrackDeleteForYouKeys(keys);
+        mgTrackDeleteForYouKeys(keys);
         return NO;
     }
 
     if (reason != 0)
         return NO;
 
-    if (spkKeysContainPendingLocalSid(keys)) {
-        spkRemovePendingSidsForKeys(keys);
+    if (mgKeysContainPendingLocalSid(keys)) {
+        mgRemovePendingSidsForKeys(keys);
         return NO;
     }
 
-    if (spkKeysContainDeleteForYouSid(keys)) {
-        spkRemoveDeleteForYouSids(keys);
+    if (mgKeysContainDeleteForYouSid(keys)) {
+        mgRemoveDeleteForYouSids(keys);
         return NO;
     }
 
-    NSMutableSet *bucket = spkBucketForPk(ownerPk);
+    NSMutableSet *bucket = mgBucketForPk(ownerPk);
     NSMutableArray *unsendKeys = NSMutableArray.array;
-    BOOL keepOn = spkKeepDeletedEnabled();
-    BOOL logOn = loggingAllowed && spkDeletedLogEnabled();
+    BOOL keepOn = mgKeepDeletedEnabled();
+    BOOL logOn = loggingAllowed && mgDeletedLogEnabled();
     BOOL didPreserve = NO;
 
     for (id key in keys) {
-        NSString *sid = spkServerIdFromKey(key);
+        NSString *sid = mgServerIdFromKey(key);
         if (!sid.length)
             continue;
         // Reaction removals also arrive here as an actionlog message-key removal.
         // They're handled separately by the reaction-mutation path, so never let
         // them flow into the message-unsend pipeline (else they double-notify as
         // "unsent a message" alongside the reaction toast).
-        if (spkIsReactionOrActionLog(sid))
+        if (mgIsReactionOrActionLog(sid))
             continue;
-        NSString *senderPk = spkSenderMap()[sid];
-        if (senderPk.length && [SPKDeletedMessagesStorage isSenderBlocked:senderPk ownerPK:ownerPk])
+        NSString *senderPk = mgSenderMap()[sid];
+        if (senderPk.length && [MGDeletedMessagesStorage isSenderBlocked:senderPk ownerPK:ownerPk])
             continue;
         if (senderPk.length)
-            spkTrackSentByOwner(sid, [senderPk isEqualToString:ownerPk]);
+            mgTrackSentByOwner(sid, [senderPk isEqualToString:ownerPk]);
 
         if (keepOn) {
             if (bucket)
@@ -703,21 +703,21 @@ static BOOL spkProcessMessageUpdate(id update, NSString *ownerPk, NSString *thre
         // The user's own unsends never show a toast, so don't resolve them.
         NSMutableArray *previewKeys = NSMutableArray.array;
         for (id key in unsendKeys) {
-            if (!spkSidSentByOwner(spkServerIdFromKey(key), ownerPk))
+            if (!mgSidSentByOwner(mgServerIdFromKey(key), ownerPk))
                 [previewKeys addObject:key];
         }
-        spkDMCaptureQueuePreviewMetadataForKeys(previewKeys, applicator, ownerPk, threadId, previews);
+        mgDMCaptureQueuePreviewMetadataForKeys(previewKeys, applicator, ownerPk, threadId, previews);
     }
     if (logOn)
-        spkDMCaptureNoteRemoveKeys(unsendKeys, applicator, ownerPk, threadId);
+        mgDMCaptureNoteRemoveKeys(unsendKeys, applicator, ownerPk, threadId);
     if (keepOn && didPreserve)
-        spkSetIvar(update, "_removeMessages_messageKeys", nil);
+        mgSetIvar(update, "_removeMessages_messageKeys", nil);
 
     return keepOn && didPreserve;
 }
 
-static id spkMessageUpdateFromThreadUpdate(id threadUpdate) {
-    id msg = spkIvar(threadUpdate, "_messageUpdate");
+static id mgMessageUpdateFromThreadUpdate(id threadUpdate) {
+    id msg = mgIvar(threadUpdate, "_messageUpdate");
     if (msg)
         return msg;
 
@@ -731,27 +731,27 @@ static id spkMessageUpdateFromThreadUpdate(id threadUpdate) {
     return nil;
 }
 
-static NSString *spkThreadIdFromCacheUpdate(id cacheUpdate) {
+static NSString *mgThreadIdFromCacheUpdate(id cacheUpdate) {
     NSString *tid = nil;
 
     @try {
-        tid = spkStringValue([cacheUpdate valueForKey:@"threadId"]);
+        tid = mgStringValue([cacheUpdate valueForKey:@"threadId"]);
         if (tid.length)
             return tid;
     } @catch (__unused id e) {
     }
 
-    tid = spkStringValue(spkIvar(cacheUpdate, "_threadId"));
+    tid = mgStringValue(mgIvar(cacheUpdate, "_threadId"));
     if (tid.length)
         return tid;
 
-    id threadUpdate = spkIvar(cacheUpdate, "_threadUpdate");
-    tid = spkStringValue(spkIvar(threadUpdate, "_removeThread_threadId"));
+    id threadUpdate = mgIvar(cacheUpdate, "_threadUpdate");
+    tid = mgStringValue(mgIvar(threadUpdate, "_removeThread_threadId"));
 
     return tid;
 }
 
-static NSArray *spkThreadUpdatesFromCacheUpdate(id cacheUpdate) {
+static NSArray *mgThreadUpdatesFromCacheUpdate(id cacheUpdate) {
     @try {
         id updates = [cacheUpdate valueForKey:@"threadUpdates"];
         if ([updates isKindOfClass:NSArray.class])
@@ -759,75 +759,75 @@ static NSArray *spkThreadUpdatesFromCacheUpdate(id cacheUpdate) {
     } @catch (__unused id e) {
     }
 
-    id single = spkIvar(cacheUpdate, "_threadUpdate");
+    id single = mgIvar(cacheUpdate, "_threadUpdate");
     return single ? @[ single ] : nil;
 }
 
-static NSSet<NSString *> *spkProcessCacheUpdate(id cacheUpdate, NSString *ownerPk, id applicator, NSMutableSet<NSString *> *detected, NSMutableArray<NSDictionary *> *previews) {
+static NSSet<NSString *> *mgProcessCacheUpdate(id cacheUpdate, NSString *ownerPk, id applicator, NSMutableSet<NSString *> *detected, NSMutableArray<NSDictionary *> *previews) {
     NSMutableSet *preserved = NSMutableSet.set;
-    NSString *threadId = spkThreadIdFromCacheUpdate(cacheUpdate);
+    NSString *threadId = mgThreadIdFromCacheUpdate(cacheUpdate);
 
     if (!cacheUpdate || !threadId.length)
         return preserved;
-    BOOL loggingAllowed = !spkThreadBlockedBySeenList(threadId);
+    BOOL loggingAllowed = !mgThreadBlockedBySeenList(threadId);
 
-    if (!spkDeleteForYouKeys)
-        spkDeleteForYouKeys = NSMutableDictionary.dictionary;
-    spkPruneDeleteForYouKeys();
+    if (!mgDeleteForYouKeys)
+        mgDeleteForYouKeys = NSMutableDictionary.dictionary;
+    mgPruneDeleteForYouKeys();
 
-    NSArray *threadUpdates = spkThreadUpdatesFromCacheUpdate(cacheUpdate);
+    NSArray *threadUpdates = mgThreadUpdatesFromCacheUpdate(cacheUpdate);
     if (![threadUpdates isKindOfClass:NSArray.class])
         return preserved;
 
     for (id tu in threadUpdates) {
-        id msgUpdate = spkMessageUpdateFromThreadUpdate(tu);
+        id msgUpdate = mgMessageUpdateFromThreadUpdate(tu);
         if (msgUpdate)
-            spkProcessMessageUpdate(msgUpdate, ownerPk, threadId, applicator, preserved, detected, previews, loggingAllowed);
+            mgProcessMessageUpdate(msgUpdate, ownerPk, threadId, applicator, preserved, detected, previews, loggingAllowed);
     }
 
     return preserved;
 }
 
-static NSString *spkUnsentText(NSString *sender, NSString *deleter) {
+static NSString *mgUnsentText(NSString *sender, NSString *deleter) {
     if (sender.length && deleter.length) {
         return [sender isEqualToString:deleter]
-                   ? [NSString stringWithFormat:SPKL(@"MESSAGE_UNSENT_SENDER_FORMAT"), sender]
-                   : [NSString stringWithFormat:SPKL(@"MESSAGE_UNSENT_FROM_FORMAT"), deleter, sender];
+                   ? [NSString stringWithFormat:MGL(@"MESSAGE_UNSENT_SENDER_FORMAT"), sender]
+                   : [NSString stringWithFormat:MGL(@"MESSAGE_UNSENT_FROM_FORMAT"), deleter, sender];
     }
     if (sender.length)
-        return [NSString stringWithFormat:SPKL(@"MESSAGE_UNSENT_PASSIVE_FORMAT"), sender];
+        return [NSString stringWithFormat:MGL(@"MESSAGE_UNSENT_PASSIVE_FORMAT"), sender];
     if (deleter.length)
-        return [NSString stringWithFormat:SPKL(@"MESSAGE_UNSENT_SENDER_FORMAT"), deleter];
-    return SPKL(@"MESSAGE_UNSENT_ANONYMOUS");
+        return [NSString stringWithFormat:MGL(@"MESSAGE_UNSENT_SENDER_FORMAT"), deleter];
+    return MGL(@"MESSAGE_UNSENT_ANONYMOUS");
 }
 
-static NSString *spkNotificationKindPhrase(SPKDeletedMessageKind kind) {
+static NSString *mgNotificationKindPhrase(MGDeletedMessageKind kind) {
     switch (kind) {
-    case SPKDeletedMessageKindPhoto:
+    case MGDeletedMessageKindPhoto:
         return @"photo";
-    case SPKDeletedMessageKindVideo:
+    case MGDeletedMessageKindVideo:
         return @"video";
-    case SPKDeletedMessageKindVoice:
-        return SPKL(@"MESSAGES_KEEP_DELETED_MESSAGES_VOICE_MESSAGE");
-    case SPKDeletedMessageKindGif:
+    case MGDeletedMessageKindVoice:
+        return MGL(@"MESSAGES_KEEP_DELETED_MESSAGES_VOICE_MESSAGE");
+    case MGDeletedMessageKindGif:
         return @"GIF";
-    case SPKDeletedMessageKindSticker:
+    case MGDeletedMessageKindSticker:
         return @"sticker";
-    case SPKDeletedMessageKindShare:
+    case MGDeletedMessageKindShare:
         return @"share";
-    case SPKDeletedMessageKindLink:
+    case MGDeletedMessageKindLink:
         return @"link";
-    case SPKDeletedMessageKindAudioShare:
+    case MGDeletedMessageKindAudioShare:
         return @"music share";
-    case SPKDeletedMessageKindText:
-    case SPKDeletedMessageKindUnknown:
-    case SPKDeletedMessageKindOther:
+    case MGDeletedMessageKindText:
+    case MGDeletedMessageKindUnknown:
+    case MGDeletedMessageKindOther:
     default:
         return @"message";
     }
 }
 
-static NSString *spkTrimmedSingleLinePreview(NSString *text) {
+static NSString *mgTrimmedSingleLinePreview(NSString *text) {
     if (![text isKindOfClass:NSString.class])
         return nil;
     NSString *trimmed = [text stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -841,17 +841,17 @@ static NSString *spkTrimmedSingleLinePreview(NSString *text) {
     return trimmed;
 }
 
-static NSString *spkDisplayNameForPreview(NSDictionary *preview, NSString *fallback) {
+static NSString *mgDisplayNameForPreview(NSDictionary *preview, NSString *fallback) {
     NSString *username = [preview[@"senderUsername"] isKindOfClass:NSString.class] ? preview[@"senderUsername"] : nil;
     if (username.length)
         return [username hasPrefix:@"@"] ? username : [@"@" stringByAppendingString:username];
     NSString *fullName = [preview[@"senderFullName"] isKindOfClass:NSString.class] ? preview[@"senderFullName"] : nil;
     if (fullName.length)
         return fullName;
-    return fallback.length ? fallback : SPKL(@"MESSAGE_SENDER_UNKNOWN");
+    return fallback.length ? fallback : MGL(@"MESSAGE_SENDER_UNKNOWN");
 }
 
-static NSString *spkUnsentToastDedupeComponent(NSString *value) {
+static NSString *mgUnsentToastDedupeComponent(NSString *value) {
     if (![value isKindOfClass:NSString.class])
         return @"";
     NSString *trimmed = [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
@@ -863,53 +863,53 @@ static NSString *spkUnsentToastDedupeComponent(NSString *value) {
     return trimmed;
 }
 
-static NSArray<NSString *> *spkUnsentToastDedupeKeys(NSDictionary *preview, NSString *fallbackSid, NSString *sender, SPKDeletedMessageKind kind, NSString *text) {
+static NSArray<NSString *> *mgUnsentToastDedupeKeys(NSDictionary *preview, NSString *fallbackSid, NSString *sender, MGDeletedMessageKind kind, NSString *text) {
     NSMutableArray<NSString *> *keys = NSMutableArray.array;
     NSString *messageId = [preview[@"messageId"] isKindOfClass:NSString.class] ? preview[@"messageId"] : nil;
     if (!messageId.length)
         messageId = fallbackSid;
     NSString *threadId = [preview[@"threadId"] isKindOfClass:NSString.class] ? preview[@"threadId"] : nil;
     if (messageId.length) {
-        NSString *cleanMessageId = spkUnsentToastDedupeComponent(messageId);
+        NSString *cleanMessageId = mgUnsentToastDedupeComponent(messageId);
         [keys addObject:[NSString stringWithFormat:@"id|%@", cleanMessageId]];
         if (threadId.length) {
-            [keys addObject:[NSString stringWithFormat:@"idthread|%@|%@", spkUnsentToastDedupeComponent(threadId), cleanMessageId]];
+            [keys addObject:[NSString stringWithFormat:@"idthread|%@|%@", mgUnsentToastDedupeComponent(threadId), cleanMessageId]];
         }
         return keys;
     }
     [keys addObject:[NSString stringWithFormat:@"fallback|%ld|%@|%@",
                                                (long)kind,
-                                               spkUnsentToastDedupeComponent(sender),
-                                               spkUnsentToastDedupeComponent(text)]];
+                                               mgUnsentToastDedupeComponent(sender),
+                                               mgUnsentToastDedupeComponent(text)]];
     return keys;
 }
 
-static BOOL spkShouldShowUnsentToast(NSArray<NSString *> *dedupeKeys) {
+static BOOL mgShouldShowUnsentToast(NSArray<NSString *> *dedupeKeys) {
     if (!dedupeKeys.count)
         return YES;
-    if (!spkUnsentToastDedupe)
-        spkUnsentToastDedupe = NSMutableDictionary.dictionary;
+    if (!mgUnsentToastDedupe)
+        mgUnsentToastDedupe = NSMutableDictionary.dictionary;
 
     NSDate *now = NSDate.date;
-    for (NSString *key in [spkUnsentToastDedupe.allKeys copy]) {
-        NSDate *date = spkUnsentToastDedupe[key];
-        if (![date isKindOfClass:NSDate.class] || [now timeIntervalSinceDate:date] > SPK_UNSENT_TOAST_DEDUPE_TTL) {
-            [spkUnsentToastDedupe removeObjectForKey:key];
+    for (NSString *key in [mgUnsentToastDedupe.allKeys copy]) {
+        NSDate *date = mgUnsentToastDedupe[key];
+        if (![date isKindOfClass:NSDate.class] || [now timeIntervalSinceDate:date] > MG_UNSENT_TOAST_DEDUPE_TTL) {
+            [mgUnsentToastDedupe removeObjectForKey:key];
         }
     }
 
     for (NSString *dedupeKey in dedupeKeys) {
-        NSDate *existing = spkUnsentToastDedupe[dedupeKey];
-        if ([existing isKindOfClass:NSDate.class] && [now timeIntervalSinceDate:existing] <= SPK_UNSENT_TOAST_DEDUPE_TTL) {
+        NSDate *existing = mgUnsentToastDedupe[dedupeKey];
+        if ([existing isKindOfClass:NSDate.class] && [now timeIntervalSinceDate:existing] <= MG_UNSENT_TOAST_DEDUPE_TTL) {
             return NO;
         }
     }
 
-    while (spkUnsentToastDedupe.count >= SPK_UNSENT_TOAST_DEDUPE_MAX) {
+    while (mgUnsentToastDedupe.count >= MG_UNSENT_TOAST_DEDUPE_MAX) {
         NSString *oldestKey = nil;
         NSDate *oldestDate = nil;
-        for (NSString *key in spkUnsentToastDedupe) {
-            NSDate *date = spkUnsentToastDedupe[key];
+        for (NSString *key in mgUnsentToastDedupe) {
+            NSDate *date = mgUnsentToastDedupe[key];
             if (![date isKindOfClass:NSDate.class] || !oldestDate || [date compare:oldestDate] == NSOrderedAscending) {
                 oldestDate = [date isKindOfClass:NSDate.class] ? date : nil;
                 oldestKey = key;
@@ -917,35 +917,35 @@ static BOOL spkShouldShowUnsentToast(NSArray<NSString *> *dedupeKeys) {
         }
         if (!oldestKey.length)
             break;
-        [spkUnsentToastDedupe removeObjectForKey:oldestKey];
+        [mgUnsentToastDedupe removeObjectForKey:oldestKey];
     }
 
     for (NSString *dedupeKey in dedupeKeys) {
         if (dedupeKey.length)
-            spkUnsentToastDedupe[dedupeKey] = now;
+            mgUnsentToastDedupe[dedupeKey] = now;
     }
     return YES;
 }
 
 // Build a human-readable list of distinct senders, e.g. "@a", "@a & @b",
 // "@a, @b & 2 others". Senders are passed in first-seen order.
-static NSString *spkSenderSummary(NSArray<NSString *> *senders) {
+static NSString *mgSenderSummary(NSArray<NSString *> *senders) {
     NSUInteger n = senders.count;
     if (n == 0)
         return nil;
     if (n == 1)
         return senders[0];
     if (n == 2)
-        return [NSString stringWithFormat:SPKL(@"SENDER_LIST_TWO_FORMAT"), senders[0], senders[1]];
+        return [NSString stringWithFormat:MGL(@"SENDER_LIST_TWO_FORMAT"), senders[0], senders[1]];
     NSUInteger others = n - 2;
-    return [NSString stringWithFormat:SPKL(@"SENDER_LIST_MANY_FORMAT"),
-                                      senders[0], senders[1], SPKLP(@"COMMON_OTHER_COUNT", (NSInteger)others)];
+    return [NSString stringWithFormat:MGL(@"SENDER_LIST_MANY_FORMAT"),
+                                      senders[0], senders[1], MGLP(@"COMMON_OTHER_COUNT", (NSInteger)others)];
 }
 
 // A debounce buffer that collapses a burst of unsent/reaction toasts into one
 // summary pill. A single buffered event renders the full per-event pill; two or
 // more collapse to a sender-aware summary. One batcher instance per identifier.
-@interface SPKUnsentToastBatcher : NSObject
+@interface MGUnsentToastBatcher : NSObject
 @property (nonatomic, copy) NSString *identifier;
 @property (nonatomic, copy) NSString *iconResource;
 // Given the distinct senders (first-seen order) and total event count, returns
@@ -963,7 +963,7 @@ static NSString *spkSenderSummary(NSArray<NSString *> *senders) {
                  onTap:(nullable void (^)(void))onTap;
 @end
 
-@implementation SPKUnsentToastBatcher
+@implementation MGUnsentToastBatcher
 
 - (instancetype)init {
     if ((self = [super init]))
@@ -988,13 +988,13 @@ static NSString *spkSenderSummary(NSArray<NSString *> *senders) {
         self.firstEventDate = NSDate.date;
 
     NSTimeInterval elapsed = -[self.firstEventDate timeIntervalSinceNow];
-    NSTimeInterval remaining = SPK_UNSENT_COALESCE_MAX - elapsed;
+    NSTimeInterval remaining = MG_UNSENT_COALESCE_MAX - elapsed;
     [self.flushTimer invalidate];
     if (remaining <= 0) {
         [self flush];
         return;
     }
-    NSTimeInterval interval = MIN((NSTimeInterval)SPK_UNSENT_COALESCE_IDLE, remaining);
+    NSTimeInterval interval = MIN((NSTimeInterval)MG_UNSENT_COALESCE_IDLE, remaining);
     __weak typeof(self) weakSelf = self;
     self.flushTimer = [NSTimer scheduledTimerWithTimeInterval:interval
                                                       repeats:NO
@@ -1015,7 +1015,7 @@ static NSString *spkSenderSummary(NSArray<NSString *> *senders) {
     if (batch.count == 1) {
         NSDictionary *entry = batch.firstObject;
         NSString *subtitle = [entry[@"subtitle"] length] ? entry[@"subtitle"] : nil;
-        SPKNotifyTappable(self.identifier, entry[@"title"], subtitle, self.iconResource, SPKNotificationToneInfo, entry[@"onTap"]);
+        MGNotifyTappable(self.identifier, entry[@"title"], subtitle, self.iconResource, MGNotificationToneInfo, entry[@"onTap"]);
         return;
     }
 
@@ -1027,68 +1027,68 @@ static NSString *spkSenderSummary(NSArray<NSString *> *senders) {
     }
     NSDictionary *summary = self.summaryBuilder(senders, batch.count);
     NSString *subtitle = [summary[@"subtitle"] length] ? summary[@"subtitle"] : nil;
-    SPKNotifyTappable(self.identifier, summary[@"title"], subtitle, self.iconResource, SPKNotificationToneInfo, self.summaryOnTap);
+    MGNotifyTappable(self.identifier, summary[@"title"], subtitle, self.iconResource, MGNotificationToneInfo, self.summaryOnTap);
 }
 
 @end
 
-static SPKUnsentToastBatcher *spkUnsentMessageBatcher(void) {
-    static SPKUnsentToastBatcher *batcher;
+static MGUnsentToastBatcher *mgUnsentMessageBatcher(void) {
+    static MGUnsentToastBatcher *batcher;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        batcher = [SPKUnsentToastBatcher new];
-        batcher.identifier = kSPKNotificationUnsentMessage;
+        batcher = [MGUnsentToastBatcher new];
+        batcher.identifier = kMGNotificationUnsentMessage;
         batcher.iconResource = @"undo_filled";
         batcher.summaryOnTap = ^{
-            [SPKDeletedMessagesViewController presentFromViewController:nil];
+            [MGDeletedMessagesViewController presentFromViewController:nil];
         };
         batcher.summaryBuilder = ^NSDictionary *(NSArray<NSString *> *senders, NSUInteger count) {
             if (senders.count == 1) {
-                return @{@"title" : [NSString stringWithFormat:SPKL(@"BATCH_UNSENT_MESSAGES_FORMAT"), senders[0], (unsigned long)count]};
+                return @{@"title" : [NSString stringWithFormat:MGL(@"BATCH_UNSENT_MESSAGES_FORMAT"), senders[0], (unsigned long)count]};
             }
             return @{
-                @"title" : [NSString stringWithFormat:SPKL(@"BATCH_UNSENT_COUNT_FORMAT"), (unsigned long)count],
-                @"subtitle" : [NSString stringWithFormat:SPKL(@"BATCH_FROM_SENDERS_FORMAT"), spkSenderSummary(senders) ?: @""],
+                @"title" : [NSString stringWithFormat:MGL(@"BATCH_UNSENT_COUNT_FORMAT"), (unsigned long)count],
+                @"subtitle" : [NSString stringWithFormat:MGL(@"BATCH_FROM_SENDERS_FORMAT"), mgSenderSummary(senders) ?: @""],
             };
         };
     });
     return batcher;
 }
 
-static SPKUnsentToastBatcher *spkUnsentReactionBatcher(void) {
-    static SPKUnsentToastBatcher *batcher;
+static MGUnsentToastBatcher *mgUnsentReactionBatcher(void) {
+    static MGUnsentToastBatcher *batcher;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
-        batcher = [SPKUnsentToastBatcher new];
-        batcher.identifier = kSPKNotificationUnsentReaction;
+        batcher = [MGUnsentToastBatcher new];
+        batcher.identifier = kMGNotificationUnsentReaction;
         batcher.iconResource = @"reactions";
         batcher.summaryBuilder = ^NSDictionary *(NSArray<NSString *> *senders, NSUInteger count) {
             if (senders.count == 1) {
-                return @{@"title" : [NSString stringWithFormat:SPKL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_VALUE_REACTIONS_ACTION"), senders[0], (unsigned long)count]};
+                return @{@"title" : [NSString stringWithFormat:MGL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_VALUE_REACTIONS_ACTION"), senders[0], (unsigned long)count]};
             }
             return @{
-                @"title" : [NSString stringWithFormat:SPKL(@"BATCH_REACTIONS_REMOVED_FORMAT"), (unsigned long)count],
-                @"subtitle" : [NSString stringWithFormat:SPKL(@"BATCH_FROM_SENDERS_FORMAT"), spkSenderSummary(senders) ?: @""],
+                @"title" : [NSString stringWithFormat:MGL(@"BATCH_REACTIONS_REMOVED_FORMAT"), (unsigned long)count],
+                @"subtitle" : [NSString stringWithFormat:MGL(@"BATCH_FROM_SENDERS_FORMAT"), mgSenderSummary(senders) ?: @""],
             };
         };
     });
     return batcher;
 }
 
-static void spkShowUnsentToast(NSDictionary *preview, NSString *fallbackSender, NSString *fallbackSenderPk, NSString *fallbackThreadId, NSString *ownerAccount, NSString *fallbackSid) {
-    NSString *sender = preview ? spkDisplayNameForPreview(preview, fallbackSender) : (fallbackSender.length ? fallbackSender : SPKL(@"MESSAGE_SENDER_UNKNOWN"));
-    SPKDeletedMessageKind kind = [preview[@"kind"] isKindOfClass:NSNumber.class] ? (SPKDeletedMessageKind)[preview[@"kind"] integerValue] : SPKDeletedMessageKindUnknown;
-    NSString *text = spkTrimmedSingleLinePreview(preview[@"previewText"] ?: preview[@"text"]);
-    NSArray<NSString *> *dedupeKeys = spkUnsentToastDedupeKeys(preview, fallbackSid, sender, kind, text);
-    if (!spkShouldShowUnsentToast(dedupeKeys))
+static void mgShowUnsentToast(NSDictionary *preview, NSString *fallbackSender, NSString *fallbackSenderPk, NSString *fallbackThreadId, NSString *ownerAccount, NSString *fallbackSid) {
+    NSString *sender = preview ? mgDisplayNameForPreview(preview, fallbackSender) : (fallbackSender.length ? fallbackSender : MGL(@"MESSAGE_SENDER_UNKNOWN"));
+    MGDeletedMessageKind kind = [preview[@"kind"] isKindOfClass:NSNumber.class] ? (MGDeletedMessageKind)[preview[@"kind"] integerValue] : MGDeletedMessageKindUnknown;
+    NSString *text = mgTrimmedSingleLinePreview(preview[@"previewText"] ?: preview[@"text"]);
+    NSArray<NSString *> *dedupeKeys = mgUnsentToastDedupeKeys(preview, fallbackSid, sender, kind, text);
+    if (!mgShouldShowUnsentToast(dedupeKeys))
         return;
-    NSString *kindPhrase = spkNotificationKindPhrase(kind);
+    NSString *kindPhrase = mgNotificationKindPhrase(kind);
     // Name shared posts by their actual type (reel/post/story/...) in the toast too.
-    if (kind == SPKDeletedMessageKindShare) {
+    if (kind == MGDeletedMessageKindShare) {
         NSString *subtype = [preview[@"shareSubtype"] isKindOfClass:NSString.class] ? preview[@"shareSubtype"] : nil;
-        kindPhrase = [SPKDeletedMessageShareSubtypeName(subtype) lowercaseString];
+        kindPhrase = [MGDeletedMessageShareSubtypeName(subtype) lowercaseString];
     }
-    NSString *title = [NSString stringWithFormat:SPKL(@"MESSAGE_UNSENT_KIND_FORMAT"), sender, kindPhrase];
+    NSString *title = [NSString stringWithFormat:MGL(@"MESSAGE_UNSENT_KIND_FORMAT"), sender, kindPhrase];
     NSString *subtitle = text.length ? [NSString stringWithFormat:@"\"%@\"", text] : nil;
     if (ownerAccount.length) {
         subtitle = subtitle.length ? [NSString stringWithFormat:@"%@ • %@", title, subtitle] : title;
@@ -1100,43 +1100,43 @@ static void spkShowUnsentToast(NSDictionary *preview, NSString *fallbackSender, 
     NSString *threadId = [preview[@"threadId"] isKindOfClass:NSString.class] ? preview[@"threadId"] : fallbackThreadId;
     NSString *senderPk = [preview[@"senderPk"] isKindOfClass:NSString.class] ? preview[@"senderPk"] : fallbackSenderPk;
     void (^onTap)(void) = (threadId.length || senderPk.length) ? ^{
-        [SPKDeletedMessagesViewController presentForThreadId:threadId senderPK:senderPk senderName:nil fromViewController:nil];
+        [MGDeletedMessagesViewController presentForThreadId:threadId senderPK:senderPk senderName:nil fromViewController:nil];
     }
                                                                : nil;
-    [spkUnsentMessageBatcher() addEntrySender:sender title:title subtitle:subtitle onTap:onTap];
+    [mgUnsentMessageBatcher() addEntrySender:sender title:title subtitle:subtitle onTap:onTap];
 }
 
-static void spkShowUnsentReactionToast(NSDictionary *preview, NSString *ownerAccount) {
+static void mgShowUnsentReactionToast(NSDictionary *preview, NSString *ownerAccount) {
     if (![preview isKindOfClass:NSDictionary.class])
         return;
-    NSString *sender = spkDisplayNameForPreview(preview, SPKL(@"MESSAGE_SENDER_UNKNOWN"));
+    NSString *sender = mgDisplayNameForPreview(preview, MGL(@"MESSAGE_SENDER_UNKNOWN"));
     NSString *emoji = [preview[@"emoji"] isKindOfClass:NSString.class] ? preview[@"emoji"] : nil;
-    NSString *targetPreview = spkTrimmedSingleLinePreview(preview[@"targetPreview"]);
+    NSString *targetPreview = mgTrimmedSingleLinePreview(preview[@"targetPreview"]);
 
     // Dedupe on sender + emoji + target so rapid duplicate deltas don't spam.
     NSString *dedupeKey = [NSString stringWithFormat:@"reaction|%@|%@|%@",
-                                                     spkUnsentToastDedupeComponent(sender),
-                                                     spkUnsentToastDedupeComponent(emoji),
-                                                     spkUnsentToastDedupeComponent(targetPreview)];
-    if (!spkShouldShowUnsentToast(@[ dedupeKey ]))
+                                                     mgUnsentToastDedupeComponent(sender),
+                                                     mgUnsentToastDedupeComponent(emoji),
+                                                     mgUnsentToastDedupeComponent(targetPreview)];
+    if (!mgShouldShowUnsentToast(@[ dedupeKey ]))
         return;
 
     NSString *title = emoji.length
-                          ? [NSString stringWithFormat:SPKL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_VALUE_REACTION_ACTION"), sender, emoji]
-                          : [NSString stringWithFormat:SPKL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_REACTION_ACTION"), sender];
-    NSString *subtitle = targetPreview.length ? [NSString stringWithFormat:SPKL(@"REACTION_CONTEXT_FORMAT"), targetPreview] : nil;
+                          ? [NSString stringWithFormat:MGL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_VALUE_REACTION_ACTION"), sender, emoji]
+                          : [NSString stringWithFormat:MGL(@"MESSAGES_KEEP_DELETED_MESSAGES_VALUE_REMOVED_REACTION_ACTION"), sender];
+    NSString *subtitle = targetPreview.length ? [NSString stringWithFormat:MGL(@"REACTION_CONTEXT_FORMAT"), targetPreview] : nil;
     if (ownerAccount.length) {
         subtitle = subtitle.length ? [NSString stringWithFormat:@"%@ • %@", title, subtitle] : title;
         title = ownerAccount;
     }
-    [spkUnsentReactionBatcher() addEntrySender:sender title:title subtitle:subtitle onTap:nil];
+    [mgUnsentReactionBatcher() addEntrySender:sender title:title subtitle:subtitle onTap:nil];
 }
 
-static void spkRefreshVisibleCellIndicators(void) {
-    if (!spkIndicatorEnabled())
+static void mgRefreshVisibleCellIndicators(void) {
+    if (!mgIndicatorEnabled())
         return;
 
-    Class cellClass = spkDirectMessageCellClass();
+    Class cellClass = mgDirectMessageCellClass();
     UIWindow *window = UIApplication.sharedApplication.keyWindow;
     if (!cellClass || !window)
         return;
@@ -1148,7 +1148,7 @@ static void spkRefreshVisibleCellIndicators(void) {
         [stack removeLastObject];
 
         if ([v isKindOfClass:cellClass]) {
-            spkUpdateCellIndicator(v);
+            mgUpdateCellIndicator(v);
             continue;
         }
 
@@ -1157,36 +1157,36 @@ static void spkRefreshVisibleCellIndicators(void) {
     }
 }
 
-static void spkHandleApplyUpdates(id self, id updates, void (^invokeOriginal)(void)) {
-    spkDirectUserResolverSetActiveApplicator(self);
+static void mgHandleApplyUpdates(id self, id updates, void (^invokeOriginal)(void)) {
+    mgDirectUserResolverSetActiveApplicator(self);
 
-    BOOL keepOn = spkKeepDeletedEnabled();
-    BOOL logOn = spkDeletedLogEnabled();
-    BOOL toastOn = SPKNotificationIsActive(kSPKNotificationUnsentMessage);
-    BOOL reactionOn = spkReactionLogEnabled() || spkReactionNotifyEnabled();
+    BOOL keepOn = mgKeepDeletedEnabled();
+    BOOL logOn = mgDeletedLogEnabled();
+    BOOL toastOn = MGNotificationIsActive(kMGNotificationUnsentMessage);
+    BOOL reactionOn = mgReactionLogEnabled() || mgReactionNotifyEnabled();
 
-    BOOL activityOn = SPKPresenceNotificationsEnabled();
+    BOOL activityOn = MGPresenceNotificationsEnabled();
     if (!keepOn && !logOn && !toastOn && !reactionOn && !activityOn) {
         invokeOriginal();
         return;
     }
 
-    NSString *ownerPk = spkOwningPkFromApplicator(self);
+    NSString *ownerPk = mgOwningPkFromApplicator(self);
     if (logOn && ownerPk.length)
-        spkDMCaptureRetryPendingRemovals(self, ownerPk);
+        mgDMCaptureRetryPendingRemovals(self, ownerPk);
     NSMutableSet *preserved = NSMutableSet.set;
     NSMutableSet *detected = NSMutableSet.set;
-    // Filled on the capture queue; only read it from spkDMCaptureAfterQueuedWork.
+    // Filled on the capture queue; only read it from mgDMCaptureAfterQueuedWork.
     NSMutableArray<NSDictionary *> *previews = toastOn ? NSMutableArray.array : nil;
 
     // Reaction previews accumulate into a global during processing; reset so we
     // only fire toasts for this pass.
-    spkPendingReactionPreviews = NSMutableArray.array;
+    mgPendingReactionPreviews = NSMutableArray.array;
 
     if (ownerPk.length && [updates isKindOfClass:NSArray.class]) {
         for (id update in (NSArray *)updates) {
             @autoreleasepool {
-                NSSet *set = spkProcessCacheUpdate(update, ownerPk, self, detected, previews);
+                NSSet *set = mgProcessCacheUpdate(update, ownerPk, self, detected, previews);
                 if (set.count)
                     [preserved unionSet:set];
             }
@@ -1194,41 +1194,41 @@ static void spkHandleApplyUpdates(id self, id updates, void (^invokeOriginal)(vo
     }
 
     if (preserved.count)
-        spkSavePreservedIds();
+        mgSavePreservedIds();
 
     invokeOriginal();
     if (activityOn && ownerPk.length)
-        SPKPresenceHandleDirectThreadUpdates(self, updates, ownerPk);
+        MGPresenceHandleDirectThreadUpdates(self, updates, ownerPk);
     if (logOn && ownerPk.length)
-        spkDMCaptureRetryPendingRemovals(self, ownerPk);
+        mgDMCaptureRetryPendingRemovals(self, ownerPk);
 
-    NSArray<NSDictionary *> *reactionPreviews = spkPendingReactionPreviews.count ? [spkPendingReactionPreviews copy] : nil;
-    spkPendingReactionPreviews = nil;
+    NSArray<NSDictionary *> *reactionPreviews = mgPendingReactionPreviews.count ? [mgPendingReactionPreviews copy] : nil;
+    mgPendingReactionPreviews = nil;
 
     if (!preserved.count && !detected.count && !reactionPreviews.count)
         return;
 
-    NSString *currentPk = spkCurrentUserPk();
+    NSString *currentPk = mgCurrentUserPk();
     BOOL foreground = currentPk.length && [currentPk isEqualToString:ownerPk];
-    NSString *ownerName = foreground ? nil : spkOwnerUsernameFromApplicator(self);
+    NSString *ownerName = foreground ? nil : mgOwnerUsernameFromApplicator(self);
 
     NSString *toastSid = nil;
     for (NSString *d in detected) {
-        if (spkSidSentByOwner(d, ownerPk))
+        if (mgSidSentByOwner(d, ownerPk))
             continue;
         toastSid = d;
         break;
     }
-    NSString *toastSenderName = toastSid.length ? spkSenderNameMap()[toastSid] : nil;
-    NSString *toastSenderPk = toastSid.length ? spkSenderMap()[toastSid] : nil;
+    NSString *toastSenderName = toastSid.length ? mgSenderNameMap()[toastSid] : nil;
+    NSString *toastSenderPk = toastSid.length ? mgSenderMap()[toastSid] : nil;
     if (!toastSenderName.length && toastSenderPk.length) {
-        toastSenderName = spkDirectUserResolverUsernameForPK(toastSenderPk);
+        toastSenderName = mgDirectUserResolverUsernameForPK(toastSenderPk);
         if (toastSenderName.length)
-            spkTrackSenderName(toastSid, toastSenderName);
+            mgTrackSenderName(toastSid, toastSenderName);
     }
 
     if (toastOn && detected.count) {
-        spkDMCaptureAfterQueuedWork(^{
+        mgDMCaptureAfterQueuedWork(^{
             NSArray<NSDictionary *> *resolvedPreviews = [previews copy];
             dispatch_async(dispatch_get_main_queue(), ^{
                 // Skip the user's own unsends: a self-unsend has the owner as its
@@ -1237,15 +1237,15 @@ static void spkHandleApplyUpdates(id self, id updates, void (^invokeOriginal)(vo
                 for (NSDictionary *preview in resolvedPreviews) {
                     NSString *psid = [preview[@"messageId"] isKindOfClass:NSString.class] ? preview[@"messageId"] : nil;
                     NSString *psender = [preview[@"senderPk"] isKindOfClass:NSString.class] ? preview[@"senderPk"] : nil;
-                    BOOL ownUnsend = (psender.length && ownerPk.length && [psender isEqualToString:ownerPk]) || spkSidSentByOwner(psid, ownerPk);
+                    BOOL ownUnsend = (psender.length && ownerPk.length && [psender isEqualToString:ownerPk]) || mgSidSentByOwner(psid, ownerPk);
                     if (!ownUnsend)
                         [toastPreviews addObject:preview];
                 }
                 if (toastPreviews.count) {
                     for (NSDictionary *preview in toastPreviews)
-                        spkShowUnsentToast(preview, toastSenderName, toastSenderPk, nil, ownerName, toastSid);
+                        mgShowUnsentToast(preview, toastSenderName, toastSenderPk, nil, ownerName, toastSid);
                 } else if (toastSid.length) {
-                    spkShowUnsentToast(nil, toastSenderName, toastSenderPk, nil, ownerName, toastSid);
+                    mgShowUnsentToast(nil, toastSenderName, toastSenderPk, nil, ownerName, toastSid);
                 }
             });
         });
@@ -1253,48 +1253,48 @@ static void spkHandleApplyUpdates(id self, id updates, void (^invokeOriginal)(vo
 
     dispatch_async(dispatch_get_main_queue(), ^{
         if (foreground)
-            spkRefreshVisibleCellIndicators();
+            mgRefreshVisibleCellIndicators();
         if (reactionPreviews.count) {
             for (NSDictionary *preview in reactionPreviews)
-                spkShowUnsentReactionToast(preview, ownerName);
+                mgShowUnsentReactionToast(preview, ownerName);
         }
     });
 }
 
 static void (*orig_applyUpdatesUserAccess)(id, SEL, id, id, id);
 static void new_applyUpdatesUserAccess(id self, SEL _cmd, id updates, id completion, id userAccess) {
-    spkHandleApplyUpdates(self, updates, ^{
+    mgHandleApplyUpdates(self, updates, ^{
         orig_applyUpdatesUserAccess(self, _cmd, updates, completion, userAccess);
     });
 }
 
 static void (*orig_applyUpdatesCompletion)(id, SEL, id, id);
 static void new_applyUpdatesCompletion(id self, SEL _cmd, id updates, id completion) {
-    spkHandleApplyUpdates(self, updates, ^{
+    mgHandleApplyUpdates(self, updates, ^{
         orig_applyUpdatesCompletion(self, _cmd, updates, completion);
     });
 }
 
 static void (*orig_applyUpdatesOnly)(id, SEL, id);
 static void new_applyUpdatesOnly(id self, SEL _cmd, id updates) {
-    spkHandleApplyUpdates(self, updates, ^{
+    mgHandleApplyUpdates(self, updates, ^{
         orig_applyUpdatesOnly(self, _cmd, updates);
     });
 }
 
 static void (*orig_removeMutationExecute)(id, SEL, id, id);
 static void new_removeMutationExecute(id self, SEL _cmd, id handler, id pkg) {
-    NSArray *keys = spkIvar(self, "_messageKeys");
-    long long reason = spkIntegerIvar(self, "_reason", -1);
+    NSArray *keys = mgIvar(self, "_messageKeys");
+    long long reason = mgIntegerIvar(self, "_reason", -1);
 
     if ([keys isKindOfClass:NSArray.class]) {
         if (reason == 2) {
-            spkTrackDeleteForYouKeys(keys);
+            mgTrackDeleteForYouKeys(keys);
         } else if (reason != 0) {
             for (id key in keys) {
-                NSString *sid = spkServerIdFromKey(key);
+                NSString *sid = mgServerIdFromKey(key);
                 if (sid.length)
-                    [spkPendingLocalSet() addObject:sid];
+                    [mgPendingLocalSet() addObject:sid];
             }
         }
     }
@@ -1302,8 +1302,8 @@ static void new_removeMutationExecute(id self, SEL _cmd, id handler, id pkg) {
     orig_removeMutationExecute(self, _cmd, handler, pkg);
 }
 
-static NSString *spkCellServerId(id cell) {
-    id vm = spkIvar(cell, "_viewModel");
+static NSString *mgCellServerId(id cell) {
+    id vm = mgIvar(cell, "_viewModel");
 
     if (!vm && [cell respondsToSelector:@selector(viewModel)]) {
         @try {
@@ -1325,27 +1325,27 @@ static NSString *spkCellServerId(id cell) {
         }
     }
 
-    return spkServerIdFromMetadata(meta);
+    return mgServerIdFromMetadata(meta);
 }
 
-static BOOL spkCellIsPreserved(id cell) {
-    NSString *sid = spkCellServerId(cell);
-    return sid.length && [spkGetPreservedIds() containsObject:sid];
+static BOOL mgCellIsPreserved(id cell) {
+    NSString *sid = mgCellServerId(cell);
+    return sid.length && [mgGetPreservedIds() containsObject:sid];
 }
 
-static BOOL spkCellSenderIsCurrentUser(id cell) {
-    NSString *sid = spkCellServerId(cell);
+static BOOL mgCellSenderIsCurrentUser(id cell) {
+    NSString *sid = mgCellServerId(cell);
     if (!sid.length)
         return NO;
-    NSNumber *sentByOwner = spkSentByOwnerMap()[sid];
+    NSNumber *sentByOwner = mgSentByOwnerMap()[sid];
     if ([sentByOwner isKindOfClass:NSNumber.class])
         return sentByOwner.boolValue;
-    NSString *senderPk = spkSenderMap()[sid];
-    NSString *currentPk = spkCurrentUserPk();
+    NSString *senderPk = mgSenderMap()[sid];
+    NSString *currentPk = mgCurrentUserPk();
     return senderPk.length && currentPk.length && [senderPk isEqualToString:currentPk];
 }
 
-static UIView *spkAccessoryWrapper(UIView *view) {
+static UIView *mgAccessoryWrapper(UIView *view) {
     UIView *cur = view;
 
     while (cur && cur.superview) {
@@ -1358,22 +1358,22 @@ static UIView *spkAccessoryWrapper(UIView *view) {
     return view;
 }
 
-static void spkSetTrailingAccessoriesHidden(id cell, BOOL hidden) {
-    NSArray *views = spkIvarAny(cell, @[ @"_tappableAccessoryViews", @"tappableAccessoryViews" ]);
+static void mgSetTrailingAccessoriesHidden(id cell, BOOL hidden) {
+    NSArray *views = mgIvarAny(cell, @[ @"_tappableAccessoryViews", @"tappableAccessoryViews" ]);
     if (![views isKindOfClass:NSArray.class])
         return;
 
     for (UIView *v in views) {
         if (![v isKindOfClass:UIView.class])
             continue;
-        UIView *wrap = spkAccessoryWrapper(v);
+        UIView *wrap = mgAccessoryWrapper(v);
         wrap.hidden = hidden;
         if (wrap != v)
             v.hidden = hidden;
     }
 }
 
-static CGRect spkMessageContentRectInHost(id cell, UIView *content, UIView *host) {
+static CGRect mgMessageContentRectInHost(id cell, UIView *content, UIView *host) {
     if (!content || !host)
         return CGRectZero;
     CGRect rect = [host convertRect:content.bounds fromView:content];
@@ -1390,7 +1390,7 @@ static CGRect spkMessageContentRectInHost(id cell, UIView *content, UIView *host
     if (size.width <= 1.0 || size.height <= 1.0)
         return rect;
 
-    CGFloat xOffset = spkDoubleIvarAny(cell, @[ @"_messageBubbleXOffset", @"messageBubbleXOffset" ], 0.0);
+    CGFloat xOffset = mgDoubleIvarAny(cell, @[ @"_messageBubbleXOffset", @"messageBubbleXOffset" ], 0.0);
 
     CGRect hostBounds = host.bounds;
     CGFloat x = xOffset;
@@ -1402,10 +1402,10 @@ static CGRect spkMessageContentRectInHost(id cell, UIView *content, UIView *host
     return CGRectMake(x, y, size.width, size.height);
 }
 
-static void spkPositionIndicatorBadge(UIView *badge, id cell, UIView *content, UIView *host, BOOL sentByCurrentUser) {
+static void mgPositionIndicatorBadge(UIView *badge, id cell, UIView *content, UIView *host, BOOL sentByCurrentUser) {
     if (!badge || !content || !host)
         return;
-    CGRect contentRect = spkMessageContentRectInHost(cell, content, host);
+    CGRect contentRect = mgMessageContentRectInHost(cell, content, host);
     CGFloat frameSize = 44.0;
     CGFloat x = sentByCurrentUser ? CGRectGetMinX(contentRect) - frameSize : CGRectGetMaxX(contentRect);
     CGFloat y = CGRectGetMidY(contentRect) - (frameSize / 2.0);
@@ -1419,36 +1419,36 @@ static void spkPositionIndicatorBadge(UIView *badge, id cell, UIView *content, U
     badge.frame = CGRectMake(x, y, frameSize, frameSize);
 }
 
-static void spkUpdateCellIndicator(id cell) {
+static void mgUpdateCellIndicator(id cell) {
     if (![cell isKindOfClass:UIView.class])
         return;
 
     UIView *view = (UIView *)cell;
-    UIView *old = objc_getAssociatedObject(cell, &kSPKPreservedIndicatorBadgeKey) ?: [view viewWithTag:SPK_PRESERVED_TAG];
+    UIView *old = objc_getAssociatedObject(cell, &kMGPreservedIndicatorBadgeKey) ?: [view viewWithTag:MG_PRESERVED_TAG];
 
-    if (!spkIndicatorEnabled()) {
+    if (!mgIndicatorEnabled()) {
         if (old)
             [old removeFromSuperview];
-        objc_setAssociatedObject(cell, &kSPKPreservedIndicatorBadgeKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        spkSetTrailingAccessoriesHidden(cell, NO);
+        objc_setAssociatedObject(cell, &kMGPreservedIndicatorBadgeKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        mgSetTrailingAccessoriesHidden(cell, NO);
         return;
     }
 
-    BOOL preserved = spkCellIsPreserved(cell);
+    BOOL preserved = mgCellIsPreserved(cell);
 
     if (!preserved) {
         if (old)
             [old removeFromSuperview];
-        objc_setAssociatedObject(cell, &kSPKPreservedIndicatorBadgeKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        spkSetTrailingAccessoriesHidden(cell, NO);
+        objc_setAssociatedObject(cell, &kMGPreservedIndicatorBadgeKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        mgSetTrailingAccessoriesHidden(cell, NO);
         return;
     }
 
-    spkSetTrailingAccessoriesHidden(cell, YES);
-    BOOL sentByCurrentUser = spkCellSenderIsCurrentUser(cell);
-    NSNumber *oldDirection = old ? objc_getAssociatedObject(old, &kSPKPreservedIndicatorOwnMessageKey) : nil;
-    NSString *oldStyle = old ? objc_getAssociatedObject(old, &kSPKPreservedIndicatorStyleKey) : nil;
-    UIView *content = spkIvarAny(cell, @[ @"_messageContentContainerView",
+    mgSetTrailingAccessoriesHidden(cell, YES);
+    BOOL sentByCurrentUser = mgCellSenderIsCurrentUser(cell);
+    NSNumber *oldDirection = old ? objc_getAssociatedObject(old, &kMGPreservedIndicatorOwnMessageKey) : nil;
+    NSString *oldStyle = old ? objc_getAssociatedObject(old, &kMGPreservedIndicatorStyleKey) : nil;
+    UIView *content = mgIvarAny(cell, @[ @"_messageContentContainerView",
                                           @"$__lazy_storage_$_messageContentContainerView" ])
                           ?: view;
     UIView *host = nil;
@@ -1458,38 +1458,38 @@ static void spkUpdateCellIndicator(id cell) {
         host = view;
 
     if (old && [oldDirection isKindOfClass:NSNumber.class] && oldDirection.boolValue == sentByCurrentUser && [oldStyle isEqualToString:@"undo_filled_secondary_circle_44"] && old.superview == host) {
-        spkPositionIndicatorBadge(old, cell, content, host, sentByCurrentUser);
-        objc_setAssociatedObject(cell, &kSPKPreservedIndicatorBadgeKey, old, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        mgPositionIndicatorBadge(old, cell, content, host, sentByCurrentUser);
+        objc_setAssociatedObject(cell, &kMGPreservedIndicatorBadgeKey, old, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
     if (old)
         [old removeFromSuperview];
 
     UIView *badge = UIView.new;
-    badge.tag = SPK_PRESERVED_TAG;
+    badge.tag = MG_PRESERVED_TAG;
     badge.backgroundColor = UIColor.clearColor;
-    badge.accessibilityLabel = SPKL(@"A11Y_BADGE_UNSENT");
+    badge.accessibilityLabel = MGL(@"A11Y_BADGE_UNSENT");
     badge.userInteractionEnabled = NO;
-    objc_setAssociatedObject(badge, &kSPKPreservedIndicatorOwnMessageKey, @(sentByCurrentUser), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(badge, &kSPKPreservedIndicatorStyleKey, @"undo_filled_secondary_circle_44", OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(badge, &kMGPreservedIndicatorOwnMessageKey, @(sentByCurrentUser), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(badge, &kMGPreservedIndicatorStyleKey, @"undo_filled_secondary_circle_44", OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     UIView *background = UIView.new;
-    background.backgroundColor = [SPKUtils SPKColor_InstagramSecondaryBackground];
+    background.backgroundColor = [MGUtils MGColor_InstagramSecondaryBackground];
     background.layer.cornerRadius = 16.0;
     background.layer.masksToBounds = YES;
     background.translatesAutoresizingMaskIntoConstraints = NO;
     [badge addSubview:background];
 
-    UIImageView *icon = [[UIImageView alloc] initWithImage:[SPKAssetUtils instagramIconNamed:@"undo_filled"
+    UIImageView *icon = [[UIImageView alloc] initWithImage:[MGAssetUtils instagramIconNamed:@"undo_filled"
                                                                                    pointSize:16.0
                                                                                renderingMode:UIImageRenderingModeAlwaysTemplate]];
-    icon.tintColor = [SPKUtils SPKColor_InstagramPrimaryText];
+    icon.tintColor = [MGUtils MGColor_InstagramPrimaryText];
     icon.contentMode = UIViewContentModeScaleAspectFit;
     icon.translatesAutoresizingMaskIntoConstraints = NO;
     [background addSubview:icon];
 
     [host addSubview:badge];
-    spkPositionIndicatorBadge(badge, cell, content, host, sentByCurrentUser);
+    mgPositionIndicatorBadge(badge, cell, content, host, sentByCurrentUser);
 
     [NSLayoutConstraint activateConstraints:@[
         [background.centerXAnchor constraintEqualToAnchor:badge.centerXAnchor],
@@ -1502,17 +1502,17 @@ static void spkUpdateCellIndicator(id cell) {
         [icon.heightAnchor constraintEqualToConstant:16.0],
     ]];
 
-    objc_setAssociatedObject(cell, &kSPKPreservedIndicatorBadgeKey, badge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(cell, &kMGPreservedIndicatorBadgeKey, badge, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 static void (*orig_configureCell)(id, SEL, id, id, id);
 static void new_configureCell(id self, SEL _cmd, id vm, id ringSpec, id config) {
     orig_configureCell(self, _cmd, vm, ringSpec, config);
 
-    if (!spkIndicatorEnabled())
+    if (!mgIndicatorEnabled())
         return;
 
-    NSString *sid = spkCellServerId(self);
+    NSString *sid = mgCellServerId(self);
     if (sid.length) {
         id meta = nil;
         SEL metaSel = NSSelectorFromString(@"messageMetadata");
@@ -1524,16 +1524,16 @@ static void new_configureCell(id self, SEL _cmd, id vm, id ringSpec, id config) 
             }
         }
 
-        NSString *pk = spkStringValue(spkIvar(meta, "_senderPk"));
+        NSString *pk = mgStringValue(mgIvar(meta, "_senderPk"));
         if (pk.length) {
-            spkTrackSenderPk(sid, pk);
-            NSString *currentPk = spkCurrentUserPk();
+            mgTrackSenderPk(sid, pk);
+            NSString *currentPk = mgCurrentUserPk();
             if (currentPk.length)
-                spkTrackSentByOwner(sid, [pk isEqualToString:currentPk]);
+                mgTrackSentByOwner(sid, [pk isEqualToString:currentPk]);
         }
     }
 
-    spkUpdateCellIndicator(self);
+    mgUpdateCellIndicator(self);
 }
 
 static void (*orig_cellLayoutSubviews)(id, SEL);
@@ -1542,31 +1542,31 @@ static void new_cellLayoutSubviews(id self, SEL _cmd) {
 
     // Hot path: only cells that actually carry an indicator badge need work here,
     // and that work is a pure reposition. Add/remove decisions stay in
-    // configureCell / spkRefreshVisibleCellIndicators. The common cell exits with
+    // configureCell / mgRefreshVisibleCellIndicators. The common cell exits with
     // a single associated-object read — no pref read, no subtree search, no
     // metadata lookup.
-    UIView *badge = objc_getAssociatedObject(self, &kSPKPreservedIndicatorBadgeKey);
+    UIView *badge = objc_getAssociatedObject(self, &kMGPreservedIndicatorBadgeKey);
     UIView *host = badge.superview;
     if (!badge || !host)
         return;
-    if (!spkIndicatorEnabled())
+    if (!mgIndicatorEnabled())
         return;
 
-    BOOL sentByCurrentUser = [objc_getAssociatedObject(badge, &kSPKPreservedIndicatorOwnMessageKey) boolValue];
-    UIView *content = spkIvarAny(self, @[ @"_messageContentContainerView",
+    BOOL sentByCurrentUser = [objc_getAssociatedObject(badge, &kMGPreservedIndicatorOwnMessageKey) boolValue];
+    UIView *content = mgIvarAny(self, @[ @"_messageContentContainerView",
                                           @"$__lazy_storage_$_messageContentContainerView" ])
                           ?: (UIView *)self;
-    spkPositionIndicatorBadge(badge, self, content, host, sentByCurrentUser);
+    mgPositionIndicatorBadge(badge, self, content, host, sentByCurrentUser);
 }
 
 static void (*orig_addAccessory)(id, SEL, id);
 static void new_addAccessory(id self, SEL _cmd, id view) {
     orig_addAccessory(self, _cmd, view);
 
-    if (!spkIndicatorEnabled() || !spkCellIsPreserved(self) || ![view isKindOfClass:UIView.class])
+    if (!mgIndicatorEnabled() || !mgCellIsPreserved(self) || ![view isKindOfClass:UIView.class])
         return;
 
-    UIView *wrap = spkAccessoryWrapper(view);
+    UIView *wrap = mgAccessoryWrapper(view);
     wrap.hidden = YES;
     if (wrap != view)
         ((UIView *)view).hidden = YES;
@@ -1579,9 +1579,9 @@ static id new_actionLogInit(id self, SEL _cmd, id message, id title, id attrs, i
     @try {
         SEL sel = @selector(messageId);
         if ([result respondsToSelector:sel]) {
-            NSString *sid = spkStringValue(((id (*)(id, SEL))objc_msgSend)(result, sel));
+            NSString *sid = mgStringValue(((id (*)(id, SEL))objc_msgSend)(result, sel));
             if (sid.length)
-                spkTrackContentClass(sid, @"IGDirectThreadActionLog");
+                mgTrackContentClass(sid, @"IGDirectThreadActionLog");
         }
     } @catch (__unused id e) {
     }
@@ -1589,7 +1589,7 @@ static id new_actionLogInit(id self, SEL _cmd, id message, id title, id attrs, i
     return result;
 }
 
-static BOOL spkHook(Class cls, SEL sel, IMP imp, IMP *orig) {
+static BOOL mgHook(Class cls, SEL sel, IMP imp, IMP *orig) {
     if (!cls || !class_getInstanceMethod(cls, sel))
         return NO;
     MSHookMessageEx(cls, sel, imp, orig);
@@ -1598,32 +1598,32 @@ static BOOL spkHook(Class cls, SEL sel, IMP imp, IMP *orig) {
 
 %ctor {
     Class cacheCls = NSClassFromString(@"IGDirectCacheUpdatesApplicator");
-    if (!spkHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:completion:userAccess:"), (IMP)new_applyUpdatesUserAccess, (IMP *)&orig_applyUpdatesUserAccess) && !spkHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:completion:"), (IMP)new_applyUpdatesCompletion, (IMP *)&orig_applyUpdatesCompletion)) {
-        spkHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:"), (IMP)new_applyUpdatesOnly, (IMP *)&orig_applyUpdatesOnly);
+    if (!mgHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:completion:userAccess:"), (IMP)new_applyUpdatesUserAccess, (IMP *)&orig_applyUpdatesUserAccess) && !mgHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:completion:"), (IMP)new_applyUpdatesCompletion, (IMP *)&orig_applyUpdatesCompletion)) {
+        mgHook(cacheCls, NSSelectorFromString(@"_applyThreadUpdates:"), (IMP)new_applyUpdatesOnly, (IMP *)&orig_applyUpdatesOnly);
     }
 
     Class removeCls = NSClassFromString(@"IGDirectMessageOutgoingUpdateRemoveMessagesMutationProcessor");
-    spkHook(removeCls, NSSelectorFromString(@"executeWithResultHandler:accessoryPackage:"), (IMP)new_removeMutationExecute, (IMP *)&orig_removeMutationExecute);
+    mgHook(removeCls, NSSelectorFromString(@"executeWithResultHandler:accessoryPackage:"), (IMP)new_removeMutationExecute, (IMP *)&orig_removeMutationExecute);
 
-    Class cellCls = spkDirectMessageCellClass();
+    Class cellCls = mgDirectMessageCellClass();
     // IG 448 renamed the trailing launcherSet: argument to mobileConfig: with the same shape.
-    if (!spkHook(cellCls, NSSelectorFromString(@"configureWithViewModel:ringViewSpecFactory:mobileConfig:"), (IMP)new_configureCell, (IMP *)&orig_configureCell)) {
-        spkHook(cellCls, NSSelectorFromString(@"configureWithViewModel:ringViewSpecFactory:launcherSet:"), (IMP)new_configureCell, (IMP *)&orig_configureCell);
+    if (!mgHook(cellCls, NSSelectorFromString(@"configureWithViewModel:ringViewSpecFactory:mobileConfig:"), (IMP)new_configureCell, (IMP *)&orig_configureCell)) {
+        mgHook(cellCls, NSSelectorFromString(@"configureWithViewModel:ringViewSpecFactory:launcherSet:"), (IMP)new_configureCell, (IMP *)&orig_configureCell);
     }
-    spkHook(cellCls, @selector(layoutSubviews), (IMP)new_cellLayoutSubviews, (IMP *)&orig_cellLayoutSubviews);
-    spkHook(cellCls, NSSelectorFromString(@"_addTappableAccessoryView:"), (IMP)new_addAccessory, (IMP *)&orig_addAccessory);
+    mgHook(cellCls, @selector(layoutSubviews), (IMP)new_cellLayoutSubviews, (IMP *)&orig_cellLayoutSubviews);
+    mgHook(cellCls, NSSelectorFromString(@"_addTappableAccessoryView:"), (IMP)new_addAccessory, (IMP *)&orig_addAccessory);
 
     Class actionLogCls = NSClassFromString(@"IGDirectThreadActionLog");
-    spkHook(actionLogCls, NSSelectorFromString(@"initWithMessage:title:textAttributes:textParts:actionLogType:collapsible:hidden:genAIMetadata:"), (IMP)new_actionLogInit, (IMP *)&orig_actionLogInit);
+    mgHook(actionLogCls, NSSelectorFromString(@"initWithMessage:title:textAttributes:textParts:actionLogType:collapsible:hidden:genAIMetadata:"), (IMP)new_actionLogInit, (IMP *)&orig_actionLogInit);
 
-    if (!spkIndicatorEnabled()) {
-        spkPreservedByPk = NSMutableDictionary.dictionary;
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:SPK_PRESERVED_IDS_KEY];
-        [NSUserDefaults.standardUserDefaults removeObjectForKey:SPK_PRESERVED_LEGACY_KEY];
+    if (!mgIndicatorEnabled()) {
+        mgPreservedByPk = NSMutableDictionary.dictionary;
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:MG_PRESERVED_IDS_KEY];
+        [NSUserDefaults.standardUserDefaults removeObjectForKey:MG_PRESERVED_LEGACY_KEY];
     }
 }
 
-void SPKInstallKeepDeletedMessagesHooksIfEnabled(void) {
+void MGInstallKeepDeletedMessagesHooksIfEnabled(void) {
     // Hooks are installed from %ctor so logging can observe inserts even when
     // keep-deleted itself is disabled.
 }

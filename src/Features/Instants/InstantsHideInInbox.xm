@@ -9,7 +9,7 @@
 //
 // Every hook reads the pref at call time. Turning it on detaches a card that is
 // already mounted in any live inbox straight away (the settings switch posts
-// SPKInstantsHideInInboxDidChangeNotification); turning it off lets the next peek
+// MGInstantsHideInInboxDidChangeNotification); turning it off lets the next peek
 // attempt mount it again.
 
 #import <UIKit/UIKit.h>
@@ -18,18 +18,18 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-static NSString *const kSPKInstantsHideInInboxPref = @"instants_hide_in_inbox";
+static NSString *const kMGInstantsHideInInboxPref = @"instants_hide_in_inbox";
 
-static NSString *const kSPKInstantsHideInInboxDidChangeNotification = @"SPKInstantsHideInInboxDidChangeNotification";
+static NSString *const kMGInstantsHideInInboxDidChangeNotification = @"MGInstantsHideInInboxDidChangeNotification";
 
-static BOOL SPKInstantsHideInInboxEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKInstantsHideInInboxPref];
+static BOOL MGInstantsHideInInboxEnabled(void) {
+    return [MGUtils getBoolPref:kMGInstantsHideInInboxPref];
 }
 
 // Inboxes whose peek hooks have fired, so a pref change can reach one that is
 // not laying out right now (e.g. sitting under the Settings sheet). Weak, so a
 // dismissed inbox drops out on its own. Main thread only.
-static NSHashTable<UIViewController *> *SPKInstantsSeenInboxes(void) {
+static NSHashTable<UIViewController *> *MGInstantsSeenInboxes(void) {
     static NSHashTable *table;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -38,15 +38,15 @@ static NSHashTable<UIViewController *> *SPKInstantsSeenInboxes(void) {
     return table;
 }
 
-static void SPKInstantsRememberInbox(UIViewController *inbox) {
+static void MGInstantsRememberInbox(UIViewController *inbox) {
     if (NSThread.isMainThread && inbox)
-        [SPKInstantsSeenInboxes() addObject:inbox];
+        [MGInstantsSeenInboxes() addObject:inbox];
 }
 
 // The card is shared with the profile corner stack, so it is only detached when
 // it currently sits inside this inbox. Detaching rather than hiding leaves no
 // state behind for the next host that mounts it.
-static void SPKInstantsDetachInboxCard(UIViewController *inbox) {
+static void MGInstantsDetachInboxCard(UIViewController *inbox) {
     if (!inbox.isViewLoaded || ![inbox respondsToSelector:@selector(userSession)])
         return;
     IGUserSession *session = [(id)inbox userSession];
@@ -60,51 +60,51 @@ static void SPKInstantsDetachInboxCard(UIViewController *inbox) {
         [card removeFromSuperview];
 }
 
-%group SPKInstantsHideInInboxObjCHooks
+%group MGInstantsHideInInboxObjCHooks
 %hook IGDirectInboxViewController
 - (void)tryShowQuickSnapPeek {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 
 - (void)networkingCoordinator_layoutQuickSnapPeekIfNeeded {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 
 - (void)cameraMediaLayoutQuickSnapPeekIfNeeded {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 %end
 %end
 
-%group SPKInstantsHideInInboxSwiftHooks
+%group MGInstantsHideInInboxSwiftHooks
 %hook IGDirectInboxSwiftViewController
 - (void)tryShowQuickSnapPeek {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 
 - (void)networkingCoordinator_layoutQuickSnapPeekIfNeeded {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 
 - (void)cameraMediaLayoutQuickSnapPeekIfNeeded {
-    SPKInstantsRememberInbox(self);
-    if (SPKInstantsHideInInboxEnabled())
-        return SPKInstantsDetachInboxCard(self);
+    MGInstantsRememberInbox(self);
+    if (MGInstantsHideInInboxEnabled())
+        return MGInstantsDetachInboxCard(self);
     %orig;
 }
 %end
@@ -112,63 +112,63 @@ static void SPKInstantsDetachInboxCard(UIViewController *inbox) {
 
 // The coordinator has no view of its own; its inbox delegate's layout hooks
 // above take care of a card that is already mounted.
-%group SPKInstantsHideInInboxCoordinatorHooks
+%group MGInstantsHideInInboxCoordinatorHooks
 %hook IGDirectInboxCameraMediaCoordinator
 - (void)tryShowQuickSnapPeek {
-    if (SPKInstantsHideInInboxEnabled())
+    if (MGInstantsHideInInboxEnabled())
         return;
     %orig;
 }
 %end
 %end
 
-%group SPKInstantsHideInInboxGateHooks
+%group MGInstantsHideInInboxGateHooks
 %hook IGQuickSnapExperimentationHelper
 + (BOOL)isQuicksnapEnabledInInbox:(id)session {
-    if (SPKInstantsHideInInboxEnabled())
+    if (MGInstantsHideInInboxEnabled())
         return NO;
     return %orig;
 }
 %end
 %end
 
-static BOOL SPKInstantsInboxClassHasPeek(Class cls) {
+static BOOL MGInstantsInboxClassHasPeek(Class cls) {
     return cls && class_getInstanceMethod(cls, @selector(tryShowQuickSnapPeek)) &&
            class_getInstanceMethod(cls, @selector(networkingCoordinator_layoutQuickSnapPeekIfNeeded)) &&
            class_getInstanceMethod(cls, @selector(cameraMediaLayoutQuickSnapPeekIfNeeded));
 }
 
-extern "C" void SPKInstallInstantsHideInInboxHooksIfEnabled(void) {
+extern "C" void MGInstallInstantsHideInInboxHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         // Builds without the modern inbox peek (410.1.0 has no Instants) get
         // nothing, so no hook lands on a missing selector.
-        Class objcInbox = SPKDirectObjCInboxClass();
-        if (SPKInstantsInboxClassHasPeek(objcInbox))
-            %init(SPKInstantsHideInInboxObjCHooks, IGDirectInboxViewController = objcInbox);
+        Class objcInbox = MGDirectObjCInboxClass();
+        if (MGInstantsInboxClassHasPeek(objcInbox))
+            %init(MGInstantsHideInInboxObjCHooks, IGDirectInboxViewController = objcInbox);
 
-        Class swiftInbox = SPKDirectSwiftInboxClass();
-        if (SPKInstantsInboxClassHasPeek(swiftInbox))
-            %init(SPKInstantsHideInInboxSwiftHooks, IGDirectInboxSwiftViewController = swiftInbox);
+        Class swiftInbox = MGDirectSwiftInboxClass();
+        if (MGInstantsInboxClassHasPeek(swiftInbox))
+            %init(MGInstantsHideInInboxSwiftHooks, IGDirectInboxSwiftViewController = swiftInbox);
 
-        Class coordinator = SPKResolveIGClass(@"IGDirectInboxViewControllerSwift.IGDirectInboxCameraMediaCoordinator", nil);
+        Class coordinator = MGResolveIGClass(@"IGDirectInboxViewControllerSwift.IGDirectInboxCameraMediaCoordinator", nil);
         if (coordinator && class_getInstanceMethod(coordinator, @selector(tryShowQuickSnapPeek)))
-            %init(SPKInstantsHideInInboxCoordinatorHooks, IGDirectInboxCameraMediaCoordinator = coordinator);
+            %init(MGInstantsHideInInboxCoordinatorHooks, IGDirectInboxCameraMediaCoordinator = coordinator);
 
-        Class helper = SPKResolveIGClass(@"IGQuickSnapExperimentation.IGQuickSnapExperimentationHelper", nil);
+        Class helper = MGResolveIGClass(@"IGQuickSnapExperimentation.IGQuickSnapExperimentationHelper", nil);
         if (helper && class_getClassMethod(helper, @selector(isQuicksnapEnabledInInbox:)))
-            %init(SPKInstantsHideInInboxGateHooks, IGQuickSnapExperimentationHelper = helper);
+            %init(MGInstantsHideInInboxGateHooks, IGQuickSnapExperimentationHelper = helper);
 
-        [[NSNotificationCenter defaultCenter] addObserverForName:kSPKInstantsHideInInboxDidChangeNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:kMGInstantsHideInInboxDidChangeNotification
                                                           object:nil
                                                            queue:NSOperationQueue.mainQueue
                                                       usingBlock:^(__unused NSNotification *note) {
-                                                          if (!SPKInstantsHideInInboxEnabled())
+                                                          if (!MGInstantsHideInInboxEnabled())
                                                               return;
-                                                          for (UIViewController *inbox in SPKInstantsSeenInboxes().allObjects)
-                                                              SPKInstantsDetachInboxCard(inbox);
+                                                          for (UIViewController *inbox in MGInstantsSeenInboxes().allObjects)
+                                                              MGInstantsDetachInboxCard(inbox);
                                                       }];
 
-        SPKLog(@"Instants", @"[Sparkle] Instants hide-in-inbox hooks installed");
+        MGLog(@"Instants", @"[MartyGram] Instants hide-in-inbox hooks installed");
     });
 }

@@ -15,22 +15,22 @@
 #import <CoreGraphics/CoreGraphics.h>
 #include <dlfcn.h>
 
-typedef struct { uint16_t identifier; uint16_t value; } SPKKeyToken;
-typedef struct { uint32_t tag, version, count; uint32_t attrs[]; } SPKKeyFormat;
+typedef struct { uint16_t identifier; uint16_t value; } MGKeyToken;
+typedef struct { uint32_t tag, version, count; uint32_t attrs[]; } MGKeyFormat;
 
-enum { SPKAttrAppearance = 7, SPKAttrIdentifier = 17 };
+enum { MGAttrAppearance = 7, MGAttrIdentifier = 17 };
 
 // Test switch: move every added facet, to prove nothing depends on the hash.
-#ifndef SPK_REMAP_ALL
-#define SPK_REMAP_ALL 0
+#ifndef MG_REMAP_ALL
+#define MG_REMAP_ALL 0
 #endif
 
 @interface CUICommonAssetStorage : NSObject
 - (instancetype)initWithPath:(NSString *)path;
 - (instancetype)initWithPath:(NSString *)path forWriting:(BOOL)writing;
 - (NSArray<NSString *> *)allRenditionNames;
-- (const SPKKeyToken *)renditionKeyForName:(const char *)name hotSpot:(CGPoint *)hotSpot;
-- (const SPKKeyFormat *)keyFormat;
+- (const MGKeyToken *)renditionKeyForName:(const char *)name hotSpot:(CGPoint *)hotSpot;
+- (const MGKeyFormat *)keyFormat;
 - (NSArray *)allAssetKeys;
 - (NSData *)assetForKey:(NSData *)key;
 - (NSDictionary<NSString *, NSNumber *> *)appearances;
@@ -39,12 +39,12 @@ enum { SPKAttrAppearance = 7, SPKAttrIdentifier = 17 };
 @end
 
 @interface CUIRenditionKey : NSObject
-- (const SPKKeyToken *)keyList;
+- (const MGKeyToken *)keyList;
 @end
 
 @interface CUIMutableCommonAssetStorage : CUICommonAssetStorage
 - (BOOL)setAsset:(NSData *)asset forKey:(NSData *)key;
-- (void)setRenditionKey:(const SPKKeyToken *)key hotSpot:(CGPoint)hotSpot forName:(const char *)name;
+- (void)setRenditionKey:(const MGKeyToken *)key hotSpot:(CGPoint)hotSpot forName:(const char *)name;
 - (void)setRenditionCount:(unsigned int)count;
 - (BOOL)useBitmapIndex;
 - (BOOL)updateBitmapInfo;
@@ -56,7 +56,7 @@ static int fail(NSString *message) {
     return 1;
 }
 
-static NSInteger formatIndex(const SPKKeyFormat *format, uint32_t attribute) {
+static NSInteger formatIndex(const MGKeyFormat *format, uint32_t attribute) {
     for (uint32_t i = 0; i < format->count; i++) {
         if (format->attrs[i] == attribute) return i;
     }
@@ -66,27 +66,27 @@ static NSInteger formatIndex(const SPKKeyFormat *format, uint32_t attribute) {
 // Layer references are stored as { element, part, identifier } token triples.
 // Rewrites the identifier of every triple that names a moved facet.
 static NSData *retargetLayerReferences(NSData *asset, NSDictionary<NSNumber *, NSNumber *> *identifierMap) {
-    enum { SPKAttrElement = 1, SPKAttrPart = 2 };
+    enum { MGAttrElement = 1, MGAttrPart = 2 };
     NSMutableData *patched = nil;
     const uint8_t *bytes = asset.bytes;
-    for (NSUInteger offset = 0; offset + 3 * sizeof(SPKKeyToken) <= asset.length; offset++) {
-        SPKKeyToken triple[3];
+    for (NSUInteger offset = 0; offset + 3 * sizeof(MGKeyToken) <= asset.length; offset++) {
+        MGKeyToken triple[3];
         memcpy(triple, bytes + offset, sizeof(triple));
-        if (triple[0].identifier != SPKAttrElement || triple[1].identifier != SPKAttrPart ||
-            triple[2].identifier != SPKAttrIdentifier) continue;
+        if (triple[0].identifier != MGAttrElement || triple[1].identifier != MGAttrPart ||
+            triple[2].identifier != MGAttrIdentifier) continue;
         NSNumber *mapped = identifierMap[@(triple[2].value)];
         if (!mapped || mapped.unsignedShortValue == triple[2].value) continue;
         if (!patched) patched = [asset mutableCopy];
         uint16_t value = mapped.unsignedShortValue;
-        [patched replaceBytesInRange:NSMakeRange(offset + 2 * sizeof(SPKKeyToken) + sizeof(uint16_t), sizeof(value)) withBytes:&value];
+        [patched replaceBytesInRange:NSMakeRange(offset + 2 * sizeof(MGKeyToken) + sizeof(uint16_t), sizeof(value)) withBytes:&value];
         offset += sizeof(triple) - 1;
     }
     return patched ?: asset;
 }
 
-static uint16_t facetIdentifier(const SPKKeyToken *tokens) {
+static uint16_t facetIdentifier(const MGKeyToken *tokens) {
     for (; tokens && tokens->identifier; tokens++) {
-        if (tokens->identifier == SPKAttrIdentifier) return tokens->value;
+        if (tokens->identifier == MGAttrIdentifier) return tokens->value;
     }
     return 0;
 }
@@ -136,7 +136,7 @@ int main(int argc, char **argv) {
             if ([baseNames containsObject:name]) return fail([NSString stringWithFormat:@"name already in base: %@", name]);
             NSNumber *identifier = @(facetIdentifier([addition renditionKeyForName:name.UTF8String hotSpot:NULL]));
             if (identifierMap[identifier] || [colliding containsObject:identifier]) continue;
-            if (SPK_REMAP_ALL || [usedIdentifiers containsObject:identifier]) {
+            if (MG_REMAP_ALL || [usedIdentifiers containsObject:identifier]) {
                 [colliding addObject:identifier];
             } else {
                 identifierMap[identifier] = identifier;
@@ -154,24 +154,24 @@ int main(int argc, char **argv) {
 
         for (NSString *name in names) {
             CGPoint hotSpot = CGPointZero;
-            const SPKKeyToken *tokens = [addition renditionKeyForName:name.UTF8String hotSpot:&hotSpot];
+            const MGKeyToken *tokens = [addition renditionKeyForName:name.UTF8String hotSpot:&hotSpot];
             size_t count = 0;
             while (tokens[count].identifier) count++;
-            SPKKeyToken copy[count + 1];
+            MGKeyToken copy[count + 1];
             memcpy(copy, tokens, sizeof(copy));
             for (size_t i = 0; i < count; i++) {
-                if (copy[i].identifier == SPKAttrIdentifier) copy[i].value = identifierMap[@(copy[i].value)].unsignedShortValue;
+                if (copy[i].identifier == MGAttrIdentifier) copy[i].value = identifierMap[@(copy[i].value)].unsignedShortValue;
             }
             [out setRenditionKey:copy hotSpot:hotSpot forName:name.UTF8String];
         }
 
-        const SPKKeyFormat *addFormat = addition.keyFormat, *outFormat = out.keyFormat;
+        const MGKeyFormat *addFormat = addition.keyFormat, *outFormat = out.keyFormat;
         unsigned int added = 0;
         for (CUIRenditionKey *renditionKey in addition.allAssetKeys) {
             uint16_t source[addFormat->count], target[outFormat->count];
             memset(source, 0, sizeof(source));
             memset(target, 0, sizeof(target));
-            for (const SPKKeyToken *token = renditionKey.keyList; token->identifier; token++) {
+            for (const MGKeyToken *token = renditionKey.keyList; token->identifier; token++) {
                 NSInteger sourceIndex = formatIndex(addFormat, token->identifier);
                 NSInteger targetIndex = formatIndex(outFormat, token->identifier);
                 if (sourceIndex >= 0) source[sourceIndex] = token->value;
@@ -180,11 +180,11 @@ int main(int argc, char **argv) {
                     return fail([NSString stringWithFormat:@"base key format lacks attribute %u", token->identifier]);
                 }
                 uint16_t value = token->value;
-                if (token->identifier == SPKAttrAppearance) {
+                if (token->identifier == MGAttrAppearance) {
                     NSNumber *mapped = appearanceMap[@(value)];
                     if (!mapped) return fail([NSString stringWithFormat:@"unknown appearance id %u", value]);
                     value = mapped.unsignedShortValue;
-                } else if (token->identifier == SPKAttrIdentifier) {
+                } else if (token->identifier == MGAttrIdentifier) {
                     NSNumber *mapped = identifierMap[@(value)];
                     if (!mapped) return fail([NSString stringWithFormat:@"rendition with unknown facet identifier %u", value]);
                     value = mapped.unsignedShortValue;

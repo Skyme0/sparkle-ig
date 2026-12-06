@@ -3,7 +3,7 @@
 # https://github.com/ISnackable/YTCubePlus/blob/main/.github/workflows/Build.yml
 # https://github.com/BandarHL/BHTwitter/actions/workflows/build.yml
 
-name: Build and Package Sparkle
+name: Build and Package MartyGram
 
 on:
     workflow_dispatch:
@@ -39,8 +39,8 @@ concurrency:
     cancel-in-progress: true
 jobs:
     build:
-        name: Build Sparkle
-        # resources/sparkle.icon uses Icon Composer 27 features (refractivity),
+        name: Build MartyGram
+        # resources/martygram.icon uses Icon Composer 27 features (refractivity),
         # which the Xcode 26 ictool on macos-latest refuses to open.
         runs-on: xcode-27
         permissions:
@@ -105,13 +105,13 @@ jobs:
                 THEOS: ${{ github.workspace }}/theos
                 Instagram_URL: ${{ inputs.decrypted_instagram_url }}
 
-            - name: Get Sparkle Version
-              id: sparkle_version
+            - name: Get MartyGram Version
+              id: martygram_version
               run: |
-                SPARKLE_VERSION=$(awk '/Version:/ {print $2}' main/control)
+                MARTYGRAM_VERSION=$(awk '/Version:/ {print $2}' main/control)
 
-                echo "SPARKLE_VERSION=${SPARKLE_VERSION}" >> "$GITHUB_ENV"
-                echo "version=${SPARKLE_VERSION}" >> "$GITHUB_OUTPUT"
+                echo "MARTYGRAM_VERSION=${MARTYGRAM_VERSION}" >> "$GITHUB_ENV"
+                echo "version=${MARTYGRAM_VERSION}" >> "$GITHUB_OUTPUT"
 
             - name: Cache FFmpeg frameworks
               id: ffmpeg_cache
@@ -128,7 +128,7 @@ jobs:
                 chmod +x ./fetch-ffmpegkit.sh
                 ./fetch-ffmpegkit.sh
             
-            - name: Build Sparkle tweak for sideloading (as IPA)
+            - name: Build MartyGram tweak for sideloading (as IPA)
               run: |
                 pip install --force-reinstall https://github.com/asdfzxcvbn/pyzule-rw/archive/main.zip
                 
@@ -157,8 +157,8 @@ jobs:
             - name: Pass package name to upload action
               id: package_name
               run: |
-                # build.sh already produces Sparkle[_<flags>]_v<version>_IG_v<ig version>.ipa
-                IPA_PATH="$(ls -t main/packages/Sparkle_*_IG_v*.ipa | head -n1)"
+                # build.sh already produces MartyGram[_<flags>]_v<version>_IG_v<ig version>.ipa
+                IPA_PATH="$(ls -t main/packages/MartyGram_*_IG_v*.ipa | head -n1)"
                 echo "package=$(basename "$IPA_PATH")" >> "$GITHUB_OUTPUT"
                 echo "path=${IPA_PATH}" >> "$GITHUB_OUTPUT"
 
@@ -173,8 +173,8 @@ jobs:
             - name: Create Release
               uses: softprops/action-gh-release@v2.0.6
               with:
-                name: Sparkle v${{ steps.sparkle_version.outputs.version }}
-                files: ${{ github.workspace }}/main/packages/Sparkle_*_IG_v*.ipa
+                name: MartyGram v${{ steps.martygram_version.outputs.version }}
+                files: ${{ github.workspace }}/main/packages/MartyGram_*_IG_v*.ipa
                 draft: true
 
             - name: Output Release URL

@@ -2,7 +2,7 @@
 #import <os/lock.h>
 #import <substrate.h>
 
-#import "../../App/SPKStabilityGuard.h"
+#import "../../App/MGStabilityGuard.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
@@ -16,7 +16,7 @@
 // hooking each surface, every dynamic provider is wrapped and its dark result
 // is swapped when it is one of those exact values. Matching on the value and
 // not on IG's design-system enums keeps this working across IG versions, and
-// an exact match leaves system colors, DM chat themes and Sparkle's own colors
+// an exact match leaves system colors, DM chat themes and MartyGram's own colors
 // alone. A few backgrounds (the window, the story viewer) are fixed colors
 // built from components, so component construction is matched the same way.
 
@@ -32,15 +32,15 @@
 @end
 #endif
 
-typedef UIColor * (^SPKOLEDColorProvider)(UITraitCollection *);
+typedef UIColor * (^MGOLEDColorProvider)(UITraitCollection *);
 
 typedef struct {
     uint32_t from;
     uint32_t to;
-} SPKOLEDMapping;
+} MGOLEDMapping;
 
 // 0xRRGGBB. Targets must never appear as sources, or a color would be mapped twice.
-static const SPKOLEDMapping kSPKOLEDMappings[] = {
+static const MGOLEDMapping kMGOLEDMappings[] = {
     // Primary background, and the root container under it.
     {0x0B1014, 0x000000},
     {0x101010, 0x000000},
@@ -67,19 +67,19 @@ static const SPKOLEDMapping kSPKOLEDMappings[] = {
     {0x55606C, 0x5E5E5E},
 };
 
-static inline uint32_t SPKOLEDChannel(CGFloat value) {
+static inline uint32_t MGOLEDChannel(CGFloat value) {
     return (uint32_t)lround(MIN(MAX(value, 0.0), 1.0) * 255.0);
 }
 
 // The palette value the last match on this thread came from. Dev builds tag
 // each mapped color with it, so the Color Report can show the original.
-static __thread uint32_t sSPKOLEDLastSource;
+static __thread uint32_t sMGOLEDLastSource;
 
 // Maps one palette value; kind is 1 for a table match, 2 for the fallback.
-static int SPKOLEDMapRGB(uint32_t rgb, uint32_t *outRGB) {
-    for (size_t i = 0; i < sizeof(kSPKOLEDMappings) / sizeof(kSPKOLEDMappings[0]); i++) {
-        if (kSPKOLEDMappings[i].from == rgb) {
-            *outRGB = kSPKOLEDMappings[i].to;
+static int MGOLEDMapRGB(uint32_t rgb, uint32_t *outRGB) {
+    for (size_t i = 0; i < sizeof(kMGOLEDMappings) / sizeof(kMGOLEDMappings[0]); i++) {
+        if (kMGOLEDMappings[i].from == rgb) {
+            *outRGB = kMGOLEDMappings[i].to;
             return 1;
         }
     }
@@ -97,46 +97,46 @@ static int SPKOLEDMapRGB(uint32_t rgb, uint32_t *outRGB) {
     return 2;
 }
 
-#if SPK_DEV
+#if MG_DEV
 // Palette census: every dark value Instagram builds or resolves while the
 // feature is on, with how often it was seen and which views painted it, so the
 // mapping table can be checked against the complete palette of a version.
-static os_unfair_lock sSPKOLEDCensusLock = OS_UNFAIR_LOCK_INIT;
-static NSMutableDictionary<NSNumber *, NSNumber *> *sSPKOLEDCensusCounts;
-static NSMutableDictionary<NSNumber *, NSCountedSet<NSString *> *> *sSPKOLEDCensusViews;
+static os_unfair_lock sMGOLEDCensusLock = OS_UNFAIR_LOCK_INIT;
+static NSMutableDictionary<NSNumber *, NSNumber *> *sMGOLEDCensusCounts;
+static NSMutableDictionary<NSNumber *, NSCountedSet<NSString *> *> *sMGOLEDCensusViews;
 
-static inline BOOL SPKOLEDCensusTracks(uint32_t rgb) {
+static inline BOOL MGOLEDCensusTracks(uint32_t rgb) {
     return MAX(rgb >> 16, MAX((rgb >> 8) & 0xFF, rgb & 0xFF)) <= 0x60;
 }
 
-static void SPKOLEDCensusRecord(uint32_t rgb, NSString *view) {
-    if (!SPKOLEDCensusTracks(rgb))
+static void MGOLEDCensusRecord(uint32_t rgb, NSString *view) {
+    if (!MGOLEDCensusTracks(rgb))
         return;
-    os_unfair_lock_lock(&sSPKOLEDCensusLock);
-    if (!sSPKOLEDCensusCounts) {
-        sSPKOLEDCensusCounts = [NSMutableDictionary dictionary];
-        sSPKOLEDCensusViews = [NSMutableDictionary dictionary];
+    os_unfair_lock_lock(&sMGOLEDCensusLock);
+    if (!sMGOLEDCensusCounts) {
+        sMGOLEDCensusCounts = [NSMutableDictionary dictionary];
+        sMGOLEDCensusViews = [NSMutableDictionary dictionary];
     }
     NSNumber *key = @(rgb);
     if (view) {
-        NSCountedSet *views = sSPKOLEDCensusViews[key];
+        NSCountedSet *views = sMGOLEDCensusViews[key];
         if (!views)
-            sSPKOLEDCensusViews[key] = views = [NSCountedSet set];
+            sMGOLEDCensusViews[key] = views = [NSCountedSet set];
         [views addObject:view];
     } else {
-        sSPKOLEDCensusCounts[key] = @(sSPKOLEDCensusCounts[key].unsignedIntegerValue + 1);
+        sMGOLEDCensusCounts[key] = @(sMGOLEDCensusCounts[key].unsignedIntegerValue + 1);
     }
-    os_unfair_lock_unlock(&sSPKOLEDCensusLock);
+    os_unfair_lock_unlock(&sMGOLEDCensusLock);
 }
 
-NSString *SPKOLEDCensusReport(void) {
-    os_unfair_lock_lock(&sSPKOLEDCensusLock);
-    NSDictionary<NSNumber *, NSNumber *> *counts = [sSPKOLEDCensusCounts copy];
+NSString *MGOLEDCensusReport(void) {
+    os_unfair_lock_lock(&sMGOLEDCensusLock);
+    NSDictionary<NSNumber *, NSNumber *> *counts = [sMGOLEDCensusCounts copy];
     NSMutableDictionary<NSNumber *, NSCountedSet *> *views = [NSMutableDictionary dictionary];
-    [sSPKOLEDCensusViews enumerateKeysAndObjectsUsingBlock:^(NSNumber *key, NSCountedSet *set, __unused BOOL *stop) {
+    [sMGOLEDCensusViews enumerateKeysAndObjectsUsingBlock:^(NSNumber *key, NSCountedSet *set, __unused BOOL *stop) {
         views[key] = [set copy];
     }];
-    os_unfair_lock_unlock(&sSPKOLEDCensusLock);
+    os_unfair_lock_unlock(&sMGOLEDCensusLock);
     if (!counts.count && !views.count)
         return @"-\n";
 
@@ -146,7 +146,7 @@ NSString *SPKOLEDCensusReport(void) {
     NSMutableString *out = [NSMutableString string];
     for (NSNumber *key in sorted) {
         uint32_t rgb = key.unsignedIntValue, mapped = 0;
-        int kind = SPKOLEDMapRGB(rgb, &mapped);
+        int kind = MGOLEDMapRGB(rgb, &mapped);
         NSString *status = kind == 1 ? [NSString stringWithFormat:@"-> #%06X table   ", mapped]
                          : kind == 2 ? [NSString stringWithFormat:@"-> #%06X fallback", mapped]
                                      : @"   unmapped        ";
@@ -170,29 +170,29 @@ NSString *SPKOLEDCensusReport(void) {
 
 // Set while a Liquid Glass tint resolves, so Instagram's own value comes back
 // and the glass rule below decides what to do with it.
-static __thread int sSPKOLEDBypass;
+static __thread int sMGOLEDBypass;
 
-static BOOL SPKOLEDLookup(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB) {
-    if (sSPKOLEDBypass)
+static BOOL MGOLEDLookup(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB) {
+    if (sMGOLEDBypass)
         return NO;
-    uint32_t rgb = SPKOLEDChannel(r) << 16 | SPKOLEDChannel(g) << 8 | SPKOLEDChannel(b);
-#if SPK_DEV
-    SPKOLEDCensusRecord(rgb, nil);
+    uint32_t rgb = MGOLEDChannel(r) << 16 | MGOLEDChannel(g) << 8 | MGOLEDChannel(b);
+#if MG_DEV
+    MGOLEDCensusRecord(rgb, nil);
 #endif
-    if (!SPKOLEDMapRGB(rgb, outRGB))
+    if (!MGOLEDMapRGB(rgb, outRGB))
         return NO;
-    sSPKOLEDLastSource = rgb;
+    sMGOLEDLastSource = rgb;
     return YES;
 }
 
-static inline void SPKOLEDTagSource(id color) {
-#if SPK_DEV
+static inline void MGOLEDTagSource(id color) {
+#if MG_DEV
     if (color)
-        objc_setAssociatedObject(color, @selector(spk_oledSourceRGB), @(sSPKOLEDLastSource), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(color, @selector(mg_oledSourceRGB), @(sMGOLEDLastSource), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 #endif
 }
 
-static inline CGFloat SPKOLEDComponent(uint32_t rgb, int shift) {
+static inline CGFloat MGOLEDComponent(uint32_t rgb, int shift) {
     return ((rgb >> shift) & 0xFF) / 255.0;
 }
 
@@ -202,63 +202,63 @@ static inline CGFloat SPKOLEDComponent(uint32_t rgb, int shift) {
 // be passed to the P3 constructor as is. An initializer must return the object
 // its original built: these hooks are not marked as returning a retained
 // object, so handing back a different color over-releases it.
-static BOOL SPKOLEDLookupDisplayP3(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB);
+static BOOL MGOLEDLookupDisplayP3(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB);
 
 // Set while a hooked constructor calls through, so the constructor it is built
 // on (the class method on the initializer, a mapped color on its own
 // components) passes straight through instead of being handled twice.
-static __thread int sSPKOLEDDepth;
+static __thread int sMGOLEDDepth;
 
-static UIColor *SPKOLEDMapResolvedColor(UIColor *color) {
+static UIColor *MGOLEDMapResolvedColor(UIColor *color) {
     CGFloat r, g, b, a;
     uint32_t mapped;
-    if (!color || ![color getRed:&r green:&g blue:&b alpha:&a] || !SPKOLEDLookup(r, g, b, &mapped))
+    if (!color || ![color getRed:&r green:&g blue:&b alpha:&a] || !MGOLEDLookup(r, g, b, &mapped))
         return color;
-    sSPKOLEDDepth++;
-    UIColor *result = [UIColor colorWithRed:SPKOLEDComponent(mapped, 16) green:SPKOLEDComponent(mapped, 8) blue:SPKOLEDComponent(mapped, 0) alpha:a];
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(result);
+    sMGOLEDDepth++;
+    UIColor *result = [UIColor colorWithRed:MGOLEDComponent(mapped, 16) green:MGOLEDComponent(mapped, 8) blue:MGOLEDComponent(mapped, 0) alpha:a];
+    sMGOLEDDepth--;
+    MGOLEDTagSource(result);
     return result;
 }
 
-static BOOL SPKOLEDLookupDisplayP3(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB) {
-    sSPKOLEDDepth++;
+static BOOL MGOLEDLookupDisplayP3(CGFloat r, CGFloat g, CGFloat b, uint32_t *outRGB) {
+    sMGOLEDDepth++;
     UIColor *probe = [UIColor colorWithDisplayP3Red:r green:g blue:b alpha:1.0];
-    sSPKOLEDDepth--;
+    sMGOLEDDepth--;
     CGFloat sr, sg, sb, sa;
-    return [probe getRed:&sr green:&sg blue:&sb alpha:&sa] && SPKOLEDLookup(sr, sg, sb, outRGB);
+    return [probe getRed:&sr green:&sg blue:&sb alpha:&sa] && MGOLEDLookup(sr, sg, sb, outRGB);
 }
 
-static SPKOLEDColorProvider SPKOLEDWrapProvider(SPKOLEDColorProvider provider) {
+static MGOLEDColorProvider MGOLEDWrapProvider(MGOLEDColorProvider provider) {
     if (!provider)
         return provider;
     return ^UIColor *(UITraitCollection *traits) {
         UIColor *color = provider(traits);
         if (traits.userInterfaceStyle != UIUserInterfaceStyleDark)
             return color;
-        return SPKOLEDMapResolvedColor(color);
+        return MGOLEDMapResolvedColor(color);
     };
 }
 
-%group SPKOLEDDarkModeHooks
+%group MGOLEDDarkModeHooks
 
 %hook UIColor
 
-+ (UIColor *)colorWithDynamicProvider:(SPKOLEDColorProvider)provider {
-    if (sSPKOLEDDepth)
++ (UIColor *)colorWithDynamicProvider:(MGOLEDColorProvider)provider {
+    if (sMGOLEDDepth)
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDWrapProvider(provider));
-    sSPKOLEDDepth--;
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDWrapProvider(provider));
+    sMGOLEDDepth--;
     return color;
 }
 
-- (UIColor *)initWithDynamicProvider:(SPKOLEDColorProvider)provider {
-    if (sSPKOLEDDepth)
+- (UIColor *)initWithDynamicProvider:(MGOLEDColorProvider)provider {
+    if (sMGOLEDDepth)
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDWrapProvider(provider));
-    sSPKOLEDDepth--;
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDWrapProvider(provider));
+    sMGOLEDDepth--;
     return color;
 }
 
@@ -267,45 +267,45 @@ static SPKOLEDColorProvider SPKOLEDWrapProvider(SPKOLEDColorProvider provider) {
 // as a near-black text tint, which reads the same once remapped).
 + (UIColor *)colorWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookup(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookup(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
 - (UIColor *)initWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookup(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookup(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
 + (UIColor *)colorWithDisplayP3Red:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookupDisplayP3(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookupDisplayP3(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
 - (UIColor *)initWithDisplayP3Red:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookupDisplayP3(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookupDisplayP3(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
@@ -317,38 +317,38 @@ static SPKOLEDColorProvider SPKOLEDWrapProvider(SPKOLEDColorProvider provider) {
 // concrete color, so Swift's UIColor(red:...) and UIColor(dynamicProvider:)
 // never reach UIColor's own. Remapping is idempotent (no target is a source),
 // so a path that crosses both hooks is still mapped once.
-%group SPKOLEDPlaceholderHooks
+%group MGOLEDPlaceholderHooks
 
 %hook UIPlaceholderColor
 
-- (UIColor *)initWithDynamicProvider:(SPKOLEDColorProvider)provider {
-    if (sSPKOLEDDepth)
+- (UIColor *)initWithDynamicProvider:(MGOLEDColorProvider)provider {
+    if (sMGOLEDDepth)
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDWrapProvider(provider));
-    sSPKOLEDDepth--;
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDWrapProvider(provider));
+    sMGOLEDDepth--;
     return color;
 }
 
 - (UIColor *)initWithRed:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookup(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookup(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
 - (UIColor *)initWithDisplayP3Red:(CGFloat)red green:(CGFloat)green blue:(CGFloat)blue alpha:(CGFloat)alpha {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookupDisplayP3(red, green, blue, &mapped))
+    if (sMGOLEDDepth || !MGOLEDLookupDisplayP3(red, green, blue, &mapped))
         return %orig;
-    sSPKOLEDDepth++;
-    UIColor *color = %orig(SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    sMGOLEDDepth++;
+    UIColor *color = %orig(MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
@@ -360,19 +360,19 @@ static SPKOLEDColorProvider SPKOLEDWrapProvider(SPKOLEDColorProvider provider) {
 // components. Fixed IG backgrounds (the window, the story viewer) arrive as
 // UIDeviceRGBColor without passing the UIColor or placeholder initializers,
 // so its own initializer is the one place they all go through.
-static id (*orig_spkOLEDDeviceRGBInit)(id, SEL, CGFloat, CGFloat, CGFloat, CGFloat);
-static id spk_OLEDDeviceRGBInit(id self, SEL _cmd, CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha) {
+static id (*orig_mgOLEDDeviceRGBInit)(id, SEL, CGFloat, CGFloat, CGFloat, CGFloat);
+static id mg_OLEDDeviceRGBInit(id self, SEL _cmd, CGFloat red, CGFloat green, CGFloat blue, CGFloat alpha) {
     uint32_t mapped;
-    if (sSPKOLEDDepth || !SPKOLEDLookup(red, green, blue, &mapped))
-        return orig_spkOLEDDeviceRGBInit(self, _cmd, red, green, blue, alpha);
-    sSPKOLEDDepth++;
-    id color = orig_spkOLEDDeviceRGBInit(self, _cmd, SPKOLEDComponent(mapped, 16), SPKOLEDComponent(mapped, 8), SPKOLEDComponent(mapped, 0), alpha);
-    sSPKOLEDDepth--;
-    SPKOLEDTagSource(color);
+    if (sMGOLEDDepth || !MGOLEDLookup(red, green, blue, &mapped))
+        return orig_mgOLEDDeviceRGBInit(self, _cmd, red, green, blue, alpha);
+    sMGOLEDDepth++;
+    id color = orig_mgOLEDDeviceRGBInit(self, _cmd, MGOLEDComponent(mapped, 16), MGOLEDComponent(mapped, 8), MGOLEDComponent(mapped, 0), alpha);
+    sMGOLEDDepth--;
+    MGOLEDTagSource(color);
     return color;
 }
 
-static BOOL SPKOLEDClassOwnsMethod(Class cls, SEL selector) {
+static BOOL MGOLEDClassOwnsMethod(Class cls, SEL selector) {
     unsigned int count = 0;
     Method *methods = class_copyMethodList(cls, &count);
     BOOL owns = NO;
@@ -382,21 +382,21 @@ static BOOL SPKOLEDClassOwnsMethod(Class cls, SEL selector) {
     return owns;
 }
 
-static void SPKOLEDInstallDeviceRGBHook(void) {
+static void MGOLEDInstallDeviceRGBHook(void) {
     Class cls = NSClassFromString(@"UIDeviceRGBColor");
     SEL selector = @selector(initWithRed:green:blue:alpha:);
     // Hooking an inherited method would add an override on top of UIColor's.
-    if (!cls || !SPKOLEDClassOwnsMethod(cls, selector)) {
-        SPKLog(@"OLED", @"UIDeviceRGBColor initializer not found");
+    if (!cls || !MGOLEDClassOwnsMethod(cls, selector)) {
+        MGLog(@"OLED", @"UIDeviceRGBColor initializer not found");
         return;
     }
-    MSHookMessageEx(cls, selector, (IMP)spk_OLEDDeviceRGBInit, (IMP *)&orig_spkOLEDDeviceRGBInit);
+    MSHookMessageEx(cls, selector, (IMP)mg_OLEDDeviceRGBInit, (IMP *)&orig_mgOLEDDeviceRGBInit);
 }
 
 // Alerts share their color with surfaces that should be black, but a black
 // alert over a black screen has no visible edge. Their own views get the
 // raised gray wherever the color would otherwise resolve to opaque black.
-static BOOL SPKOLEDIsAlertView(UIView *view) {
+static BOOL MGOLEDIsAlertView(UIView *view) {
     static Class dialogClass, buttonClass;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -404,33 +404,33 @@ static BOOL SPKOLEDIsAlertView(UIView *view) {
         buttonClass = NSClassFromString(@"IGDSAlertDialogActionButton");
     });
     return (dialogClass && [view isKindOfClass:dialogClass]) || (buttonClass && [view isKindOfClass:buttonClass]) ||
-           objc_getAssociatedObject(view, @selector(spk_oledAlertSurface));
+           objc_getAssociatedObject(view, @selector(mg_oledAlertSurface));
 }
 
 // Inside an alert or a sheet, black becomes the surface gray, and a pressed
 // button and IG's raised grays (row separators, pressed fills) take the step
 // above it, since the raised grays already map to the surface gray. The
 // original color rides on the result, so repainting a view never wraps twice.
-static UIColor *SPKOLEDAlertColor(UIColor *color, BOOL pressed) {
-    UIColor *original = color ? objc_getAssociatedObject(color, @selector(spk_oledAlertOriginal)) : nil;
+static UIColor *MGOLEDAlertColor(UIColor *color, BOOL pressed) {
+    UIColor *original = color ? objc_getAssociatedObject(color, @selector(mg_oledAlertOriginal)) : nil;
     if (original)
         color = original;
     if (!color)
         return color;
-    sSPKOLEDDepth++;
+    sMGOLEDDepth++;
     UIColor *result = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
         UIColor *resolved = [color resolvedColorWithTraitCollection:traits];
         CGFloat r, g, b, a;
         if (traits.userInterfaceStyle != UIUserInterfaceStyleDark || ![resolved getRed:&r green:&g blue:&b alpha:&a] || a < 1.0)
             return resolved;
-        uint32_t brightest = MAX(SPKOLEDChannel(r), MAX(SPKOLEDChannel(g), SPKOLEDChannel(b)));
+        uint32_t brightest = MAX(MGOLEDChannel(r), MAX(MGOLEDChannel(g), MGOLEDChannel(b)));
         CGFloat level = (!brightest && !pressed) ? 0x1A : brightest <= 0x2B ? 0x33 : 0;
         if (!level)
             return resolved;
         return [UIColor colorWithRed:level / 255.0 green:level / 255.0 blue:level / 255.0 alpha:1.0];
     }];
-    sSPKOLEDDepth--;
-    objc_setAssociatedObject(result, @selector(spk_oledAlertOriginal), color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    sMGOLEDDepth--;
+    objc_setAssociatedObject(result, @selector(mg_oledAlertOriginal), color, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return result;
 }
 
@@ -442,53 +442,53 @@ static UIColor *SPKOLEDAlertColor(UIColor *color, BOOL pressed) {
 // over pure black. Some tints are fixed colors already remapped to black when
 // they were built, so near-black counts as the background too. Any brighter
 // palette tint takes its normal mapping.
-static const CGFloat kSPKOLEDGlassTintLevel = 0x22 / 255.0;
+static const CGFloat kMGOLEDGlassTintLevel = 0x22 / 255.0;
 
-static UIColor *SPKOLEDGlassTint(UIColor *color) {
-    if (!color || objc_getAssociatedObject(color, @selector(spk_oledGlassTint)))
+static UIColor *MGOLEDGlassTint(UIColor *color) {
+    if (!color || objc_getAssociatedObject(color, @selector(mg_oledGlassTint)))
         return color;
-    sSPKOLEDDepth++;
+    sMGOLEDDepth++;
     UIColor *result = [UIColor colorWithDynamicProvider:^UIColor *(UITraitCollection *traits) {
-        sSPKOLEDBypass++;
+        sMGOLEDBypass++;
         UIColor *resolved = [color resolvedColorWithTraitCollection:traits];
-        sSPKOLEDBypass--;
+        sMGOLEDBypass--;
         CGFloat r, g, b, a;
         uint32_t mapped = 0;
         if (traits.userInterfaceStyle != UIUserInterfaceStyleDark || ![resolved getRed:&r green:&g blue:&b alpha:&a] || a < 0.01)
             return resolved;
-        BOOL nearBlack = MAX(SPKOLEDChannel(r), MAX(SPKOLEDChannel(g), SPKOLEDChannel(b))) <= 0x14;
-        if (!SPKOLEDLookup(r, g, b, &mapped) && !nearBlack)
+        BOOL nearBlack = MAX(MGOLEDChannel(r), MAX(MGOLEDChannel(g), MGOLEDChannel(b))) <= 0x14;
+        if (!MGOLEDLookup(r, g, b, &mapped) && !nearBlack)
             return resolved;
-        CGFloat level = MIN(kSPKOLEDGlassTintLevel / a, 0x60 / 255.0);
-        sSPKOLEDDepth++;
+        CGFloat level = MIN(kMGOLEDGlassTintLevel / a, 0x60 / 255.0);
+        sMGOLEDDepth++;
         UIColor *tint = mapped > 0x1A1A1A
-                            ? [UIColor colorWithRed:SPKOLEDComponent(mapped, 16) green:SPKOLEDComponent(mapped, 8) blue:SPKOLEDComponent(mapped, 0) alpha:a]
+                            ? [UIColor colorWithRed:MGOLEDComponent(mapped, 16) green:MGOLEDComponent(mapped, 8) blue:MGOLEDComponent(mapped, 0) alpha:a]
                             : [UIColor colorWithRed:level green:level blue:level alpha:a];
-        sSPKOLEDDepth--;
+        sMGOLEDDepth--;
         return tint;
     }];
-    sSPKOLEDDepth--;
-    objc_setAssociatedObject(result, @selector(spk_oledGlassTint), @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-#if SPK_DEV
+    sMGOLEDDepth--;
+    objc_setAssociatedObject(result, @selector(mg_oledGlassTint), @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+#if MG_DEV
     static int logged;
-    sSPKOLEDBypass++;
+    sMGOLEDBypass++;
     UIColor *dark = [color resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]];
-    sSPKOLEDBypass--;
+    sMGOLEDBypass--;
     if (logged < 20) {
         logged++;
-        SPKLog(@"OLED", @"Glass tint %@ %@ -> %@", NSStringFromClass(color.class), dark,
+        MGLog(@"OLED", @"Glass tint %@ %@ -> %@", NSStringFromClass(color.class), dark,
                [result resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]]);
     }
 #endif
     return result;
 }
 
-%group SPKOLEDGlassHooks
+%group MGOLEDGlassHooks
 
 %hook UIGlassEffect
 
 - (void)setTintColor:(UIColor *)color {
-    %orig(SPKOLEDGlassTint(color));
+    %orig(MGOLEDGlassTint(color));
 }
 
 %end
@@ -499,7 +499,7 @@ static UIColor *SPKOLEDGlassTint(UIColor *color) {
 // through UIView's setter: IGTapButton overrides setBackgroundColor: to record
 // the color as its normal state, so repainting a highlighted button through it
 // would make the pressed color stick after the finger leaves.
-static void SPKOLEDRepaintBackground(UIView *view) {
+static void MGOLEDRepaintBackground(UIView *view) {
     static void (*viewSetter)(id, SEL, UIColor *);
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -513,26 +513,26 @@ static void SPKOLEDRepaintBackground(UIView *view) {
 // their own, so each one inside the sheet is flagged once laid out. The flag
 // keeps the gray when IG repaints a button for its highlighted state, which it
 // does after the state flips, so the pressed step is picked up there.
-static void SPKOLEDFlagAlertSurfaces(UIView *view, UIView *skip, NSUInteger depth) {
+static void MGOLEDFlagAlertSurfaces(UIView *view, UIView *skip, NSUInteger depth) {
     if (view == skip || depth > 8)
         return;
-    if (!objc_getAssociatedObject(view, @selector(spk_oledAlertSurface))) {
-        objc_setAssociatedObject(view, @selector(spk_oledAlertSurface), @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!objc_getAssociatedObject(view, @selector(mg_oledAlertSurface))) {
+        objc_setAssociatedObject(view, @selector(mg_oledAlertSurface), @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (view.backgroundColor)
-            SPKOLEDRepaintBackground(view);
+            MGOLEDRepaintBackground(view);
     }
     for (UIView *subview in view.subviews)
-        SPKOLEDFlagAlertSurfaces(subview, skip, depth + 1);
+        MGOLEDFlagAlertSurfaces(subview, skip, depth + 1);
 }
 
-%group SPKOLEDActionSheetHooks
+%group MGOLEDActionSheetHooks
 
 %hook IGActionSheetController
 
 - (void)viewDidLayoutSubviews {
     %orig;
     IGActionSheetController *sheet = (IGActionSheetController *)self;
-    SPKOLEDFlagAlertSurfaces(sheet.contentContainerView, sheet.overlayView, 0);
+    MGOLEDFlagAlertSurfaces(sheet.contentContainerView, sheet.overlayView, 0);
 }
 
 %end
@@ -543,41 +543,41 @@ static void SPKOLEDFlagAlertSurfaces(UIView *view, UIView *skip, NSUInteger dept
 // view without passing any constructor above (one created before this dylib
 // loaded, say) is still remapped as it is set. Dev builds log who set it, so
 // the constructor that was missed can be found and hooked instead.
-%group SPKOLEDBackgroundHooks
+%group MGOLEDBackgroundHooks
 
 %hook UIView
 
 - (void)setBackgroundColor:(UIColor *)color {
-    if (SPKOLEDIsAlertView(self)) {
-        %orig(SPKOLEDAlertColor(color, [self isKindOfClass:UIControl.class] && ((UIControl *)self).highlighted));
+    if (MGOLEDIsAlertView(self)) {
+        %orig(MGOLEDAlertColor(color, [self isKindOfClass:UIControl.class] && ((UIControl *)self).highlighted));
         return;
     }
     CGFloat r, g, b, a;
     uint32_t mapped;
     UIColor *dark = [color resolvedColorWithTraitCollection:[UITraitCollection traitCollectionWithUserInterfaceStyle:UIUserInterfaceStyleDark]];
-#if SPK_DEV
+#if MG_DEV
     if (dark && [dark getRed:&r green:&g blue:&b alpha:&a] && a > 0.01) {
-        NSNumber *source = objc_getAssociatedObject(dark, @selector(spk_oledSourceRGB));
-        SPKOLEDCensusRecord(source ? source.unsignedIntValue : SPKOLEDChannel(r) << 16 | SPKOLEDChannel(g) << 8 | SPKOLEDChannel(b),
+        NSNumber *source = objc_getAssociatedObject(dark, @selector(mg_oledSourceRGB));
+        MGOLEDCensusRecord(source ? source.unsignedIntValue : MGOLEDChannel(r) << 16 | MGOLEDChannel(g) << 8 | MGOLEDChannel(b),
                             NSStringFromClass(self.class));
     }
 #endif
     // A fixed color resolves to itself; dynamic ones are already wrapped.
     if (!color || dark != color ||
-        ![color getRed:&r green:&g blue:&b alpha:&a] || !SPKOLEDLookup(r, g, b, &mapped)) {
+        ![color getRed:&r green:&g blue:&b alpha:&a] || !MGOLEDLookup(r, g, b, &mapped)) {
         %orig;
         return;
     }
-#if SPK_DEV
+#if MG_DEV
     static int logged;
     if (logged < 8) {
         logged++;
         NSArray<NSString *> *stack = NSThread.callStackSymbols;
-        SPKLog(@"OLED", @"Unmapped fixed %@ set on %@:\n%@", color, NSStringFromClass(self.class),
+        MGLog(@"OLED", @"Unmapped fixed %@ set on %@:\n%@", color, NSStringFromClass(self.class),
                [[stack subarrayWithRange:NSMakeRange(1, MIN((NSUInteger)8, stack.count - 1))] componentsJoinedByString:@"\n"]);
     }
 #endif
-    %orig(SPKOLEDMapResolvedColor(color));
+    %orig(MGOLEDMapResolvedColor(color));
 }
 
 %end
@@ -590,29 +590,29 @@ static void SPKOLEDFlagAlertSurfaces(UIView *view, UIView *skip, NSUInteger dept
 // nothing for everyone else. The key is device-global, read directly.
 %ctor {
     NSUserDefaults *defaults = NSUserDefaults.standardUserDefaults;
-    if ([defaults boolForKey:@"tools_disable_all"] || SPKStabilityGuardIsSafeStartupMode())
+    if ([defaults boolForKey:@"tools_disable_all"] || MGStabilityGuardIsSafeStartupMode())
         return;
     if (![defaults boolForKey:@"interface_oled_dark_mode"])
         return;
-    %init(SPKOLEDDarkModeHooks);
+    %init(MGOLEDDarkModeHooks);
     if (NSClassFromString(@"UIPlaceholderColor"))
-        %init(SPKOLEDPlaceholderHooks);
-    SPKOLEDInstallDeviceRGBHook();
-    %init(SPKOLEDBackgroundHooks);
+        %init(MGOLEDPlaceholderHooks);
+    MGOLEDInstallDeviceRGBHook();
+    %init(MGOLEDBackgroundHooks);
     Class glassClass = NSClassFromString(@"UIGlassEffect");
     if (glassClass && ![defaults boolForKey:@"interface_oled_black_glass"])
-        %init(SPKOLEDGlassHooks, UIGlassEffect = glassClass);
+        %init(MGOLEDGlassHooks, UIGlassEffect = glassClass);
 }
 
 // Most hooks install in %ctor. The action sheet lives in FBSharedFramework,
 // which may not be loaded that early, so its hook is installed here.
-void SPKInstallOLEDDarkModeHooksIfEnabled(void) {
+void MGInstallOLEDDarkModeHooksIfEnabled(void) {
     static dispatch_once_t once;
     dispatch_once(&once, ^{
         if (![NSUserDefaults.standardUserDefaults boolForKey:@"interface_oled_dark_mode"])
             return;
         Class sheetClass = NSClassFromString(@"IGActionSheetController");
         if (sheetClass)
-            %init(SPKOLEDActionSheetHooks, IGActionSheetController = sheetClass);
+            %init(MGOLEDActionSheetHooks, IGActionSheetController = sheetClass);
     });
 }

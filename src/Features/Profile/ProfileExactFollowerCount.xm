@@ -6,11 +6,11 @@
 // that hands its buttons already formatted counts, so the exact value is written
 // into the followers button's count label.
 
-static BOOL SPKExactFollowerCountEnabled(void) {
-    return [SPKUtils getBoolPref:@"profile_exact_follower_count"];
+static BOOL MGExactFollowerCountEnabled(void) {
+    return [MGUtils getBoolPref:@"profile_exact_follower_count"];
 }
 
-static id SPKExactCountIvarObject(id object, const char *name) {
+static id MGExactCountIvarObject(id object, const char *name) {
     if (!object)
         return nil;
     Ivar ivar = NULL;
@@ -19,7 +19,7 @@ static id SPKExactCountIvarObject(id object, const char *name) {
     return ivar ? object_getIvar(object, ivar) : nil;
 }
 
-static NSNumber *SPKExactCountNumber(id value) {
+static NSNumber *MGExactCountNumber(id value) {
     if ([value isKindOfClass:[NSNumber class]])
         return value;
     if ([value respondsToSelector:@selector(longLongValue)] && ![value isKindOfClass:[NSString class]])
@@ -31,23 +31,23 @@ static NSNumber *SPKExactCountNumber(id value) {
 
 // The typed property can be unset on a partially hydrated user, while the raw
 // API dictionary still carries the count.
-static NSNumber *SPKExactFollowerCountForUser(id user) {
+static NSNumber *MGExactFollowerCountForUser(id user) {
     if (!user)
         return nil;
     NSNumber *count = nil;
     @try {
-        count = SPKExactCountNumber([user valueForKey:@"followerCount"]);
+        count = MGExactCountNumber([user valueForKey:@"followerCount"]);
     } @catch (__unused NSException *exception) {
     }
     if (!count) {
-        NSDictionary *fieldCache = SPKExactCountIvarObject(user, "_fieldCache");
+        NSDictionary *fieldCache = MGExactCountIvarObject(user, "_fieldCache");
         if ([fieldCache isKindOfClass:[NSDictionary class]])
-            count = SPKExactCountNumber(fieldCache[@"follower_count"]);
+            count = MGExactCountNumber(fieldCache[@"follower_count"]);
     }
     return count.longLongValue >= 0 ? count : nil;
 }
 
-static NSString *SPKExactCountText(NSNumber *count) {
+static NSString *MGExactCountText(NSNumber *count) {
     static NSNumberFormatter *formatter;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -59,7 +59,7 @@ static NSString *SPKExactCountText(NSNumber *count) {
     return count ? [formatter stringFromNumber:count] : nil;
 }
 
-static Class SPKStatContainerClass(void) {
+static Class MGStatContainerClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -70,22 +70,22 @@ static Class SPKStatContainerClass(void) {
 
 // Writes the exact count into the followers label. Returns YES when the text
 // changed, so the caller can get the buttons re-measured against it.
-static BOOL SPKApplyExactFollowerCount(UIView *container) {
-    if (!SPKExactFollowerCountEnabled())
+static BOOL MGApplyExactFollowerCount(UIView *container) {
+    if (!MGExactFollowerCountEnabled())
         return NO;
-    UIViewController *controller = [SPKUtils nearestViewControllerForView:container];
+    UIViewController *controller = [MGUtils nearestViewControllerForView:container];
     if (![controller isKindOfClass:NSClassFromString(@"IGProfileViewController")])
         return NO;
 
-    UIView *button = SPKExactCountIvarObject(container, "$__lazy_storage_$_followersButton");
-    UILabel *label = SPKExactCountIvarObject(button, "_countLabel");
+    UIView *button = MGExactCountIvarObject(container, "$__lazy_storage_$_followersButton");
+    UILabel *label = MGExactCountIvarObject(button, "_countLabel");
     if (![label isKindOfClass:[UILabel class]])
         return NO;
     // Loading and hidden placeholders carry no digits; leave those to Instagram.
     if ([label.text rangeOfCharacterFromSet:[NSCharacterSet decimalDigitCharacterSet]].location == NSNotFound)
         return NO;
 
-    NSString *text = SPKExactCountText(SPKExactFollowerCountForUser([(IGProfileViewController *)controller user]));
+    NSString *text = MGExactCountText(MGExactFollowerCountForUser([(IGProfileViewController *)controller user]));
     if (text.length == 0 || [label.text isEqualToString:text])
         return NO;
 
@@ -94,8 +94,8 @@ static BOOL SPKApplyExactFollowerCount(UIView *container) {
     return YES;
 }
 
-static UIView *SPKStatContainerForButton(UIView *button) {
-    Class containerClass = SPKStatContainerClass();
+static UIView *MGStatContainerForButton(UIView *button) {
+    Class containerClass = MGStatContainerClass();
     UIView *view = button.superview;
     for (NSUInteger depth = 0; view && depth < 3; depth++, view = view.superview) {
         if ([view isKindOfClass:containerClass])
@@ -104,7 +104,7 @@ static UIView *SPKStatContainerForButton(UIView *button) {
     return nil;
 }
 
-%group SPKProfileExactFollowerCountHooks
+%group MGProfileExactFollowerCountHooks
 
 // The container sizes each button from its label text, so the exact count has
 // to be in place before it measures. A late swap leaves the long number in a
@@ -112,10 +112,10 @@ static UIView *SPKStatContainerForButton(UIView *button) {
 %hook IGStatButton
 - (void)setCount:(id)count {
     %orig;
-    if (!SPKExactFollowerCountEnabled())
+    if (!MGExactFollowerCountEnabled())
         return;
-    UIView *container = SPKStatContainerForButton((UIView *)self);
-    if (container && SPKApplyExactFollowerCount(container))
+    UIView *container = MGStatContainerForButton((UIView *)self);
+    if (container && MGApplyExactFollowerCount(container))
         [container setNeedsLayout];
 }
 %end
@@ -125,18 +125,18 @@ static UIView *SPKStatContainerForButton(UIView *button) {
 %hook _TtC23IGProfileHeaderIdentity38IGProfileHeaderStatButtonContainerView
 - (void)layoutSubviews {
     %orig;
-    if (SPKApplyExactFollowerCount((UIView *)self))
+    if (MGApplyExactFollowerCount((UIView *)self))
         [(UIView *)self setNeedsLayout];
 }
 %end
 
 %end
 
-extern "C" void SPKInstallProfileExactFollowerCountHooksIfNeeded(void) {
+extern "C" void MGInstallProfileExactFollowerCountHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        if (!SPKStatContainerClass() || !objc_getClass("IGStatButton"))
+        if (!MGStatContainerClass() || !objc_getClass("IGStatButton"))
             return;
-        %init(SPKProfileExactFollowerCountHooks);
+        %init(MGProfileExactFollowerCountHooks);
     });
 }

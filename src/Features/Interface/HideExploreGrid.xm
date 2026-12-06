@@ -1,34 +1,34 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "../../Shared/Account/SPKAccountManager.h"
+#import "../../Shared/Account/MGAccountManager.h"
 
-%group SPKHideExploreGridHooks
+%group MGHideExploreGridHooks
 
 %hook IGExploreGridViewController
 
 - (void)viewDidLoad {
     %orig;
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(spk_updateExploreGridVisibility)
-                                                 name:SPKHideExploreGridPreferenceDidChangeNotification
+                                             selector:@selector(mg_updateExploreGridVisibility)
+                                                 name:MGHideExploreGridPreferenceDidChangeNotification
                                                object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(spk_updateExploreGridVisibility)
-                                                 name:SPKAccountDidChangeNotification
+                                             selector:@selector(mg_updateExploreGridVisibility)
+                                                 name:MGAccountDidChangeNotification
                                                object:nil];
-    [self spk_updateExploreGridVisibility];
+    [self mg_updateExploreGridVisibility];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    [self spk_updateExploreGridVisibility];
+    [self mg_updateExploreGridVisibility];
 }
 
 %new
-- (void)spk_updateExploreGridVisibility {
-    BOOL hidden = [SPKUtils getBoolPref:@"interface_hide_explore_grid"];
+- (void)mg_updateExploreGridVisibility {
+    BOOL hidden = [MGUtils getBoolPref:@"interface_hide_explore_grid"];
     self.view.hidden = hidden;
-    SPKLog(@"General", @"[Sparkle] Explore grid visibility updated: %@", hidden ? @"hidden" : @"visible");
+    MGLog(@"General", @"[MartyGram] Explore grid visibility updated: %@", hidden ? @"hidden" : @"visible");
 }
 
 %end
@@ -38,34 +38,34 @@
 - (void)viewDidLoad {
     %orig;
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(spk_updateExploreShimmerVisibility)
-                                                 name:SPKHideExploreGridPreferenceDidChangeNotification
+                                             selector:@selector(mg_updateExploreShimmerVisibility)
+                                                 name:MGHideExploreGridPreferenceDidChangeNotification
                                                object:nil];
     [[NSNotificationCenter defaultCenter] addObserver:self
-                                             selector:@selector(spk_updateExploreShimmerVisibility)
-                                                 name:SPKAccountDidChangeNotification
+                                             selector:@selector(mg_updateExploreShimmerVisibility)
+                                                 name:MGAccountDidChangeNotification
                                                object:nil];
-    [self spk_updateExploreShimmerVisibility];
+    [self mg_updateExploreShimmerVisibility];
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    [self spk_updateExploreShimmerVisibility];
+    [self mg_updateExploreShimmerVisibility];
 }
 
 %new
-- (void)spk_updateExploreShimmerVisibility {
+- (void)mg_updateExploreShimmerVisibility {
     IGShimmeringGridView *shimmeringGridView = MSHookIvar<IGShimmeringGridView *>(self, "_shimmeringGridView");
-    shimmeringGridView.hidden = [SPKUtils getBoolPref:@"interface_hide_explore_grid"];
+    shimmeringGridView.hidden = [MGUtils getBoolPref:@"interface_hide_explore_grid"];
 }
 
 %end
 
 %end
 
-extern "C" void SPKInstallHideExploreGridHooksIfEnabled(void) {
+extern "C" void MGInstallHideExploreGridHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideExploreGridHooks);
+        %init(MGHideExploreGridHooks);
     });
 }

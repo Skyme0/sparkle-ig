@@ -1,104 +1,104 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <AVFoundation/AVFoundation.h>
 #import <objc/message.h>
 #import <objc/runtime.h>
 
 #import "../../AssetUtils.h"
-#import "../../Features/Messages/DeletedMessagesLog/SPKDeletedMessagesViewController.h"
+#import "../../Features/Messages/DeletedMessagesLog/MGDeletedMessagesViewController.h"
 #import "../../InstagramHeaders.h"
-#import "../../Networking/SPKInstagramAPI.h"
-#import "../../Settings/SPKPreferences.h"
+#import "../../Networking/MGInstagramAPI.h"
+#import "../../Settings/MGPreferences.h"
 #import "../../Utils.h"
-#import "../Audio/SPKAudioDownloadCoordinator.h"
-#import "../Audio/SPKAudioItem.h"
-#import "../Downloads/SPKDownloadHelpers.h"
-#import "../Gallery/SPKGalleryFile.h"
-#import "../Gallery/SPKGalleryOriginController.h"
-#import "../Gallery/SPKGallerySaveMetadata.h"
-#import "../MediaDownload/SPKMediaQualityManager.h"
-#import "../MediaPreview/SPKFullScreenMediaPlayer.h"
-#import "../MediaPreview/SPKMediaItem.h"
+#import "../Audio/MGAudioDownloadCoordinator.h"
+#import "../Audio/MGAudioItem.h"
+#import "../Downloads/MGDownloadHelpers.h"
+#import "../Gallery/MGGalleryFile.h"
+#import "../Gallery/MGGalleryOriginController.h"
+#import "../Gallery/MGGallerySaveMetadata.h"
+#import "../MediaDownload/MGMediaQualityManager.h"
+#import "../MediaPreview/MGFullScreenMediaPlayer.h"
+#import "../MediaPreview/MGMediaItem.h"
 #import "../../Features/Instants/InstantsResolver.h"
-#import "../Instants/SPKInstantsAutoSave.h"
-#import "../Instants/SPKInstantsManualSeenUsers.h"
-#import "../MediaTrim/SPKTrimEntry.h"
-#import "../Messages/SPKDirectAutoSave.h"
-#import "../Messages/SPKDirectSeenContext.h"
-#import "../Messages/SPKDirectUserResolver.h"
-#import "../PhotoEdit/SPKPhotoEditEntry.h"
-#import "../Stories/SPKStoryAutoSave.h"
-#import "../Stories/SPKStoryContext.h"
-#import "../Stories/SPKStoryDynamicRange.h"
-#import "../UI/SPKChrome.h"
-#import "../UI/SPKIGAlertPresenter.h"
-#import "../UI/SPKNotificationCenter.h"
+#import "../Instants/MGInstantsAutoSave.h"
+#import "../Instants/MGInstantsManualSeenUsers.h"
+#import "../MediaTrim/MGTrimEntry.h"
+#import "../Messages/MGDirectAutoSave.h"
+#import "../Messages/MGDirectSeenContext.h"
+#import "../Messages/MGDirectUserResolver.h"
+#import "../PhotoEdit/MGPhotoEditEntry.h"
+#import "../Stories/MGStoryAutoSave.h"
+#import "../Stories/MGStoryContext.h"
+#import "../Stories/MGStoryDynamicRange.h"
+#import "../UI/MGChrome.h"
+#import "../UI/MGIGAlertPresenter.h"
+#import "../UI/MGNotificationCenter.h"
 #import "../../Features/Instants/InstantsAdvance.h"
 #import "../../Features/Instants/InstantsManualSeen.h"
 #import "ActionButtonCore.h"
-#import "SPKActionButtonConfiguration.h"
-#import "SPKActionDescriptor.h"
-#import "SPKBulkMediaSelectionViewController.h"
+#import "MGActionButtonConfiguration.h"
+#import "MGActionDescriptor.h"
+#import "MGBulkMediaSelectionViewController.h"
 
-NSString *const kSPKActionNone = @"none";
-NSString *const kSPKActionDownloadLibrary = @"download_library";
-NSString *const kSPKActionDownloadShare = @"download_share";
-NSString *const kSPKActionCopyDownloadLink = @"copy_download_link";
-NSString *const kSPKActionCopyMedia = @"copy_media";
-NSString *const kSPKActionDownloadGallery = @"download_gallery";
-NSString *const kSPKActionTrimSave = @"trim_save";
-NSString *const kSPKActionEditSave = @"edit_save";
-NSString *const kSPKActionDownloadAudio = @"download_audio";
-NSString *const kSPKActionDownloadAudioShare = @"download_audio_share";
-NSString *const kSPKActionDownloadAudioGallery = @"download_audio_gallery";
-NSString *const kSPKActionPlayAudio = @"play_audio";
-NSString *const kSPKActionCopyAudioURL = @"copy_audio_url";
-NSString *const kSPKActionDownloadAll = @"download_all";
-NSString *const kSPKActionDownloadAllLibrary = @"download_all_library";
-NSString *const kSPKActionDownloadAllShare = @"download_all_share";
-NSString *const kSPKActionDownloadAllGallery = @"download_all_gallery";
-NSString *const kSPKActionDownloadAllClipboard = @"download_all_clipboard";
-NSString *const kSPKActionDownloadAllLinks = @"download_all_links";
-NSString *const kSPKActionExpand = @"expand";
-NSString *const kSPKActionViewThumbnail = @"view_thumbnail";
-NSString *const kSPKActionCopyCaption = @"copy_caption";
-NSString *const kSPKActionCopyLink = @"copy_link";
-NSString *const kSPKActionOpenTopicSettings = @"open_topic_settings";
-NSString *const kSPKActionDeletedMessagesLog = @"deleted_messages_log";
-NSString *const kSPKActionRepost = @"repost";
-NSString *const kSPKActionToggleStorySeenUserRule = @"toggle_story_seen_user_rule";
-NSString *const kSPKActionToggleStoryAutoSaveUserRule = @"toggle_story_auto_save_user_rule";
-NSString *const kSPKActionToggleDirectAutoSaveThreadRule = @"toggle_direct_auto_save_thread_rule";
-NSString *const kSPKActionToggleInstantsAutoSaveUserRule = @"toggle_instants_auto_save_user_rule";
-NSString *const kSPKActionInstantsMarkSeen = @"instants_mark_seen";
-NSString *const kSPKActionToggleInstantsManualSeenUserRule = @"toggle_instants_manual_seen_user_rule";
+NSString *const kMGActionNone = @"none";
+NSString *const kMGActionDownloadLibrary = @"download_library";
+NSString *const kMGActionDownloadShare = @"download_share";
+NSString *const kMGActionCopyDownloadLink = @"copy_download_link";
+NSString *const kMGActionCopyMedia = @"copy_media";
+NSString *const kMGActionDownloadGallery = @"download_gallery";
+NSString *const kMGActionTrimSave = @"trim_save";
+NSString *const kMGActionEditSave = @"edit_save";
+NSString *const kMGActionDownloadAudio = @"download_audio";
+NSString *const kMGActionDownloadAudioShare = @"download_audio_share";
+NSString *const kMGActionDownloadAudioGallery = @"download_audio_gallery";
+NSString *const kMGActionPlayAudio = @"play_audio";
+NSString *const kMGActionCopyAudioURL = @"copy_audio_url";
+NSString *const kMGActionDownloadAll = @"download_all";
+NSString *const kMGActionDownloadAllLibrary = @"download_all_library";
+NSString *const kMGActionDownloadAllShare = @"download_all_share";
+NSString *const kMGActionDownloadAllGallery = @"download_all_gallery";
+NSString *const kMGActionDownloadAllClipboard = @"download_all_clipboard";
+NSString *const kMGActionDownloadAllLinks = @"download_all_links";
+NSString *const kMGActionExpand = @"expand";
+NSString *const kMGActionViewThumbnail = @"view_thumbnail";
+NSString *const kMGActionCopyCaption = @"copy_caption";
+NSString *const kMGActionCopyLink = @"copy_link";
+NSString *const kMGActionOpenTopicSettings = @"open_topic_settings";
+NSString *const kMGActionDeletedMessagesLog = @"deleted_messages_log";
+NSString *const kMGActionRepost = @"repost";
+NSString *const kMGActionToggleStorySeenUserRule = @"toggle_story_seen_user_rule";
+NSString *const kMGActionToggleStoryAutoSaveUserRule = @"toggle_story_auto_save_user_rule";
+NSString *const kMGActionToggleDirectAutoSaveThreadRule = @"toggle_direct_auto_save_thread_rule";
+NSString *const kMGActionToggleInstantsAutoSaveUserRule = @"toggle_instants_auto_save_user_rule";
+NSString *const kMGActionInstantsMarkSeen = @"instants_mark_seen";
+NSString *const kMGActionToggleInstantsManualSeenUserRule = @"toggle_instants_manual_seen_user_rule";
 
 /// Defined further down, next to the other Instants executors, but needed by the
 /// action-availability switch above it.
-static NSString *SPKInstantsMarkSeenMediaPKForContext(SPKActionButtonContext *context);
-NSString *const kSPKActionToggleProfileStorySeenUserRule = @"toggle_profile_story_seen_user_rule";
-NSString *const kSPKActionToggleProfileMessagesSeenUserRule = @"toggle_profile_messages_seen_user_rule";
-NSString *const kSPKActionStoryMentionsSheet = @"story_mentions_sheet";
-NSString *const kSPKActionProfileCopyInfo = @"profile_copy_info";
-NSString *const kSPKActionProfileCopyID = @"profile_copy_id";
-NSString *const kSPKActionProfileCopyUsername = @"profile_copy_username";
-NSString *const kSPKActionProfileCopyName = @"profile_copy_name";
-NSString *const kSPKActionProfileCopyBio = @"profile_copy_bio";
-NSString *const kSPKActionProfileCopyLink = @"profile_copy_link";
-NSString *const SPKActionButtonConfigurationDidChangeNotification = @"SPKActionButtonConfigurationDidChangeNotification";
+static NSString *MGInstantsMarkSeenMediaPKForContext(MGActionButtonContext *context);
+NSString *const kMGActionToggleProfileStorySeenUserRule = @"toggle_profile_story_seen_user_rule";
+NSString *const kMGActionToggleProfileMessagesSeenUserRule = @"toggle_profile_messages_seen_user_rule";
+NSString *const kMGActionStoryMentionsSheet = @"story_mentions_sheet";
+NSString *const kMGActionProfileCopyInfo = @"profile_copy_info";
+NSString *const kMGActionProfileCopyID = @"profile_copy_id";
+NSString *const kMGActionProfileCopyUsername = @"profile_copy_username";
+NSString *const kMGActionProfileCopyName = @"profile_copy_name";
+NSString *const kMGActionProfileCopyBio = @"profile_copy_bio";
+NSString *const kMGActionProfileCopyLink = @"profile_copy_link";
+NSString *const MGActionButtonConfigurationDidChangeNotification = @"MGActionButtonConfigurationDidChangeNotification";
 
-static const void *kSPKActionButtonContextAssocKey = &kSPKActionButtonContextAssocKey;
-static const void *kSPKActionButtonTapActionAssocKey = &kSPKActionButtonTapActionAssocKey;
-static const void *kSPKActionButtonHapticActionAssocKey = &kSPKActionButtonHapticActionAssocKey;
-static const void *kSPKActionButtonIconImageViewAssocKey = &kSPKActionButtonIconImageViewAssocKey;
-static const void *kSPKActionButtonIconWidthConstraintAssocKey = &kSPKActionButtonIconWidthConstraintAssocKey;
-static const void *kSPKActionButtonIconHeightConstraintAssocKey = &kSPKActionButtonIconHeightConstraintAssocKey;
-static const void *kSPKActionButtonMenuSignatureAssocKey = &kSPKActionButtonMenuSignatureAssocKey;
-static const void *kSPKActionButtonLastMenuActionAssocKey = &kSPKActionButtonLastMenuActionAssocKey;
-static const void *kSPKActionButtonMenuTransitionAssocKey = &kSPKActionButtonMenuTransitionAssocKey;
-static const void *kSPKActionButtonConfigurationObserverAssocKey = &kSPKActionButtonConfigurationObserverAssocKey;
-static NSDictionary<NSString *, NSString *> *SPKPendingRepostFeedback = nil;
+static const void *kMGActionButtonContextAssocKey = &kMGActionButtonContextAssocKey;
+static const void *kMGActionButtonTapActionAssocKey = &kMGActionButtonTapActionAssocKey;
+static const void *kMGActionButtonHapticActionAssocKey = &kMGActionButtonHapticActionAssocKey;
+static const void *kMGActionButtonIconImageViewAssocKey = &kMGActionButtonIconImageViewAssocKey;
+static const void *kMGActionButtonIconWidthConstraintAssocKey = &kMGActionButtonIconWidthConstraintAssocKey;
+static const void *kMGActionButtonIconHeightConstraintAssocKey = &kMGActionButtonIconHeightConstraintAssocKey;
+static const void *kMGActionButtonMenuSignatureAssocKey = &kMGActionButtonMenuSignatureAssocKey;
+static const void *kMGActionButtonLastMenuActionAssocKey = &kMGActionButtonLastMenuActionAssocKey;
+static const void *kMGActionButtonMenuTransitionAssocKey = &kMGActionButtonMenuTransitionAssocKey;
+static const void *kMGActionButtonConfigurationObserverAssocKey = &kMGActionButtonConfigurationObserverAssocKey;
+static NSDictionary<NSString *, NSString *> *MGPendingRepostFeedback = nil;
 
-@interface SPKResolvedMediaEntry : NSObject
+@interface MGResolvedMediaEntry : NSObject
 @property (nonatomic, strong, nullable) id mediaObject;
 @property (nonatomic, strong, nullable) id metadataObject;
 @property (nonatomic, strong, nullable) NSURL *photoURL;
@@ -109,48 +109,48 @@ static NSDictionary<NSString *, NSString *> *SPKPendingRepostFeedback = nil;
 @property (nonatomic, strong, nullable) NSDate *importPostedDate;
 @end
 
-static void SPKPauseDirectPlaybackFromController(UIViewController *controller);
-static void SPKResumeDirectPlaybackFromController(UIViewController *controller);
-static BOOL SPKActionIdentifierOpensPreview(NSString *identifier);
-static id SPKResolveMediaForContext(SPKActionButtonContext *context);
-static NSString *SPKActionMenuDateTitle(SPKActionButtonContext *context);
-static UIViewController *SPKActionContextPresenter(SPKActionButtonContext *context);
-static UIView *SPKActionContextAnchorView(SPKActionButtonContext *context);
-static UIColor *SPKActionButtonTintForSource(SPKActionButtonSource source);
-void SPKPauseStoryPlaybackFromOverlaySubview(UIView *overlayView);
-void SPKResumeStoryPlaybackFromOverlaySubview(UIView *overlayView);
-SPKActionButtonContext *SPKActionButtonContextFromButton(UIButton *button);
+static void MGPauseDirectPlaybackFromController(UIViewController *controller);
+static void MGResumeDirectPlaybackFromController(UIViewController *controller);
+static BOOL MGActionIdentifierOpensPreview(NSString *identifier);
+static id MGResolveMediaForContext(MGActionButtonContext *context);
+static NSString *MGActionMenuDateTitle(MGActionButtonContext *context);
+static UIViewController *MGActionContextPresenter(MGActionButtonContext *context);
+static UIView *MGActionContextAnchorView(MGActionButtonContext *context);
+static UIColor *MGActionButtonTintForSource(MGActionButtonSource source);
+void MGPauseStoryPlaybackFromOverlaySubview(UIView *overlayView);
+void MGResumeStoryPlaybackFromOverlaySubview(UIView *overlayView);
+MGActionButtonContext *MGActionButtonContextFromButton(UIButton *button);
 
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKPresentStoryMentionsSheet(UIView *overlayView);
+void MGPresentStoryMentionsSheet(UIView *overlayView);
 #ifdef __cplusplus
 }
 #endif
 
-static BOOL SPKActionMenuButtonIsReels(UIButton *button) {
-    SPKActionButtonContext *context = SPKActionButtonContextFromButton(button);
-    return context.source == SPKActionButtonSourceReels;
+static BOOL MGActionMenuButtonIsReels(UIButton *button) {
+    MGActionButtonContext *context = MGActionButtonContextFromButton(button);
+    return context.source == MGActionButtonSourceReels;
 }
 
-static BOOL SPKActionMenuButtonIsStories(UIButton *button) {
-    SPKActionButtonContext *context = SPKActionButtonContextFromButton(button);
-    return context.source == SPKActionButtonSourceStories;
+static BOOL MGActionMenuButtonIsStories(UIButton *button) {
+    MGActionButtonContext *context = MGActionButtonContextFromButton(button);
+    return context.source == MGActionButtonSourceStories;
 }
 
 // Reapply the story header's EDR tint around a context-menu transition: UIKit resets
 // layer compositing while it animates, so the button would drop out of extended
 // dynamic range and stop matching IG's native header buttons.
-static void SPKReapplyStoriesActionButtonDynamicRange(UIButton *button) {
-    if (!SPKActionMenuButtonIsStories(button))
+static void MGReapplyStoriesActionButtonDynamicRange(UIButton *button) {
+    if (!MGActionMenuButtonIsStories(button))
         return;
 
-    SPKStoryApplyDynamicRangeToButton(button);
+    MGStoryApplyDynamicRangeToButton(button);
 }
 
-static UITargetedPreview *SPKActionMenuButtonMenuPreview(UIButton *button) {
-    if (!SPKActionMenuButtonIsReels(button) || CGRectIsEmpty(button.bounds))
+static UITargetedPreview *MGActionMenuButtonMenuPreview(UIButton *button) {
+    if (!MGActionMenuButtonIsReels(button) || CGRectIsEmpty(button.bounds))
         return [[UITargetedPreview alloc] initWithView:button];
 
     // Reels floats the bare glyph over the video. The default preview parameters
@@ -162,40 +162,40 @@ static UITargetedPreview *SPKActionMenuButtonMenuPreview(UIButton *button) {
     return [[UITargetedPreview alloc] initWithView:button parameters:parameters];
 }
 
-@implementation SPKResolvedMediaEntry
+@implementation MGResolvedMediaEntry
 @end
 
 // The menu state is stored as a deadline, so a dismissal callback that never
 // arrives cannot leave the button frozen: an open menu holds it for at most
-// kSPKActionMenuOpenHold, a closing one for kSPKActionMenuCloseHold. The close
+// kMGActionMenuOpenHold, a closing one for kMGActionMenuCloseHold. The close
 // animation's completion normally clears it about 1.2s after it starts, so the
 // close hold must outlast that or a layout pass in the tail (swiping to the
 // next story right away) disturbs the morph.
-static const CFTimeInterval kSPKActionMenuOpenHold = 30.0;
-static const CFTimeInterval kSPKActionMenuCloseHold = 2.5;
+static const CFTimeInterval kMGActionMenuOpenHold = 30.0;
+static const CFTimeInterval kMGActionMenuCloseHold = 2.5;
 
-extern "C" BOOL SPKActionButtonMenuIsTransitioning(UIView *button) {
+extern "C" BOOL MGActionButtonMenuIsTransitioning(UIView *button) {
     if (!button)
         return NO;
-    NSNumber *deadline = objc_getAssociatedObject(button, kSPKActionButtonMenuTransitionAssocKey);
+    NSNumber *deadline = objc_getAssociatedObject(button, kMGActionButtonMenuTransitionAssocKey);
     if (!deadline)
         return NO;
     if (CACurrentMediaTime() < deadline.doubleValue)
         return YES;
-    objc_setAssociatedObject(button, kSPKActionButtonMenuTransitionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKLog(@"ActionButton", @"menu transition expired without a dismissal completion (tag=%ld)", (long)button.tag);
+    objc_setAssociatedObject(button, kMGActionButtonMenuTransitionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGLog(@"ActionButton", @"menu transition expired without a dismissal completion (tag=%ld)", (long)button.tag);
     return NO;
 }
 
-static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval hold) {
+static void MGActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval hold) {
     NSNumber *deadline = hold > 0.0 ? @(CACurrentMediaTime() + hold) : nil;
-    objc_setAssociatedObject(button, kSPKActionButtonMenuTransitionAssocKey, deadline, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonMenuTransitionAssocKey, deadline, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-@implementation SPKActionMenuButton
+@implementation MGActionMenuButton
 
 - (void)setAlpha:(CGFloat)alpha {
-    UIView *source = self.spk_alphaSource;
+    UIView *source = self.mg_alphaSource;
     if (source)
         alpha = source.hidden ? 0.0 : source.alpha;
     [super setAlpha:alpha];
@@ -205,10 +205,10 @@ static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval 
 // date in its title is read again for the snap on screen, before UIKit builds the menu.
 - (UIContextMenuConfiguration *)contextMenuInteraction:(UIContextMenuInteraction *)interaction
                         configurationForMenuAtLocation:(CGPoint)location {
-    SPKActionButtonContext *context = SPKActionButtonContextFromButton(self);
+    MGActionButtonContext *context = MGActionButtonContextFromButton(self);
     UIMenu *menu = self.menu;
-    if (menu && context.source == SPKActionButtonSourceInstants) {
-        NSString *title = SPKActionMenuDateTitle(context);
+    if (menu && context.source == MGActionButtonSourceInstants) {
+        NSString *title = MGActionMenuDateTitle(context);
         if (![title isEqualToString:menu.title])
             self.menu = [UIMenu menuWithTitle:title image:menu.image identifier:menu.identifier options:menu.options children:menu.children];
     }
@@ -219,14 +219,14 @@ static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval 
     previewForHighlightingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
     (void)interaction;
     (void)configuration;
-    return SPKActionMenuButtonMenuPreview(self);
+    return MGActionMenuButtonMenuPreview(self);
 }
 
 - (UITargetedPreview *)contextMenuInteraction:(UIContextMenuInteraction *)interaction
     previewForDismissingMenuWithConfiguration:(UIContextMenuConfiguration *)configuration {
     (void)interaction;
     (void)configuration;
-    return SPKActionMenuButtonMenuPreview(self);
+    return MGActionMenuButtonMenuPreview(self);
 }
 
 - (void)contextMenuInteraction:(UIContextMenuInteraction *)interaction
@@ -236,31 +236,31 @@ static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval 
     (void)interaction;
     (void)configuration;
     (void)animator;
-    SPKActionButtonSetMenuTransitionHold(self, kSPKActionMenuOpenHold);
+    MGActionButtonSetMenuTransitionHold(self, kMGActionMenuOpenHold);
 
     // Menu-open haptic (long-press, or tap when the button opens the menu as its primary
     // action). Lives here rather than on touch-down so it fires only when the menu actually
     // appears — a touch-down tick stacked a second haptic on top of the action's own
     // completion feedback for plain action taps.
-    if (![SPKUtils getBoolPref:@"general_disable_haptics"]) {
+    if (![MGUtils getBoolPref:@"general_disable_haptics"]) {
         UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
         [feedback selectionChanged];
     }
 
-    SPKActionButtonContext *context = SPKActionButtonContextFromButton(self);
+    MGActionButtonContext *context = MGActionButtonContextFromButton(self);
     if (!context)
         return;
 
-    SPKReapplyStoriesActionButtonDynamicRange(self);
+    MGReapplyStoriesActionButtonDynamicRange(self);
     [animator addAnimations:^{
-        SPKReapplyStoriesActionButtonDynamicRange(self);
+        MGReapplyStoriesActionButtonDynamicRange(self);
     }];
 
-    objc_setAssociatedObject(self, kSPKActionButtonLastMenuActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    if (context.source == SPKActionButtonSourceStories) {
-        SPKPauseStoryPlaybackFromOverlaySubview(context.view);
-    } else if (context.source == SPKActionButtonSourceDirect) {
-        SPKPauseDirectPlaybackFromController(context.controller);
+    objc_setAssociatedObject(self, kMGActionButtonLastMenuActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    if (context.source == MGActionButtonSourceStories) {
+        MGPauseStoryPlaybackFromOverlaySubview(context.view);
+    } else if (context.source == MGActionButtonSourceDirect) {
+        MGPauseDirectPlaybackFromController(context.controller);
     }
 }
 
@@ -270,43 +270,43 @@ static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval 
     [super contextMenuInteraction:interaction willEndForConfiguration:configuration animator:animator];
     (void)interaction;
     (void)configuration;
-    SPKActionButtonSetMenuTransitionHold(self, kSPKActionMenuCloseHold);
+    MGActionButtonSetMenuTransitionHold(self, kMGActionMenuCloseHold);
 
-    SPKReapplyStoriesActionButtonDynamicRange(self);
+    MGReapplyStoriesActionButtonDynamicRange(self);
     [animator addAnimations:^{
-        SPKReapplyStoriesActionButtonDynamicRange(self);
+        MGReapplyStoriesActionButtonDynamicRange(self);
     }];
 
     [animator addCompletion:^{
-        SPKActionMenuButton *strongSelf = self;
+        MGActionMenuButton *strongSelf = self;
         if (!strongSelf)
             return;
-        SPKActionButtonSetMenuTransitionHold(strongSelf, 0.0);
-        SPKReapplyStoriesActionButtonDynamicRange(strongSelf);
+        MGActionButtonSetMenuTransitionHold(strongSelf, 0.0);
+        MGReapplyStoriesActionButtonDynamicRange(strongSelf);
         // Layout passes skipped during the morph; place the button again now.
         [strongSelf.superview setNeedsLayout];
 
-        SPKActionButtonContext *context = SPKActionButtonContextFromButton(strongSelf);
-        NSString *lastAction = objc_getAssociatedObject(strongSelf, kSPKActionButtonLastMenuActionAssocKey);
-        objc_setAssociatedObject(strongSelf, kSPKActionButtonLastMenuActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        MGActionButtonContext *context = MGActionButtonContextFromButton(strongSelf);
+        NSString *lastAction = objc_getAssociatedObject(strongSelf, kMGActionButtonLastMenuActionAssocKey);
+        objc_setAssociatedObject(strongSelf, kMGActionButtonLastMenuActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
         if (!context)
             return;
-        if ([lastAction isEqualToString:kSPKActionOpenTopicSettings])
+        if ([lastAction isEqualToString:kMGActionOpenTopicSettings])
             return;
-        if (SPKActionIdentifierOpensPreview(lastAction))
+        if (MGActionIdentifierOpensPreview(lastAction))
             return;
 
-        if (context.source == SPKActionButtonSourceStories) {
-            SPKResumeStoryPlaybackFromOverlaySubview(context.view);
-        } else if (context.source == SPKActionButtonSourceDirect) {
-            SPKResumeDirectPlaybackFromController(context.controller);
+        if (context.source == MGActionButtonSourceStories) {
+            MGResumeStoryPlaybackFromOverlaySubview(context.view);
+        } else if (context.source == MGActionButtonSourceDirect) {
+            MGResumeDirectPlaybackFromController(context.controller);
         }
     }];
 }
 
 @end
 
-@implementation SPKActionButtonContext
+@implementation MGActionButtonContext
 - (instancetype)init {
     if ((self = [super init])) {
         _currentIndexOverride = -1;
@@ -315,7 +315,7 @@ static void SPKActionButtonSetMenuTransitionHold(UIView *button, CFTimeInterval 
 }
 @end
 
-static BOOL SPKIsVideoExtension(NSString *ext) {
+static BOOL MGIsVideoExtension(NSString *ext) {
     if (ext.length == 0)
         return NO;
 
@@ -328,112 +328,112 @@ static BOOL SPKIsVideoExtension(NSString *ext) {
     return [videoExts containsObject:ext.lowercaseString];
 }
 
-static NSString *SPKExtensionForURL(NSURL *url, BOOL isVideo) {
+static NSString *MGExtensionForURL(NSURL *url, BOOL isVideo) {
     NSString *ext = url.pathExtension;
     if (ext.length > 0)
         return ext;
     return isVideo ? @"mp4" : @"jpg";
 }
 
-static UIViewController *SPKViewControllerForAncestorView(UIView *view) {
+static UIViewController *MGViewControllerForAncestorView(UIView *view) {
     if (!view)
         return nil;
 
-    id candidate = SPKObjectForSelector(view, @"_viewControllerForAncestor");
+    id candidate = MGObjectForSelector(view, @"_viewControllerForAncestor");
     if ([candidate isKindOfClass:[UIViewController class]]) {
         return (UIViewController *)candidate;
     }
 
-    return [SPKUtils viewControllerForAncestralView:view];
+    return [MGUtils viewControllerForAncestralView:view];
 }
 
-static UIColor *SPKActionButtonTintForSource(SPKActionButtonSource source) {
+static UIColor *MGActionButtonTintForSource(MGActionButtonSource source) {
     switch (source) {
-    case SPKActionButtonSourceFeed:
-    case SPKActionButtonSourceProfile:
+    case MGActionButtonSourceFeed:
+    case MGActionButtonSourceProfile:
         return [UIColor labelColor];
-    case SPKActionButtonSourceReels:
-    case SPKActionButtonSourceStories:
-    case SPKActionButtonSourceDirect:
-    case SPKActionButtonSourceInstants:
+    case MGActionButtonSourceReels:
+    case MGActionButtonSourceStories:
+    case MGActionButtonSourceDirect:
+    case MGActionButtonSourceInstants:
     default:
         return [UIColor whiteColor];
     }
 }
 
-static NSString *SPKDefaultActionPrefKeyForSource(SPKActionButtonSource source) {
-    return SPKPrefActionButtonDefaultActionKey(SPKActionButtonTopicKeyForSource(source));
+static NSString *MGDefaultActionPrefKeyForSource(MGActionButtonSource source) {
+    return MGPrefActionButtonDefaultActionKey(MGActionButtonTopicKeyForSource(source));
 }
 
-static SPKGallerySource SPKGallerySourceForActionSource(SPKActionButtonSource source) {
+static MGGallerySource MGGallerySourceForActionSource(MGActionButtonSource source) {
     switch (source) {
-    case SPKActionButtonSourceFeed:
-        return SPKGallerySourceFeed;
-    case SPKActionButtonSourceReels:
-        return SPKGallerySourceReels;
-    case SPKActionButtonSourceStories:
-        return SPKGallerySourceStories;
-    case SPKActionButtonSourceDirect:
-        return SPKGallerySourceDMs;
-    case SPKActionButtonSourceProfile:
-        return SPKGallerySourceProfile;
-    case SPKActionButtonSourceInstants:
-        return SPKGallerySourceInstants;
+    case MGActionButtonSourceFeed:
+        return MGGallerySourceFeed;
+    case MGActionButtonSourceReels:
+        return MGGallerySourceReels;
+    case MGActionButtonSourceStories:
+        return MGGallerySourceStories;
+    case MGActionButtonSourceDirect:
+        return MGGallerySourceDMs;
+    case MGActionButtonSourceProfile:
+        return MGGallerySourceProfile;
+    case MGActionButtonSourceInstants:
+        return MGGallerySourceInstants;
     default:
-        return SPKGallerySourceOther;
+        return MGGallerySourceOther;
     }
 }
 
-static SPKAudioSource SPKAudioSourceForActionSource(SPKActionButtonSource source) {
+static MGAudioSource MGAudioSourceForActionSource(MGActionButtonSource source) {
     switch (source) {
-    case SPKActionButtonSourceFeed:
-        return SPKAudioSourceFeed;
-    case SPKActionButtonSourceReels:
-        return SPKAudioSourceReels;
-    case SPKActionButtonSourceStories:
-        return SPKAudioSourceStories;
-    case SPKActionButtonSourceDirect:
-        return SPKAudioSourceDMs;
-    case SPKActionButtonSourceProfile:
-    case SPKActionButtonSourceInstants:
+    case MGActionButtonSourceFeed:
+        return MGAudioSourceFeed;
+    case MGActionButtonSourceReels:
+        return MGAudioSourceReels;
+    case MGActionButtonSourceStories:
+        return MGAudioSourceStories;
+    case MGActionButtonSourceDirect:
+        return MGAudioSourceDMs;
+    case MGActionButtonSourceProfile:
+    case MGActionButtonSourceInstants:
     default:
-        return SPKAudioSourceOther;
+        return MGAudioSourceOther;
     }
 }
 
-static NSString *SPKDownloadURLNounForActionSource(SPKActionButtonSource source) {
+static NSString *MGDownloadURLNounForActionSource(MGActionButtonSource source) {
     switch (source) {
-    case SPKActionButtonSourceStories:
-        return SPKL(@"COMMON_MEDIA_TYPE_STORY");
-    case SPKActionButtonSourceReels:
-        return SPKL(@"COMMON_MEDIA_TYPE_REEL");
-    case SPKActionButtonSourceFeed:
-        return SPKL(@"MESSAGES_DELETED_MESSAGES_MODELS_POST_TEXT");
-    case SPKActionButtonSourceInstants:
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_INSTANT_TEXT");
-    case SPKActionButtonSourceDirect:
+    case MGActionButtonSourceStories:
+        return MGL(@"COMMON_MEDIA_TYPE_STORY");
+    case MGActionButtonSourceReels:
+        return MGL(@"COMMON_MEDIA_TYPE_REEL");
+    case MGActionButtonSourceFeed:
+        return MGL(@"MESSAGES_DELETED_MESSAGES_MODELS_POST_TEXT");
+    case MGActionButtonSourceInstants:
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_INSTANT_TEXT");
+    case MGActionButtonSourceDirect:
     default:
-        return SPKL(@"FEED_MEDIA_HEADER");
+        return MGL(@"FEED_MEDIA_HEADER");
     }
 }
 
-static NSString *SPKCopiedDownloadURLTitleForSource(SPKActionButtonSource source, BOOL plural) {
-    NSString *urlWord = plural ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_URLS_TEXT") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_URL_TEXT");
+static NSString *MGCopiedDownloadURLTitleForSource(MGActionButtonSource source, BOOL plural) {
+    NSString *urlWord = plural ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_URLS_TEXT") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_URL_TEXT");
     // Sources whose noun is the generic "Media" read as a redundant "Media download
     // URL copied", so they use the short form. Decided on the source, never by
     // comparing the resolved noun, which is localized.
     switch (source) {
-    case SPKActionButtonSourceStories:
-    case SPKActionButtonSourceReels:
-    case SPKActionButtonSourceFeed:
-    case SPKActionButtonSourceInstants:
-        return [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_SOURCE_DOWNLOAD_URL_COPIED_FORMAT"), SPKDownloadURLNounForActionSource(source), urlWord];
+    case MGActionButtonSourceStories:
+    case MGActionButtonSourceReels:
+    case MGActionButtonSourceFeed:
+    case MGActionButtonSourceInstants:
+        return [NSString stringWithFormat:MGL(@"ACTION_BUTTON_SOURCE_DOWNLOAD_URL_COPIED_FORMAT"), MGDownloadURLNounForActionSource(source), urlWord];
     default:
-        return [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_DOWNLOAD_URL_COPIED_FORMAT"), urlWord];
+        return [NSString stringWithFormat:MGL(@"ACTION_BUTTON_DOWNLOAD_URL_COPIED_FORMAT"), urlWord];
     }
 }
 
-static NSString *SPKProfileStringValue(id value) {
+static NSString *MGProfileStringValue(id value) {
     if (!value)
         return nil;
     if ([value isKindOfClass:[NSString class]])
@@ -445,37 +445,37 @@ static NSString *SPKProfileStringValue(id value) {
     return nil;
 }
 
-static NSString *SPKProfileUserPK(id user) {
-    NSString *pk = SPKProfileStringValue(SPKKVCObject(user, @"pk"));
+static NSString *MGProfileUserPK(id user) {
+    NSString *pk = MGProfileStringValue(MGKVCObject(user, @"pk"));
     if (pk.length == 0)
-        pk = SPKProfileStringValue(SPKKVCObject(user, @"id"));
+        pk = MGProfileStringValue(MGKVCObject(user, @"id"));
     return pk;
 }
 
-static NSString *SPKProfileUsername(id user) {
-    return SPKProfileStringValue(SPKKVCObject(user, @"username"));
+static NSString *MGProfileUsername(id user) {
+    return MGProfileStringValue(MGKVCObject(user, @"username"));
 }
 
-static NSString *SPKProfileFullName(id user) {
+static NSString *MGProfileFullName(id user) {
     for (NSString *key in @[ @"fullName", @"full_name", @"name" ]) {
-        NSString *name = SPKProfileStringValue(SPKKVCObject(user, key));
+        NSString *name = MGProfileStringValue(MGKVCObject(user, key));
         if (name.length > 0)
             return name;
     }
     return nil;
 }
 
-static NSString *SPKProfileBiography(id user) {
+static NSString *MGProfileBiography(id user) {
     for (NSString *key in @[ @"biography", @"bio" ]) {
-        NSString *bio = SPKProfileStringValue(SPKKVCObject(user, key));
+        NSString *bio = MGProfileStringValue(MGKVCObject(user, key));
         if (bio.length > 0)
             return bio;
     }
     return nil;
 }
 
-static NSURL *SPKProfileURL(id user) {
-    NSString *username = SPKProfileUsername(user);
+static NSURL *MGProfileURL(id user) {
+    NSString *username = MGProfileUsername(user);
     if (username.length == 0)
         return nil;
     NSString *encoded = [username stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLPathAllowedCharacterSet];
@@ -484,7 +484,7 @@ static NSURL *SPKProfileURL(id user) {
     return [NSURL URLWithString:[NSString stringWithFormat:@"https://www.instagram.com/%@/", encoded]];
 }
 
-static NSNumber *SPKProfileNumberValue(id value) {
+static NSNumber *MGProfileNumberValue(id value) {
     if (!value)
         return nil;
     if ([value isKindOfClass:[NSNumber class]])
@@ -492,9 +492,9 @@ static NSNumber *SPKProfileNumberValue(id value) {
     if ([value respondsToSelector:@selector(integerValue)])
         return @([value integerValue]);
     for (NSString *key in @[ @"value", @"number", @"count" ]) {
-        id nested = SPKKVCObject(value, key);
+        id nested = MGKVCObject(value, key);
         if (nested && nested != value) {
-            NSNumber *number = SPKProfileNumberValue(nested);
+            NSNumber *number = MGProfileNumberValue(nested);
             if (number)
                 return number;
         }
@@ -502,7 +502,7 @@ static NSNumber *SPKProfileNumberValue(id value) {
     return nil;
 }
 
-static NSNumber *SPKProfileNumericSelectorValue(id target, SEL selector) {
+static NSNumber *MGProfileNumericSelectorValue(id target, SEL selector) {
     if (!target || !selector || ![target respondsToSelector:selector])
         return nil;
     NSMethodSignature *signature = [target methodSignatureForSelector:selector];
@@ -518,7 +518,7 @@ static NSNumber *SPKProfileNumericSelectorValue(id target, SEL selector) {
 
     switch (type[0]) {
     case '@':
-        return SPKProfileNumberValue(((id (*)(id, SEL))objc_msgSend)(target, selector));
+        return MGProfileNumberValue(((id (*)(id, SEL))objc_msgSend)(target, selector));
     case 'q':
         return @(((long long (*)(id, SEL))objc_msgSend)(target, selector));
     case 'Q':
@@ -540,7 +540,7 @@ static NSNumber *SPKProfileNumericSelectorValue(id target, SEL selector) {
     }
 }
 
-static BOOL SPKProfileNameMatchesCountKind(NSString *name, BOOL followers) {
+static BOOL MGProfileNameMatchesCountKind(NSString *name, BOOL followers) {
     NSString *lower = name.lowercaseString;
     if (![lower containsString:@"count"])
         return NO;
@@ -555,7 +555,7 @@ static BOOL SPKProfileNameMatchesCountKind(NSString *name, BOOL followers) {
            [lower containsString:@"edgefollow"];
 }
 
-static NSNumber *SPKProfileIvarNumberValue(id object, Ivar ivar) {
+static NSNumber *MGProfileIvarNumberValue(id object, Ivar ivar) {
     if (!object || !ivar)
         return nil;
     const char *type = ivar_getTypeEncoding(ivar);
@@ -566,7 +566,7 @@ static NSNumber *SPKProfileIvarNumberValue(id object, Ivar ivar) {
     }
     if (type[0] == '@') {
         @try {
-            return SPKProfileNumberValue(object_getIvar(object, ivar));
+            return MGProfileNumberValue(object_getIvar(object, ivar));
         } @catch (__unused NSException *exception) {
             return nil;
         }
@@ -597,7 +597,7 @@ static NSNumber *SPKProfileIvarNumberValue(id object, Ivar ivar) {
     }
 }
 
-static NSString *SPKProfileInfoString(NSNumber *value) {
+static NSString *MGProfileInfoString(NSNumber *value) {
     if (!value)
         return nil;
     NSNumberFormatter *formatter = [[NSNumberFormatter alloc] init];
@@ -605,30 +605,30 @@ static NSString *SPKProfileInfoString(NSNumber *value) {
     return [formatter stringFromNumber:value];
 }
 
-static NSString *SPKProfilePrivacyText(id user) {
-    NSNumber *privacyStatus = SPKProfileNumberValue(SPKKVCObject(user, @"privacyStatus"));
+static NSString *MGProfilePrivacyText(id user) {
+    NSNumber *privacyStatus = MGProfileNumberValue(MGKVCObject(user, @"privacyStatus"));
     if (privacyStatus) {
         if (privacyStatus.integerValue == 2)
-            return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PRIVATE_PROFILE_TEXT");
+            return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PRIVATE_PROFILE_TEXT");
         if (privacyStatus.integerValue == 1)
-            return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PUBLIC_PROFILE_TEXT");
+            return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PUBLIC_PROFILE_TEXT");
     }
 
-    id privateValue = SPKKVCObject(user, @"isPrivate");
+    id privateValue = MGKVCObject(user, @"isPrivate");
     if (!privateValue)
-        privateValue = SPKKVCObject(user, @"privateAccount");
+        privateValue = MGKVCObject(user, @"privateAccount");
     if (!privateValue)
-        privateValue = SPKKVCObject(user, @"isPrivateAccount");
+        privateValue = MGKVCObject(user, @"isPrivateAccount");
     if ([privateValue respondsToSelector:@selector(boolValue)]) {
-        return [privateValue boolValue] ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PRIVATE_PROFILE_TEXT") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PUBLIC_PROFILE_TEXT");
+        return [privateValue boolValue] ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PRIVATE_PROFILE_TEXT") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PUBLIC_PROFILE_TEXT");
     }
 
     return nil;
 }
 
-static UIAction *SPKProfileDisabledInfoAction(NSString *title, NSString *resourceName) {
+static UIAction *MGProfileDisabledInfoAction(NSString *title, NSString *resourceName) {
     UIAction *action = [UIAction actionWithTitle:title
-                                           image:[SPKAssetUtils menuIconNamed:(resourceName.length > 0 ? resourceName : @"info")]
+                                           image:[MGAssetUtils menuIconNamed:(resourceName.length > 0 ? resourceName : @"info")]
                                       identifier:nil
                                          handler:^(__unused UIAction *menuAction){
                                          }];
@@ -636,33 +636,33 @@ static UIAction *SPKProfileDisabledInfoAction(NSString *title, NSString *resourc
     return action;
 }
 
-static NSNumber *SPKProfileFollowerCount(id user);
-static NSNumber *SPKProfileFollowingCount(id user);
+static NSNumber *MGProfileFollowerCount(id user);
+static NSNumber *MGProfileFollowingCount(id user);
 
-static NSArray<UIMenuElement *> *SPKProfileInfoMenuElements(id user) {
+static NSArray<UIMenuElement *> *MGProfileInfoMenuElements(id user) {
     if (!user)
         return @[];
 
     NSMutableArray<UIMenuElement *> *infoItems = [NSMutableArray array];
-    NSString *privacyText = SPKProfilePrivacyText(user);
+    NSString *privacyText = MGProfilePrivacyText(user);
     if (privacyText.length > 0) {
-        [infoItems addObject:SPKProfileDisabledInfoAction(privacyText, [privacyText containsString:@"Private"] ? @"lock" : @"unlock")];
+        [infoItems addObject:MGProfileDisabledInfoAction(privacyText, [privacyText containsString:@"Private"] ? @"lock" : @"unlock")];
     }
 
-    NSString *followers = SPKProfileInfoString(SPKProfileFollowerCount(user));
+    NSString *followers = MGProfileInfoString(MGProfileFollowerCount(user));
     if (followers.length > 0) {
-        [infoItems addObject:SPKProfileDisabledInfoAction([NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FOLLOWERS_VALUE_FORMAT"), followers], @"users")];
+        [infoItems addObject:MGProfileDisabledInfoAction([NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FOLLOWERS_VALUE_FORMAT"), followers], @"users")];
     }
 
-    NSString *following = SPKProfileInfoString(SPKProfileFollowingCount(user));
+    NSString *following = MGProfileInfoString(MGProfileFollowingCount(user));
     if (following.length > 0) {
-        [infoItems addObject:SPKProfileDisabledInfoAction([NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FOLLOWING_VALUE_FORMAT"), following], @"users")];
+        [infoItems addObject:MGProfileDisabledInfoAction([NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FOLLOWING_VALUE_FORMAT"), following], @"users")];
     }
 
     return infoItems;
 }
 
-static NSArray *SPKProfileCountCandidates(id user) {
+static NSArray *MGProfileCountCandidates(id user) {
     if (!user)
         return @[];
 
@@ -679,7 +679,7 @@ static NSArray *SPKProfileCountCandidates(id user) {
         NSArray *snapshot = [candidates copy];
         for (id candidate in snapshot) {
             for (NSString *key in keys) {
-                id nested = SPKKVCObject(candidate, key) ?: SPKObjectForSelector(candidate, key);
+                id nested = MGKVCObject(candidate, key) ?: MGObjectForSelector(candidate, key);
                 if (!nested ||
                     [nested isKindOfClass:[NSString class]] ||
                     [nested isKindOfClass:[NSNumber class]] ||
@@ -698,16 +698,16 @@ static NSArray *SPKProfileCountCandidates(id user) {
     return candidates;
 }
 
-static NSNumber *SPKProfileCountForUser(id user, NSArray<NSString *> *keys) {
-    for (id candidate in SPKProfileCountCandidates(user)) {
+static NSNumber *MGProfileCountForUser(id user, NSArray<NSString *> *keys) {
+    for (id candidate in MGProfileCountCandidates(user)) {
         for (NSString *key in keys) {
-            NSNumber *value = [SPKUtils numericValueForObj:candidate selectorName:key];
+            NSNumber *value = [MGUtils numericValueForObj:candidate selectorName:key];
             if (value)
                 return value;
-            value = SPKProfileNumberValue(SPKObjectForSelector(candidate, key));
+            value = MGProfileNumberValue(MGObjectForSelector(candidate, key));
             if (value)
                 return value;
-            value = SPKProfileNumberValue(SPKKVCObject(candidate, key));
+            value = MGProfileNumberValue(MGKVCObject(candidate, key));
             if (value)
                 return value;
         }
@@ -715,17 +715,17 @@ static NSNumber *SPKProfileCountForUser(id user, NSArray<NSString *> *keys) {
     return nil;
 }
 
-static NSNumber *SPKProfileRuntimeCountForUser(id user, BOOL followers) {
-    for (id candidate in SPKProfileCountCandidates(user)) {
+static NSNumber *MGProfileRuntimeCountForUser(id user, BOOL followers) {
+    for (id candidate in MGProfileCountCandidates(user)) {
         for (Class cls = [candidate class]; cls && cls != [NSObject class]; cls = class_getSuperclass(cls)) {
             unsigned int methodCount = 0;
             Method *methods = class_copyMethodList(cls, &methodCount);
             for (unsigned int index = 0; index < methodCount; index++) {
                 SEL selector = method_getName(methods[index]);
                 NSString *name = NSStringFromSelector(selector);
-                if (!SPKProfileNameMatchesCountKind(name, followers))
+                if (!MGProfileNameMatchesCountKind(name, followers))
                     continue;
-                NSNumber *value = SPKProfileNumericSelectorValue(candidate, selector);
+                NSNumber *value = MGProfileNumericSelectorValue(candidate, selector);
                 if (value) {
                     free(methods);
                     return value;
@@ -737,9 +737,9 @@ static NSNumber *SPKProfileRuntimeCountForUser(id user, BOOL followers) {
             Ivar *ivars = class_copyIvarList(cls, &ivarCount);
             for (unsigned int index = 0; index < ivarCount; index++) {
                 NSString *name = [NSString stringWithUTF8String:ivar_getName(ivars[index]) ?: ""];
-                if (!SPKProfileNameMatchesCountKind(name, followers))
+                if (!MGProfileNameMatchesCountKind(name, followers))
                     continue;
-                NSNumber *value = SPKProfileIvarNumberValue(candidate, ivars[index]);
+                NSNumber *value = MGProfileIvarNumberValue(candidate, ivars[index]);
                 if (value) {
                     free(ivars);
                     return value;
@@ -751,8 +751,8 @@ static NSNumber *SPKProfileRuntimeCountForUser(id user, BOOL followers) {
     return nil;
 }
 
-static NSNumber *SPKProfileFollowerCount(id user) {
-    NSNumber *value = SPKProfileCountForUser(user, @[
+static NSNumber *MGProfileFollowerCount(id user) {
+    NSNumber *value = MGProfileCountForUser(user, @[
         @"followerCount",
         @"followersCount",
         @"follower_count",
@@ -762,11 +762,11 @@ static NSNumber *SPKProfileFollowerCount(id user) {
         @"followedByCount",
         @"followed_by_count"
     ]);
-    return value ?: SPKProfileRuntimeCountForUser(user, YES);
+    return value ?: MGProfileRuntimeCountForUser(user, YES);
 }
 
-static NSNumber *SPKProfileFollowingCount(id user) {
-    NSNumber *value = SPKProfileCountForUser(user, @[
+static NSNumber *MGProfileFollowingCount(id user) {
+    NSNumber *value = MGProfileCountForUser(user, @[
         @"followingCount",
         @"followingsCount",
         @"following_count",
@@ -775,107 +775,107 @@ static NSNumber *SPKProfileFollowingCount(id user) {
         @"edge_follow",
         @"followCount"
     ]);
-    return value ?: SPKProfileRuntimeCountForUser(user, NO);
+    return value ?: MGProfileRuntimeCountForUser(user, NO);
 }
 
-static NSString *SPKProfileInfoSignature(id user) {
+static NSString *MGProfileInfoSignature(id user) {
     NSMutableArray<NSString *> *parts = [NSMutableArray array];
-    NSString *privacy = SPKProfilePrivacyText(user);
+    NSString *privacy = MGProfilePrivacyText(user);
     if (privacy.length > 0)
         [parts addObject:privacy];
-    NSString *followers = SPKProfileInfoString(SPKProfileFollowerCount(user));
+    NSString *followers = MGProfileInfoString(MGProfileFollowerCount(user));
     if (followers.length > 0)
-        [parts addObject:[NSString stringWithFormat:SPKL(@"ACTION_BUTTON_MEDIA_STATS_FOLLOWERS_FORMAT"), followers]];
-    NSString *following = SPKProfileInfoString(SPKProfileFollowingCount(user));
+        [parts addObject:[NSString stringWithFormat:MGL(@"ACTION_BUTTON_MEDIA_STATS_FOLLOWERS_FORMAT"), followers]];
+    NSString *following = MGProfileInfoString(MGProfileFollowingCount(user));
     if (following.length > 0)
-        [parts addObject:[NSString stringWithFormat:SPKL(@"ACTION_BUTTON_MEDIA_STATS_FOLLOWING_FORMAT"), following]];
+        [parts addObject:[NSString stringWithFormat:MGL(@"ACTION_BUTTON_MEDIA_STATS_FOLLOWING_FORMAT"), following]];
     return [parts componentsJoinedByString:@"|"];
 }
 
-static NSString *SPKProfileDefaultCopyInfoIdentifier(void) {
-    NSString *identifier = [SPKUtils getStringPref:@"profile_action_btn_default_copy_info_action"] ?: kSPKActionProfileCopyUsername;
+static NSString *MGProfileDefaultCopyInfoIdentifier(void) {
+    NSString *identifier = [MGUtils getStringPref:@"profile_action_btn_default_copy_info_action"] ?: kMGActionProfileCopyUsername;
     NSDictionary<NSString *, NSString *> *legacyMap = @{
-        @"id" : kSPKActionProfileCopyID,
-        @"username" : kSPKActionProfileCopyUsername,
-        @"name" : kSPKActionProfileCopyName,
-        @"bio" : kSPKActionProfileCopyBio,
-        @"link" : kSPKActionProfileCopyLink
+        @"id" : kMGActionProfileCopyID,
+        @"username" : kMGActionProfileCopyUsername,
+        @"name" : kMGActionProfileCopyName,
+        @"bio" : kMGActionProfileCopyBio,
+        @"link" : kMGActionProfileCopyLink
     };
     identifier = legacyMap[identifier] ?: identifier;
     NSSet<NSString *> *supported = [NSSet setWithArray:@[
-        kSPKActionProfileCopyID,
-        kSPKActionProfileCopyUsername,
-        kSPKActionProfileCopyName,
-        kSPKActionProfileCopyBio,
-        kSPKActionProfileCopyLink
+        kMGActionProfileCopyID,
+        kMGActionProfileCopyUsername,
+        kMGActionProfileCopyName,
+        kMGActionProfileCopyBio,
+        kMGActionProfileCopyLink
     ]];
-    return [supported containsObject:identifier] ? identifier : kSPKActionProfileCopyUsername;
+    return [supported containsObject:identifier] ? identifier : kMGActionProfileCopyUsername;
 }
 
-static NSString *SPKProfileCopyValueForIdentifier(id user, NSString *identifier) {
-    if ([identifier isEqualToString:kSPKActionProfileCopyID])
-        return SPKProfileUserPK(user);
-    if ([identifier isEqualToString:kSPKActionProfileCopyName])
-        return SPKProfileFullName(user);
-    if ([identifier isEqualToString:kSPKActionProfileCopyBio])
-        return SPKProfileBiography(user);
-    if ([identifier isEqualToString:kSPKActionProfileCopyLink])
-        return SPKProfileURL(user).absoluteString;
-    return SPKProfileUsername(user);
+static NSString *MGProfileCopyValueForIdentifier(id user, NSString *identifier) {
+    if ([identifier isEqualToString:kMGActionProfileCopyID])
+        return MGProfileUserPK(user);
+    if ([identifier isEqualToString:kMGActionProfileCopyName])
+        return MGProfileFullName(user);
+    if ([identifier isEqualToString:kMGActionProfileCopyBio])
+        return MGProfileBiography(user);
+    if ([identifier isEqualToString:kMGActionProfileCopyLink])
+        return MGProfileURL(user).absoluteString;
+    return MGProfileUsername(user);
 }
 
-static NSString *SPKProfileCopySuccessTitleForIdentifier(NSString *identifier) {
-    if ([identifier isEqualToString:kSPKActionProfileCopyID])
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_ID_COPIED_TEXT");
-    if ([identifier isEqualToString:kSPKActionProfileCopyName])
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NAME_COPIED_TEXT");
-    if ([identifier isEqualToString:kSPKActionProfileCopyBio])
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_BIO_COPIED_TEXT");
-    if ([identifier isEqualToString:kSPKActionProfileCopyLink])
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PROFILE_LINK_COPIED_TEXT");
-    return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_USERNAME_COPIED_TEXT");
+static NSString *MGProfileCopySuccessTitleForIdentifier(NSString *identifier) {
+    if ([identifier isEqualToString:kMGActionProfileCopyID])
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_ID_COPIED_TEXT");
+    if ([identifier isEqualToString:kMGActionProfileCopyName])
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NAME_COPIED_TEXT");
+    if ([identifier isEqualToString:kMGActionProfileCopyBio])
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_BIO_COPIED_TEXT");
+    if ([identifier isEqualToString:kMGActionProfileCopyLink])
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PROFILE_LINK_COPIED_TEXT");
+    return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_USERNAME_COPIED_TEXT");
 }
 
-static BOOL SPKIsProfileCopyActionIdentifier(NSString *identifier) {
+static BOOL MGIsProfileCopyActionIdentifier(NSString *identifier) {
     return [@[
-        kSPKActionProfileCopyInfo,
-        kSPKActionProfileCopyID,
-        kSPKActionProfileCopyUsername,
-        kSPKActionProfileCopyName,
-        kSPKActionProfileCopyBio,
-        kSPKActionProfileCopyLink
+        kMGActionProfileCopyInfo,
+        kMGActionProfileCopyID,
+        kMGActionProfileCopyUsername,
+        kMGActionProfileCopyName,
+        kMGActionProfileCopyBio,
+        kMGActionProfileCopyLink
     ] containsObject:identifier];
 }
 
-static BOOL SPKExecuteProfileCopyAction(NSString *identifier, SPKActionButtonContext *context) {
-    id user = SPKResolveMediaForContext(context);
+static BOOL MGExecuteProfileCopyAction(NSString *identifier, MGActionButtonContext *context) {
+    id user = MGResolveMediaForContext(context);
     if (!user) {
-        SPKNotify(kSPKActionProfileCopyInfo, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PROFILE_UNAVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGActionProfileCopyInfo, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_PROFILE_UNAVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
-    NSString *copyIdentifier = [identifier isEqualToString:kSPKActionProfileCopyInfo] ? SPKProfileDefaultCopyInfoIdentifier() : identifier;
-    NSString *value = SPKProfileCopyValueForIdentifier(user, copyIdentifier);
+    NSString *copyIdentifier = [identifier isEqualToString:kMGActionProfileCopyInfo] ? MGProfileDefaultCopyInfoIdentifier() : identifier;
+    NSString *value = MGProfileCopyValueForIdentifier(user, copyIdentifier);
     if (value.length == 0) {
-        SPKNotify(kSPKActionProfileCopyInfo, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGActionProfileCopyInfo, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
     UIPasteboard.generalPasteboard.string = value;
-    SPKNotify(kSPKActionProfileCopyInfo, SPKProfileCopySuccessTitleForIdentifier(copyIdentifier), nil, @"circle_check_filled", SPKNotificationToneSuccess);
+    MGNotify(kMGActionProfileCopyInfo, MGProfileCopySuccessTitleForIdentifier(copyIdentifier), nil, @"circle_check_filled", MGNotificationToneSuccess);
     return YES;
 }
 
-static BOOL SPKActionMediaLooksLikeReel(id media) {
+static BOOL MGActionMediaLooksLikeReel(id media) {
     if (!media)
         return NO;
     for (NSString *selectorName in @[ @"isReelMedia", @"isClipsMedia", @"isClipsItem", @"isReel", @"isInstagramReel" ]) {
-        NSNumber *value = [SPKUtils numericValueForObj:media selectorName:selectorName];
+        NSNumber *value = [MGUtils numericValueForObj:media selectorName:selectorName];
         if (value.boolValue)
             return YES;
     }
     for (NSString *key in @[ @"productType", @"mediaType", @"mediaSource", @"inventorySource", @"clipsTabEntryPoint" ]) {
-        NSString *value = SPKStringFromValue(SPKObjectForSelector(media, key));
+        NSString *value = MGStringFromValue(MGObjectForSelector(media, key));
         if (value.length == 0)
-            value = SPKStringFromValue(SPKKVCObject(media, key));
+            value = MGStringFromValue(MGKVCObject(media, key));
         NSString *lower = value.lowercaseString;
         if ([lower containsString:@"clips"] || [lower containsString:@"reel"])
             return YES;
@@ -883,30 +883,30 @@ static BOOL SPKActionMediaLooksLikeReel(id media) {
     return NO;
 }
 
-static SPKGallerySaveMetadata *SPKGalleryMetadata(SPKActionButtonSource source, NSString *username, id media) {
-    SPKGallerySaveMetadata *meta = [[SPKGallerySaveMetadata alloc] init];
-    SPKGallerySource gallerySource = SPKGallerySourceForActionSource(source);
-    if (source == SPKActionButtonSourceFeed && SPKActionMediaLooksLikeReel(media)) {
-        gallerySource = SPKGallerySourceReels;
+static MGGallerySaveMetadata *MGGalleryMetadata(MGActionButtonSource source, NSString *username, id media) {
+    MGGallerySaveMetadata *meta = [[MGGallerySaveMetadata alloc] init];
+    MGGallerySource gallerySource = MGGallerySourceForActionSource(source);
+    if (source == MGActionButtonSourceFeed && MGActionMediaLooksLikeReel(media)) {
+        gallerySource = MGGallerySourceReels;
     }
     meta.source = (int16_t)gallerySource;
     if (username.length > 0) {
         meta.sourceUsername = username;
     }
-    if (source == SPKActionButtonSourceProfile) {
-        [SPKGalleryOriginController populateProfileMetadata:meta username:username user:media];
+    if (source == MGActionButtonSourceProfile) {
+        [MGGalleryOriginController populateProfileMetadata:meta username:username user:media];
     } else {
-        [SPKGalleryOriginController populateMetadata:meta fromMedia:media];
+        [MGGalleryOriginController populateMetadata:meta fromMedia:media];
     }
     return meta;
 }
 
-static NSString *SPKExplicitSourceUsernameFromObject(id object) {
-    NSString *username = SPKStringFromValue(SPKObjectForSelector(object, @"sourceUsername") ?: SPKKVCObject(object, @"sourceUsername"));
+static NSString *MGExplicitSourceUsernameFromObject(id object) {
+    NSString *username = MGStringFromValue(MGObjectForSelector(object, @"sourceUsername") ?: MGKVCObject(object, @"sourceUsername"));
     return username.length > 0 ? username : nil;
 }
 
-static NSDate *SPKDateFromActionValue(id value) {
+static NSDate *MGDateFromActionValue(id value) {
     if ([value isKindOfClass:NSDate.class])
         return (NSDate *)value;
     if ([value respondsToSelector:@selector(doubleValue)]) {
@@ -920,20 +920,20 @@ static NSDate *SPKDateFromActionValue(id value) {
     return nil;
 }
 
-static NSString *SPKUsernameForEntry(SPKResolvedMediaEntry *entry, NSString *fallbackUsername) {
+static NSString *MGUsernameForEntry(MGResolvedMediaEntry *entry, NSString *fallbackUsername) {
     NSString *username = entry.sourceUsername;
     if (username.length == 0)
-        username = SPKExplicitSourceUsernameFromObject(entry.metadataObject ?: entry.mediaObject);
+        username = MGExplicitSourceUsernameFromObject(entry.metadataObject ?: entry.mediaObject);
     if (username.length == 0)
-        username = SPKExplicitSourceUsernameFromObject(entry.mediaObject);
+        username = MGExplicitSourceUsernameFromObject(entry.mediaObject);
     if (username.length == 0)
-        username = SPKUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
+        username = MGUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
     if (username.length == 0)
         username = fallbackUsername;
     return username;
 }
 
-static void SPKApplyEntryMetadata(SPKGallerySaveMetadata *meta, SPKResolvedMediaEntry *entry) {
+static void MGApplyEntryMetadata(MGGallerySaveMetadata *meta, MGResolvedMediaEntry *entry) {
     if (!meta || !entry)
         return;
     if (entry.sourceUsername.length > 0)
@@ -946,60 +946,60 @@ static void SPKApplyEntryMetadata(SPKGallerySaveMetadata *meta, SPKResolvedMedia
         meta.importPostedDate = entry.importPostedDate;
 }
 
-extern "C" NSString *SPKActionButtonTitleForIdentifier(NSString *identifier) {
-    return SPKActionDescriptorDisplayTitle(identifier, nil);
+extern "C" NSString *MGActionButtonTitleForIdentifier(NSString *identifier) {
+    return MGActionDescriptorDisplayTitle(identifier, nil);
 }
 
-static NSArray<NSString *> *SPKBulkActionChildIdentifiers(void) {
+static NSArray<NSString *> *MGBulkActionChildIdentifiers(void) {
     return @[
-        kSPKActionDownloadAllLibrary,
-        kSPKActionDownloadAllShare,
-        kSPKActionDownloadAllGallery,
-        kSPKActionDownloadAllClipboard,
-        kSPKActionDownloadAllLinks
+        kMGActionDownloadAllLibrary,
+        kMGActionDownloadAllShare,
+        kMGActionDownloadAllGallery,
+        kMGActionDownloadAllClipboard,
+        kMGActionDownloadAllLinks
     ];
 }
 
-static BOOL SPKIsBulkChildActionIdentifier(NSString *identifier) {
-    return [SPKBulkActionChildIdentifiers() containsObject:identifier];
+static BOOL MGIsBulkChildActionIdentifier(NSString *identifier) {
+    return [MGBulkActionChildIdentifiers() containsObject:identifier];
 }
 
-static BOOL SPKIsBulkDownloadActionIdentifier(NSString *identifier) {
+static BOOL MGIsBulkDownloadActionIdentifier(NSString *identifier) {
     return [@[
-        kSPKActionDownloadAllLibrary,
-        kSPKActionDownloadAllShare,
-        kSPKActionDownloadAllGallery
+        kMGActionDownloadAllLibrary,
+        kMGActionDownloadAllShare,
+        kMGActionDownloadAllGallery
     ] containsObject:identifier];
 }
 
-static BOOL SPKIsBulkCopyActionIdentifier(NSString *identifier) {
+static BOOL MGIsBulkCopyActionIdentifier(NSString *identifier) {
     return [@[
-        kSPKActionDownloadAllClipboard,
-        kSPKActionDownloadAllLinks
+        kMGActionDownloadAllClipboard,
+        kMGActionDownloadAllLinks
     ] containsObject:identifier];
 }
 
-static NSString *SPKBaseActionIdentifierForBulkChild(NSString *identifier) {
-    if ([identifier isEqualToString:kSPKActionDownloadAllLibrary])
-        return kSPKActionDownloadLibrary;
-    if ([identifier isEqualToString:kSPKActionDownloadAllShare])
-        return kSPKActionDownloadShare;
-    if ([identifier isEqualToString:kSPKActionDownloadAllGallery])
-        return kSPKActionDownloadGallery;
-    if ([identifier isEqualToString:kSPKActionDownloadAllClipboard])
-        return kSPKActionCopyMedia;
-    if ([identifier isEqualToString:kSPKActionDownloadAllLinks])
-        return kSPKActionCopyDownloadLink;
+static NSString *MGBaseActionIdentifierForBulkChild(NSString *identifier) {
+    if ([identifier isEqualToString:kMGActionDownloadAllLibrary])
+        return kMGActionDownloadLibrary;
+    if ([identifier isEqualToString:kMGActionDownloadAllShare])
+        return kMGActionDownloadShare;
+    if ([identifier isEqualToString:kMGActionDownloadAllGallery])
+        return kMGActionDownloadGallery;
+    if ([identifier isEqualToString:kMGActionDownloadAllClipboard])
+        return kMGActionCopyMedia;
+    if ([identifier isEqualToString:kMGActionDownloadAllLinks])
+        return kMGActionCopyDownloadLink;
     return identifier;
 }
 
-static SPKStoryContext *SPKStoryContextForActionButtonContext(SPKActionButtonContext *context) {
-    if (context.source != SPKActionButtonSourceStories)
+static MGStoryContext *MGStoryContextForActionButtonContext(MGActionButtonContext *context) {
+    if (context.source != MGActionButtonSourceStories)
         return nil;
-    SPKStoryContext *storyContext = SPKStoryContextFromView(context.view);
+    MGStoryContext *storyContext = MGStoryContextFromView(context.view);
     if (storyContext)
         return storyContext;
-    return SPKStoryContextFromOverlay(SPKStoryActiveOverlay());
+    return MGStoryContextFromOverlay(MGStoryActiveOverlay());
 }
 
 // Author of the instant on screen. Read from the author label only -- resolving the
@@ -1011,8 +1011,8 @@ static SPKStoryContext *SPKStoryContextForActionButtonContext(SPKActionButtonCon
 // answer is memoized for long enough to collapse those into a single walk and no
 // longer: the author only changes when the user taps to the next instant, which cannot
 // happen and be followed by a menu build inside the window below.
-static NSString *SPKInstantsAutoSaveUsernameForContext(SPKActionButtonContext *context) {
-    if (!context || context.source != SPKActionButtonSourceInstants)
+static NSString *MGInstantsAutoSaveUsernameForContext(MGActionButtonContext *context) {
+    if (!context || context.source != MGActionButtonSourceInstants)
         return nil;
     UIView *view = context.view ?: context.controller.view;
     if (!view)
@@ -1027,271 +1027,271 @@ static NSString *SPKInstantsAutoSaveUsernameForContext(SPKActionButtonContext *c
     if (memoView == view && (now - memoTime) < kMemoWindow)
         return memoUsername;
 
-    memoUsername = SPKInstantsResolveCurrentAuthorUsername(view);
+    memoUsername = MGInstantsResolveCurrentAuthorUsername(view);
     memoView = view;
     memoTime = now;
     return memoUsername;
 }
 
-static NSString *SPKActionButtonDisplayTitleForContext(NSString *identifier,
-                                                       SPKActionButtonContext *context,
-                                                       SPKResolvedMediaEntry *currentEntry) {
-    if ([identifier isEqualToString:kSPKActionToggleStorySeenUserRule]) {
-        NSString *title = SPKStoryCurrentUserRuleActionTitle(SPKStoryContextForActionButtonContext(context));
-        return title ?: SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+static NSString *MGActionButtonDisplayTitleForContext(NSString *identifier,
+                                                       MGActionButtonContext *context,
+                                                       MGResolvedMediaEntry *currentEntry) {
+    if ([identifier isEqualToString:kMGActionToggleStorySeenUserRule]) {
+        NSString *title = MGStoryCurrentUserRuleActionTitle(MGStoryContextForActionButtonContext(context));
+        return title ?: MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
     }
-    if ([identifier isEqualToString:kSPKActionToggleStoryAutoSaveUserRule]) {
-        NSString *title = SPKStoryAutoSaveCurrentUserActionTitle(SPKStoryContextForActionButtonContext(context));
-        return title ?: SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+    if ([identifier isEqualToString:kMGActionToggleStoryAutoSaveUserRule]) {
+        NSString *title = MGStoryAutoSaveCurrentUserActionTitle(MGStoryContextForActionButtonContext(context));
+        return title ?: MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
     }
-    if ([identifier isEqualToString:kSPKActionToggleDirectAutoSaveThreadRule]) {
-        NSString *title = SPKDirectAutoSaveCurrentThreadActionTitle(SPKDirectThreadContextFromSource(context.controller));
-        return title ?: SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+    if ([identifier isEqualToString:kMGActionToggleDirectAutoSaveThreadRule]) {
+        NSString *title = MGDirectAutoSaveCurrentThreadActionTitle(MGDirectThreadContextFromSource(context.controller));
+        return title ?: MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsAutoSaveUserRule]) {
-        NSString *title = SPKInstantsAutoSaveActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context));
-        return title ?: SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+    if ([identifier isEqualToString:kMGActionToggleInstantsAutoSaveUserRule]) {
+        NSString *title = MGInstantsAutoSaveActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context));
+        return title ?: MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsManualSeenUserRule]) {
-        NSString *title = SPKInstantsManualSeenActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context));
-        return title ?: SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+    if ([identifier isEqualToString:kMGActionToggleInstantsManualSeenUserRule]) {
+        NSString *title = MGInstantsManualSeenActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context));
+        return title ?: MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileStorySeenUserRule]) {
-        id user = SPKResolveMediaForContext(context);
-        NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileStorySeenUserRule]) {
+        id user = MGResolveMediaForContext(context);
+        NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
         if (pk.length > 0) {
-            BOOL manualSeenEnabled = SPKStoryManualSeenEnabled();
-            BOOL listed = SPKStoryManualSeenListContainsUser(pk, manualSeenEnabled);
+            BOOL manualSeenEnabled = MGStoryManualSeenEnabled();
+            BOOL listed = MGStoryManualSeenListContainsUser(pk, manualSeenEnabled);
             BOOL applies = manualSeenEnabled ? !listed : listed;
-            return applies ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_SEEN_TEXT") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_SEEN_TEXT");
+            return applies ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_SEEN_TEXT") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_SEEN_TEXT");
         }
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_TOGGLE_STORY_SEEN_TEXT");
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_TOGGLE_STORY_SEEN_TEXT");
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileMessagesSeenUserRule]) {
-        id user = SPKResolveMediaForContext(context);
-        NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileMessagesSeenUserRule]) {
+        id user = MGResolveMediaForContext(context);
+        NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
         if (pk.length > 0) {
-            BOOL manualSeenEnabled = [SPKUtils getBoolPref:@"msgs_manual_seen"];
-            NSDictionary *existingEntry = SPKDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
+            BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
+            NSDictionary *existingEntry = MGDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
             BOOL listed = (existingEntry != nil);
             BOOL applies = manualSeenEnabled ? !listed : listed;
-            return applies ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_SEEN_MESSAGE") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_SEEN_MESSAGE");
+            return applies ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_SEEN_MESSAGE") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_SEEN_MESSAGE");
         }
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_TOGGLE_MESSAGES_SEEN_MESSAGE");
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_TOGGLE_MESSAGES_SEEN_MESSAGE");
     }
-    if ([identifier isEqualToString:kSPKActionCopyMedia]) {
+    if ([identifier isEqualToString:kMGActionCopyMedia]) {
         BOOL isVideo = (currentEntry.videoURL != nil);
         if (isVideo) {
-            return (context.source == SPKActionButtonSourceReels) ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_REEL_TEXT") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_VIDEO_TEXT");
+            return (context.source == MGActionButtonSourceReels) ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_REEL_TEXT") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_VIDEO_TEXT");
         }
-        return SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_PHOTO_TEXT");
+        return MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_PHOTO_TEXT");
     }
-    return SPKActionDescriptorDisplayTitle(identifier, context.settingsTitle);
+    return MGActionDescriptorDisplayTitle(identifier, context.settingsTitle);
 }
 
-static NSString *SPKResolvedSettingsTitleForContext(SPKActionButtonContext *context) {
+static NSString *MGResolvedSettingsTitleForContext(MGActionButtonContext *context) {
     if (context.settingsTitle.length > 0)
         return context.settingsTitle;
-    return SPKActionButtonTopicTitleForSource(context.source);
+    return MGActionButtonTopicTitleForSource(context.source);
 }
 
-static BOOL SPKStoryMediaHasMentions(id media) {
-    NSArray *mentions = SPKArrayFromCollection(SPKObjectForSelector(media, @"reelMentions") ?: SPKKVCObject(media, @"reelMentions"));
+static BOOL MGStoryMediaHasMentions(id media) {
+    NSArray *mentions = MGArrayFromCollection(MGObjectForSelector(media, @"reelMentions") ?: MGKVCObject(media, @"reelMentions"));
     return mentions.count > 0;
 }
 
-NSString *SPKActionButtonOpenMenuIconName(void) {
-    NSString *name = [SPKUtils getStringPref:@"general_action_btn_default_menu_icon"];
+NSString *MGActionButtonOpenMenuIconName(void) {
+    NSString *name = [MGUtils getStringPref:@"general_action_btn_default_menu_icon"];
     return name.length > 0 ? name : @"action";
 }
 
-static UIImage *SPKIconForActionIdentifier(NSString *identifier, SPKActionButtonSource source, CGFloat size, SPKActionButtonContext *context) {
-    if (SPKIsBulkChildActionIdentifier(identifier)) {
-        return SPKIconForActionIdentifier(SPKBaseActionIdentifierForBulkChild(identifier), source, size, context);
+static UIImage *MGIconForActionIdentifier(NSString *identifier, MGActionButtonSource source, CGFloat size, MGActionButtonContext *context) {
+    if (MGIsBulkChildActionIdentifier(identifier)) {
+        return MGIconForActionIdentifier(MGBaseActionIdentifierForBulkChild(identifier), source, size, context);
     }
 
-    NSString *iconName = [identifier isEqualToString:kSPKActionNone]
-                             ? SPKActionButtonOpenMenuIconName()
-                             : SPKActionDescriptorIconName(identifier);
+    NSString *iconName = [identifier isEqualToString:kMGActionNone]
+                             ? MGActionButtonOpenMenuIconName()
+                             : MGActionDescriptorIconName(identifier);
 
-    if (source == SPKActionButtonSourceReels) {
+    if (source == MGActionButtonSourceReels) {
         NSString *reelsIconName = [iconName stringByAppendingString:@"_reels"];
-        UIImage *reelsImage = [SPKAssetUtils resolvedImageNamed:reelsIconName
+        UIImage *reelsImage = [MGAssetUtils resolvedImageNamed:reelsIconName
                                              fallbackSystemName:nil
                                                       pointSize:size
                                                          weight:UIImageSymbolWeightUnspecified
-                                                         source:SPKResolvedImageSourceInstagramIcon
+                                                         source:MGResolvedImageSourceInstagramIcon
                                                   renderingMode:UIImageRenderingModeAlwaysTemplate];
         if (reelsImage) {
             return reelsImage;
         }
     }
 
-    if ([identifier isEqualToString:kSPKActionToggleStorySeenUserRule]) {
-        SPKStoryContext *storyCtx = SPKStoryContextForActionButtonContext(context);
-        BOOL applies = storyCtx ? SPKStoryManualSeenAppliesToContext(storyCtx) : YES;
-        return [SPKAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
+    if ([identifier isEqualToString:kMGActionToggleStorySeenUserRule]) {
+        MGStoryContext *storyCtx = MGStoryContextForActionButtonContext(context);
+        BOOL applies = storyCtx ? MGStoryManualSeenAppliesToContext(storyCtx) : YES;
+        return [MGAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleStoryAutoSaveUserRule]) {
-        SPKStoryContext *storyCtx = SPKStoryContextForActionButtonContext(context);
-        BOOL applies = storyCtx ? SPKStoryAutoSaveAppliesToCurrentUser(storyCtx) : NO;
-        return [SPKAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
+    if ([identifier isEqualToString:kMGActionToggleStoryAutoSaveUserRule]) {
+        MGStoryContext *storyCtx = MGStoryContextForActionButtonContext(context);
+        BOOL applies = storyCtx ? MGStoryAutoSaveAppliesToCurrentUser(storyCtx) : NO;
+        return [MGAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleDirectAutoSaveThreadRule]) {
-        SPKDirectThreadContext *threadCtx = SPKDirectThreadContextFromSource(context.controller);
-        BOOL applies = threadCtx ? SPKDirectAutoSaveAppliesToCurrentThread(threadCtx) : NO;
-        return [SPKAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
+    if ([identifier isEqualToString:kMGActionToggleDirectAutoSaveThreadRule]) {
+        MGDirectThreadContext *threadCtx = MGDirectThreadContextFromSource(context.controller);
+        BOOL applies = threadCtx ? MGDirectAutoSaveAppliesToCurrentThread(threadCtx) : NO;
+        return [MGAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsAutoSaveUserRule]) {
-        NSString *username = SPKInstantsAutoSaveUsernameForContext(context);
-        BOOL applies = username.length > 0 ? SPKInstantsAutoSaveAppliesToUsername(username) : NO;
-        return [SPKAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
+    if ([identifier isEqualToString:kMGActionToggleInstantsAutoSaveUserRule]) {
+        NSString *username = MGInstantsAutoSaveUsernameForContext(context);
+        BOOL applies = username.length > 0 ? MGInstantsAutoSaveAppliesToUsername(username) : NO;
+        return [MGAssetUtils instagramIconNamed:applies ? @"download_off" : @"download" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsManualSeenUserRule]) {
+    if ([identifier isEqualToString:kMGActionToggleInstantsManualSeenUserRule]) {
         // Same mapping as the profile seen toggles: held reads as eye_off.
-        NSString *username = SPKInstantsAutoSaveUsernameForContext(context);
-        BOOL held = username.length > 0 ? SPKInstantsManualSeenAppliesToUsername(username) : NO;
-        return [SPKAssetUtils instagramIconNamed:held ? @"eye_off" : @"eye" pointSize:size];
+        NSString *username = MGInstantsAutoSaveUsernameForContext(context);
+        BOOL held = username.length > 0 ? MGInstantsManualSeenAppliesToUsername(username) : NO;
+        return [MGAssetUtils instagramIconNamed:held ? @"eye_off" : @"eye" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileStorySeenUserRule]) {
-        id user = context ? SPKResolveMediaForContext(context) : nil;
-        NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileStorySeenUserRule]) {
+        id user = context ? MGResolveMediaForContext(context) : nil;
+        NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
         BOOL applies = YES;
         if (pk.length > 0) {
-            BOOL manualSeenEnabled = SPKStoryManualSeenEnabled();
-            BOOL listed = SPKStoryManualSeenListContainsUser(pk, manualSeenEnabled);
+            BOOL manualSeenEnabled = MGStoryManualSeenEnabled();
+            BOOL listed = MGStoryManualSeenListContainsUser(pk, manualSeenEnabled);
             applies = manualSeenEnabled ? !listed : listed;
         }
-        return [SPKAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
+        return [MGAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileMessagesSeenUserRule]) {
-        id user = context ? SPKResolveMediaForContext(context) : nil;
-        NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileMessagesSeenUserRule]) {
+        id user = context ? MGResolveMediaForContext(context) : nil;
+        NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
         BOOL applies = YES;
         if (pk.length > 0) {
-            BOOL manualSeenEnabled = [SPKUtils getBoolPref:@"msgs_manual_seen"];
-            NSDictionary *existingEntry = SPKDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
+            BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
+            NSDictionary *existingEntry = MGDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
             applies = manualSeenEnabled ? !(existingEntry != nil) : (existingEntry != nil);
         }
-        return [SPKAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
+        return [MGAssetUtils instagramIconNamed:applies ? @"eye_off" : @"eye" pointSize:size];
     }
 
-    return [SPKAssetUtils instagramIconNamed:iconName pointSize:size];
+    return [MGAssetUtils instagramIconNamed:iconName pointSize:size];
 }
 
-static SPKFullScreenPlaybackSource SPKPlaybackSourceForActionSource(SPKActionButtonSource source) {
+static MGFullScreenPlaybackSource MGPlaybackSourceForActionSource(MGActionButtonSource source) {
     switch (source) {
-    case SPKActionButtonSourceFeed:
-        return SPKFullScreenPlaybackSourceFeed;
-    case SPKActionButtonSourceProfile:
-        return SPKFullScreenPlaybackSourceProfile;
-    case SPKActionButtonSourceReels:
-        return SPKFullScreenPlaybackSourceReels;
-    case SPKActionButtonSourceStories:
-        return SPKFullScreenPlaybackSourceStories;
-    case SPKActionButtonSourceDirect:
-        return SPKFullScreenPlaybackSourceDirect;
-    case SPKActionButtonSourceInstants:
-        return SPKFullScreenPlaybackSourceInstants;
+    case MGActionButtonSourceFeed:
+        return MGFullScreenPlaybackSourceFeed;
+    case MGActionButtonSourceProfile:
+        return MGFullScreenPlaybackSourceProfile;
+    case MGActionButtonSourceReels:
+        return MGFullScreenPlaybackSourceReels;
+    case MGActionButtonSourceStories:
+        return MGFullScreenPlaybackSourceStories;
+    case MGActionButtonSourceDirect:
+        return MGFullScreenPlaybackSourceDirect;
+    case MGActionButtonSourceInstants:
+        return MGFullScreenPlaybackSourceInstants;
     default:
-        return SPKFullScreenPlaybackSourceUnknown;
+        return MGFullScreenPlaybackSourceUnknown;
     }
 }
 
-static void SPKPausePlaybackForPreviewContext(SPKActionButtonContext *context) {
+static void MGPausePlaybackForPreviewContext(MGActionButtonContext *context) {
     if (!context)
         return;
 
     switch (context.source) {
-    case SPKActionButtonSourceStories:
-        SPKPauseStoryPlaybackFromOverlaySubview(context.view);
+    case MGActionButtonSourceStories:
+        MGPauseStoryPlaybackFromOverlaySubview(context.view);
         return;
-    case SPKActionButtonSourceDirect:
-        SPKPauseDirectPlaybackFromController(context.controller);
+    case MGActionButtonSourceDirect:
+        MGPauseDirectPlaybackFromController(context.controller);
         return;
-    case SPKActionButtonSourceFeed:
-    case SPKActionButtonSourceReels:
-    case SPKActionButtonSourceProfile:
+    case MGActionButtonSourceFeed:
+    case MGActionButtonSourceReels:
+    case MGActionButtonSourceProfile:
     default:
         return;
     }
 }
 
-static void SPKResumePlaybackForPreviewContext(SPKActionButtonContext *context) {
+static void MGResumePlaybackForPreviewContext(MGActionButtonContext *context) {
     if (!context)
         return;
 
     switch (context.source) {
-    case SPKActionButtonSourceStories:
-        SPKResumeStoryPlaybackFromOverlaySubview(context.view);
+    case MGActionButtonSourceStories:
+        MGResumeStoryPlaybackFromOverlaySubview(context.view);
         return;
-    case SPKActionButtonSourceDirect:
-        SPKResumeDirectPlaybackFromController(context.controller);
+    case MGActionButtonSourceDirect:
+        MGResumeDirectPlaybackFromController(context.controller);
         return;
-    case SPKActionButtonSourceFeed:
-    case SPKActionButtonSourceReels:
-    case SPKActionButtonSourceProfile:
+    case MGActionButtonSourceFeed:
+    case MGActionButtonSourceReels:
+    case MGActionButtonSourceProfile:
     default:
         return;
     }
 }
 
-static BOOL SPKActionIdentifierOpensPreview(NSString *identifier) {
-    return [identifier isEqualToString:kSPKActionExpand] ||
-           [identifier isEqualToString:kSPKActionViewThumbnail] ||
-           [identifier isEqualToString:kSPKActionStoryMentionsSheet];
+static BOOL MGActionIdentifierOpensPreview(NSString *identifier) {
+    return [identifier isEqualToString:kMGActionExpand] ||
+           [identifier isEqualToString:kMGActionViewThumbnail] ||
+           [identifier isEqualToString:kMGActionStoryMentionsSheet];
 }
 
-static SPKMediaPreviewPlaybackBlock SPKPausePlaybackBlockForContext(SPKActionButtonContext *context) {
+static MGMediaPreviewPlaybackBlock MGPausePlaybackBlockForContext(MGActionButtonContext *context) {
     if (!context)
         return nil;
     __weak UIView *sourceView = context.view;
     __weak UIViewController *sourceController = context.controller;
-    SPKActionButtonSource source = context.source;
+    MGActionButtonSource source = context.source;
     return [^{
-        SPKActionButtonContext *previewContext = [[SPKActionButtonContext alloc] init];
+        MGActionButtonContext *previewContext = [[MGActionButtonContext alloc] init];
         previewContext.source = source;
         previewContext.view = sourceView;
         previewContext.controller = sourceController;
-        SPKPausePlaybackForPreviewContext(previewContext);
+        MGPausePlaybackForPreviewContext(previewContext);
     } copy];
 }
 
-static SPKMediaPreviewPlaybackBlock SPKResumePlaybackBlockForContext(SPKActionButtonContext *context) {
+static MGMediaPreviewPlaybackBlock MGResumePlaybackBlockForContext(MGActionButtonContext *context) {
     if (!context)
         return nil;
     __weak UIView *sourceView = context.view;
     __weak UIViewController *sourceController = context.controller;
-    SPKActionButtonSource source = context.source;
+    MGActionButtonSource source = context.source;
     return [^{
-        SPKActionButtonContext *previewContext = [[SPKActionButtonContext alloc] init];
+        MGActionButtonContext *previewContext = [[MGActionButtonContext alloc] init];
         previewContext.source = source;
         previewContext.view = sourceView;
         previewContext.controller = sourceController;
-        SPKResumePlaybackForPreviewContext(previewContext);
+        MGResumePlaybackForPreviewContext(previewContext);
     } copy];
 }
 
 // Load at native size (0 = no downscale) and reinterpret to 22pt via
 // menuSizedIcon:. Requesting a sub-native size here would send the icon through
-// SPKAssetScaleImage's UIGraphicsImageRenderer pass, which iOS 16's UIMenu
+// MGAssetScaleImage's UIGraphicsImageRenderer pass, which iOS 16's UIMenu
 // renders blank for vector-backed (.svg) glyphs. `size` is kept for API compat.
-UIImage *SPKActionButtonMenuIconForIdentifier(NSString *identifier, CGFloat size) {
+UIImage *MGActionButtonMenuIconForIdentifier(NSString *identifier, CGFloat size) {
     (void)size;
-    UIImage *icon = SPKIconForActionIdentifier(identifier, SPKActionButtonSourceFeed, 0, nil);
-    return [SPKAssetUtils menuSizedIcon:icon];
+    UIImage *icon = MGIconForActionIdentifier(identifier, MGActionButtonSourceFeed, 0, nil);
+    return [MGAssetUtils menuSizedIcon:icon];
 }
 
-static UIImage *SPKActionButtonMenuIconForContext(NSString *identifier, SPKActionButtonContext *context, CGFloat size) {
+static UIImage *MGActionButtonMenuIconForContext(NSString *identifier, MGActionButtonContext *context, CGFloat size) {
     (void)size;
-    SPKActionButtonSource menuSource = (context.source == SPKActionButtonSourceReels)
-                                           ? SPKActionButtonSourceFeed
+    MGActionButtonSource menuSource = (context.source == MGActionButtonSourceReels)
+                                           ? MGActionButtonSourceFeed
                                            : context.source;
-    UIImage *icon = SPKIconForActionIdentifier(identifier, menuSource, 0, context);
-    return [SPKAssetUtils menuSizedIcon:icon];
+    UIImage *icon = MGIconForActionIdentifier(identifier, menuSource, 0, context);
+    return [MGAssetUtils menuSizedIcon:icon];
 }
 
-static NSInteger SPKClampedIndex(NSInteger index, NSInteger count) {
+static NSInteger MGClampedIndex(NSInteger index, NSInteger count) {
     if (count <= 0)
         return 0;
     if (index < 0)
@@ -1301,25 +1301,25 @@ static NSInteger SPKClampedIndex(NSInteger index, NSInteger count) {
     return index;
 }
 
-static NSURL *SPKURLFromURLCollectionValue(id collection) {
+static NSURL *MGURLFromURLCollectionValue(id collection) {
     if (!collection)
         return nil;
 
-    NSArray *items = SPKArrayFromCollection(collection);
+    NSArray *items = MGArrayFromCollection(collection);
     if (!items)
-        return SPKURLFromValue(collection);
+        return MGURLFromValue(collection);
 
     for (id item in items) {
         NSURL *url = nil;
         if ([item isKindOfClass:[NSDictionary class]]) {
             NSDictionary *dict = (NSDictionary *)item;
-            url = SPKURLFromValue(dict[@"url"] ?: dict[@"urlString"]);
+            url = MGURLFromValue(dict[@"url"] ?: dict[@"urlString"]);
         } else {
-            url = SPKURLFromValue(SPKObjectForSelector(item, @"url"));
+            url = MGURLFromValue(MGObjectForSelector(item, @"url"));
             if (!url)
-                url = SPKURLFromValue(SPKObjectForSelector(item, @"urlString"));
+                url = MGURLFromValue(MGObjectForSelector(item, @"urlString"));
             if (!url)
-                url = SPKURLFromValue(item);
+                url = MGURLFromValue(item);
         }
         if (url)
             return url;
@@ -1328,7 +1328,7 @@ static NSURL *SPKURLFromURLCollectionValue(id collection) {
     return nil;
 }
 
-static NSURL *SPKURLFromAssetLikeObject(id object, BOOL videoHint) {
+static NSURL *MGURLFromAssetLikeObject(id object, BOOL videoHint) {
     if (!object)
         return nil;
 
@@ -1337,23 +1337,23 @@ static NSURL *SPKURLFromAssetLikeObject(id object, BOOL videoHint) {
                                                 : @[ @"imageURL", @"imageUrl", @"displayURL", @"thumbnailURL", @"url", @"urlString" ];
 
     for (NSString *selectorName in primarySelectors) {
-        NSURL *url = SPKURLFromValue(SPKObjectForSelector(object, selectorName));
+        NSURL *url = MGURLFromValue(MGObjectForSelector(object, selectorName));
         if (!url)
-            url = SPKURLFromValue(SPKKVCObject(object, selectorName));
+            url = MGURLFromValue(MGKVCObject(object, selectorName));
         if (url)
             return url;
     }
 
     if (videoHint) {
         for (NSString *selectorName in @[ @"allVideoURLs", @"sortedVideoURLsBySize", @"videoURLs", @"videoUrls" ]) {
-            NSURL *url = SPKURLFromURLCollectionValue(SPKObjectForSelector(object, selectorName));
+            NSURL *url = MGURLFromURLCollectionValue(MGObjectForSelector(object, selectorName));
             if (!url)
-                url = SPKURLFromURLCollectionValue(SPKKVCObject(object, selectorName));
+                url = MGURLFromURLCollectionValue(MGKVCObject(object, selectorName));
             if (url)
                 return url;
         }
     } else {
-        SEL imageURLForWidth = NSSelectorFromString(SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_IMAGEURLFORWIDTH_TEXT"));
+        SEL imageURLForWidth = NSSelectorFromString(MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_IMAGEURLFORWIDTH_TEXT"));
         if ([object respondsToSelector:imageURLForWidth]) {
             NSURL *url = ((id (*)(id, SEL, CGFloat))objc_msgSend)(object, imageURLForWidth, 100000.0);
             if ([url isKindOfClass:[NSURL class]])
@@ -1364,7 +1364,7 @@ static NSURL *SPKURLFromAssetLikeObject(id object, BOOL videoHint) {
     return nil;
 }
 
-static id SPKFieldCacheValue(id obj, NSString *key) {
+static id MGFieldCacheValue(id obj, NSString *key) {
     if (!obj || key.length == 0)
         return nil;
 
@@ -1396,29 +1396,29 @@ static id SPKFieldCacheValue(id obj, NSString *key) {
     return value;
 }
 
-static id SPKUnderlyingMediaObjectForAction(id object) {
+static id MGUnderlyingMediaObjectForAction(id object) {
     if (!object)
         return nil;
 
-    if ([SPKUtils getPhotoUrlForMedia:object] || [SPKUtils getVideoUrlForMedia:object]) {
+    if ([MGUtils getPhotoUrlForMedia:object] || [MGUtils getVideoUrlForMedia:object]) {
         return object;
     }
 
     for (NSString *selectorName in @[ @"photo", @"rawPhoto", @"video", @"rawVideo" ]) {
-        id nestedAsset = SPKObjectForSelector(object, selectorName);
+        id nestedAsset = MGObjectForSelector(object, selectorName);
         if (!nestedAsset)
-            nestedAsset = SPKKVCObject(object, selectorName);
+            nestedAsset = MGKVCObject(object, selectorName);
         if (nestedAsset && nestedAsset != object) {
             return object;
         }
     }
 
     for (NSString *selectorName in @[ @"media", @"item", @"storyItem", @"visualMessage", @"explorePostInFeed", @"rootItem", @"clipsItem", @"clipsMedia", @"post" ]) {
-        id nested = SPKObjectForSelector(object, selectorName);
+        id nested = MGObjectForSelector(object, selectorName);
         if (!nested)
-            nested = SPKKVCObject(object, selectorName);
+            nested = MGKVCObject(object, selectorName);
         if (nested && nested != object) {
-            id resolved = SPKUnderlyingMediaObjectForAction(nested);
+            id resolved = MGUnderlyingMediaObjectForAction(nested);
             if (resolved)
                 return resolved;
         }
@@ -1427,7 +1427,7 @@ static id SPKUnderlyingMediaObjectForAction(id object) {
     return object;
 }
 
-static NSURL *SPKBestCandidatePhotoURLFromCandidates(id candidates) {
+static NSURL *MGBestCandidatePhotoURLFromCandidates(id candidates) {
     if (![candidates isKindOfClass:[NSArray class]] || [(NSArray *)candidates count] == 0) {
         return nil;
     }
@@ -1448,13 +1448,13 @@ static NSURL *SPKBestCandidatePhotoURLFromCandidates(id candidates) {
     return urlString.length > 0 ? [NSURL URLWithString:urlString] : nil;
 }
 
-static NSString *SPKMediaPKForMediaObject(id mediaObject) {
+static NSString *MGMediaPKForMediaObject(id mediaObject) {
     if (!mediaObject)
         return nil;
     for (NSString *selectorName in @[ @"pk", @"mediaID", @"id", @"mediaId", @"mediaIdentifier" ]) {
-        id value = SPKObjectForSelector(mediaObject, selectorName);
+        id value = MGObjectForSelector(mediaObject, selectorName);
         if (!value)
-            value = SPKKVCObject(mediaObject, selectorName);
+            value = MGKVCObject(mediaObject, selectorName);
         if ([value isKindOfClass:[NSString class]] && [value length] > 0) {
             return value;
         }
@@ -1467,26 +1467,26 @@ static NSString *SPKMediaPKForMediaObject(id mediaObject) {
     return nil;
 }
 
-static NSURL *SPKHDPhotoURLForMediaObject(id mediaObject) {
-    NSString *mediaPK = SPKMediaPKForMediaObject(mediaObject);
+static NSURL *MGHDPhotoURLForMediaObject(id mediaObject) {
+    NSString *mediaPK = MGMediaPKForMediaObject(mediaObject);
     if (mediaPK.length > 0) {
-        NSArray *webCandidates = [SPKMediaQualityManager webPhotoCandidatesForPK:mediaPK];
-        NSURL *webCacheURL = SPKBestCandidatePhotoURLFromCandidates(webCandidates);
+        NSArray *webCandidates = [MGMediaQualityManager webPhotoCandidatesForPK:mediaPK];
+        NSURL *webCacheURL = MGBestCandidatePhotoURLFromCandidates(webCandidates);
         if (webCacheURL)
             return webCacheURL;
     }
 
-    id imageVersions = SPKFieldCacheValue(mediaObject, @"image_versions2");
+    id imageVersions = MGFieldCacheValue(mediaObject, @"image_versions2");
     id candidates = [imageVersions isKindOfClass:[NSDictionary class]] ? ((NSDictionary *)imageVersions)[@"candidates"] : nil;
     if (!candidates) {
-        candidates = SPKFieldCacheValue(mediaObject, @"candidates");
+        candidates = MGFieldCacheValue(mediaObject, @"candidates");
     }
 
-    NSURL *fieldCacheURL = SPKBestCandidatePhotoURLFromCandidates(candidates);
+    NSURL *fieldCacheURL = MGBestCandidatePhotoURLFromCandidates(candidates);
     if (fieldCacheURL)
         return fieldCacheURL;
 
-    id photoObject = SPKObjectForSelector(mediaObject, @"photo");
+    id photoObject = MGObjectForSelector(mediaObject, @"photo");
     if (!photoObject)
         return nil;
 
@@ -1517,7 +1517,7 @@ static NSURL *SPKHDPhotoURLForMediaObject(id mediaObject) {
             width = [((NSDictionary *)item)[@"width"] integerValue];
         } else {
             if ([item respondsToSelector:@selector(url)]) {
-                url = SPKURLFromValue([item valueForKey:@"url"]);
+                url = MGURLFromValue([item valueForKey:@"url"]);
             }
             if ([item respondsToSelector:@selector(width)]) {
                 width = [[item valueForKey:@"width"] integerValue];
@@ -1532,73 +1532,73 @@ static NSURL *SPKHDPhotoURLForMediaObject(id mediaObject) {
     return bestURL;
 }
 
-static NSURL *SPKFieldCachePhotoURLForMediaObject(id mediaObject) {
-    id imageVersions = SPKFieldCacheValue(mediaObject, @"image_versions2");
+static NSURL *MGFieldCachePhotoURLForMediaObject(id mediaObject) {
+    id imageVersions = MGFieldCacheValue(mediaObject, @"image_versions2");
     id candidates = [imageVersions isKindOfClass:[NSDictionary class]] ? ((NSDictionary *)imageVersions)[@"candidates"] : nil;
     if (!candidates) {
-        candidates = SPKFieldCacheValue(mediaObject, @"candidates");
+        candidates = MGFieldCacheValue(mediaObject, @"candidates");
     }
-    return SPKBestCandidatePhotoURLFromCandidates(candidates);
+    return MGBestCandidatePhotoURLFromCandidates(candidates);
 }
 
-static NSURL *SPKBestDownloadURLForMediaObject(id mediaObject) {
+static NSURL *MGBestDownloadURLForMediaObject(id mediaObject) {
     if (!mediaObject)
         return nil;
 
-    mediaObject = SPKUnderlyingMediaObjectForAction(mediaObject);
+    mediaObject = MGUnderlyingMediaObjectForAction(mediaObject);
 
-    NSURL *videoURL = [SPKUtils getVideoUrlForMedia:mediaObject];
+    NSURL *videoURL = [MGUtils getVideoUrlForMedia:mediaObject];
     if (videoURL)
         return videoURL;
 
-    NSURL *hdPhotoURL = SPKHDPhotoURLForMediaObject(mediaObject);
+    NSURL *hdPhotoURL = MGHDPhotoURLForMediaObject(mediaObject);
     if (hdPhotoURL)
         return hdPhotoURL;
 
-    NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:mediaObject];
+    NSURL *photoURL = [MGUtils getPhotoUrlForMedia:mediaObject];
     if (photoURL)
         return photoURL;
 
-    return SPKFieldCachePhotoURLForMediaObject(mediaObject);
+    return MGFieldCachePhotoURLForMediaObject(mediaObject);
 }
 
-static NSURL *SPKCoverURLForMediaObject(id mediaObject) {
+static NSURL *MGCoverURLForMediaObject(id mediaObject) {
     if (!mediaObject)
         return nil;
 
-    mediaObject = SPKUnderlyingMediaObjectForAction(mediaObject);
+    mediaObject = MGUnderlyingMediaObjectForAction(mediaObject);
 
-    NSURL *hdPhotoURL = SPKHDPhotoURLForMediaObject(mediaObject);
+    NSURL *hdPhotoURL = MGHDPhotoURLForMediaObject(mediaObject);
     if (hdPhotoURL)
         return hdPhotoURL;
 
-    NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:mediaObject];
+    NSURL *photoURL = [MGUtils getPhotoUrlForMedia:mediaObject];
     if (photoURL)
         return photoURL;
 
-    return SPKFieldCachePhotoURLForMediaObject(mediaObject);
+    return MGFieldCachePhotoURLForMediaObject(mediaObject);
 }
 
-static SPKResolvedMediaEntry *SPKEntryFromMediaObject(id mediaObject) {
+static MGResolvedMediaEntry *MGEntryFromMediaObject(id mediaObject) {
     if (!mediaObject)
         return nil;
 
-    NSURL *instantsURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"sparkleMediaURL") ?: SPKKVCObject(mediaObject, @"sparkleMediaURL"));
-    NSURL *instantsPhotoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"sparklePhotoURL") ?: SPKKVCObject(mediaObject, @"sparklePhotoURL"));
-    NSURL *instantsVideoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"sparkleVideoURL") ?: SPKKVCObject(mediaObject, @"sparkleVideoURL"));
-    NSNumber *instantsIsVideoNumber = [SPKUtils numericValueForObj:mediaObject selectorName:@"sparkleIsVideo"];
+    NSURL *instantsURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"martygramMediaURL") ?: MGKVCObject(mediaObject, @"martygramMediaURL"));
+    NSURL *instantsPhotoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"martygramPhotoURL") ?: MGKVCObject(mediaObject, @"martygramPhotoURL"));
+    NSURL *instantsVideoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"martygramVideoURL") ?: MGKVCObject(mediaObject, @"martygramVideoURL"));
+    NSNumber *instantsIsVideoNumber = [MGUtils numericValueForObj:mediaObject selectorName:@"martygramIsVideo"];
     BOOL instantsHasHint = instantsURL || instantsPhotoURL || instantsVideoURL || instantsIsVideoNumber != nil;
     if (instantsHasHint) {
-        SPKResolvedMediaEntry *entry = [[SPKResolvedMediaEntry alloc] init];
+        MGResolvedMediaEntry *entry = [[MGResolvedMediaEntry alloc] init];
         entry.mediaObject = mediaObject;
         entry.metadataObject = mediaObject;
-        entry.sourceUsername = SPKExplicitSourceUsernameFromObject(mediaObject);
-        entry.sourceMediaPK = SPKStringFromValue(SPKObjectForSelector(mediaObject, @"sourceMediaPK") ?: SPKKVCObject(mediaObject, @"sourceMediaPK"));
-        entry.sourceMediaURLString = SPKStringFromValue(SPKObjectForSelector(mediaObject, @"sourceMediaURLString") ?: SPKKVCObject(mediaObject, @"sourceMediaURLString"));
-        entry.importPostedDate = SPKDateFromActionValue(SPKObjectForSelector(mediaObject, @"importPostedDate") ?: SPKKVCObject(mediaObject, @"importPostedDate") ?
-                                                                                                              : SPKObjectForSelector(mediaObject, @"takenAt")    ?
-                                                                                                                                                                 : SPKKVCObject(mediaObject, @"takenAt"));
-        BOOL isVideo = instantsIsVideoNumber ? instantsIsVideoNumber.boolValue : SPKIsVideoExtension((instantsVideoURL ?: instantsURL).pathExtension);
+        entry.sourceUsername = MGExplicitSourceUsernameFromObject(mediaObject);
+        entry.sourceMediaPK = MGStringFromValue(MGObjectForSelector(mediaObject, @"sourceMediaPK") ?: MGKVCObject(mediaObject, @"sourceMediaPK"));
+        entry.sourceMediaURLString = MGStringFromValue(MGObjectForSelector(mediaObject, @"sourceMediaURLString") ?: MGKVCObject(mediaObject, @"sourceMediaURLString"));
+        entry.importPostedDate = MGDateFromActionValue(MGObjectForSelector(mediaObject, @"importPostedDate") ?: MGKVCObject(mediaObject, @"importPostedDate") ?
+                                                                                                              : MGObjectForSelector(mediaObject, @"takenAt")    ?
+                                                                                                                                                                 : MGKVCObject(mediaObject, @"takenAt"));
+        BOOL isVideo = instantsIsVideoNumber ? instantsIsVideoNumber.boolValue : MGIsVideoExtension((instantsVideoURL ?: instantsURL).pathExtension);
         if (isVideo) {
             entry.videoURL = instantsVideoURL ?: instantsURL;
             entry.photoURL = instantsPhotoURL;
@@ -1611,12 +1611,12 @@ static SPKResolvedMediaEntry *SPKEntryFromMediaObject(id mediaObject) {
         return (entry.photoURL || entry.videoURL) ? entry : nil;
     }
 
-    NSURL *directURL = SPKURLFromValue(mediaObject);
+    NSURL *directURL = MGURLFromValue(mediaObject);
     if (directURL) {
-        SPKResolvedMediaEntry *entry = [[SPKResolvedMediaEntry alloc] init];
+        MGResolvedMediaEntry *entry = [[MGResolvedMediaEntry alloc] init];
         entry.mediaObject = mediaObject;
         entry.metadataObject = mediaObject;
-        if (SPKIsVideoExtension(directURL.pathExtension)) {
+        if (MGIsVideoExtension(directURL.pathExtension)) {
             entry.videoURL = directURL;
         } else {
             entry.photoURL = directURL;
@@ -1624,64 +1624,64 @@ static SPKResolvedMediaEntry *SPKEntryFromMediaObject(id mediaObject) {
         return entry;
     }
 
-    mediaObject = SPKUnderlyingMediaObjectForAction(mediaObject);
+    mediaObject = MGUnderlyingMediaObjectForAction(mediaObject);
 
-    SPKResolvedMediaEntry *entry = [[SPKResolvedMediaEntry alloc] init];
+    MGResolvedMediaEntry *entry = [[MGResolvedMediaEntry alloc] init];
     entry.mediaObject = mediaObject;
     entry.metadataObject = mediaObject;
 
     if (!entry.photoURL) {
-        entry.photoURL = [SPKUtils getPhotoUrlForMedia:mediaObject];
+        entry.photoURL = [MGUtils getPhotoUrlForMedia:mediaObject];
     }
     if (!entry.videoURL) {
-        entry.videoURL = [SPKUtils getVideoUrlForMedia:mediaObject];
+        entry.videoURL = [MGUtils getVideoUrlForMedia:mediaObject];
     }
 
-    id photoObject = SPKObjectForSelector(mediaObject, @"photo");
+    id photoObject = MGObjectForSelector(mediaObject, @"photo");
     if (!photoObject)
-        photoObject = SPKObjectForSelector(mediaObject, @"rawPhoto");
+        photoObject = MGObjectForSelector(mediaObject, @"rawPhoto");
     if (photoObject) {
-        entry.photoURL = [SPKUtils getPhotoUrl:photoObject];
+        entry.photoURL = [MGUtils getPhotoUrl:photoObject];
         if (!entry.photoURL) {
-            entry.photoURL = SPKURLFromAssetLikeObject(photoObject, NO);
+            entry.photoURL = MGURLFromAssetLikeObject(photoObject, NO);
         }
     }
 
     if (!entry.photoURL)
-        entry.photoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"imageURL"));
+        entry.photoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"imageURL"));
     if (!entry.photoURL)
-        entry.photoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"imageUrl"));
+        entry.photoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"imageUrl"));
     if (!entry.photoURL) {
-        id imageSpecifier = SPKObjectForSelector(mediaObject, @"imageSpecifier");
-        entry.photoURL = SPKURLFromValue(SPKObjectForSelector(imageSpecifier, @"url"));
+        id imageSpecifier = MGObjectForSelector(mediaObject, @"imageSpecifier");
+        entry.photoURL = MGURLFromValue(MGObjectForSelector(imageSpecifier, @"url"));
     }
     if (!entry.photoURL)
-        entry.photoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"displayURL"));
+        entry.photoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"displayURL"));
     if (!entry.photoURL)
-        entry.photoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"thumbnailURL"));
+        entry.photoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"thumbnailURL"));
     if (!entry.photoURL)
-        entry.photoURL = [SPKUtils getBestProfilePictureURLForUser:mediaObject];
+        entry.photoURL = [MGUtils getBestProfilePictureURLForUser:mediaObject];
 
-    id videoObject = SPKObjectForSelector(mediaObject, @"video");
+    id videoObject = MGObjectForSelector(mediaObject, @"video");
     if (!videoObject)
-        videoObject = SPKObjectForSelector(mediaObject, @"rawVideo");
+        videoObject = MGObjectForSelector(mediaObject, @"rawVideo");
     if (videoObject) {
-        entry.videoURL = [SPKUtils getVideoUrl:videoObject];
+        entry.videoURL = [MGUtils getVideoUrl:videoObject];
         if (!entry.videoURL) {
-            entry.videoURL = SPKURLFromAssetLikeObject(videoObject, YES);
+            entry.videoURL = MGURLFromAssetLikeObject(videoObject, YES);
         }
     }
 
     if (!entry.videoURL)
-        entry.videoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"videoURL"));
+        entry.videoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"videoURL"));
     if (!entry.videoURL)
-        entry.videoURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"videoUrl"));
+        entry.videoURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"videoUrl"));
 
-    NSURL *genericURL = SPKURLFromValue(SPKObjectForSelector(mediaObject, @"url"));
+    NSURL *genericURL = MGURLFromValue(MGObjectForSelector(mediaObject, @"url"));
     if (genericURL) {
-        if (!entry.videoURL && SPKIsVideoExtension(genericURL.pathExtension)) {
+        if (!entry.videoURL && MGIsVideoExtension(genericURL.pathExtension)) {
             entry.videoURL = genericURL;
-        } else if (!entry.photoURL && !SPKIsVideoExtension(genericURL.pathExtension)) {
+        } else if (!entry.photoURL && !MGIsVideoExtension(genericURL.pathExtension)) {
             entry.photoURL = genericURL;
         }
     }
@@ -1690,20 +1690,20 @@ static SPKResolvedMediaEntry *SPKEntryFromMediaObject(id mediaObject) {
         return nil;
     }
 
-    entry.sourceMediaPK = SPKMediaPKForMediaObject(mediaObject);
+    entry.sourceMediaPK = MGMediaPKForMediaObject(mediaObject);
 
     return entry;
 }
 
-NSArray *SPKActionButtonCarouselChildren(id media) {
+NSArray *MGActionButtonCarouselChildren(id media) {
     if (!media)
         return @[];
 
     for (NSString *selectorName in @[ @"items", @"carouselMedia", @"carouselChildren", @"children", @"carousel_media" ]) {
-        id value = SPKObjectForSelector(media, selectorName);
+        id value = MGObjectForSelector(media, selectorName);
         if (!value)
-            value = SPKKVCObject(media, selectorName);
-        NSArray *items = SPKArrayFromCollection(value);
+            value = MGKVCObject(media, selectorName);
+        NSArray *items = MGArrayFromCollection(value);
         if (items.count > 0)
             return items;
     }
@@ -1711,19 +1711,19 @@ NSArray *SPKActionButtonCarouselChildren(id media) {
     return @[];
 }
 
-static NSArray<SPKResolvedMediaEntry *> *SPKEntriesFromMedia(id media) {
+static NSArray<MGResolvedMediaEntry *> *MGEntriesFromMedia(id media) {
     if (!media)
         return @[];
 
-    NSMutableArray<SPKResolvedMediaEntry *> *entries = [NSMutableArray array];
+    NSMutableArray<MGResolvedMediaEntry *> *entries = [NSMutableArray array];
 
-    NSArray *directCollection = SPKArrayFromCollection(media);
+    NSArray *directCollection = MGArrayFromCollection(media);
     if (directCollection.count > 0) {
         for (id item in directCollection) {
-            SPKResolvedMediaEntry *entry = SPKEntryFromMediaObject(item);
+            MGResolvedMediaEntry *entry = MGEntryFromMediaObject(item);
             if (!entry) {
-                id nestedMedia = SPKObjectForSelector(item, @"media") ?: SPKKVCObject(item, @"media");
-                entry = SPKEntryFromMediaObject(nestedMedia);
+                id nestedMedia = MGObjectForSelector(item, @"media") ?: MGKVCObject(item, @"media");
+                entry = MGEntryFromMediaObject(nestedMedia);
                 if (entry && !entry.metadataObject) {
                     entry.metadataObject = nestedMedia ?: item;
                 }
@@ -1740,18 +1740,18 @@ static NSArray<SPKResolvedMediaEntry *> *SPKEntriesFromMedia(id media) {
             return entries;
     }
 
-    NSArray *items = SPKActionButtonCarouselChildren(media);
+    NSArray *items = MGActionButtonCarouselChildren(media);
 
     if (items.count > 0) {
         for (id item in items) {
-            id nestedMedia = SPKObjectForSelector(item, @"media") ?: SPKKVCObject(item, @"media");
-            SPKResolvedMediaEntry *entry = SPKEntryFromMediaObject(nestedMedia);
+            id nestedMedia = MGObjectForSelector(item, @"media") ?: MGKVCObject(item, @"media");
+            MGResolvedMediaEntry *entry = MGEntryFromMediaObject(nestedMedia);
             if (!entry)
-                entry = SPKEntryFromMediaObject(SPKObjectForSelector(item, @"visualMessage") ?: SPKKVCObject(item, @"visualMessage"));
+                entry = MGEntryFromMediaObject(MGObjectForSelector(item, @"visualMessage") ?: MGKVCObject(item, @"visualMessage"));
             if (!entry)
-                entry = SPKEntryFromMediaObject(SPKObjectForSelector(item, @"item") ?: SPKKVCObject(item, @"item"));
+                entry = MGEntryFromMediaObject(MGObjectForSelector(item, @"item") ?: MGKVCObject(item, @"item"));
             if (!entry)
-                entry = SPKEntryFromMediaObject(item);
+                entry = MGEntryFromMediaObject(item);
             if (entry) {
                 if (!entry.mediaObject) {
                     entry.mediaObject = item;
@@ -1763,16 +1763,16 @@ static NSArray<SPKResolvedMediaEntry *> *SPKEntriesFromMedia(id media) {
             }
         }
     } else {
-        SPKResolvedMediaEntry *directEntry = SPKEntryFromMediaObject(media);
+        MGResolvedMediaEntry *directEntry = MGEntryFromMediaObject(media);
         if (directEntry)
             return @[ directEntry ];
 
-        id nested = SPKObjectForSelector(media, @"media");
+        id nested = MGObjectForSelector(media, @"media");
         if (!nested)
-            nested = SPKKVCObject(media, @"media");
-        SPKResolvedMediaEntry *singleEntry = SPKEntryFromMediaObject(nested);
+            nested = MGKVCObject(media, @"media");
+        MGResolvedMediaEntry *singleEntry = MGEntryFromMediaObject(nested);
         if (!singleEntry) {
-            singleEntry = SPKEntryFromMediaObject(media);
+            singleEntry = MGEntryFromMediaObject(media);
         }
         if (singleEntry)
             [entries addObject:singleEntry];
@@ -1781,22 +1781,22 @@ static NSArray<SPKResolvedMediaEntry *> *SPKEntriesFromMedia(id media) {
     return entries;
 }
 
-extern "C" BOOL SPKResolveGalleryDownloadForMedia(id media,
-                                                  SPKActionButtonSource source,
+extern "C" BOOL MGResolveGalleryDownloadForMedia(id media,
+                                                  MGActionButtonSource source,
                                                   NSString *fallbackUsername,
                                                   NSURL *__autoreleasing *outPhotoURL,
                                                   NSURL *__autoreleasing *outVideoURL,
-                                                  SPKGallerySaveMetadata *__autoreleasing *outMetadata) {
+                                                  MGGallerySaveMetadata *__autoreleasing *outMetadata) {
     if (!media)
         return NO;
 
-    SPKResolvedMediaEntry *entry = SPKEntriesFromMedia(media).firstObject;
+    MGResolvedMediaEntry *entry = MGEntriesFromMedia(media).firstObject;
     if (!entry.videoURL && !entry.photoURL)
         return NO;
 
-    NSString *username = SPKUsernameForEntry(entry, fallbackUsername);
-    SPKGallerySaveMetadata *meta = SPKGalleryMetadata(source, username, entry.metadataObject ?: entry.mediaObject ?: media);
-    SPKApplyEntryMetadata(meta, entry);
+    NSString *username = MGUsernameForEntry(entry, fallbackUsername);
+    MGGallerySaveMetadata *meta = MGGalleryMetadata(source, username, entry.metadataObject ?: entry.mediaObject ?: media);
+    MGApplyEntryMetadata(meta, entry);
 
     if (outPhotoURL)
         *outPhotoURL = entry.photoURL;
@@ -1807,11 +1807,11 @@ extern "C" BOOL SPKResolveGalleryDownloadForMedia(id media,
     return YES;
 }
 
-static NSArray<SPKMediaItem *> *SPKPlayerItemsFromEntries(NSArray<SPKResolvedMediaEntry *> *entries, SPKActionButtonSource source, NSString *username, id media) {
-    NSMutableArray<SPKMediaItem *> *items = [NSMutableArray array];
+static NSArray<MGMediaItem *> *MGPlayerItemsFromEntries(NSArray<MGResolvedMediaEntry *> *entries, MGActionButtonSource source, NSString *username, id media) {
+    NSMutableArray<MGMediaItem *> *items = [NSMutableArray array];
 
     NSInteger index = 0;
-    for (SPKResolvedMediaEntry *entry in entries) {
+    for (MGResolvedMediaEntry *entry in entries) {
         NSURL *url = entry.videoURL ?: entry.photoURL;
         if (!url) {
             index++;
@@ -1819,17 +1819,17 @@ static NSArray<SPKMediaItem *> *SPKPlayerItemsFromEntries(NSArray<SPKResolvedMed
         }
         id metadataObject = entry.metadataObject ?: entry.mediaObject ?
                                                                       : media;
-        NSString *itemUsername = source == SPKActionButtonSourceInstants ? SPKUsernameForEntry(entry, username) : username;
+        NSString *itemUsername = source == MGActionButtonSourceInstants ? MGUsernameForEntry(entry, username) : username;
 
-        SPKMediaItem *item = [SPKMediaItem itemWithFileURL:url];
-        item.mediaType = entry.videoURL ? SPKMediaItemTypeVideo : SPKMediaItemTypeImage;
-        item.gallerySaveSource = SPKGallerySourceForActionSource(source);
-        item.galleryMetadata = SPKGalleryMetadata(source, itemUsername, metadataObject);
-        SPKApplyEntryMetadata(item.galleryMetadata, entry);
-        if (metadataObject != media && source != SPKActionButtonSourceInstants) {
-            [SPKGalleryOriginController populateMetadata:item.galleryMetadata fromMedia:media];
+        MGMediaItem *item = [MGMediaItem itemWithFileURL:url];
+        item.mediaType = entry.videoURL ? MGMediaItemTypeVideo : MGMediaItemTypeImage;
+        item.gallerySaveSource = MGGallerySourceForActionSource(source);
+        item.galleryMetadata = MGGalleryMetadata(source, itemUsername, metadataObject);
+        MGApplyEntryMetadata(item.galleryMetadata, entry);
+        if (metadataObject != media && source != MGActionButtonSourceInstants) {
+            [MGGalleryOriginController populateMetadata:item.galleryMetadata fromMedia:media];
             if (entries.count > 1) {
-                item.galleryMetadata.sourceMediaURLString = [SPKUtils appendImgIndex:index toURLString:item.galleryMetadata.sourceMediaURLString];
+                item.galleryMetadata.sourceMediaURLString = [MGUtils appendImgIndex:index toURLString:item.galleryMetadata.sourceMediaURLString];
             }
         }
         item.sourceMediaObject = metadataObject;
@@ -1845,18 +1845,18 @@ static NSArray<SPKMediaItem *> *SPKPlayerItemsFromEntries(NSArray<SPKResolvedMed
     return items;
 }
 
-static UIView *SPKDirectMediaView(UIViewController *controller) {
+static UIView *MGDirectMediaView(UIViewController *controller) {
     if (!controller)
         return nil;
-    id viewerContainer = [SPKUtils getIvarForObj:controller name:"_viewerContainerView"];
+    id viewerContainer = [MGUtils getIvarForObj:controller name:"_viewerContainerView"];
     if (!viewerContainer)
-        viewerContainer = SPKKVCObject(controller, @"viewerContainerView");
-    id mediaView = SPKObjectForSelector(viewerContainer, @"mediaView");
+        viewerContainer = MGKVCObject(controller, @"viewerContainerView");
+    id mediaView = MGObjectForSelector(viewerContainer, @"mediaView");
     return [mediaView isKindOfClass:[UIView class]] ? (UIView *)mediaView : nil;
 }
 
-extern "C" void SPKPauseStoryPlaybackFromOverlaySubview(UIView *overlayView) {
-    UIViewController *ancestorController = SPKViewControllerForAncestorView(overlayView);
+extern "C" void MGPauseStoryPlaybackFromOverlaySubview(UIView *overlayView) {
+    UIViewController *ancestorController = MGViewControllerForAncestorView(overlayView);
     if (!ancestorController)
         return;
 
@@ -1869,8 +1869,8 @@ extern "C" void SPKPauseStoryPlaybackFromOverlaySubview(UIView *overlayView) {
     }
 }
 
-extern "C" void SPKResumeStoryPlaybackFromOverlaySubview(UIView *overlayView) {
-    UIViewController *ancestorController = SPKViewControllerForAncestorView(overlayView);
+extern "C" void MGResumeStoryPlaybackFromOverlaySubview(UIView *overlayView) {
+    UIViewController *ancestorController = MGViewControllerForAncestorView(overlayView);
     if (!ancestorController)
         return;
 
@@ -1885,60 +1885,60 @@ extern "C" void SPKResumeStoryPlaybackFromOverlaySubview(UIView *overlayView) {
     }
 }
 
-static void SPKPauseDirectPlaybackFromController(UIViewController *controller) {
-    UIView *mediaView = SPKDirectMediaView(controller);
+static void MGPauseDirectPlaybackFromController(UIViewController *controller) {
+    UIView *mediaView = MGDirectMediaView(controller);
     SEL pauseSelector = NSSelectorFromString(@"pauseWithReason:");
     if (mediaView && [mediaView respondsToSelector:pauseSelector]) {
         ((void (*)(id, SEL, NSInteger))objc_msgSend)(mediaView, pauseSelector, 0);
     }
 }
 
-static void SPKResumeDirectPlaybackFromController(UIViewController *controller) {
-    UIView *mediaView = SPKDirectMediaView(controller);
+static void MGResumeDirectPlaybackFromController(UIViewController *controller) {
+    UIView *mediaView = MGDirectMediaView(controller);
     SEL playSelector = NSSelectorFromString(@"play");
     if (mediaView && [mediaView respondsToSelector:playSelector]) {
         ((void (*)(id, SEL))objc_msgSend)(mediaView, playSelector);
     }
 }
 
-static UIImage *SPKButtonDefaultImage(NSString *identifier, SPKActionButtonSource source, SPKActionButtonContext *context) {
+static UIImage *MGButtonDefaultImage(NSString *identifier, MGActionButtonSource source, MGActionButtonContext *context) {
     CGFloat size = 24.0;
-    if (source == SPKActionButtonSourceReels) {
+    if (source == MGActionButtonSourceReels) {
         size = 44.0;
-    } else if ([identifier isEqualToString:kSPKActionDownloadShare] ||
-               [identifier isEqualToString:kSPKActionViewThumbnail] ||
-               [identifier isEqualToString:kSPKActionDownloadGallery]) {
+    } else if ([identifier isEqualToString:kMGActionDownloadShare] ||
+               [identifier isEqualToString:kMGActionViewThumbnail] ||
+               [identifier isEqualToString:kMGActionDownloadGallery]) {
         size = 23.0;
     }
 
     NSString *resolvedIdentifier = identifier;
-    if (source == SPKActionButtonSourceProfile && [identifier isEqualToString:kSPKActionProfileCopyInfo]) {
-        resolvedIdentifier = SPKProfileDefaultCopyInfoIdentifier();
+    if (source == MGActionButtonSourceProfile && [identifier isEqualToString:kMGActionProfileCopyInfo]) {
+        resolvedIdentifier = MGProfileDefaultCopyInfoIdentifier();
     }
 
-    return SPKIconForActionIdentifier(resolvedIdentifier, source, size, context);
+    return MGIconForActionIdentifier(resolvedIdentifier, source, size, context);
 }
 
-static CGSize SPKCustomButtonIconDisplaySize(NSString *identifier, SPKActionButtonSource source, UIImage *image, UIButton *button) {
+static CGSize MGCustomButtonIconDisplaySize(NSString *identifier, MGActionButtonSource source, UIImage *image, UIButton *button) {
     if (!image)
         return CGSizeZero;
 
     CGFloat width = image.size.width;
     CGFloat height = image.size.height;
 
-    if (source == SPKActionButtonSourceReels) {
-        if ([identifier isEqualToString:kSPKActionDownloadShare] ||
-            [identifier isEqualToString:kSPKActionDownloadAudioShare]) {
+    if (source == MGActionButtonSourceReels) {
+        if ([identifier isEqualToString:kMGActionDownloadShare] ||
+            [identifier isEqualToString:kMGActionDownloadAudioShare]) {
             width = height = 38.0;
-        } else if ([identifier isEqualToString:kSPKActionNone] ||
-                   [identifier isEqualToString:kSPKActionViewThumbnail] ||
-                   [identifier isEqualToString:kSPKActionDownloadGallery] ||
-                   [identifier isEqualToString:kSPKActionCopyMedia] ||
-                   [identifier isEqualToString:kSPKActionTrimSave] ||
-                   [identifier isEqualToString:kSPKActionDownloadAudio] ||
-                   [identifier isEqualToString:kSPKActionDownloadAudioGallery] ||
-                   [identifier isEqualToString:kSPKActionPlayAudio] ||
-                   [identifier isEqualToString:kSPKActionCopyCaption]) {
+        } else if ([identifier isEqualToString:kMGActionNone] ||
+                   [identifier isEqualToString:kMGActionViewThumbnail] ||
+                   [identifier isEqualToString:kMGActionDownloadGallery] ||
+                   [identifier isEqualToString:kMGActionCopyMedia] ||
+                   [identifier isEqualToString:kMGActionTrimSave] ||
+                   [identifier isEqualToString:kMGActionDownloadAudio] ||
+                   [identifier isEqualToString:kMGActionDownloadAudioGallery] ||
+                   [identifier isEqualToString:kMGActionPlayAudio] ||
+                   [identifier isEqualToString:kMGActionCopyCaption]) {
             // Actions without a dedicated 44pt _reels asset render at 28pt.
             width = height = 28.0;
         }
@@ -1950,8 +1950,8 @@ static CGSize SPKCustomButtonIconDisplaySize(NSString *identifier, SPKActionButt
     return CGSizeMake(MAX(1.0, MIN(maxWidth, width)), MAX(1.0, MIN(maxHeight, height)));
 }
 
-static UIImageView *SPKEnsureCustomIconImageView(UIButton *button) {
-    UIImageView *imageView = objc_getAssociatedObject(button, kSPKActionButtonIconImageViewAssocKey);
+static UIImageView *MGEnsureCustomIconImageView(UIButton *button) {
+    UIImageView *imageView = objc_getAssociatedObject(button, kMGActionButtonIconImageViewAssocKey);
     if ([imageView isKindOfClass:[UIImageView class]])
         return imageView;
 
@@ -1973,40 +1973,40 @@ static UIImageView *SPKEnsureCustomIconImageView(UIButton *button) {
     widthConstraint.active = YES;
     heightConstraint.active = YES;
 
-    objc_setAssociatedObject(button, kSPKActionButtonIconImageViewAssocKey, imageView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kSPKActionButtonIconWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kSPKActionButtonIconHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonIconImageViewAssocKey, imageView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonIconWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonIconHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return imageView;
 }
 
-static void SPKSetButtonVisualImage(UIButton *button, UIImage *image, SPKActionButtonSource source, NSString *identifier) {
+static void MGSetButtonVisualImage(UIButton *button, UIImage *image, MGActionButtonSource source, NSString *identifier) {
     UIImage *templatedImage = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-    if ([button isKindOfClass:[SPKChromeButton class]]) {
-        SPKChromeButton *chromeButton = (SPKChromeButton *)button;
-        if (source == SPKActionButtonSourceReels) {
+    if ([button isKindOfClass:[MGChromeButton class]]) {
+        MGChromeButton *chromeButton = (MGChromeButton *)button;
+        if (source == MGActionButtonSourceReels) {
             chromeButton.iconView.contentMode = UIViewContentModeScaleAspectFit;
-            CGSize displaySize = SPKCustomButtonIconDisplaySize(identifier, source, templatedImage, button);
-            NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(chromeButton, kSPKActionButtonIconWidthConstraintAssocKey);
-            NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(chromeButton, kSPKActionButtonIconHeightConstraintAssocKey);
+            CGSize displaySize = MGCustomButtonIconDisplaySize(identifier, source, templatedImage, button);
+            NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(chromeButton, kMGActionButtonIconWidthConstraintAssocKey);
+            NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(chromeButton, kMGActionButtonIconHeightConstraintAssocKey);
             if (!widthConstraint) {
                 widthConstraint = [chromeButton.iconView.widthAnchor constraintEqualToConstant:displaySize.width];
                 heightConstraint = [chromeButton.iconView.heightAnchor constraintEqualToConstant:displaySize.height];
                 widthConstraint.active = YES;
                 heightConstraint.active = YES;
-                objc_setAssociatedObject(chromeButton, kSPKActionButtonIconWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                objc_setAssociatedObject(chromeButton, kSPKActionButtonIconHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(chromeButton, kMGActionButtonIconWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(chromeButton, kMGActionButtonIconHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             } else {
                 widthConstraint.constant = displaySize.width;
                 heightConstraint.constant = displaySize.height;
             }
         } else {
-            NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(chromeButton, kSPKActionButtonIconWidthConstraintAssocKey);
-            NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(chromeButton, kSPKActionButtonIconHeightConstraintAssocKey);
+            NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(chromeButton, kMGActionButtonIconWidthConstraintAssocKey);
+            NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(chromeButton, kMGActionButtonIconHeightConstraintAssocKey);
             if (widthConstraint) {
                 widthConstraint.active = NO;
                 heightConstraint.active = NO;
-                objc_setAssociatedObject(chromeButton, kSPKActionButtonIconWidthConstraintAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                objc_setAssociatedObject(chromeButton, kSPKActionButtonIconHeightConstraintAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(chromeButton, kMGActionButtonIconWidthConstraintAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(chromeButton, kMGActionButtonIconHeightConstraintAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             }
             chromeButton.iconView.contentMode = UIViewContentModeCenter;
         }
@@ -2014,13 +2014,13 @@ static void SPKSetButtonVisualImage(UIButton *button, UIImage *image, SPKActionB
         // ReelsActionButton mirrors Instagram's live UFI tint, including HDR/EDR.
         // Preserve it when settings rebuild the default-action image; other
         // surfaces continue to receive their normal source tint here.
-        if (source != SPKActionButtonSourceReels)
-            chromeButton.iconTint = SPKActionButtonTintForSource(source);
+        if (source != MGActionButtonSourceReels)
+            chromeButton.iconTint = MGActionButtonTintForSource(source);
         [button setImage:nil forState:UIControlStateNormal];
         return;
     }
 
-    UIImageView *customIconView = objc_getAssociatedObject(button, kSPKActionButtonIconImageViewAssocKey);
+    UIImageView *customIconView = objc_getAssociatedObject(button, kMGActionButtonIconImageViewAssocKey);
     if ([customIconView isKindOfClass:[UIImageView class]]) {
         customIconView.hidden = YES;
         customIconView.image = nil;
@@ -2028,7 +2028,7 @@ static void SPKSetButtonVisualImage(UIButton *button, UIImage *image, SPKActionB
     [button setImage:templatedImage forState:UIControlStateNormal];
 }
 
-static id SPKResolveMediaForContext(SPKActionButtonContext *context) {
+static id MGResolveMediaForContext(MGActionButtonContext *context) {
     if (!context)
         return nil;
     if (context.mediaOverride)
@@ -2038,15 +2038,15 @@ static id SPKResolveMediaForContext(SPKActionButtonContext *context) {
     return nil;
 }
 
-static id SPKResolveBulkMediaForContext(SPKActionButtonContext *context) {
+static id MGResolveBulkMediaForContext(MGActionButtonContext *context) {
     if (!context)
         return nil;
     if (context.bulkMediaResolver)
         return context.bulkMediaResolver(context);
-    return SPKResolveMediaForContext(context);
+    return MGResolveMediaForContext(context);
 }
 
-static NSInteger SPKResolveCurrentIndexForContext(SPKActionButtonContext *context) {
+static NSInteger MGResolveCurrentIndexForContext(MGActionButtonContext *context) {
     if (!context)
         return 0;
     if (context.currentIndexOverride >= 0)
@@ -2056,14 +2056,14 @@ static NSInteger SPKResolveCurrentIndexForContext(SPKActionButtonContext *contex
     return 0;
 }
 
-static NSArray<SPKResolvedMediaEntry *> *SPKBulkEntriesForContext(SPKActionButtonContext *context) {
-    id bulkMedia = SPKResolveBulkMediaForContext(context);
-    return SPKEntriesFromMedia(bulkMedia);
+static NSArray<MGResolvedMediaEntry *> *MGBulkEntriesForContext(MGActionButtonContext *context) {
+    id bulkMedia = MGResolveBulkMediaForContext(context);
+    return MGEntriesFromMedia(bulkMedia);
 }
 
-static NSArray<SPKResolvedMediaEntry *> *SPKDownloadableEntries(NSArray<SPKResolvedMediaEntry *> *entries) {
-    NSMutableArray<SPKResolvedMediaEntry *> *filtered = [NSMutableArray array];
-    for (SPKResolvedMediaEntry *entry in entries) {
+static NSArray<MGResolvedMediaEntry *> *MGDownloadableEntries(NSArray<MGResolvedMediaEntry *> *entries) {
+    NSMutableArray<MGResolvedMediaEntry *> *filtered = [NSMutableArray array];
+    for (MGResolvedMediaEntry *entry in entries) {
         NSURL *url = entry.videoURL ?: entry.photoURL;
         if (url)
             [filtered addObject:entry];
@@ -2076,10 +2076,10 @@ static NSArray<SPKResolvedMediaEntry *> *SPKDownloadableEntries(NSArray<SPKResol
 // while the preview list is a URL-filtered (and for stories, user-filtered) copy of it, so
 // one item dropped for having no resolvable URL shifts everything after it and the viewer
 // opens on a neighbour. Match the entry itself instead, and keep the number as a fallback.
-static NSInteger SPKPreviewIndexForEntry(SPKResolvedMediaEntry *currentEntry,
-                                         NSArray<SPKResolvedMediaEntry *> *previewEntries,
+static NSInteger MGPreviewIndexForEntry(MGResolvedMediaEntry *currentEntry,
+                                         NSArray<MGResolvedMediaEntry *> *previewEntries,
                                          NSInteger fallbackIndex) {
-    NSInteger clampedFallback = SPKClampedIndex(fallbackIndex, (NSInteger)previewEntries.count);
+    NSInteger clampedFallback = MGClampedIndex(fallbackIndex, (NSInteger)previewEntries.count);
     if (!currentEntry || previewEntries.count == 0)
         return clampedFallback;
 
@@ -2093,7 +2093,7 @@ static NSInteger SPKPreviewIndexForEntry(SPKResolvedMediaEntry *currentEntry,
     NSString *currentURLString = (currentEntry.videoURL ?: currentEntry.photoURL).absoluteString;
     if (currentURLString.length > 0) {
         for (NSUInteger i = 0; i < previewEntries.count; i++) {
-            SPKResolvedMediaEntry *entry = previewEntries[i];
+            MGResolvedMediaEntry *entry = previewEntries[i];
             NSString *entryURLString = (entry.videoURL ?: entry.photoURL).absoluteString;
             if ([entryURLString isEqualToString:currentURLString])
                 return (NSInteger)i;
@@ -2107,7 +2107,7 @@ static NSInteger SPKPreviewIndexForEntry(SPKResolvedMediaEntry *currentEntry,
         NSInteger match = NSNotFound;
         NSUInteger matchCount = 0;
         for (NSUInteger i = 0; i < previewEntries.count; i++) {
-            SPKResolvedMediaEntry *entry = previewEntries[i];
+            MGResolvedMediaEntry *entry = previewEntries[i];
             if ((entry.metadataObject ?: entry.mediaObject) == currentMedia) {
                 match = (NSInteger)i;
                 matchCount++;
@@ -2120,30 +2120,30 @@ static NSInteger SPKPreviewIndexForEntry(SPKResolvedMediaEntry *currentEntry,
     return clampedFallback;
 }
 
-static UIViewController *SPKActionContextPresenter(SPKActionButtonContext *context) {
+static UIViewController *MGActionContextPresenter(MGActionButtonContext *context) {
     if (context.controller.view.window)
         return context.controller;
-    UIViewController *ancestor = SPKViewControllerForAncestorView(context.view);
+    UIViewController *ancestor = MGViewControllerForAncestorView(context.view);
     if (ancestor.view.window)
         return ancestor;
     return topMostController();
 }
 
-static UIView *SPKActionContextAnchorView(SPKActionButtonContext *context) {
+static UIView *MGActionContextAnchorView(MGActionButtonContext *context) {
     if ([context.view isKindOfClass:[UIView class]] && context.view.window)
         return context.view;
-    return SPKActionContextPresenter(context).view;
+    return MGActionContextPresenter(context).view;
 }
 
-static NSArray<SPKDownloadItemRequest *> *SPKBulkDownloadItemsFromEntries(NSArray<SPKResolvedMediaEntry *> *entries,
-                                                                          SPKActionButtonSource source,
+static NSArray<MGDownloadItemRequest *> *MGBulkDownloadItemsFromEntries(NSArray<MGResolvedMediaEntry *> *entries,
+                                                                          MGActionButtonSource source,
                                                                           NSString *username,
                                                                           id media,
                                                                           NSString *qualityOverride,
-                                                                          SPKDownloadDestination destination) {
-    NSMutableArray<SPKDownloadItemRequest *> *items = [NSMutableArray array];
+                                                                          MGDownloadDestination destination) {
+    NSMutableArray<MGDownloadItemRequest *> *items = [NSMutableArray array];
     NSInteger index = 0;
-    for (SPKResolvedMediaEntry *entry in entries) {
+    for (MGResolvedMediaEntry *entry in entries) {
         NSURL *url = entry.videoURL ?: entry.photoURL;
         if (!url) {
             index++;
@@ -2153,44 +2153,44 @@ static NSArray<SPKDownloadItemRequest *> *SPKBulkDownloadItemsFromEntries(NSArra
         id metadataObject = entry.metadataObject ?: entry.mediaObject ?
                                                                       : media;
 
-        if (!isVideo && (qualityOverride.length > 0 || ![[SPKUtils getStringPref:@"downloads_photo_quality"] isEqualToString:@"always_ask"])) {
-            NSURL *resolvedURL = [SPKMediaQualityManager resolvedURLForMediaObject:metadataObject photoURL:entry.photoURL videoURL:entry.videoURL qualityOverride:qualityOverride destination:destination];
+        if (!isVideo && (qualityOverride.length > 0 || ![[MGUtils getStringPref:@"downloads_photo_quality"] isEqualToString:@"always_ask"])) {
+            NSURL *resolvedURL = [MGMediaQualityManager resolvedURLForMediaObject:metadataObject photoURL:entry.photoURL videoURL:entry.videoURL qualityOverride:qualityOverride destination:destination];
             if (resolvedURL.absoluteString.length > 0) {
                 url = resolvedURL;
             }
         }
 
-        NSString *itemUsername = source == SPKActionButtonSourceInstants ? SPKUsernameForEntry(entry, username) : username;
-        SPKGallerySaveMetadata *meta = SPKGalleryMetadata(source, itemUsername, metadataObject);
-        SPKApplyEntryMetadata(meta, entry);
-        if (metadataObject != media && source != SPKActionButtonSourceInstants) {
-            [SPKGalleryOriginController populateMetadata:meta fromMedia:media];
+        NSString *itemUsername = source == MGActionButtonSourceInstants ? MGUsernameForEntry(entry, username) : username;
+        MGGallerySaveMetadata *meta = MGGalleryMetadata(source, itemUsername, metadataObject);
+        MGApplyEntryMetadata(meta, entry);
+        if (metadataObject != media && source != MGActionButtonSourceInstants) {
+            [MGGalleryOriginController populateMetadata:meta fromMedia:media];
             if (entries.count > 1) {
-                meta.sourceMediaURLString = [SPKUtils appendImgIndex:index toURLString:meta.sourceMediaURLString];
+                meta.sourceMediaURLString = [MGUtils appendImgIndex:index toURLString:meta.sourceMediaURLString];
             }
         }
-        NSString *extension = SPKExtensionForURL(url, isVideo);
-        SPKDownloadMediaKind kind = isVideo ? SPKDownloadMediaKindVideo : SPKDownloadMediaKindImage;
-        SPKDownloadItemRequest *item = url.isFileURL
-                                           ? [SPKDownloadItemRequest itemWithLocalPath:url.path mediaKind:kind]
-                                           : [SPKDownloadItemRequest itemWithRemoteURL:url mediaKind:kind];
+        NSString *extension = MGExtensionForURL(url, isVideo);
+        MGDownloadMediaKind kind = isVideo ? MGDownloadMediaKindVideo : MGDownloadMediaKindImage;
+        MGDownloadItemRequest *item = url.isFileURL
+                                           ? [MGDownloadItemRequest itemWithLocalPath:url.path mediaKind:kind]
+                                           : [MGDownloadItemRequest itemWithRemoteURL:url mediaKind:kind];
         item.preferredFileExtension = extension;
         item.metadata = meta;
         item.index = index;
-        item.linkString = SPKBestDownloadURLForMediaObject(metadataObject).absoluteString ?: url.absoluteString;
-        item.expectedFilenameStem = [[SPKDownloadHelpers preferredFilenameForURL:url mediaKind:kind metadata:meta] stringByDeletingPathExtension];
+        item.linkString = MGBestDownloadURLForMediaObject(metadataObject).absoluteString ?: url.absoluteString;
+        item.expectedFilenameStem = [[MGDownloadHelpers preferredFilenameForURL:url mediaKind:kind metadata:meta] stringByDeletingPathExtension];
         [items addObject:item];
         index++;
     }
     return items;
 }
 
-static NSArray<NSString *> *SPKBulkDownloadLinksFromEntries(NSArray<SPKResolvedMediaEntry *> *entries, id media, NSString *photoQualityOverride) {
+static NSArray<NSString *> *MGBulkDownloadLinksFromEntries(NSArray<MGResolvedMediaEntry *> *entries, id media, NSString *photoQualityOverride) {
     NSMutableOrderedSet<NSString *> *links = [NSMutableOrderedSet orderedSet];
-    for (SPKResolvedMediaEntry *entry in entries) {
+    for (MGResolvedMediaEntry *entry in entries) {
         id metadataObject = entry.metadataObject ?: entry.mediaObject ?
                                                                       : media;
-        NSURL *linkURL = [SPKMediaQualityManager downloadLinkURLForMediaObject:metadataObject
+        NSURL *linkURL = [MGMediaQualityManager downloadLinkURLForMediaObject:metadataObject
                                                                       photoURL:entry.photoURL
                                                                       videoURL:entry.videoURL
                                                           photoQualityOverride:photoQualityOverride];
@@ -2201,19 +2201,19 @@ static NSArray<NSString *> *SPKBulkDownloadLinksFromEntries(NSArray<SPKResolvedM
     return links.array;
 }
 
-NSArray<NSString *> *SPKConfiguredBulkActionIdentifiersForSource(SPKActionButtonSource source) {
+NSArray<NSString *> *MGConfiguredBulkActionIdentifiersForSource(MGActionButtonSource source) {
     NSMutableOrderedSet<NSString *> *ordered = [NSMutableOrderedSet orderedSet];
-    [ordered addObjectsFromArray:SPKActionButtonConfiguredBulkDownloadActionsForSource(source)];
-    [ordered addObjectsFromArray:SPKActionButtonConfiguredBulkCopyActionsForSource(source)];
+    [ordered addObjectsFromArray:MGActionButtonConfiguredBulkDownloadActionsForSource(source)];
+    [ordered addObjectsFromArray:MGActionButtonConfiguredBulkCopyActionsForSource(source)];
     return ordered.array;
 }
 
-static NSArray<UIMenuElement *> *SPKBulkActionMenuElementsForIdentifiers(NSArray<NSString *> *identifiers,
+static NSArray<UIMenuElement *> *MGBulkActionMenuElementsForIdentifiers(NSArray<NSString *> *identifiers,
                                                                          void (^selectionHandler)(NSString *identifier)) {
     NSMutableArray<UIMenuElement *> *elements = [NSMutableArray array];
     for (NSString *identifier in identifiers) {
-        UIImage *image = SPKActionButtonMenuIconForIdentifier(identifier, 22.0);
-        NSString *title = SPKActionButtonTitleForIdentifier(identifier);
+        UIImage *image = MGActionButtonMenuIconForIdentifier(identifier, 22.0);
+        NSString *title = MGActionButtonTitleForIdentifier(identifier);
         [elements addObject:[UIAction actionWithTitle:title
                                                 image:image
                                            identifier:nil
@@ -2224,7 +2224,7 @@ static NSArray<UIMenuElement *> *SPKBulkActionMenuElementsForIdentifiers(NSArray
     return elements;
 }
 
-static NSArray<NSString *> *SPKFilterBulkActionIdentifiers(NSArray<NSString *> *identifiers,
+static NSArray<NSString *> *MGFilterBulkActionIdentifiers(NSArray<NSString *> *identifiers,
                                                            BOOL (^predicate)(NSString *identifier)) {
     NSMutableArray<NSString *> *filtered = [NSMutableArray array];
     for (NSString *identifier in identifiers) {
@@ -2235,21 +2235,21 @@ static NSArray<NSString *> *SPKFilterBulkActionIdentifiers(NSArray<NSString *> *
     return filtered;
 }
 
-static UIMenu *SPKBulkActionMenuForContext(SPKActionButtonContext *context,
-                                           NSArray<SPKResolvedMediaEntry *> *entries,
+static UIMenu *MGBulkActionMenuForContext(MGActionButtonContext *context,
+                                           NSArray<MGResolvedMediaEntry *> *entries,
                                            NSString *username,
                                            id media,
                                            NSArray<NSString *> *configuredIdentifiers) {
-    NSArray<SPKResolvedMediaEntry *> *downloadableEntries = SPKDownloadableEntries(entries);
+    NSArray<MGResolvedMediaEntry *> *downloadableEntries = MGDownloadableEntries(entries);
     if (downloadableEntries.count < 2) {
         return nil;
     }
 
-    __weak SPKActionButtonContext *weakContext = context;
-    NSArray<UIMenuElement *> *children = SPKBulkActionMenuElementsForIdentifiers(configuredIdentifiers, ^(NSString *identifier) {
-        SPKActionButtonContext *strongContext = weakContext;
+    __weak MGActionButtonContext *weakContext = context;
+    NSArray<UIMenuElement *> *children = MGBulkActionMenuElementsForIdentifiers(configuredIdentifiers, ^(NSString *identifier) {
+        MGActionButtonContext *strongContext = weakContext;
         if (strongContext) {
-            SPKExecuteActionIdentifier(identifier, strongContext, NO);
+            MGExecuteActionIdentifier(identifier, strongContext, NO);
         }
     });
     if (children.count == 0)
@@ -2257,13 +2257,13 @@ static UIMenu *SPKBulkActionMenuForContext(SPKActionButtonContext *context,
     return [UIMenu menuWithTitle:@"" children:children];
 }
 
-static void SPKPresentBulkActionChooser(SPKActionButtonContext *context,
-                                        NSArray<SPKResolvedMediaEntry *> *entries,
+static void MGPresentBulkActionChooser(MGActionButtonContext *context,
+                                        NSArray<MGResolvedMediaEntry *> *entries,
                                         NSString *username,
                                         id media) {
-    UIMenu *menu = SPKBulkActionMenuForContext(context, entries, username, media, SPKConfiguredBulkActionIdentifiersForSource(context.source));
+    UIMenu *menu = MGBulkActionMenuForContext(context, entries, username, media, MGConfiguredBulkActionIdentifiersForSource(context.source));
     if (!menu) {
-        SPKNotify(kSPKActionDownloadAllLibrary, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_BULK_MEDIA_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGActionDownloadAllLibrary, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_BULK_MEDIA_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
     }
 }
 
@@ -2271,7 +2271,7 @@ static void SPKPresentBulkActionChooser(SPKActionButtonContext *context,
 // one child, returns that child inline instead, so single-element submenus never
 // add a redundant nesting level. Used everywhere a submenu/section is built so
 // the behavior is uniform across built-in and custom sections.
-static UIMenuElement *SPKSubmenuOrSingleElement(NSString *title, UIImage *image, NSArray<UIMenuElement *> *children) {
+static UIMenuElement *MGSubmenuOrSingleElement(NSString *title, UIImage *image, NSArray<UIMenuElement *> *children) {
     if (children.count == 0)
         return nil;
     if (children.count == 1)
@@ -2283,29 +2283,29 @@ static UIMenuElement *SPKSubmenuOrSingleElement(NSString *title, UIImage *image,
                         children:children];
 }
 
-static UIMenuElement *SPKBulkActionMenuElementForContext(SPKActionButtonContext *context,
-                                                         NSArray<SPKResolvedMediaEntry *> *entries,
+static UIMenuElement *MGBulkActionMenuElementForContext(MGActionButtonContext *context,
+                                                         NSArray<MGResolvedMediaEntry *> *entries,
                                                          NSString *username,
                                                          id media,
                                                          NSArray<NSString *> *configuredIdentifiers,
                                                          NSString *title,
                                                          NSString *iconIdentifier) {
-    UIMenu *menu = SPKBulkActionMenuForContext(context, entries, username, media, configuredIdentifiers);
+    UIMenu *menu = MGBulkActionMenuForContext(context, entries, username, media, configuredIdentifiers);
     if (!menu)
         return nil;
-    return SPKSubmenuOrSingleElement(title,
-                                     SPKActionButtonMenuIconForContext(iconIdentifier ?: kSPKActionDownloadAll, context, 22.0),
+    return MGSubmenuOrSingleElement(title,
+                                     MGActionButtonMenuIconForContext(iconIdentifier ?: kMGActionDownloadAll, context, 22.0),
                                      menu.children);
 }
 
-static NSString *SPKResolvedBulkUsernameForContext(SPKActionButtonContext *context, NSArray<SPKResolvedMediaEntry *> *entries, id media) {
-    NSString *username = (context.source == SPKActionButtonSourceDirect)
-                             ? SPKDirectUsernameFromController(context.controller)
-                             : SPKUsernameFromMediaObject(media);
+static NSString *MGResolvedBulkUsernameForContext(MGActionButtonContext *context, NSArray<MGResolvedMediaEntry *> *entries, id media) {
+    NSString *username = (context.source == MGActionButtonSourceDirect)
+                             ? MGDirectUsernameFromController(context.controller)
+                             : MGUsernameFromMediaObject(media);
     if (username.length > 0)
         return username;
-    for (SPKResolvedMediaEntry *entry in entries) {
-        username = SPKUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
+    for (MGResolvedMediaEntry *entry in entries) {
+        username = MGUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
         if (username.length > 0)
             return username;
     }
@@ -2319,17 +2319,17 @@ static NSString *SPKResolvedBulkUsernameForContext(SPKActionButtonContext *conte
 // uses — so audio appears wherever video download does, with no deep/expensive
 // media traversal at menu-build time. Photos have no audio (no reliable cheap way
 // to detect a rare photo-with-song, and guessing caused false positives → errors).
-static BOOL SPKEntryHasDownloadableAudio(SPKActionButtonSource source, SPKResolvedMediaEntry *entry) {
-    if (source == SPKActionButtonSourceReels)
+static BOOL MGEntryHasDownloadableAudio(MGActionButtonSource source, MGResolvedMediaEntry *entry) {
+    if (source == MGActionButtonSourceReels)
         return YES;
     return entry.videoURL != nil;
 }
 
-static BOOL SPKIsActionVisible(SPKActionButtonContext *context,
-                               SPKActionButtonConfiguration *configuration,
+static BOOL MGIsActionVisible(MGActionButtonContext *context,
+                               MGActionButtonConfiguration *configuration,
                                NSString *identifier,
                                id media,
-                               NSArray<SPKResolvedMediaEntry *> *entries,
+                               NSArray<MGResolvedMediaEntry *> *entries,
                                NSInteger currentIndex) {
     if (identifier.length == 0)
         return NO;
@@ -2337,95 +2337,95 @@ static BOOL SPKIsActionVisible(SPKActionButtonContext *context,
         return NO;
     }
 
-    if ([identifier isEqualToString:kSPKActionToggleStorySeenUserRule]) {
-        return context.source == SPKActionButtonSourceStories &&
-               SPKStoryCurrentUserRuleActionTitle(SPKStoryContextForActionButtonContext(context)).length > 0;
+    if ([identifier isEqualToString:kMGActionToggleStorySeenUserRule]) {
+        return context.source == MGActionButtonSourceStories &&
+               MGStoryCurrentUserRuleActionTitle(MGStoryContextForActionButtonContext(context)).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionToggleStoryAutoSaveUserRule]) {
-        return context.source == SPKActionButtonSourceStories &&
-               [SPKUtils getBoolPref:@"stories_auto_save"] &&
-               SPKStoryAutoSaveCurrentUserActionTitle(SPKStoryContextForActionButtonContext(context)).length > 0;
+    if ([identifier isEqualToString:kMGActionToggleStoryAutoSaveUserRule]) {
+        return context.source == MGActionButtonSourceStories &&
+               [MGUtils getBoolPref:@"stories_auto_save"] &&
+               MGStoryAutoSaveCurrentUserActionTitle(MGStoryContextForActionButtonContext(context)).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionToggleDirectAutoSaveThreadRule]) {
-        return context.source == SPKActionButtonSourceDirect &&
-               [SPKUtils getBoolPref:@"msgs_auto_save"] &&
-               SPKDirectAutoSaveCurrentThreadActionTitle(SPKDirectThreadContextFromSource(context.controller)).length > 0;
+    if ([identifier isEqualToString:kMGActionToggleDirectAutoSaveThreadRule]) {
+        return context.source == MGActionButtonSourceDirect &&
+               [MGUtils getBoolPref:@"msgs_auto_save"] &&
+               MGDirectAutoSaveCurrentThreadActionTitle(MGDirectThreadContextFromSource(context.controller)).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsAutoSaveUserRule]) {
-        return context.source == SPKActionButtonSourceInstants &&
-               [SPKUtils getBoolPref:@"instants_auto_save"] &&
-               SPKInstantsAutoSaveActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context)).length > 0;
+    if ([identifier isEqualToString:kMGActionToggleInstantsAutoSaveUserRule]) {
+        return context.source == MGActionButtonSourceInstants &&
+               [MGUtils getBoolPref:@"instants_auto_save"] &&
+               MGInstantsAutoSaveActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context)).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsManualSeenUserRule]) {
+    if ([identifier isEqualToString:kMGActionToggleInstantsManualSeenUserRule]) {
         // Offered even while Manually Mark Seen is off: adding an Included User from here is
         // how per-user holding starts.
-        return context.source == SPKActionButtonSourceInstants &&
-               SPKInstantsManualSeenActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context)).length > 0;
+        return context.source == MGActionButtonSourceInstants &&
+               MGInstantsManualSeenActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context)).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionInstantsMarkSeen]) {
+    if ([identifier isEqualToString:kMGActionInstantsMarkSeen]) {
         // Not a menu action. It backs the viewer's own eye button, which has no need of a
         // menu row beside it, and the Instants menu is built once per button lifecycle so a
         // row there could never track the snap on screen anyway.
         return NO;
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileStorySeenUserRule]) {
-        return context.source == SPKActionButtonSourceProfile &&
-               SPKResolveMediaForContext(context) != nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileStorySeenUserRule]) {
+        return context.source == MGActionButtonSourceProfile &&
+               MGResolveMediaForContext(context) != nil;
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileMessagesSeenUserRule]) {
-        return context.source == SPKActionButtonSourceProfile &&
-               SPKResolveMediaForContext(context) != nil;
+    if ([identifier isEqualToString:kMGActionToggleProfileMessagesSeenUserRule]) {
+        return context.source == MGActionButtonSourceProfile &&
+               MGResolveMediaForContext(context) != nil;
     }
-    if ([identifier isEqualToString:kSPKActionStoryMentionsSheet]) {
-        return context.source == SPKActionButtonSourceStories && SPKStoryMediaHasMentions(media);
+    if ([identifier isEqualToString:kMGActionStoryMentionsSheet]) {
+        return context.source == MGActionButtonSourceStories && MGStoryMediaHasMentions(media);
     }
-    if ([identifier isEqualToString:kSPKActionCopyLink]) {
+    if ([identifier isEqualToString:kMGActionCopyLink]) {
         // The link is built at tap time from the same metadata a Gallery save records,
         // so the menu only needs to know there is a story on screen.
-        return context.source == SPKActionButtonSourceStories && media != nil;
+        return context.source == MGActionButtonSourceStories && media != nil;
     }
-    if (context.source == SPKActionButtonSourceProfile && [identifier isEqualToString:kSPKActionProfileCopyInfo]) {
+    if (context.source == MGActionButtonSourceProfile && [identifier isEqualToString:kMGActionProfileCopyInfo]) {
         return media != nil;
     }
-    if (context.source == SPKActionButtonSourceProfile && [identifier isEqualToString:kSPKActionOpenTopicSettings]) {
-        return SPKResolvedSettingsTitleForContext(context).length > 0;
+    if (context.source == MGActionButtonSourceProfile && [identifier isEqualToString:kMGActionOpenTopicSettings]) {
+        return MGResolvedSettingsTitleForContext(context).length > 0;
     }
-    if (context.source == SPKActionButtonSourceDirect && [identifier isEqualToString:kSPKActionDeletedMessagesLog]) {
+    if (context.source == MGActionButtonSourceDirect && [identifier isEqualToString:kMGActionDeletedMessagesLog]) {
         return YES;
     }
 
     if (entries.count == 0)
         return NO;
 
-    NSInteger idx = SPKClampedIndex(currentIndex, (NSInteger)entries.count);
-    SPKResolvedMediaEntry *currentEntry = entries[idx];
+    NSInteger idx = MGClampedIndex(currentIndex, (NSInteger)entries.count);
+    MGResolvedMediaEntry *currentEntry = entries[idx];
     NSURL *currentURL = currentEntry.videoURL ?: currentEntry.photoURL;
 
-    if ([identifier isEqualToString:kSPKActionViewThumbnail]) {
+    if ([identifier isEqualToString:kMGActionViewThumbnail]) {
         if (!currentEntry.videoURL)
             return NO;
         // For stories, photo items may falsely expose a videoURL.
         // Only show thumbnail if no photoURL exists (pure video),
         // or if both exist but are distinct URLs.
-        if (context.source == SPKActionButtonSourceStories && currentEntry.photoURL) {
+        if (context.source == MGActionButtonSourceStories && currentEntry.photoURL) {
             return ![currentEntry.videoURL isEqual:currentEntry.photoURL];
         }
         return YES;
     }
-    if ([identifier isEqualToString:kSPKActionTrimSave]) {
+    if ([identifier isEqualToString:kMGActionTrimSave]) {
         // Video-only, but unlike thumbnail/download we can't rely on a resolved
         // videoURL — feed-inline reels resolve it lazily. Fall back to a cheap
         // media-object video check (duration / resolvable URL).
         if (currentEntry.videoURL) {
-            if (context.source == SPKActionButtonSourceStories && currentEntry.photoURL) {
+            if (context.source == MGActionButtonSourceStories && currentEntry.photoURL) {
                 return ![currentEntry.videoURL isEqual:currentEntry.photoURL];
             }
             return YES;
         }
         id mediaObj = currentEntry.mediaObject ?: media;
-        return [SPKMediaQualityManager mediaObjectIsVideo:mediaObj];
+        return [MGMediaQualityManager mediaObjectIsVideo:mediaObj];
     }
-    if ([identifier isEqualToString:kSPKActionEditSave]) {
+    if ([identifier isEqualToString:kMGActionEditSave]) {
         // Photo-only (crop/rotate/flip editor) — the inverse of Trim & Save.
         // Needs a still image: a photoURL present and not a video.
         if (!currentEntry.photoURL)
@@ -2435,48 +2435,48 @@ static BOOL SPKIsActionVisible(SPKActionButtonContext *context,
         if (currentEntry.videoURL && ![currentEntry.videoURL isEqual:currentEntry.photoURL])
             return NO;
         id mediaObj = currentEntry.mediaObject ?: media;
-        if ([SPKMediaQualityManager mediaObjectIsVideo:mediaObj])
+        if ([MGMediaQualityManager mediaObjectIsVideo:mediaObj])
             return NO;
         return YES;
     }
-    if ([identifier isEqualToString:kSPKActionDownloadLibrary] ||
-        [identifier isEqualToString:kSPKActionDownloadShare] ||
-        [identifier isEqualToString:kSPKActionCopyDownloadLink] ||
-        [identifier isEqualToString:kSPKActionCopyMedia] ||
-        [identifier isEqualToString:kSPKActionDownloadGallery]) {
+    if ([identifier isEqualToString:kMGActionDownloadLibrary] ||
+        [identifier isEqualToString:kMGActionDownloadShare] ||
+        [identifier isEqualToString:kMGActionCopyDownloadLink] ||
+        [identifier isEqualToString:kMGActionCopyMedia] ||
+        [identifier isEqualToString:kMGActionDownloadGallery]) {
         return currentURL != nil;
     }
-    if ([identifier isEqualToString:kSPKActionDownloadAudio] ||
-        [identifier isEqualToString:kSPKActionDownloadAudioShare] ||
-        [identifier isEqualToString:kSPKActionDownloadAudioGallery] ||
-        [identifier isEqualToString:kSPKActionPlayAudio] ||
-        [identifier isEqualToString:kSPKActionCopyAudioURL]) {
-        if (![SPKUtils getBoolPref:@"downloads_audio_enabled"])
+    if ([identifier isEqualToString:kMGActionDownloadAudio] ||
+        [identifier isEqualToString:kMGActionDownloadAudioShare] ||
+        [identifier isEqualToString:kMGActionDownloadAudioGallery] ||
+        [identifier isEqualToString:kMGActionPlayAudio] ||
+        [identifier isEqualToString:kMGActionCopyAudioURL]) {
+        if (![MGUtils getBoolPref:@"downloads_audio_enabled"])
             return NO;
-        return SPKEntryHasDownloadableAudio(context.source, currentEntry);
+        return MGEntryHasDownloadableAudio(context.source, currentEntry);
     }
-    if ([identifier isEqualToString:kSPKActionCopyCaption]) {
+    if ([identifier isEqualToString:kMGActionCopyCaption]) {
         return context.captionResolver != nil && [context.captionResolver(context, media, entries, idx) length] > 0;
     }
-    if ([identifier isEqualToString:kSPKActionOpenTopicSettings]) {
-        return SPKResolvedSettingsTitleForContext(context).length > 0;
+    if ([identifier isEqualToString:kMGActionOpenTopicSettings]) {
+        return MGResolvedSettingsTitleForContext(context).length > 0;
     }
-    if ([identifier isEqualToString:kSPKActionRepost]) {
+    if ([identifier isEqualToString:kMGActionRepost]) {
         return context.repostHandler != nil;
     }
-    if (SPKIsBulkChildActionIdentifier(identifier)) {
-        id bulkMedia = SPKResolveBulkMediaForContext(context);
-        NSArray<SPKResolvedMediaEntry *> *bulkEntries = SPKDownloadableEntries(SPKEntriesFromMedia(bulkMedia));
+    if (MGIsBulkChildActionIdentifier(identifier)) {
+        id bulkMedia = MGResolveBulkMediaForContext(context);
+        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
         if (bulkEntries.count <= 1)
             return NO;
-        if (SPKIsBulkDownloadActionIdentifier(identifier)) {
-            return ![configuration.disabledActions containsObject:kSPKActionDownloadLibrary] ||
-                   ![configuration.disabledActions containsObject:kSPKActionDownloadShare] ||
-                   ![configuration.disabledActions containsObject:kSPKActionDownloadGallery];
+        if (MGIsBulkDownloadActionIdentifier(identifier)) {
+            return ![configuration.disabledActions containsObject:kMGActionDownloadLibrary] ||
+                   ![configuration.disabledActions containsObject:kMGActionDownloadShare] ||
+                   ![configuration.disabledActions containsObject:kMGActionDownloadGallery];
         }
-        if (SPKIsBulkCopyActionIdentifier(identifier)) {
-            return ![configuration.disabledActions containsObject:kSPKActionCopyDownloadLink] ||
-                   ![configuration.disabledActions containsObject:kSPKActionCopyMedia];
+        if (MGIsBulkCopyActionIdentifier(identifier)) {
+            return ![configuration.disabledActions containsObject:kMGActionCopyDownloadLink] ||
+                   ![configuration.disabledActions containsObject:kMGActionCopyMedia];
         }
     }
     if (context.visibilityResolver) {
@@ -2485,89 +2485,89 @@ static BOOL SPKIsActionVisible(SPKActionButtonContext *context,
     return YES;
 }
 
-static NSArray<NSString *> *SPKVisibleActionsForContext(SPKActionButtonContext *context, id media, NSArray<SPKResolvedMediaEntry *> *entries, NSInteger currentIndex) {
-    SPKActionButtonConfiguration *configuration = [SPKActionButtonConfiguration configurationForSource:context.source
-                                                                                            topicTitle:context.settingsTitle ?: SPKActionButtonTopicTitleForSource(context.source)
-                                                                                      supportedActions:context.supportedActions ?: SPKActionButtonSupportedActionsForSource(context.source)
-                                                                                       defaultSections:SPKActionButtonDefaultSectionsForSource(context.source)];
+static NSArray<NSString *> *MGVisibleActionsForContext(MGActionButtonContext *context, id media, NSArray<MGResolvedMediaEntry *> *entries, NSInteger currentIndex) {
+    MGActionButtonConfiguration *configuration = [MGActionButtonConfiguration configurationForSource:context.source
+                                                                                            topicTitle:context.settingsTitle ?: MGActionButtonTopicTitleForSource(context.source)
+                                                                                      supportedActions:context.supportedActions ?: MGActionButtonSupportedActionsForSource(context.source)
+                                                                                       defaultSections:MGActionButtonDefaultSectionsForSource(context.source)];
     NSArray<NSString *> *supportedActions = configuration.supportedActions ?: @[];
     if (supportedActions.count == 0)
         return @[];
 
     NSMutableArray<NSString *> *visible = [NSMutableArray array];
     for (NSString *identifier in supportedActions) {
-        if (SPKIsActionVisible(context, configuration, identifier, media, entries, currentIndex)) {
+        if (MGIsActionVisible(context, configuration, identifier, media, entries, currentIndex)) {
             [visible addObject:identifier];
         }
     }
     return visible;
 }
 
-static NSString *SPKResolvedDefaultActionIdentifier(NSArray<NSString *> *visibleIdentifiers, SPKActionButtonSource source) {
+static NSString *MGResolvedDefaultActionIdentifier(NSArray<NSString *> *visibleIdentifiers, MGActionButtonSource source) {
     if (visibleIdentifiers.count == 0)
         return nil;
 
-    NSString *saved = [SPKUtils getStringPref:SPKDefaultActionPrefKeyForSource(source)];
-    if (source == SPKActionButtonSourceProfile && saved.length > 0) {
+    NSString *saved = [MGUtils getStringPref:MGDefaultActionPrefKeyForSource(source)];
+    if (source == MGActionButtonSourceProfile && saved.length > 0) {
         NSDictionary<NSString *, NSString *> *legacyMap = @{
-            @"copy_info" : kSPKActionProfileCopyInfo,
-            @"view_picture" : kSPKActionExpand,
-            @"share_picture" : kSPKActionDownloadShare,
-            @"save_picture_gallery" : kSPKActionDownloadGallery,
-            @"profile_settings" : kSPKActionOpenTopicSettings
+            @"copy_info" : kMGActionProfileCopyInfo,
+            @"view_picture" : kMGActionExpand,
+            @"share_picture" : kMGActionDownloadShare,
+            @"save_picture_gallery" : kMGActionDownloadGallery,
+            @"profile_settings" : kMGActionOpenTopicSettings
         };
         saved = legacyMap[saved] ?: saved;
     }
-    if ([saved isEqualToString:kSPKActionNone])
-        return kSPKActionNone;
-    if ([saved isEqualToString:kSPKActionDownloadAll] && [visibleIdentifiers containsObject:kSPKActionDownloadAllLibrary]) {
-        return kSPKActionDownloadAllLibrary;
+    if ([saved isEqualToString:kMGActionNone])
+        return kMGActionNone;
+    if ([saved isEqualToString:kMGActionDownloadAll] && [visibleIdentifiers containsObject:kMGActionDownloadAllLibrary]) {
+        return kMGActionDownloadAllLibrary;
     }
     if (saved.length > 0 && [visibleIdentifiers containsObject:saved])
         return saved;
     if (saved.length > 0)
-        return kSPKActionNone;
-    if (source == SPKActionButtonSourceProfile)
-        return kSPKActionNone;
-    if ([visibleIdentifiers containsObject:kSPKActionDownloadLibrary])
-        return kSPKActionDownloadLibrary;
+        return kMGActionNone;
+    if (source == MGActionButtonSourceProfile)
+        return kMGActionNone;
+    if ([visibleIdentifiers containsObject:kMGActionDownloadLibrary])
+        return kMGActionDownloadLibrary;
     return visibleIdentifiers.firstObject;
 }
 
-static NSString *SPKActionButtonMenuSignature(SPKActionButtonContext *context,
-                                              SPKActionButtonConfiguration *configuration,
+static NSString *MGActionButtonMenuSignature(MGActionButtonContext *context,
+                                              MGActionButtonConfiguration *configuration,
                                               NSArray<NSString *> *visibleActions,
                                               NSString *defaultIdentifier,
                                               NSUInteger bulkEntryCount) {
-    NSString *dynamicStoryRuleTitle = [visibleActions containsObject:kSPKActionToggleStorySeenUserRule]
-                                          ? SPKStoryCurrentUserRuleActionTitle(SPKStoryContextForActionButtonContext(context))
+    NSString *dynamicStoryRuleTitle = [visibleActions containsObject:kMGActionToggleStorySeenUserRule]
+                                          ? MGStoryCurrentUserRuleActionTitle(MGStoryContextForActionButtonContext(context))
                                           : @"";
-    NSString *dynamicStoryAutoSaveTitle = [visibleActions containsObject:kSPKActionToggleStoryAutoSaveUserRule]
-                                              ? SPKStoryAutoSaveCurrentUserActionTitle(SPKStoryContextForActionButtonContext(context))
+    NSString *dynamicStoryAutoSaveTitle = [visibleActions containsObject:kMGActionToggleStoryAutoSaveUserRule]
+                                              ? MGStoryAutoSaveCurrentUserActionTitle(MGStoryContextForActionButtonContext(context))
                                               : @"";
-    NSString *dynamicDirectAutoSaveTitle = [visibleActions containsObject:kSPKActionToggleDirectAutoSaveThreadRule]
-                                               ? SPKDirectAutoSaveCurrentThreadActionTitle(SPKDirectThreadContextFromSource(context.controller))
+    NSString *dynamicDirectAutoSaveTitle = [visibleActions containsObject:kMGActionToggleDirectAutoSaveThreadRule]
+                                               ? MGDirectAutoSaveCurrentThreadActionTitle(MGDirectThreadContextFromSource(context.controller))
                                                : @"";
-    NSString *dynamicInstantsAutoSaveTitle = [visibleActions containsObject:kSPKActionToggleInstantsAutoSaveUserRule]
-                                                 ? SPKInstantsAutoSaveActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context))
+    NSString *dynamicInstantsAutoSaveTitle = [visibleActions containsObject:kMGActionToggleInstantsAutoSaveUserRule]
+                                                 ? MGInstantsAutoSaveActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context))
                                                  : @"";
-    if ([visibleActions containsObject:kSPKActionToggleInstantsManualSeenUserRule]) {
-        NSString *manualSeenTitle = SPKInstantsManualSeenActionTitleForUsername(SPKInstantsAutoSaveUsernameForContext(context));
+    if ([visibleActions containsObject:kMGActionToggleInstantsManualSeenUserRule]) {
+        NSString *manualSeenTitle = MGInstantsManualSeenActionTitleForUsername(MGInstantsAutoSaveUsernameForContext(context));
         dynamicInstantsAutoSaveTitle = [NSString stringWithFormat:@"%@/%@", dynamicInstantsAutoSaveTitle ?: @"", manualSeenTitle ?: @""];
     }
-    NSString *dynamicProfileStoryRuleTitle = [visibleActions containsObject:kSPKActionToggleProfileStorySeenUserRule]
-                                                 ? SPKActionButtonDisplayTitleForContext(kSPKActionToggleProfileStorySeenUserRule, context, nil)
+    NSString *dynamicProfileStoryRuleTitle = [visibleActions containsObject:kMGActionToggleProfileStorySeenUserRule]
+                                                 ? MGActionButtonDisplayTitleForContext(kMGActionToggleProfileStorySeenUserRule, context, nil)
                                                  : @"";
-    NSString *dynamicProfileMessagesRuleTitle = [visibleActions containsObject:kSPKActionToggleProfileMessagesSeenUserRule]
-                                                    ? SPKActionButtonDisplayTitleForContext(kSPKActionToggleProfileMessagesSeenUserRule, context, nil)
+    NSString *dynamicProfileMessagesRuleTitle = [visibleActions containsObject:kMGActionToggleProfileMessagesSeenUserRule]
+                                                    ? MGActionButtonDisplayTitleForContext(kMGActionToggleProfileMessagesSeenUserRule, context, nil)
                                                     : @"";
-    NSString *profileInfoSignature = (context.source == SPKActionButtonSourceProfile)
-                                         ? SPKProfileInfoSignature(SPKResolveMediaForContext(context))
+    NSString *profileInfoSignature = (context.source == MGActionButtonSourceProfile)
+                                         ? MGProfileInfoSignature(MGResolveMediaForContext(context))
                                          : @"";
-    id media = SPKResolveMediaForContext(context);
-    NSInteger currentIndex = SPKResolveCurrentIndexForContext(context);
+    id media = MGResolveMediaForContext(context);
+    NSInteger currentIndex = MGResolveCurrentIndexForContext(context);
     return [NSString stringWithFormat:@"%@|%@|%@|bulk:%lu|%@|%@|%@|%@|%@|%@|%@|%@|%p|idx:%ld",
-                                      SPKActionButtonTopicKeyForSource(context.source),
+                                      MGActionButtonTopicKeyForSource(context.source),
                                       defaultIdentifier ?: @"",
                                       [visibleActions componentsJoinedByString:@","],
                                       (unsigned long)bulkEntryCount,
@@ -2583,37 +2583,37 @@ static NSString *SPKActionButtonMenuSignature(SPKActionButtonContext *context,
                                       (long)currentIndex];
 }
 
-void SPKArmPendingRepostFeedback(SPKActionButtonContext *context) {
+void MGArmPendingRepostFeedback(MGActionButtonContext *context) {
     if (!context)
         return;
 
     NSString *sourceValue = [NSString stringWithFormat:@"%ld", (long)context.source];
-    SPKPendingRepostFeedback = @{
-        @"title" : SPKL(@"GENERAL_REPOST_TAPPED_TOAST"),
+    MGPendingRepostFeedback = @{
+        @"title" : MGL(@"GENERAL_REPOST_TAPPED_TOAST"),
         @"iconResource" : @"ig_icon_reshare_outline_24",
         @"source" : sourceValue
     };
 }
 
-NSDictionary<NSString *, NSString *> *SPKConsumePendingRepostFeedback(SPKActionButtonSource source) {
+NSDictionary<NSString *, NSString *> *MGConsumePendingRepostFeedback(MGActionButtonSource source) {
     NSString *expectedSource = [NSString stringWithFormat:@"%ld", (long)source];
-    if (![SPKPendingRepostFeedback[@"source"] isEqualToString:expectedSource])
+    if (![MGPendingRepostFeedback[@"source"] isEqualToString:expectedSource])
         return nil;
 
-    NSDictionary<NSString *, NSString *> *feedback = SPKPendingRepostFeedback;
-    SPKPendingRepostFeedback = nil;
+    NSDictionary<NSString *, NSString *> *feedback = MGPendingRepostFeedback;
+    MGPendingRepostFeedback = nil;
     return feedback;
 }
 
 // A cover is a separate artifact from the video it belongs to, but it shares the post's
-// identity — and without any identity, `SPKDuplicateKey` has nothing to hash, so
+// identity — and without any identity, `MGDuplicateKey` has nothing to hash, so
 // duplicate detection waves every cover save through no matter how often the same one was
 // already downloaded. Carry the identity fields over (the media type already keeps the
 // cover's key apart from the video's) and leave the measurements behind: the entry's pixel
 // size and duration describe the video, not its cover.
-static SPKGallerySaveMetadata *SPKThumbnailMetadataFromEntryMetadata(SPKGallerySaveMetadata *meta) {
-    SPKGallerySaveMetadata *thumbnailMeta = [[SPKGallerySaveMetadata alloc] init];
-    thumbnailMeta.source = (int16_t)SPKGallerySourceThumbnail;
+static MGGallerySaveMetadata *MGThumbnailMetadataFromEntryMetadata(MGGallerySaveMetadata *meta) {
+    MGGallerySaveMetadata *thumbnailMeta = [[MGGallerySaveMetadata alloc] init];
+    thumbnailMeta.source = (int16_t)MGGallerySourceThumbnail;
     thumbnailMeta.sourceUsername = meta.sourceUsername;
     thumbnailMeta.sourceUserPK = meta.sourceUserPK;
     thumbnailMeta.sourceProfileURLString = meta.sourceProfileURLString;
@@ -2626,9 +2626,9 @@ static SPKGallerySaveMetadata *SPKThumbnailMetadataFromEntryMetadata(SPKGalleryS
     return thumbnailMeta;
 }
 
-static void SPKShowExtractedVideoCover(NSURL *videoURL, SPKGallerySaveMetadata *metadata, SPKActionButtonContext *context) {
+static void MGShowExtractedVideoCover(NSURL *videoURL, MGGallerySaveMetadata *metadata, MGActionButtonContext *context) {
     if (!videoURL) {
-        SPKNotify(kSPKNotificationViewThumbnail, SPKL(@"ACTION_BUTTON_COVER_UNAVAILABLE_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationViewThumbnail, MGL(@"ACTION_BUTTON_COVER_UNAVAILABLE_TOAST"), nil, @"error_filled", MGNotificationToneError);
         return;
     }
 
@@ -2642,7 +2642,7 @@ static void SPKShowExtractedVideoCover(NSURL *videoURL, SPKGallerySaveMetadata *
         CGImageRef imageRef = [generator copyCGImageAtTime:CMTimeMakeWithSeconds(0.0, 600) actualTime:NULL error:&error];
         if (!imageRef) {
             dispatch_async(dispatch_get_main_queue(), ^{
-                SPKNotify(kSPKNotificationViewThumbnail, SPKL(@"ACTION_BUTTON_COVER_UNAVAILABLE_TOAST"), error.localizedDescription ?: @"", @"error_filled", SPKNotificationToneError);
+                MGNotify(kMGNotificationViewThumbnail, MGL(@"ACTION_BUTTON_COVER_UNAVAILABLE_TOAST"), error.localizedDescription ?: @"", @"error_filled", MGNotificationToneError);
             });
             return;
         }
@@ -2651,72 +2651,72 @@ static void SPKShowExtractedVideoCover(NSURL *videoURL, SPKGallerySaveMetadata *
         CGImageRelease(imageRef);
 
         dispatch_async(dispatch_get_main_queue(), ^{
-            [SPKFullScreenMediaPlayer showImage:image
+            [MGFullScreenMediaPlayer showImage:image
                                        metadata:metadata
-                                 playbackSource:SPKPlaybackSourceForActionSource(context.source)
+                                 playbackSource:MGPlaybackSourceForActionSource(context.source)
                                      sourceView:context.view
                                      controller:context.controller
-                                  pausePlayback:SPKPausePlaybackBlockForContext(context)
-                                 resumePlayback:SPKResumePlaybackBlockForContext(context)];
+                                  pausePlayback:MGPausePlaybackBlockForContext(context)
+                                 resumePlayback:MGResumePlaybackBlockForContext(context)];
         });
     });
 }
 
-static void SPKPerformBatchDownloadWithQualityPrompt(NSArray<SPKResolvedMediaEntry *> *selectedEntries,
-                                                      SPKActionButtonSource source,
+static void MGPerformBatchDownloadWithQualityPrompt(NSArray<MGResolvedMediaEntry *> *selectedEntries,
+                                                      MGActionButtonSource source,
                                                       NSString *username,
                                                       id media,
-                                                      SPKDownloadDestination destination,
+                                                      MGDownloadDestination destination,
                                                       NSString *identifier,
                                                       UIViewController *presenter,
                                                       UIView *anchorView,
-                                                      SPKDownloadSourceSurface surface) {
+                                                      MGDownloadSourceSurface surface) {
     if (selectedEntries.count == 0)
         return;
 
-    BOOL copiesLinks = [identifier isEqualToString:kSPKActionDownloadAllLinks];
+    BOOL copiesLinks = [identifier isEqualToString:kMGActionDownloadAllLinks];
     void (^performBatchDownloadWithQuality)(NSString *) = ^(NSString *qualityOverride) {
         void (^startDownload)(void) = ^{
             if (copiesLinks) {
-                [[SPKNotificationCenter shared] dismissTransientProgressPill];
-                NSArray<NSString *> *links = SPKBulkDownloadLinksFromEntries(selectedEntries, media, qualityOverride);
+                [[MGNotificationCenter shared] dismissTransientProgressPill];
+                NSArray<NSString *> *links = MGBulkDownloadLinksFromEntries(selectedEntries, media, qualityOverride);
                 if (links.count == 0) {
-                    SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINKS_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+                    MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINKS_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
                     return;
                 }
                 [UIPasteboard generalPasteboard].string = [links componentsJoinedByString:@"\n"];
-                SPKNotify(identifier, SPKCopiedDownloadURLTitleForSource(source, links.count > 1), links.count > 1 ? SPKLP(@"COMMON_ITEM_COUNT", (NSInteger)links.count) : nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+                MGNotify(identifier, MGCopiedDownloadURLTitleForSource(source, links.count > 1), links.count > 1 ? MGLP(@"COMMON_ITEM_COUNT", (NSInteger)links.count) : nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
                 return;
             }
-            NSArray<SPKDownloadItemRequest *> *bulkItems = SPKBulkDownloadItemsFromEntries(selectedEntries, source, username, media, qualityOverride, destination);
-            [SPKDownloadHelpers performBulkDownloadIdentifier:identifier
+            NSArray<MGDownloadItemRequest *> *bulkItems = MGBulkDownloadItemsFromEntries(selectedEntries, source, username, media, qualityOverride, destination);
+            [MGDownloadHelpers performBulkDownloadIdentifier:identifier
                                                          items:bulkItems
                                                      presenter:presenter
                                                     anchorView:anchorView
                                                  sourceSurface:surface];
         };
 
-        NSString *effectiveQuality = qualityOverride.length > 0 ? qualityOverride : [SPKUtils getStringPref:@"downloads_photo_quality"];
+        NSString *effectiveQuality = qualityOverride.length > 0 ? qualityOverride : [MGUtils getStringPref:@"downloads_photo_quality"];
         // Without a presenter to ask, a link resolves Always Ask to Max.
         if (copiesLinks && [effectiveQuality isEqualToString:@"always_ask"])
             effectiveQuality = @"max";
-        if ([effectiveQuality isEqualToString:@"max"] && [SPKUtils getBoolPref:@"downloads_fetch_4k_images"]) {
-            NSString *topPK = SPKMediaPKForMediaObject(media);
-            if (topPK.length > 0 && ![SPKMediaQualityManager hasWebPhotoCandidatesFetchedForPK:topPK]) {
+        if ([effectiveQuality isEqualToString:@"max"] && [MGUtils getBoolPref:@"downloads_fetch_4k_images"]) {
+            NSString *topPK = MGMediaPKForMediaObject(media);
+            if (topPK.length > 0 && ![MGMediaQualityManager hasWebPhotoCandidatesFetchedForPK:topPK]) {
                 // Cancelling drops the download that was waiting on the fetch;
                 // the candidates are still cached for the next attempt.
                 __block BOOL cancelled = NO;
-                if (SPKNotificationIsEnabled(identifier)) {
-                    [[SPKNotificationCenter shared] beginTransientProgressWithTitle:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FETCHING_4K_CANDIDATES_TEXT")
+                if (MGNotificationIsEnabled(identifier)) {
+                    [[MGNotificationCenter shared] beginTransientProgressWithTitle:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FETCHING_4K_CANDIDATES_TEXT")
                                                                            onCancel:^{
                                                                                cancelled = YES;
-                                                                               [[SPKNotificationCenter shared] dismissTransientProgressPill];
+                                                                               [[MGNotificationCenter shared] dismissTransientProgressPill];
                                                                            }];
                 }
-                [SPKInstagramAPI fetchWebMediaInfoForPK:topPK completion:^(NSDictionary *response, NSError *error) {
-                    [SPKMediaQualityManager markWebPhotoCandidatesFetchedForPK:topPK];
+                [MGInstagramAPI fetchWebMediaInfoForPK:topPK completion:^(NSDictionary *response, NSError *error) {
+                    [MGMediaQualityManager markWebPhotoCandidatesFetchedForPK:topPK];
                     if (response) {
-                        [SPKMediaQualityManager cacheWebCandidatesFromResponse:response];
+                        [MGMediaQualityManager cacheWebCandidatesFromResponse:response];
                     }
                     dispatch_async(dispatch_get_main_queue(), ^{
                         if (!cancelled)
@@ -2730,29 +2730,29 @@ static void SPKPerformBatchDownloadWithQualityPrompt(NSArray<SPKResolvedMediaEnt
         startDownload();
     };
 
-    NSString *photoQuality = [SPKUtils getStringPref:@"downloads_photo_quality"] ?: @"high";
+    NSString *photoQuality = [MGUtils getStringPref:@"downloads_photo_quality"] ?: @"high";
     if ([photoQuality isEqualToString:@"always_ask"] && presenter) {
-        BOOL can4K = [SPKUtils getBoolPref:@"downloads_fetch_4k_images"];
-        NSMutableArray<SPKIGAlertAction *> *actions = [NSMutableArray array];
+        BOOL can4K = [MGUtils getBoolPref:@"downloads_fetch_4k_images"];
+        NSMutableArray<MGIGAlertAction *> *actions = [NSMutableArray array];
         if (can4K) {
-            [actions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_MAX") style:SPKIGAlertActionStyleDefault handler:^{
+            [actions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_MAX") style:MGIGAlertActionStyleDefault handler:^{
                 performBatchDownloadWithQuality(@"max");
             }]];
         }
-        [actions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_HIGH") style:SPKIGAlertActionStyleDefault handler:^{
+        [actions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_HIGH") style:MGIGAlertActionStyleDefault handler:^{
             performBatchDownloadWithQuality(@"high");
         }]];
-        [actions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_MEDIUM") style:SPKIGAlertActionStyleDefault handler:^{
+        [actions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_MEDIUM") style:MGIGAlertActionStyleDefault handler:^{
             performBatchDownloadWithQuality(@"medium");
         }]];
-        [actions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_LOW") style:SPKIGAlertActionStyleDefault handler:^{
+        [actions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_LOW") style:MGIGAlertActionStyleDefault handler:^{
             performBatchDownloadWithQuality(@"low");
         }]];
-        [actions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_CANCEL") style:SPKIGAlertActionStyleCancel handler:nil]];
+        [actions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_CANCEL") style:MGIGAlertActionStyleCancel handler:nil]];
 
-        [SPKIGAlertPresenter presentActionSheetFromViewController:presenter
-                                                             title:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_BATCH_DOWNLOAD_QUALITY_TEXT")
-                                                           message:[NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SELECT_QUALITY_VALUE_ITEMS_FORMAT"), (unsigned long)selectedEntries.count]
+        [MGIGAlertPresenter presentActionSheetFromViewController:presenter
+                                                             title:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_BATCH_DOWNLOAD_QUALITY_TEXT")
+                                                           message:[NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SELECT_QUALITY_VALUE_ITEMS_FORMAT"), (unsigned long)selectedEntries.count]
                                                            actions:actions];
         return;
     }
@@ -2760,95 +2760,95 @@ static void SPKPerformBatchDownloadWithQualityPrompt(NSArray<SPKResolvedMediaEnt
     performBatchDownloadWithQuality(nil);
 }
 
-static BOOL SPKExecuteBulkChildAction(NSString *identifier,
-                                      SPKActionButtonContext *context,
-                                      NSArray<SPKResolvedMediaEntry *> *entries,
+static BOOL MGExecuteBulkChildAction(NSString *identifier,
+                                      MGActionButtonContext *context,
+                                      NSArray<MGResolvedMediaEntry *> *entries,
                                       NSString *username,
                                       id media) {
-    NSArray<SPKResolvedMediaEntry *> *downloadableEntries = SPKDownloadableEntries(entries);
+    NSArray<MGResolvedMediaEntry *> *downloadableEntries = MGDownloadableEntries(entries);
     if (downloadableEntries.count < 2) {
-        SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_BULK_MEDIA_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_BULK_MEDIA_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    UIViewController *presenter = SPKActionContextPresenter(context);
-    UIView *anchorView = SPKActionContextAnchorView(context);
-    SPKDownloadSourceSurface surface = [SPKDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
-    SPKDownloadDestination destination = [identifier isEqualToString:kSPKActionDownloadAllGallery] ? SPKDownloadDestinationGallery : SPKDownloadDestinationPhotos;
+    UIViewController *presenter = MGActionContextPresenter(context);
+    UIView *anchorView = MGActionContextAnchorView(context);
+    MGDownloadSourceSurface surface = [MGDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
+    MGDownloadDestination destination = [identifier isEqualToString:kMGActionDownloadAllGallery] ? MGDownloadDestinationGallery : MGDownloadDestinationPhotos;
 
-    SPKPerformBatchDownloadWithQualityPrompt(downloadableEntries, context.source, username, media, destination, identifier, presenter, anchorView, surface);
+    MGPerformBatchDownloadWithQualityPrompt(downloadableEntries, context.source, username, media, destination, identifier, presenter, anchorView, surface);
     return YES;
 }
 
-BOOL SPKPerformBulkDownloadForMediaObjects(NSArray *mediaObjects,
-                                           SPKActionButtonSource source,
+BOOL MGPerformBulkDownloadForMediaObjects(NSArray *mediaObjects,
+                                           MGActionButtonSource source,
                                            NSString *username,
                                            id parentMedia,
                                            NSString *identifier,
                                            UIViewController *presenter,
                                            UIView *anchorView,
-                                           SPKDownloadSourceSurface surface) {
+                                           MGDownloadSourceSurface surface) {
     if (mediaObjects.count == 0)
         return NO;
     // All or nothing: a batch that mixed this path with the caller's own would
     // apply two different quality rules to one download.
-    NSMutableArray<SPKResolvedMediaEntry *> *entries = [NSMutableArray arrayWithCapacity:mediaObjects.count];
+    NSMutableArray<MGResolvedMediaEntry *> *entries = [NSMutableArray arrayWithCapacity:mediaObjects.count];
     for (id mediaObject in mediaObjects) {
-        SPKResolvedMediaEntry *entry = SPKEntryFromMediaObject(mediaObject);
+        MGResolvedMediaEntry *entry = MGEntryFromMediaObject(mediaObject);
         if (!entry || (!entry.photoURL && !entry.videoURL))
             return NO;
         [entries addObject:entry];
     }
-    SPKDownloadDestination destination = [identifier isEqualToString:kSPKActionDownloadAllGallery] ? SPKDownloadDestinationGallery : SPKDownloadDestinationPhotos;
-    SPKPerformBatchDownloadWithQualityPrompt(entries, source, username, parentMedia, destination, identifier, presenter, anchorView, surface);
+    MGDownloadDestination destination = [identifier isEqualToString:kMGActionDownloadAllGallery] ? MGDownloadDestinationGallery : MGDownloadDestinationPhotos;
+    MGPerformBatchDownloadWithQualityPrompt(entries, source, username, parentMedia, destination, identifier, presenter, anchorView, surface);
     return YES;
 }
 
-static BOOL SPKExecuteCommonAction(NSString *identifier,
-                                   SPKActionButtonContext *context,
-                                   SPKResolvedMediaEntry *currentEntry,
-                                   NSArray<SPKResolvedMediaEntry *> *entries,
+static BOOL MGExecuteCommonAction(NSString *identifier,
+                                   MGActionButtonContext *context,
+                                   MGResolvedMediaEntry *currentEntry,
+                                   NSArray<MGResolvedMediaEntry *> *entries,
                                    NSInteger resolvedIndex,
                                    NSString *username,
-                                   SPKGallerySaveMetadata *meta,
+                                   MGGallerySaveMetadata *meta,
                                    id media) {
     NSURL *currentURL = currentEntry.videoURL ?: currentEntry.photoURL;
     BOOL isVideo = (currentEntry.videoURL != nil);
-    BOOL shouldNotify = SPKNotificationIsEnabled(identifier);
+    BOOL shouldNotify = MGNotificationIsEnabled(identifier);
 
-    if ([identifier isEqualToString:kSPKActionDownloadAll]) {
+    if ([identifier isEqualToString:kMGActionDownloadAll]) {
         return YES;
     }
-    if (SPKIsBulkChildActionIdentifier(identifier)) {
-        return SPKExecuteBulkChildAction(identifier, context, entries, username, media);
+    if (MGIsBulkChildActionIdentifier(identifier)) {
+        return MGExecuteBulkChildAction(identifier, context, entries, username, media);
     }
 
     // Master audio-downloads toggle — guards here too in case a cached (stale) menu
     // still exposes an audio action after the toggle was turned off.
-    if (([identifier isEqualToString:kSPKActionDownloadAudio] ||
-         [identifier isEqualToString:kSPKActionDownloadAudioShare] ||
-         [identifier isEqualToString:kSPKActionDownloadAudioGallery] ||
-         [identifier isEqualToString:kSPKActionPlayAudio] ||
-         [identifier isEqualToString:kSPKActionCopyAudioURL]) &&
-        ![SPKUtils getBoolPref:@"downloads_audio_enabled"]) {
+    if (([identifier isEqualToString:kMGActionDownloadAudio] ||
+         [identifier isEqualToString:kMGActionDownloadAudioShare] ||
+         [identifier isEqualToString:kMGActionDownloadAudioGallery] ||
+         [identifier isEqualToString:kMGActionPlayAudio] ||
+         [identifier isEqualToString:kMGActionCopyAudioURL]) &&
+        ![MGUtils getBoolPref:@"downloads_audio_enabled"]) {
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionDownloadAudio] ||
-        [identifier isEqualToString:kSPKActionDownloadAudioShare] ||
-        [identifier isEqualToString:kSPKActionDownloadAudioGallery]) {
+    if ([identifier isEqualToString:kMGActionDownloadAudio] ||
+        [identifier isEqualToString:kMGActionDownloadAudioShare] ||
+        [identifier isEqualToString:kMGActionDownloadAudioGallery]) {
         id audioMedia = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                 : media;
-        SPKAudioItem *audioItem = [SPKAudioDownloadCoordinator audioItemFromMediaObject:audioMedia
-                                                                                 source:SPKAudioSourceForActionSource(context.source)
+        MGAudioItem *audioItem = [MGAudioDownloadCoordinator audioItemFromMediaObject:audioMedia
+                                                                                 source:MGAudioSourceForActionSource(context.source)
                                                                      allowVideoFallback:YES];
         if (!audioItem && media && media != audioMedia) {
-            audioItem = [SPKAudioDownloadCoordinator audioItemFromMediaObject:media
-                                                                       source:SPKAudioSourceForActionSource(context.source)
+            audioItem = [MGAudioDownloadCoordinator audioItemFromMediaObject:media
+                                                                       source:MGAudioSourceForActionSource(context.source)
                                                            allowVideoFallback:YES];
         }
         if (!audioItem) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_AUDIO_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_AUDIO_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
         if (audioItem.artist.length == 0)
@@ -2856,36 +2856,36 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         if (audioItem.sourceURLString.length == 0)
             audioItem.sourceURLString = audioItem.url.absoluteString;
 
-        SPKAudioAction audioAction = SPKAudioActionConvertAndShare;
-        if ([identifier isEqualToString:kSPKActionDownloadAudioGallery]) {
-            audioAction = SPKAudioActionConvertAndSaveToGallery;
-        } else if ([identifier isEqualToString:kSPKActionDownloadAudio]) {
-            audioAction = SPKAudioActionSaveToFiles;
+        MGAudioAction audioAction = MGAudioActionConvertAndShare;
+        if ([identifier isEqualToString:kMGActionDownloadAudioGallery]) {
+            audioAction = MGAudioActionConvertAndSaveToGallery;
+        } else if ([identifier isEqualToString:kMGActionDownloadAudio]) {
+            audioAction = MGAudioActionSaveToFiles;
         }
-        [SPKAudioDownloadCoordinator performAction:audioAction
+        [MGAudioDownloadCoordinator performAction:audioAction
                                               item:audioItem
-                                         presenter:SPKActionContextPresenter(context)
-                                        sourceView:SPKActionContextAnchorView(context)
+                                         presenter:MGActionContextPresenter(context)
+                                        sourceView:MGActionContextAnchorView(context)
                                           metadata:meta
                             notificationIdentifier:identifier
-                                    playbackSource:SPKPlaybackSourceForActionSource(context.source)
-                                     pausePlayback:SPKPausePlaybackBlockForContext(context)
-                                    resumePlayback:SPKResumePlaybackBlockForContext(context)];
+                                    playbackSource:MGPlaybackSourceForActionSource(context.source)
+                                     pausePlayback:MGPausePlaybackBlockForContext(context)
+                                    resumePlayback:MGResumePlaybackBlockForContext(context)];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionPlayAudio] ||
-        [identifier isEqualToString:kSPKActionCopyAudioURL]) {
+    if ([identifier isEqualToString:kMGActionPlayAudio] ||
+        [identifier isEqualToString:kMGActionCopyAudioURL]) {
         id audioMedia = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                 : media;
-        SPKAudioItem *audioItem = [SPKAudioDownloadCoordinator audioItemFromMediaObject:audioMedia
-                                                                                 source:SPKAudioSourceForActionSource(context.source)];
+        MGAudioItem *audioItem = [MGAudioDownloadCoordinator audioItemFromMediaObject:audioMedia
+                                                                                 source:MGAudioSourceForActionSource(context.source)];
         if (!audioItem && media && media != audioMedia) {
-            audioItem = [SPKAudioDownloadCoordinator audioItemFromMediaObject:media
-                                                                       source:SPKAudioSourceForActionSource(context.source)];
+            audioItem = [MGAudioDownloadCoordinator audioItemFromMediaObject:media
+                                                                       source:MGAudioSourceForActionSource(context.source)];
         }
         if (!audioItem) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_AUDIO_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_AUDIO_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
         if (audioItem.artist.length == 0)
@@ -2893,60 +2893,60 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         if (audioItem.sourceURLString.length == 0)
             audioItem.sourceURLString = audioItem.url.absoluteString;
 
-        SPKAudioAction audioAction = [identifier isEqualToString:kSPKActionPlayAudio] ? SPKAudioActionPlay : SPKAudioActionCopyURL;
-        [SPKAudioDownloadCoordinator performAction:audioAction
+        MGAudioAction audioAction = [identifier isEqualToString:kMGActionPlayAudio] ? MGAudioActionPlay : MGAudioActionCopyURL;
+        [MGAudioDownloadCoordinator performAction:audioAction
                                               item:audioItem
-                                         presenter:SPKActionContextPresenter(context)
-                                        sourceView:SPKActionContextAnchorView(context)
+                                         presenter:MGActionContextPresenter(context)
+                                        sourceView:MGActionContextAnchorView(context)
                                           metadata:meta
                             notificationIdentifier:identifier
-                                    playbackSource:SPKPlaybackSourceForActionSource(context.source)
-                                     pausePlayback:SPKPausePlaybackBlockForContext(context)
-                                    resumePlayback:SPKResumePlaybackBlockForContext(context)];
+                                    playbackSource:MGPlaybackSourceForActionSource(context.source)
+                                     pausePlayback:MGPausePlaybackBlockForContext(context)
+                                    resumePlayback:MGResumePlaybackBlockForContext(context)];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionTrimSave]) {
+    if ([identifier isEqualToString:kMGActionTrimSave]) {
         id mediaForTrim = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                   : media;
-        [SPKTrimEntry beginTrimAndSaveForMediaObject:mediaForTrim
+        [MGTrimEntry beginTrimAndSaveForMediaObject:mediaForTrim
                                             photoURL:currentEntry.photoURL
                                             videoURL:currentEntry.videoURL
                                             metadata:meta
-                                           presenter:SPKActionContextPresenter(context)];
+                                           presenter:MGActionContextPresenter(context)];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionEditSave]) {
+    if ([identifier isEqualToString:kMGActionEditSave]) {
         id mediaForEdit = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                   : media;
-        [SPKPhotoEditEntry beginEditAndSaveForMediaObject:mediaForEdit
+        [MGPhotoEditEntry beginEditAndSaveForMediaObject:mediaForEdit
                                                  photoURL:currentEntry.photoURL
                                                  metadata:meta
-                                                presenter:SPKActionContextPresenter(context)];
+                                                presenter:MGActionContextPresenter(context)];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionDownloadLibrary] ||
-        [identifier isEqualToString:kSPKActionDownloadShare] ||
-        [identifier isEqualToString:kSPKActionDownloadGallery]) {
+    if ([identifier isEqualToString:kMGActionDownloadLibrary] ||
+        [identifier isEqualToString:kMGActionDownloadShare] ||
+        [identifier isEqualToString:kMGActionDownloadGallery]) {
         if (!currentURL) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_DOWNLOADABLE_MEDIA_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_DOWNLOADABLE_MEDIA_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
-        SPKDownloadDestination destination = SPKDownloadDestinationPhotos;
-        if ([identifier isEqualToString:kSPKActionDownloadShare])
-            destination = SPKDownloadDestinationShare;
-        else if ([identifier isEqualToString:kSPKActionDownloadGallery])
-            destination = SPKDownloadDestinationGallery;
+        MGDownloadDestination destination = MGDownloadDestinationPhotos;
+        if ([identifier isEqualToString:kMGActionDownloadShare])
+            destination = MGDownloadDestinationShare;
+        else if ([identifier isEqualToString:kMGActionDownloadGallery])
+            destination = MGDownloadDestinationGallery;
 
         id mediaForDownload = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                       : media;
-        UIViewController *presenter = SPKActionContextPresenter(context);
-        UIView *anchorView = SPKActionContextAnchorView(context);
-        SPKDownloadSourceSurface surface = [SPKDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
-        if ([SPKMediaQualityManager handleDownloadDestination:destination
+        UIViewController *presenter = MGActionContextPresenter(context);
+        UIView *anchorView = MGActionContextAnchorView(context);
+        MGDownloadSourceSurface surface = [MGDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
+        if ([MGMediaQualityManager handleDownloadDestination:destination
                                                    identifier:identifier
                                                     presenter:presenter
                                                    sourceView:anchorView
@@ -2959,8 +2959,8 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
             return YES;
         }
 
-        [SPKDownloadHelpers downloadURL:currentURL
-                              extension:SPKExtensionForURL(currentURL, isVideo)
+        [MGDownloadHelpers downloadURL:currentURL
+                              extension:MGExtensionForURL(currentURL, isVideo)
                             destination:destination
                                metadata:meta
                          notificationID:identifier
@@ -2969,37 +2969,37 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionCopyDownloadLink]) {
+    if ([identifier isEqualToString:kMGActionCopyDownloadLink]) {
         id mediaForCopy = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                   : media;
         // Copying never adopts the "Fetching 4K candidates" pill the way a download
         // does, so it has to clear it or the pill spins forever.
-        [[SPKNotificationCenter shared] dismissTransientProgressPill];
-        SPKActionButtonSource source = context.source;
-        [SPKMediaQualityManager resolveDownloadLinkForMediaObject:mediaForCopy
+        [[MGNotificationCenter shared] dismissTransientProgressPill];
+        MGActionButtonSource source = context.source;
+        [MGMediaQualityManager resolveDownloadLinkForMediaObject:mediaForCopy
                                                          photoURL:currentEntry.photoURL
                                                          videoURL:currentEntry.videoURL
-                                                        presenter:SPKActionContextPresenter(context)
-                                                       sourceView:SPKActionContextAnchorView(context)
+                                                        presenter:MGActionContextPresenter(context)
+                                                       sourceView:MGActionContextAnchorView(context)
                                                        completion:^(NSURL *url) {
-                                                           NSURL *bestURL = url ?: SPKBestDownloadURLForMediaObject(mediaForCopy);
+                                                           NSURL *bestURL = url ?: MGBestDownloadURLForMediaObject(mediaForCopy);
                                                            if (!bestURL) {
-                                                               SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINK_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+                                                               MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINK_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
                                                                return;
                                                            }
                                                            [UIPasteboard generalPasteboard].string = bestURL.absoluteString ?: @"";
-                                                           SPKNotify(identifier, SPKCopiedDownloadURLTitleForSource(source, NO), nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+                                                           MGNotify(identifier, MGCopiedDownloadURLTitleForSource(source, NO), nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
                                                        }];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionCopyMedia]) {
+    if ([identifier isEqualToString:kMGActionCopyMedia]) {
         id mediaForCopy = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                   : media;
-        SPKDownloadSourceSurface surface = [SPKDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
-        if ([SPKMediaQualityManager handleCopyActionWithIdentifier:identifier
-                                                         presenter:SPKActionContextPresenter(context)
-                                                        sourceView:SPKActionContextAnchorView(context)
+        MGDownloadSourceSurface surface = [MGDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
+        if ([MGMediaQualityManager handleCopyActionWithIdentifier:identifier
+                                                         presenter:MGActionContextPresenter(context)
+                                                        sourceView:MGActionContextAnchorView(context)
                                                        mediaObject:mediaForCopy
                                                           photoURL:currentEntry.photoURL
                                                           videoURL:currentEntry.videoURL
@@ -3010,7 +3010,7 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         }
 
         if (!currentURL && !currentEntry.photoURL) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", SPKNotificationToneForIconResource(@"error_filled"));
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", MGNotificationToneForIconResource(@"error_filled"));
             return YES;
         }
 
@@ -3019,7 +3019,7 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
             UIImage *image = imageData ? [UIImage imageWithData:imageData] : nil;
             if (image) {
                 [[UIPasteboard generalPasteboard] setImage:image];
-                SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPIED_PHOTO_CLIPBOARD_TEXT"), nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+                MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPIED_PHOTO_CLIPBOARD_TEXT"), nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
             }
             return YES;
         }
@@ -3027,95 +3027,95 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         NSData *data = [NSData dataWithContentsOfURL:currentURL];
         if (data) {
             [[UIPasteboard generalPasteboard] setData:data forPasteboardType:@"public.mpeg-4"];
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPIED_VIDEO_CLIPBOARD_TEXT"), nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPIED_VIDEO_CLIPBOARD_TEXT"), nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
         } else {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", SPKNotificationToneForIconResource(@"error_filled"));
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NOTHING_COPY_TEXT"), nil, @"error_filled", MGNotificationToneForIconResource(@"error_filled"));
         }
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionExpand]) {
+    if ([identifier isEqualToString:kMGActionExpand]) {
         // Filter here as well, so `playerItems` below (which skips entries with no URL)
         // stays one-to-one with `previewEntries` and the index needs no second mapping.
-        NSArray<SPKResolvedMediaEntry *> *previewEntries = SPKDownloadableEntries(entries);
-        NSArray<SPKResolvedMediaEntry *> *bulkEntries = SPKDownloadableEntries(SPKBulkEntriesForContext(context));
+        NSArray<MGResolvedMediaEntry *> *previewEntries = MGDownloadableEntries(entries);
+        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGBulkEntriesForContext(context));
         if (bulkEntries.count > previewEntries.count) {
             previewEntries = bulkEntries;
         }
-        NSArray<SPKMediaItem *> *playerItems = SPKPlayerItemsFromEntries(previewEntries, context.source, username, media);
+        NSArray<MGMediaItem *> *playerItems = MGPlayerItemsFromEntries(previewEntries, context.source, username, media);
         if (playerItems.count == 0) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_MEDIA_EXPAND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_MEDIA_EXPAND_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
-        NSInteger previewIndex = SPKPreviewIndexForEntry(currentEntry, previewEntries,
-                                                         SPKResolveCurrentIndexForContext(context));
-        NSInteger clampedIndex = SPKClampedIndex(previewIndex, (NSInteger)playerItems.count);
+        NSInteger previewIndex = MGPreviewIndexForEntry(currentEntry, previewEntries,
+                                                         MGResolveCurrentIndexForContext(context));
+        NSInteger clampedIndex = MGClampedIndex(previewIndex, (NSInteger)playerItems.count);
         // What opens is the confirmation; only the tap is felt.
-        SPKNotificationTriggerHaptic(identifier, SPKNotificationToneInfo);
-        [SPKFullScreenMediaPlayer showMediaItems:playerItems
+        MGNotificationTriggerHaptic(identifier, MGNotificationToneInfo);
+        [MGFullScreenMediaPlayer showMediaItems:playerItems
                                  startingAtIndex:clampedIndex
                                         metadata:meta
-                                  playbackSource:SPKPlaybackSourceForActionSource(context.source)
+                                  playbackSource:MGPlaybackSourceForActionSource(context.source)
                                       sourceView:context.view
                                       controller:context.controller
-                                   pausePlayback:SPKPausePlaybackBlockForContext(context)
-                                  resumePlayback:SPKResumePlaybackBlockForContext(context)];
+                                   pausePlayback:MGPausePlaybackBlockForContext(context)
+                                  resumePlayback:MGResumePlaybackBlockForContext(context)];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionViewThumbnail]) {
+    if ([identifier isEqualToString:kMGActionViewThumbnail]) {
         BOOL isVideo = currentEntry.videoURL != nil;
-        if (isVideo && context.source == SPKActionButtonSourceStories && currentEntry.photoURL) {
+        if (isVideo && context.source == MGActionButtonSourceStories && currentEntry.photoURL) {
             isVideo = ![currentEntry.videoURL isEqual:currentEntry.photoURL];
         }
         if (!isVideo) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_THUMBNAIL_ONLY_AVAILABLE_VIDEOS_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_THUMBNAIL_ONLY_AVAILABLE_VIDEOS_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
-        SPKGallerySaveMetadata *thumbnailMeta = SPKThumbnailMetadataFromEntryMetadata(meta);
+        MGGallerySaveMetadata *thumbnailMeta = MGThumbnailMetadataFromEntryMetadata(meta);
         id mediaForThumbnail = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                        : media;
-        NSURL *coverURL = SPKCoverURLForMediaObject(mediaForThumbnail);
+        NSURL *coverURL = MGCoverURLForMediaObject(mediaForThumbnail);
         if (coverURL) {
             dispatch_async(dispatch_get_global_queue(QOS_CLASS_USER_INITIATED, 0), ^{
                 NSData *data = [NSData dataWithContentsOfURL:coverURL];
                 UIImage *image = data ? [UIImage imageWithData:data] : nil;
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (image) {
-                        [SPKFullScreenMediaPlayer showImage:image
+                        [MGFullScreenMediaPlayer showImage:image
                                                    metadata:thumbnailMeta
-                                             playbackSource:SPKPlaybackSourceForActionSource(context.source)
+                                             playbackSource:MGPlaybackSourceForActionSource(context.source)
                                                  sourceView:context.view
                                                  controller:context.controller
-                                              pausePlayback:SPKPausePlaybackBlockForContext(context)
-                                             resumePlayback:SPKResumePlaybackBlockForContext(context)];
+                                              pausePlayback:MGPausePlaybackBlockForContext(context)
+                                             resumePlayback:MGResumePlaybackBlockForContext(context)];
                     } else {
-                        SPKShowExtractedVideoCover(currentEntry.videoURL, thumbnailMeta, context);
+                        MGShowExtractedVideoCover(currentEntry.videoURL, thumbnailMeta, context);
                     }
                 });
             });
         } else {
-            SPKShowExtractedVideoCover(currentEntry.videoURL, thumbnailMeta, context);
+            MGShowExtractedVideoCover(currentEntry.videoURL, thumbnailMeta, context);
         }
-        SPKNotificationTriggerHaptic(identifier, SPKNotificationToneInfo);
+        MGNotificationTriggerHaptic(identifier, MGNotificationToneInfo);
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionCopyCaption]) {
+    if ([identifier isEqualToString:kMGActionCopyCaption]) {
         NSString *caption = context.captionResolver ? context.captionResolver(context, media, entries, resolvedIndex) : nil;
         if (caption.length == 0) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_CAPTION_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_CAPTION_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
         [UIPasteboard generalPasteboard].string = caption;
-        SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_CAPTION_COPIED_TEXT"), nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+        MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_CAPTION_COPIED_TEXT"), nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionCopyLink]) {
+    if ([identifier isEqualToString:kMGActionCopyLink]) {
         // Instagram hides its own share button on some stories (Close Friends, for
         // one), but the web link still opens for anyone allowed to see the story.
         // This is the link a Gallery save stores: the story permalink, or the
@@ -3123,37 +3123,37 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
         NSString *linkString = meta.sourceMediaURLString;
         NSURL *link = linkString.length > 0 ? [NSURL URLWithString:linkString] : nil;
         if (!link) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINK_AVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_LINK_AVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
         [UIPasteboard generalPasteboard].string = link.absoluteString;
-        SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STORY_LINK_COPIED_TEXT"), nil, @"copy_filled", SPKNotificationToneForIconResource(@"copy_filled"));
+        MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STORY_LINK_COPIED_TEXT"), nil, @"copy_filled", MGNotificationToneForIconResource(@"copy_filled"));
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionOpenTopicSettings]) {
-        NSString *settingsTitle = SPKResolvedSettingsTitleForContext(context);
+    if ([identifier isEqualToString:kMGActionOpenTopicSettings]) {
+        NSString *settingsTitle = MGResolvedSettingsTitleForContext(context);
         if (settingsTitle.length == 0) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SETTINGS_UNAVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SETTINGS_UNAVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
 
-        SPKNotificationTriggerHaptic(identifier, SPKNotificationToneInfo);
-        [SPKUtils showSettingsForTopicTitle:settingsTitle];
+        MGNotificationTriggerHaptic(identifier, MGNotificationToneInfo);
+        [MGUtils showSettingsForTopicTitle:settingsTitle];
         return YES;
     }
 
-    if ([identifier isEqualToString:kSPKActionRepost]) {
+    if ([identifier isEqualToString:kMGActionRepost]) {
         if (context.repostHandler) {
-            SPKArmPendingRepostFeedback(context);
+            MGArmPendingRepostFeedback(context);
         }
         BOOL handled = context.repostHandler ? context.repostHandler(context) : NO;
         if (!handled) {
-            SPKConsumePendingRepostFeedback(context.source);
+            MGConsumePendingRepostFeedback(context.source);
         }
         if (!handled) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_REPOST_UNAVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_REPOST_UNAVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
         }
         return YES;
     }
@@ -3161,24 +3161,24 @@ static BOOL SPKExecuteCommonAction(NSString *identifier,
     return NO;
 }
 
-static BOOL SPKExecuteToggleStoryAutoSaveUserRuleAction(SPKActionButtonContext *context) {
-    SPKStoryContext *storyContext = SPKStoryContextForActionButtonContext(context);
-    NSString *title = SPKStoryAutoSaveCurrentUserConfirmationTitle(storyContext);
-    NSString *message = SPKStoryAutoSaveCurrentUserConfirmationMessage(storyContext);
+static BOOL MGExecuteToggleStoryAutoSaveUserRuleAction(MGActionButtonContext *context) {
+    MGStoryContext *storyContext = MGStoryContextForActionButtonContext(context);
+    NSString *title = MGStoryAutoSaveCurrentUserConfirmationTitle(storyContext);
+    NSString *message = MGStoryAutoSaveCurrentUserConfirmationMessage(storyContext);
     if (title.length == 0 || message.length == 0) {
-        SPKNotify(kSPKNotificationStoryAutoSaveUserRule, SPKL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationStoryAutoSaveUserRule, MGL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             NSString *notificationTitle = nil;
             NSString *notificationSubtitle = nil;
-            if (!SPKStoryToggleAutoSaveCurrentUser(storyContext, &notificationTitle, &notificationSubtitle)) {
-                SPKNotify(kSPKNotificationStoryAutoSaveUserRule, SPKL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            if (!MGStoryToggleAutoSaveCurrentUser(storyContext, &notificationTitle, &notificationSubtitle)) {
+                MGNotify(kMGNotificationStoryAutoSaveUserRule, MGL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
                 return;
             }
-            SPKNotify(kSPKNotificationStoryAutoSaveUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+            MGNotify(kMGNotificationStoryAutoSaveUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
             [storyContext.overlayView setNeedsLayout];
         }
                    title:title
@@ -3186,68 +3186,68 @@ static BOOL SPKExecuteToggleStoryAutoSaveUserRuleAction(SPKActionButtonContext *
     return YES;
 }
 
-static BOOL SPKExecuteToggleDirectAutoSaveThreadRuleAction(SPKActionButtonContext *context) {
-    SPKDirectPresentAutoSaveThreadRuleToggle(SPKDirectThreadContextFromSource(context.controller));
+static BOOL MGExecuteToggleDirectAutoSaveThreadRuleAction(MGActionButtonContext *context) {
+    MGDirectPresentAutoSaveThreadRuleToggle(MGDirectThreadContextFromSource(context.controller));
     return YES;
 }
 
 /// The media PK of the Instant currently on screen, read straight off the resolved snap.
 /// Deliberately a PK read and nothing more: this runs during menu construction.
-static NSString *SPKInstantsMarkSeenMediaPKForContext(SPKActionButtonContext *context) {
-    id media = context ? SPKResolveMediaForContext(context) : nil;
+static NSString *MGInstantsMarkSeenMediaPKForContext(MGActionButtonContext *context) {
+    id media = context ? MGResolveMediaForContext(context) : nil;
     if (!media)
         return nil;
-    NSString *pk = SPKStringFromValue(SPKObjectForSelector(media, @"sourceMediaPK"));
+    NSString *pk = MGStringFromValue(MGObjectForSelector(media, @"sourceMediaPK"));
     if (pk.length == 0)
-        pk = SPKStringFromValue(SPKObjectForSelector(media, @"pk"));
+        pk = MGStringFromValue(MGObjectForSelector(media, @"pk"));
     return pk;
 }
 
 /// Releases one held Instant: stops keeping it unseen and marks it seen for real.
-static BOOL SPKExecuteInstantsMarkSeenAction(SPKActionButtonContext *context) {
-    NSString *pk = SPKInstantsMarkSeenMediaPKForContext(context);
+static BOOL MGExecuteInstantsMarkSeenAction(MGActionButtonContext *context) {
+    NSString *pk = MGInstantsMarkSeenMediaPKForContext(context);
     if (pk.length == 0) {
-        SPKNotify(kSPKNotificationInstantsMarkSeen,
-                  SPKL(@"INSTANTS_MARK_SEEN_FAILED_TOAST"), nil, @"error_filled",
-                  SPKNotificationToneError);
+        MGNotify(kMGNotificationInstantsMarkSeen,
+                  MGL(@"INSTANTS_MARK_SEEN_FAILED_TOAST"), nil, @"error_filled",
+                  MGNotificationToneError);
         return YES;
     }
-    SPKInstantsManualSeenMarkMediaPK(pk);
-    SPKNotify(kSPKNotificationInstantsMarkSeen,
-              SPKL(@"INSTANTS_MARK_SEEN_DONE_TOAST"), nil, @"circle_check_filled",
-              SPKNotificationToneSuccess);
+    MGInstantsManualSeenMarkMediaPK(pk);
+    MGNotify(kMGNotificationInstantsMarkSeen,
+              MGL(@"INSTANTS_MARK_SEEN_DONE_TOAST"), nil, @"circle_check_filled",
+              MGNotificationToneSuccess);
     // The release above is written synchronously, so the viewer can move on straight away.
-    if ([SPKUtils getBoolPref:@"instants_advance_on_manual_seen"])
-        SPKInstantsAdvanceViewer(context.view);
+    if ([MGUtils getBoolPref:@"instants_advance_on_manual_seen"])
+        MGInstantsAdvanceViewer(context.view);
     return YES;
 }
 
-static BOOL SPKExecuteToggleInstantsAutoSaveUserRuleAction(SPKActionButtonContext *context) {
-    NSString *username = SPKInstantsAutoSaveUsernameForContext(context);
-    NSString *title = SPKInstantsAutoSaveConfirmationTitleForUsername(username);
-    NSString *message = SPKInstantsAutoSaveConfirmationMessageForUsername(username);
+static BOOL MGExecuteToggleInstantsAutoSaveUserRuleAction(MGActionButtonContext *context) {
+    NSString *username = MGInstantsAutoSaveUsernameForContext(context);
+    NSString *title = MGInstantsAutoSaveConfirmationTitleForUsername(username);
+    NSString *message = MGInstantsAutoSaveConfirmationMessageForUsername(username);
     if (title.length == 0 || message.length == 0) {
-        SPKNotify(kSPKNotificationInstantsAutoSaveUserRule, SPKL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationInstantsAutoSaveUserRule, MGL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
     __weak UIView *weakView = context.view;
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             NSString *notificationTitle = nil;
             NSString *notificationSubtitle = nil;
-            if (!SPKInstantsToggleAutoSaveForUsername(username, &notificationTitle, &notificationSubtitle)) {
-                SPKNotify(kSPKNotificationInstantsAutoSaveUserRule, SPKL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+            if (!MGInstantsToggleAutoSaveForUsername(username, &notificationTitle, &notificationSubtitle)) {
+                MGNotify(kMGNotificationInstantsAutoSaveUserRule, MGL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
                 return;
             }
-            SPKNotify(kSPKNotificationInstantsAutoSaveUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+            MGNotify(kMGNotificationInstantsAutoSaveUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
             UIView *view = weakView;
             if (!view)
                 return;
 
             // Catch the instant that's still on screen rather than making the user
             // tap forward for the rule to take effect.
-            SPKInstantsAutoSaveConsiderCurrentSnapInView(view);
+            MGInstantsAutoSaveConsiderCurrentSnapInView(view);
 
             // The Instants button builds its menu once per button lifecycle and is
             // never reconfigured from layout (unlike the story overlay, which a
@@ -3256,41 +3256,41 @@ static BOOL SPKExecuteToggleInstantsAutoSaveUserRuleAction(SPKActionButtonContex
             // here, which is safe: the menu is already dismissed by the time an
             // action executes, so this cannot fight the iOS 26 menu morph.
             if ([view isKindOfClass:[UIButton class]])
-                SPKConfigureActionButton((UIButton *)view, context);
+                MGConfigureActionButton((UIButton *)view, context);
         }
                    title:title
                  message:message];
     return YES;
 }
 
-static BOOL SPKExecuteToggleInstantsManualSeenUserRuleAction(SPKActionButtonContext *context) {
-    NSString *username = SPKInstantsAutoSaveUsernameForContext(context);
-    NSString *title = SPKInstantsManualSeenActionTitleForUsername(username);
-    NSString *message = SPKInstantsManualSeenConfirmationMessageForUsername(username);
+static BOOL MGExecuteToggleInstantsManualSeenUserRuleAction(MGActionButtonContext *context) {
+    NSString *username = MGInstantsAutoSaveUsernameForContext(context);
+    NSString *title = MGInstantsManualSeenActionTitleForUsername(username);
+    NSString *message = MGInstantsManualSeenConfirmationMessageForUsername(username);
     if (title.length == 0 || message.length == 0) {
-        SPKNotify(kSPKNotificationInstantsMarkSeen, SPKL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationInstantsMarkSeen, MGL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
     __weak UIView *weakView = context.view;
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
-            SPKInstantsToggleManualSeenForUsername(username, ^(BOOL ok, NSString *notificationTitle, NSString *notificationSubtitle) {
+            MGInstantsToggleManualSeenForUsername(username, ^(BOOL ok, NSString *notificationTitle, NSString *notificationSubtitle) {
                 if (!ok) {
-                    SPKNotify(kSPKNotificationInstantsMarkSeen, SPKL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+                    MGNotify(kMGNotificationInstantsMarkSeen, MGL(@"INSTANTS_AUTO_SAVE_AUTHOR_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
                     return;
                 }
-                SPKNotify(kSPKNotificationInstantsMarkSeen, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+                MGNotify(kMGNotificationInstantsMarkSeen, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
                 UIView *view = weakView;
                 if (!view)
                     return;
                 // The eye button follows the on-screen author, so re-decide it now rather
                 // than on the next tap.
-                SPKInstantsManualSeenDisplayedSnapMayHaveChanged(view, NO);
+                MGInstantsManualSeenDisplayedSnapMayHaveChanged(view, NO);
                 // Same reason as the auto-save toggle: the Instants menu is built once per
                 // button lifecycle, so its title only updates if rebuilt here.
                 if ([view isKindOfClass:[UIButton class]])
-                    SPKConfigureActionButton((UIButton *)view, context);
+                    MGConfigureActionButton((UIButton *)view, context);
             });
         }
                    title:title
@@ -3298,24 +3298,24 @@ static BOOL SPKExecuteToggleInstantsManualSeenUserRuleAction(SPKActionButtonCont
     return YES;
 }
 
-static BOOL SPKExecuteToggleStorySeenUserRuleAction(SPKActionButtonContext *context) {
-    SPKStoryContext *storyContext = SPKStoryContextForActionButtonContext(context);
-    NSString *title = SPKStoryCurrentUserRuleConfirmationTitle(storyContext);
-    NSString *message = SPKStoryCurrentUserRuleConfirmationMessage(storyContext);
+static BOOL MGExecuteToggleStorySeenUserRuleAction(MGActionButtonContext *context) {
+    MGStoryContext *storyContext = MGStoryContextForActionButtonContext(context);
+    NSString *title = MGStoryCurrentUserRuleConfirmationTitle(storyContext);
+    NSString *message = MGStoryCurrentUserRuleConfirmationMessage(storyContext);
     if (title.length == 0 || message.length == 0) {
-        SPKNotify(kSPKNotificationStorySeenUserRule, SPKL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationStorySeenUserRule, MGL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             NSString *notificationTitle = nil;
             NSString *notificationSubtitle = nil;
-            if (!SPKStoryToggleCurrentUserRule(storyContext, &notificationTitle, &notificationSubtitle)) {
-                SPKNotify(kSPKNotificationStorySeenUserRule, SPKL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            if (!MGStoryToggleCurrentUserRule(storyContext, &notificationTitle, &notificationSubtitle)) {
+                MGNotify(kMGNotificationStorySeenUserRule, MGL(@"STORIES_STORY_SEEN_BUTTONS_STORY_USER_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
                 return;
             }
-            SPKNotify(kSPKNotificationStorySeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+            MGNotify(kMGNotificationStorySeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
             [storyContext.overlayView setNeedsLayout];
         }
                    title:title
@@ -3323,80 +3323,80 @@ static BOOL SPKExecuteToggleStorySeenUserRuleAction(SPKActionButtonContext *cont
     return YES;
 }
 
-static BOOL SPKExecuteToggleProfileStorySeenUserRuleAction(SPKActionButtonContext *context) {
-    id user = SPKResolveMediaForContext(context);
-    NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
-    NSString *username = user ? SPKProfileUsername(user) : nil;
-    NSString *fullName = user ? SPKProfileFullName(user) : nil;
-    NSString *profilePicUrl = user ? spkDirectUserResolverProfilePicURLStringFromUser(user) : nil;
+static BOOL MGExecuteToggleProfileStorySeenUserRuleAction(MGActionButtonContext *context) {
+    id user = MGResolveMediaForContext(context);
+    NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
+    NSString *username = user ? MGProfileUsername(user) : nil;
+    NSString *fullName = user ? MGProfileFullName(user) : nil;
+    NSString *profilePicUrl = user ? mgDirectUserResolverProfilePicURLStringFromUser(user) : nil;
     if (pk.length == 0 || username.length == 0) {
-        SPKNotify(kSPKNotificationProfileStorySeenUserRule, SPKL(@"MESSAGES_ACTIVITY_USER_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationProfileStorySeenUserRule, MGL(@"MESSAGES_ACTIVITY_USER_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    BOOL manualSeenEnabled = SPKStoryManualSeenEnabled();
-    BOOL listed = SPKStoryManualSeenListContainsUser(pk, manualSeenEnabled);
+    BOOL manualSeenEnabled = MGStoryManualSeenEnabled();
+    BOOL listed = MGStoryManualSeenListContainsUser(pk, manualSeenEnabled);
     BOOL applies = manualSeenEnabled ? !listed : listed;
 
-    NSString *title = applies ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_SEEN_TEXT") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_SEEN_TEXT");
+    NSString *title = applies ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_SEEN_TEXT") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_SEEN_TEXT");
     NSString *message = applies
-                            ? [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_VALUE_SEEN_FORMAT"), username]
-                            : [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_VALUE_SEEN_FORMAT"), username];
+                            ? [NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_STORIES_VALUE_SEEN_FORMAT"), username]
+                            : [NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_STORIES_VALUE_SEEN_FORMAT"), username];
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
-            SPKStoryToggleUserRuleForPK(pk, username, fullName, profilePicUrl);
+            MGStoryToggleUserRuleForPK(pk, username, fullName, profilePicUrl);
             NSString *notificationTitle = applies
-                                              ? [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_STORIES_SEEN_ON_FORMAT"), username]
-                                              : [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_STORIES_SEEN_OFF_FORMAT"), username];
-            SPKNotify(kSPKNotificationProfileStorySeenUserRule, notificationTitle, nil, @"circle_check_filled", SPKNotificationToneSuccess);
-            [[NSNotificationCenter defaultCenter] postNotificationName:SPKActionButtonConfigurationDidChangeNotification object:nil];
+                                              ? [NSString stringWithFormat:MGL(@"ACTION_BUTTON_STORIES_SEEN_ON_FORMAT"), username]
+                                              : [NSString stringWithFormat:MGL(@"ACTION_BUTTON_STORIES_SEEN_OFF_FORMAT"), username];
+            MGNotify(kMGNotificationProfileStorySeenUserRule, notificationTitle, nil, @"circle_check_filled", MGNotificationToneSuccess);
+            [[NSNotificationCenter defaultCenter] postNotificationName:MGActionButtonConfigurationDidChangeNotification object:nil];
         }
                    title:title
                  message:message];
     return YES;
 }
 
-static BOOL SPKExecuteToggleProfileMessagesSeenUserRuleAction(SPKActionButtonContext *context) {
-    id user = SPKResolveMediaForContext(context);
-    NSString *pk = user ? [SPKUtils pkFromIGUser:user] : nil;
-    NSString *username = user ? SPKProfileUsername(user) : nil;
-    NSString *fullName = user ? SPKProfileFullName(user) : nil;
-    NSString *profilePicUrl = user ? spkDirectUserResolverProfilePicURLStringFromUser(user) : nil;
+static BOOL MGExecuteToggleProfileMessagesSeenUserRuleAction(MGActionButtonContext *context) {
+    id user = MGResolveMediaForContext(context);
+    NSString *pk = user ? [MGUtils pkFromIGUser:user] : nil;
+    NSString *username = user ? MGProfileUsername(user) : nil;
+    NSString *fullName = user ? MGProfileFullName(user) : nil;
+    NSString *profilePicUrl = user ? mgDirectUserResolverProfilePicURLStringFromUser(user) : nil;
     if (pk.length == 0 || username.length == 0) {
-        SPKNotify(kSPKNotificationProfileMessagesSeenUserRule, SPKL(@"MESSAGES_ACTIVITY_USER_NOT_FOUND_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationProfileMessagesSeenUserRule, MGL(@"MESSAGES_ACTIVITY_USER_NOT_FOUND_TOAST"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    BOOL manualSeenEnabled = [SPKUtils getBoolPref:@"msgs_manual_seen"];
-    NSDictionary *existingEntry = SPKDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
+    BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
+    NSDictionary *existingEntry = MGDirectManualSeenThreadEntryForUserPK(pk, manualSeenEnabled);
     BOOL listed = (existingEntry != nil);
     BOOL applies = manualSeenEnabled ? !listed : listed;
 
-    NSString *title = applies ? SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_SEEN_MESSAGE") : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_SEEN_MESSAGE");
+    NSString *title = applies ? MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_SEEN_MESSAGE") : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_SEEN_MESSAGE");
     NSString *message = applies
-                            ? [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_VALUE_SEEN_MESSAGE"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])]
-                            : [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_VALUE_SEEN_MESSAGE"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
-    [SPKUtils
+                            ? [NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_START_MARKING_MESSAGES_VALUE_SEEN_MESSAGE"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])]
+                            : [NSString stringWithFormat:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STOP_MARKING_MESSAGES_VALUE_SEEN_MESSAGE"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
+    [MGUtils
         showConfirmation:^{
             if (listed) {
                 NSString *threadId = existingEntry[@"threadId"];
-                SPKDirectRemoveManualSeenThreadId(threadId, manualSeenEnabled);
-                NSString *notificationTitle = [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_MESSAGES_SEEN_OFF_FORMAT"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
-                NSString *notificationSubtitle = SPKDirectManualSeenListTitle(manualSeenEnabled);
-                SPKNotify(kSPKNotificationProfileMessagesSeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
-                [[NSNotificationCenter defaultCenter] postNotificationName:SPKActionButtonConfigurationDidChangeNotification object:nil];
+                MGDirectRemoveManualSeenThreadId(threadId, manualSeenEnabled);
+                NSString *notificationTitle = [NSString stringWithFormat:MGL(@"ACTION_BUTTON_MESSAGES_SEEN_OFF_FORMAT"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
+                NSString *notificationSubtitle = MGDirectManualSeenListTitle(manualSeenEnabled);
+                MGNotify(kMGNotificationProfileMessagesSeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
+                [[NSNotificationCenter defaultCenter] postNotificationName:MGActionButtonConfigurationDidChangeNotification object:nil];
             } else {
                 NSString *encodedRecipients = [[NSString stringWithFormat:@"[%@]", pk] stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
-                [SPKInstagramAPI sendRequestWithMethod:@"GET"
+                [MGInstagramAPI sendRequestWithMethod:@"GET"
                                                   path:[NSString stringWithFormat:@"direct_v2/threads/get_by_participants/?recipient_users=%@", encodedRecipients]
                                                   body:nil
                                             completion:^(NSDictionary *threadResponse, NSError *threadError) {
                                                 NSDictionary *thread = threadResponse[@"thread"];
-                                                NSString *threadId = SPKStringFromValue(thread[@"thread_id"] ?: thread[@"threadId"]);
+                                                NSString *threadId = MGStringFromValue(thread[@"thread_id"] ?: thread[@"threadId"]);
                                                 if (threadId.length == 0 || threadError) {
                                                     dispatch_async(dispatch_get_main_queue(), ^{
-                                                        SPKNotify(kSPKNotificationProfileMessagesSeenUserRule, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_CHAT_THREAD_FOUND_TEXT"), SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_MAKE_ACTIVE_CHAT_USER_TEXT"), @"error_filled", SPKNotificationToneError);
+                                                        MGNotify(kMGNotificationProfileMessagesSeenUserRule, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_CHAT_THREAD_FOUND_TEXT"), MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_MAKE_ACTIVE_CHAT_USER_TEXT"), @"error_filled", MGNotificationToneError);
                                                     });
                                                     return;
                                                 }
@@ -3409,17 +3409,17 @@ static BOOL SPKExecuteToggleProfileMessagesSeenUserRuleAction(SPKActionButtonCon
                                                     if (profilePicUrl.length > 0)
                                                         usersEntry[@"profilePicUrl"] = profilePicUrl;
 
-                                                    SPKDirectAddOrUpdateManualSeenThreadEntry(@{@"threadId" : threadId,
+                                                    MGDirectAddOrUpdateManualSeenThreadEntry(@{@"threadId" : threadId,
                                                                                                 @"threadName" : fullName.length > 0 ? fullName : username,
                                                                                                 @"isGroup" : @(NO),
                                                                                                 @"users" : @[ usersEntry.copy ],
                                                     },
                                                                                               manualSeenEnabled);
 
-                                                    NSString *notificationTitle = [NSString stringWithFormat:SPKL(@"ACTION_BUTTON_MESSAGES_SEEN_ON_FORMAT"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
-                                                    NSString *notificationSubtitle = SPKDirectManualSeenListTitle(manualSeenEnabled);
-                                                    SPKNotify(kSPKNotificationProfileMessagesSeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
-                                                    [[NSNotificationCenter defaultCenter] postNotificationName:SPKActionButtonConfigurationDidChangeNotification object:nil];
+                                                    NSString *notificationTitle = [NSString stringWithFormat:MGL(@"ACTION_BUTTON_MESSAGES_SEEN_ON_FORMAT"), (fullName.length > 0 ? fullName : [@"@" stringByAppendingString:username])];
+                                                    NSString *notificationSubtitle = MGDirectManualSeenListTitle(manualSeenEnabled);
+                                                    MGNotify(kMGNotificationProfileMessagesSeenUserRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
+                                                    [[NSNotificationCenter defaultCenter] postNotificationName:MGActionButtonConfigurationDidChangeNotification object:nil];
                                                 });
                                             }];
             }
@@ -3429,208 +3429,208 @@ static BOOL SPKExecuteToggleProfileMessagesSeenUserRuleAction(SPKActionButtonCon
     return YES;
 }
 
-static BOOL SPKExecuteStoryMentionsSheetAction(SPKActionButtonContext *context) {
-    if (context.source != SPKActionButtonSourceStories || !context.view) {
-        SPKNotify(kSPKNotificationStoryMentionsSheet, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STORY_MENTIONS_UNAVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+static BOOL MGExecuteStoryMentionsSheetAction(MGActionButtonContext *context) {
+    if (context.source != MGActionButtonSourceStories || !context.view) {
+        MGNotify(kMGNotificationStoryMentionsSheet, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_STORY_MENTIONS_UNAVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    id media = SPKResolveMediaForContext(context);
-    if (!SPKStoryMediaHasMentions(media)) {
-        SPKNotify(kSPKNotificationStoryMentionsSheet, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_MENTIONS_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+    id media = MGResolveMediaForContext(context);
+    if (!MGStoryMediaHasMentions(media)) {
+        MGNotify(kMGNotificationStoryMentionsSheet, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_NO_MENTIONS_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return YES;
     }
 
-    SPKPresentStoryMentionsSheet(context.view);
+    MGPresentStoryMentionsSheet(context.view);
     return YES;
 }
 
-BOOL SPKActionShowsCandidateFetchPill(NSString *identifier) {
-    return [identifier isEqualToString:kSPKActionEditSave] || SPKNotificationIsEnabled(identifier);
+BOOL MGActionShowsCandidateFetchPill(NSString *identifier) {
+    return [identifier isEqualToString:kMGActionEditSave] || MGNotificationIsEnabled(identifier);
 }
 
 // Actions whose photo source is chosen by the photo quality preference, so they
 // wait on the 4K candidate fetch before resolving.
-static BOOL SPKActionUsesPhotoQuality(NSString *identifier) {
-    return [identifier isEqualToString:kSPKActionDownloadLibrary] ||
-           [identifier isEqualToString:kSPKActionEditSave] ||
-           [identifier isEqualToString:kSPKActionDownloadShare] ||
-           [identifier isEqualToString:kSPKActionDownloadGallery] ||
-           [identifier isEqualToString:kSPKActionCopyDownloadLink] ||
-           [identifier isEqualToString:kSPKActionDownloadAllLibrary] ||
-           [identifier isEqualToString:kSPKActionDownloadAllShare] ||
-           [identifier isEqualToString:kSPKActionDownloadAllGallery] ||
-           [identifier isEqualToString:kSPKActionDownloadAllClipboard] ||
-           [identifier isEqualToString:kSPKActionDownloadAllLinks];
+static BOOL MGActionUsesPhotoQuality(NSString *identifier) {
+    return [identifier isEqualToString:kMGActionDownloadLibrary] ||
+           [identifier isEqualToString:kMGActionEditSave] ||
+           [identifier isEqualToString:kMGActionDownloadShare] ||
+           [identifier isEqualToString:kMGActionDownloadGallery] ||
+           [identifier isEqualToString:kMGActionCopyDownloadLink] ||
+           [identifier isEqualToString:kMGActionDownloadAllLibrary] ||
+           [identifier isEqualToString:kMGActionDownloadAllShare] ||
+           [identifier isEqualToString:kMGActionDownloadAllGallery] ||
+           [identifier isEqualToString:kMGActionDownloadAllClipboard] ||
+           [identifier isEqualToString:kMGActionDownloadAllLinks];
 }
 
-BOOL SPKExecuteActionIdentifier(NSString *identifier, SPKActionButtonContext *context, BOOL isDefaultTap) {
+BOOL MGExecuteActionIdentifier(NSString *identifier, MGActionButtonContext *context, BOOL isDefaultTap) {
     if (identifier.length == 0 || !context)
         return NO;
 
-    if ([identifier isEqualToString:kSPKActionToggleStorySeenUserRule]) {
-        return SPKExecuteToggleStorySeenUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleStorySeenUserRule]) {
+        return MGExecuteToggleStorySeenUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleDirectAutoSaveThreadRule]) {
-        return SPKExecuteToggleDirectAutoSaveThreadRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleDirectAutoSaveThreadRule]) {
+        return MGExecuteToggleDirectAutoSaveThreadRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsAutoSaveUserRule]) {
-        return SPKExecuteToggleInstantsAutoSaveUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleInstantsAutoSaveUserRule]) {
+        return MGExecuteToggleInstantsAutoSaveUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionInstantsMarkSeen]) {
-        return SPKExecuteInstantsMarkSeenAction(context);
+    if ([identifier isEqualToString:kMGActionInstantsMarkSeen]) {
+        return MGExecuteInstantsMarkSeenAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleInstantsManualSeenUserRule]) {
-        return SPKExecuteToggleInstantsManualSeenUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleInstantsManualSeenUserRule]) {
+        return MGExecuteToggleInstantsManualSeenUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleStoryAutoSaveUserRule]) {
-        return SPKExecuteToggleStoryAutoSaveUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleStoryAutoSaveUserRule]) {
+        return MGExecuteToggleStoryAutoSaveUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileStorySeenUserRule]) {
-        return SPKExecuteToggleProfileStorySeenUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleProfileStorySeenUserRule]) {
+        return MGExecuteToggleProfileStorySeenUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionToggleProfileMessagesSeenUserRule]) {
-        return SPKExecuteToggleProfileMessagesSeenUserRuleAction(context);
+    if ([identifier isEqualToString:kMGActionToggleProfileMessagesSeenUserRule]) {
+        return MGExecuteToggleProfileMessagesSeenUserRuleAction(context);
     }
-    if ([identifier isEqualToString:kSPKActionStoryMentionsSheet]) {
-        return SPKExecuteStoryMentionsSheetAction(context);
+    if ([identifier isEqualToString:kMGActionStoryMentionsSheet]) {
+        return MGExecuteStoryMentionsSheetAction(context);
     }
-    if (context.source == SPKActionButtonSourceProfile && SPKIsProfileCopyActionIdentifier(identifier)) {
-        return SPKExecuteProfileCopyAction(identifier, context);
+    if (context.source == MGActionButtonSourceProfile && MGIsProfileCopyActionIdentifier(identifier)) {
+        return MGExecuteProfileCopyAction(identifier, context);
     }
-    if ([identifier isEqualToString:kSPKActionOpenTopicSettings]) {
-        NSString *settingsTitle = SPKResolvedSettingsTitleForContext(context);
+    if ([identifier isEqualToString:kMGActionOpenTopicSettings]) {
+        NSString *settingsTitle = MGResolvedSettingsTitleForContext(context);
         if (settingsTitle.length == 0) {
-            SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SETTINGS_UNAVAILABLE_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+            MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_SETTINGS_UNAVAILABLE_TEXT"), nil, @"error_filled", MGNotificationToneError);
             return YES;
         }
-        SPKNotificationTriggerHaptic(identifier, SPKNotificationToneInfo);
-        [SPKUtils showSettingsForTopicTitle:settingsTitle];
+        MGNotificationTriggerHaptic(identifier, MGNotificationToneInfo);
+        [MGUtils showSettingsForTopicTitle:settingsTitle];
         return YES;
     }
-    if (context.source == SPKActionButtonSourceDirect && [identifier isEqualToString:kSPKActionDeletedMessagesLog]) {
-        [SPKDeletedMessagesViewController presentFromViewController:SPKActionContextPresenter(context)];
+    if (context.source == MGActionButtonSourceDirect && [identifier isEqualToString:kMGActionDeletedMessagesLog]) {
+        [MGDeletedMessagesViewController presentFromViewController:MGActionContextPresenter(context)];
         return YES;
     }
 
-    id media = SPKResolveMediaForContext(context);
+    id media = MGResolveMediaForContext(context);
 
-    BOOL isVideo = [SPKMediaQualityManager mediaObjectIsVideo:media];
-    NSString *photoQuality = [SPKUtils getStringPref:@"downloads_photo_quality"] ?: @"high";
-    BOOL isBulkAction = SPKIsBulkChildActionIdentifier(identifier);
+    BOOL isVideo = [MGMediaQualityManager mediaObjectIsVideo:media];
+    NSString *photoQuality = [MGUtils getStringPref:@"downloads_photo_quality"] ?: @"high";
+    BOOL isBulkAction = MGIsBulkChildActionIdentifier(identifier);
     // The profile button acts on an IGUser: its pk is a user id, which the web media
     // endpoint can't resolve, and a profile picture has no 4K candidates anyway.
-    BOOL shouldFetch4K = [SPKUtils getBoolPref:@"downloads_fetch_4k_images"] &&
-                         context.source != SPKActionButtonSourceProfile &&
+    BOOL shouldFetch4K = [MGUtils getBoolPref:@"downloads_fetch_4k_images"] &&
+                         context.source != MGActionButtonSourceProfile &&
                          !isVideo && 
                          ([photoQuality isEqualToString:@"max"] || ([photoQuality isEqualToString:@"always_ask"] && !isBulkAction));
 
-    if (SPKActionUsesPhotoQuality(identifier) && shouldFetch4K) {
-        NSString *topPK = SPKMediaPKForMediaObject(media);
-        if (topPK.length > 0 && ![SPKMediaQualityManager hasWebPhotoCandidatesFetchedForPK:topPK]) {
-            BOOL pausedPlayback = isDefaultTap && !SPKActionIdentifierOpensPreview(identifier);
+    if (MGActionUsesPhotoQuality(identifier) && shouldFetch4K) {
+        NSString *topPK = MGMediaPKForMediaObject(media);
+        if (topPK.length > 0 && ![MGMediaQualityManager hasWebPhotoCandidatesFetchedForPK:topPK]) {
+            BOOL pausedPlayback = isDefaultTap && !MGActionIdentifierOpensPreview(identifier);
             if (pausedPlayback) {
-                SPKPausePlaybackForPreviewContext(context);
+                MGPausePlaybackForPreviewContext(context);
             }
             // Cancelling drops the action that was waiting on the fetch; the
             // candidates are still cached for the next attempt.
             __block BOOL cancelled = NO;
-            if (SPKActionShowsCandidateFetchPill(identifier)) {
-                [[SPKNotificationCenter shared] beginTransientProgressWithTitle:SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FETCHING_4K_CANDIDATES_TEXT")
+            if (MGActionShowsCandidateFetchPill(identifier)) {
+                [[MGNotificationCenter shared] beginTransientProgressWithTitle:MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_FETCHING_4K_CANDIDATES_TEXT")
                                                                        onCancel:^{
                                                                            cancelled = YES;
-                                                                           [[SPKNotificationCenter shared] dismissTransientProgressPill];
+                                                                           [[MGNotificationCenter shared] dismissTransientProgressPill];
                                                                            if (pausedPlayback)
-                                                                               SPKResumePlaybackForPreviewContext(context);
+                                                                               MGResumePlaybackForPreviewContext(context);
                                                                        }];
             }
-            [SPKInstagramAPI fetchWebMediaInfoForPK:topPK completion:^(NSDictionary *response, NSError *error) {
-                [SPKMediaQualityManager markWebPhotoCandidatesFetchedForPK:topPK];
+            [MGInstagramAPI fetchWebMediaInfoForPK:topPK completion:^(NSDictionary *response, NSError *error) {
+                [MGMediaQualityManager markWebPhotoCandidatesFetchedForPK:topPK];
                 if (response) {
-                    [SPKMediaQualityManager cacheWebCandidatesFromResponse:response];
+                    [MGMediaQualityManager cacheWebCandidatesFromResponse:response];
                 }
                 dispatch_async(dispatch_get_main_queue(), ^{
                     if (!cancelled)
-                        SPKExecuteActionIdentifier(identifier, context, isDefaultTap);
+                        MGExecuteActionIdentifier(identifier, context, isDefaultTap);
                 });
             }];
             return YES;
         }
     }
 
-    NSArray<SPKResolvedMediaEntry *> *entries = SPKEntriesFromMedia(media);
-    if (SPKIsBulkChildActionIdentifier(identifier)) {
-        id bulkMedia = SPKResolveBulkMediaForContext(context);
-        NSArray<SPKResolvedMediaEntry *> *bulkEntries = SPKDownloadableEntries(SPKEntriesFromMedia(bulkMedia));
+    NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
+    if (MGIsBulkChildActionIdentifier(identifier)) {
+        id bulkMedia = MGResolveBulkMediaForContext(context);
+        NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
         if (bulkEntries.count > 0) {
             media = bulkMedia ?: media;
             entries = bulkEntries;
         }
     }
     if (entries.count == 0) {
-        [[SPKNotificationCenter shared] dismissTransientProgressPill];
-        SPKNotify(identifier, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_MEDIA_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+        [[MGNotificationCenter shared] dismissTransientProgressPill];
+        MGNotify(identifier, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_MEDIA_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
         return NO;
     }
 
-    NSInteger resolvedIndex = SPKClampedIndex(SPKResolveCurrentIndexForContext(context), (NSInteger)entries.count);
-    SPKResolvedMediaEntry *currentEntry = entries[resolvedIndex];
+    NSInteger resolvedIndex = MGClampedIndex(MGResolveCurrentIndexForContext(context), (NSInteger)entries.count);
+    MGResolvedMediaEntry *currentEntry = entries[resolvedIndex];
     id metadataObject = currentEntry.metadataObject ?: currentEntry.mediaObject ?
                                                                                 : media;
 
-    NSString *username = (context.source == SPKActionButtonSourceDirect)
-                             ? SPKDirectUsernameFromController(context.controller)
-                             : SPKUsernameFromMediaObject(media);
-    if (context.source == SPKActionButtonSourceInstants) {
-        NSString *explicitUsername = SPKUsernameForEntry(currentEntry, nil);
+    NSString *username = (context.source == MGActionButtonSourceDirect)
+                             ? MGDirectUsernameFromController(context.controller)
+                             : MGUsernameFromMediaObject(media);
+    if (context.source == MGActionButtonSourceInstants) {
+        NSString *explicitUsername = MGUsernameForEntry(currentEntry, nil);
         if (explicitUsername.length > 0) {
             username = explicitUsername;
         }
     }
     if (username.length == 0)
-        username = SPKUsernameFromMediaObject(metadataObject);
+        username = MGUsernameFromMediaObject(metadataObject);
     if (username.length == 0) {
-        for (SPKResolvedMediaEntry *entry in entries) {
-            username = SPKUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
+        for (MGResolvedMediaEntry *entry in entries) {
+            username = MGUsernameFromMediaObject(entry.metadataObject ?: entry.mediaObject);
             if (username.length > 0)
                 break;
         }
     }
-    if (context.source == SPKActionButtonSourceDirect && username.length > 0) {
-        NSString *sessionUsername = SPKSessionUsernameFromController(context.controller);
+    if (context.source == MGActionButtonSourceDirect && username.length > 0) {
+        NSString *sessionUsername = MGSessionUsernameFromController(context.controller);
         if (sessionUsername.length > 0 && [username caseInsensitiveCompare:sessionUsername] == NSOrderedSame) {
             username = nil;
         }
     }
 
-    SPKGallerySaveMetadata *meta = SPKGalleryMetadata(context.source, username, metadataObject);
-    SPKApplyEntryMetadata(meta, currentEntry);
-    if (metadataObject != media && context.source != SPKActionButtonSourceInstants) {
-        [SPKGalleryOriginController populateMetadata:meta fromMedia:media];
+    MGGallerySaveMetadata *meta = MGGalleryMetadata(context.source, username, metadataObject);
+    MGApplyEntryMetadata(meta, currentEntry);
+    if (metadataObject != media && context.source != MGActionButtonSourceInstants) {
+        [MGGalleryOriginController populateMetadata:meta fromMedia:media];
         if (entries.count > 1) {
-            meta.sourceMediaURLString = [SPKUtils appendImgIndex:resolvedIndex toURLString:meta.sourceMediaURLString];
+            meta.sourceMediaURLString = [MGUtils appendImgIndex:resolvedIndex toURLString:meta.sourceMediaURLString];
         }
     }
 
-    if (isDefaultTap && !SPKActionIdentifierOpensPreview(identifier)) {
-        SPKPausePlaybackForPreviewContext(context);
+    if (isDefaultTap && !MGActionIdentifierOpensPreview(identifier)) {
+        MGPausePlaybackForPreviewContext(context);
     }
 
-    return SPKExecuteCommonAction(identifier, context, currentEntry, entries, resolvedIndex, username, meta, media);
+    return MGExecuteCommonAction(identifier, context, currentEntry, entries, resolvedIndex, username, meta, media);
 }
 
-static BOOL SPKActionButtonLegacyDiagnosticsEnabled(SPKActionButtonSource source) {
-    return source == SPKActionButtonSourceFeed && SYSTEM_VERSION_LESS_THAN(@"26.0");
+static BOOL MGActionButtonLegacyDiagnosticsEnabled(MGActionButtonSource source) {
+    return source == MGActionButtonSourceFeed && SYSTEM_VERSION_LESS_THAN(@"26.0");
 }
 
-UIButton *SPKActionButtonWithTag(UIView *container, NSInteger tag) {
+UIButton *MGActionButtonWithTag(UIView *container, NSInteger tag) {
     UIView *existing = [container viewWithTag:tag];
     if ([existing isKindOfClass:[UIButton class]]) {
         return (UIButton *)existing;
     }
     [existing removeFromSuperview];
 
-    SPKActionMenuButton *button = [[SPKActionMenuButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
+    MGActionMenuButton *button = [[MGActionMenuButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
     button.tag = tag;
     button.adjustsImageWhenHighlighted = YES;
     button.showsMenuAsPrimaryAction = NO;
@@ -3638,7 +3638,7 @@ UIButton *SPKActionButtonWithTag(UIView *container, NSInteger tag) {
     button.translatesAutoresizingMaskIntoConstraints = YES;
     [container addSubview:button];
     if (SYSTEM_VERSION_LESS_THAN(@"26.0")) {
-        SPKLog(@"ActionButton", @"Created action button tag=%ld class=%@ container=%@ iOS=%@",
+        MGLog(@"ActionButton", @"Created action button tag=%ld class=%@ container=%@ iOS=%@",
                (long)tag,
                NSStringFromClass(button.class),
                NSStringFromClass(container.class),
@@ -3647,11 +3647,11 @@ UIButton *SPKActionButtonWithTag(UIView *container, NSInteger tag) {
     return button;
 }
 
-void SPKApplyButtonStyle(UIButton *button, SPKActionButtonSource source) {
+void MGApplyButtonStyle(UIButton *button, MGActionButtonSource source) {
     if (!button)
         return;
 
-    button.tintColor = SPKActionButtonTintForSource(source);
+    button.tintColor = MGActionButtonTintForSource(source);
     button.backgroundColor = UIColor.clearColor;
     button.layer.cornerRadius = 0.0;
     button.layer.shadowColor = UIColor.clearColor.CGColor;
@@ -3660,10 +3660,10 @@ void SPKApplyButtonStyle(UIButton *button, SPKActionButtonSource source) {
     button.layer.shadowOffset = CGSizeZero;
     button.clipsToBounds = NO;
 
-    BOOL isChrome = [button isKindOfClass:[SPKChromeButton class]];
+    BOOL isChrome = [button isKindOfClass:[MGChromeButton class]];
     if (isChrome) {
-        SPKChromeButton *chromeButton = (SPKChromeButton *)button;
-        chromeButton.iconTint = SPKActionButtonTintForSource(source);
+        MGChromeButton *chromeButton = (MGChromeButton *)button;
+        chromeButton.iconTint = MGActionButtonTintForSource(source);
         chromeButton.bubbleColor = UIColor.clearColor;
 
         // Reset iconView shadow by default
@@ -3674,9 +3674,9 @@ void SPKApplyButtonStyle(UIButton *button, SPKActionButtonSource source) {
         chromeButton.iconView.layer.masksToBounds = NO;
     }
 
-    if (source == SPKActionButtonSourceReels) {
+    if (source == MGActionButtonSourceReels) {
         if (isChrome) {
-            SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+            MGChromeButton *chromeButton = (MGChromeButton *)button;
             chromeButton.iconView.layer.shadowColor = [UIColor blackColor].CGColor;
             chromeButton.iconView.layer.shadowOpacity = 0.24;
             chromeButton.iconView.layer.shadowRadius = 1.8;
@@ -3688,12 +3688,12 @@ void SPKApplyButtonStyle(UIButton *button, SPKActionButtonSource source) {
             button.layer.shadowRadius = 1.8;
             button.layer.shadowOffset = CGSizeMake(0.0, 1.0);
         }
-    } else if (source == SPKActionButtonSourceStories || source == SPKActionButtonSourceDirect) {
+    } else if (source == MGActionButtonSourceStories || source == MGActionButtonSourceDirect) {
         // Instants is deliberately absent: its viewer draws on a fully black background, so
         // a drop shadow separates the glyph from nothing and only muddies it. The reset at
         // the top of this function is the Instants style.
         if (isChrome) {
-            SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+            MGChromeButton *chromeButton = (MGChromeButton *)button;
             chromeButton.iconView.layer.shadowColor = [UIColor blackColor].CGColor;
             chromeButton.iconView.layer.shadowOpacity = 0.5;
             chromeButton.iconView.layer.shadowRadius = 2.0;
@@ -3708,7 +3708,7 @@ void SPKApplyButtonStyle(UIButton *button, SPKActionButtonSource source) {
     }
 }
 
-BOOL SPKIsDirectVisualViewerAncestor(UIView *view) {
+BOOL MGIsDirectVisualViewerAncestor(UIView *view) {
     static Class directViewerClass;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -3716,13 +3716,13 @@ BOOL SPKIsDirectVisualViewerAncestor(UIView *view) {
     });
     if (!directViewerClass)
         return NO;
-    UIViewController *ancestorController = SPKViewControllerForAncestorView(view);
+    UIViewController *ancestorController = MGViewControllerForAncestorView(view);
     return [ancestorController isKindOfClass:directViewerClass];
 }
 
-SPKActionButtonContext *SPKActionButtonContextFromButton(UIButton *button) {
-    id context = objc_getAssociatedObject(button, kSPKActionButtonContextAssocKey);
-    return [context isKindOfClass:[SPKActionButtonContext class]] ? context : nil;
+MGActionButtonContext *MGActionButtonContextFromButton(UIButton *button) {
+    id context = objc_getAssociatedObject(button, kMGActionButtonContextAssocKey);
+    return [context isKindOfClass:[MGActionButtonContext class]] ? context : nil;
 }
 
 // Builds the "Bulk" section (Download All / Copy All / Select Media) for a
@@ -3733,82 +3733,82 @@ SPKActionButtonContext *SPKActionButtonContextFromButton(UIButton *button) {
 // the menu opens, not whatever was available when the button was first
 // configured (which is stale on the first story of a reel, etc.). Returns an
 // empty array when there is no bulk media.
-static NSArray<UIMenuElement *> *SPKBuildBulkMenuChildren(SPKActionButtonConfiguration *configuration,
-                                                          SPKActionButtonContext *context,
+static NSArray<UIMenuElement *> *MGBuildBulkMenuChildren(MGActionButtonConfiguration *configuration,
+                                                          MGActionButtonContext *context,
                                                           NSString *sectionTitle,
                                                           NSString *sectionIconName,
                                                           BOOL collapsible) {
-    id bulkMedia = SPKResolveBulkMediaForContext(context);
-    NSArray<SPKResolvedMediaEntry *> *bulkEntries = SPKDownloadableEntries(SPKEntriesFromMedia(bulkMedia));
+    id bulkMedia = MGResolveBulkMediaForContext(context);
+    NSArray<MGResolvedMediaEntry *> *bulkEntries = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia));
     if (bulkEntries.count <= 1)
         return @[];
 
-    NSString *bulkUsername = SPKResolvedBulkUsernameForContext(context, bulkEntries, bulkMedia);
-    NSArray<NSString *> *configuredBulkDownloadIdentifiers = SPKActionButtonConfiguredBulkDownloadActionsForSource(context.source);
-    NSArray<NSString *> *configuredBulkCopyIdentifiers = SPKActionButtonConfiguredBulkCopyActionsForSource(context.source);
+    NSString *bulkUsername = MGResolvedBulkUsernameForContext(context, bulkEntries, bulkMedia);
+    NSArray<NSString *> *configuredBulkDownloadIdentifiers = MGActionButtonConfiguredBulkDownloadActionsForSource(context.source);
+    NSArray<NSString *> *configuredBulkCopyIdentifiers = MGActionButtonConfiguredBulkCopyActionsForSource(context.source);
 
     NSMutableArray<UIMenuElement *> *children = [NSMutableArray array];
     // Each bulk entry sits in its own inline group so they read as separate rows
     // divided by separator lines. Download All / Copy All carry the download / copy
     // icons (not the generic "more" icon).
-    UIMenuElement *downloadAll = SPKBulkActionMenuElementForContext(context, bulkEntries, bulkUsername, bulkMedia, configuredBulkDownloadIdentifiers, SPKActionButtonTitleForIdentifier(kSPKActionDownloadAll), kSPKActionDownloadAllLibrary);
+    UIMenuElement *downloadAll = MGBulkActionMenuElementForContext(context, bulkEntries, bulkUsername, bulkMedia, configuredBulkDownloadIdentifiers, MGActionButtonTitleForIdentifier(kMGActionDownloadAll), kMGActionDownloadAllLibrary);
     if (downloadAll)
         [children addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ downloadAll ]]];
-    UIMenuElement *copyAll = SPKBulkActionMenuElementForContext(context, bulkEntries, bulkUsername, bulkMedia, configuredBulkCopyIdentifiers, SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_TEXT"), kSPKActionDownloadAllClipboard);
+    UIMenuElement *copyAll = MGBulkActionMenuElementForContext(context, bulkEntries, bulkUsername, bulkMedia, configuredBulkCopyIdentifiers, MGL(@"ACTION_BUTTON_ACTION_BUTTON_CORE_COPY_TEXT"), kMGActionDownloadAllClipboard);
     if (copyAll)
         [children addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ copyAll ]]];
 
     // "Select Media" picker — destinations are the configured bulk actions, in a
     // fixed order: Save to Photos, Share, Copy, Save to Gallery, Copy URLs.
-    id media = SPKResolveMediaForContext(context);
-    NSArray<SPKResolvedMediaEntry *> *entries = SPKEntriesFromMedia(media);
-    NSInteger currentIndex = SPKResolveCurrentIndexForContext(context);
-    NSArray<NSString *> *configuredBulkIdentifiers = SPKConfiguredBulkActionIdentifiersForSource(context.source);
+    id media = MGResolveMediaForContext(context);
+    NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
+    NSInteger currentIndex = MGResolveCurrentIndexForContext(context);
+    NSArray<NSString *> *configuredBulkIdentifiers = MGConfiguredBulkActionIdentifiersForSource(context.source);
     NSArray<NSString *> *selectMediaOrder = @[
-        kSPKActionDownloadAllLibrary,
-        kSPKActionDownloadAllShare,
-        kSPKActionDownloadAllClipboard,
-        kSPKActionDownloadAllGallery,
-        kSPKActionDownloadAllLinks
+        kMGActionDownloadAllLibrary,
+        kMGActionDownloadAllShare,
+        kMGActionDownloadAllClipboard,
+        kMGActionDownloadAllGallery,
+        kMGActionDownloadAllLinks
     ];
-    NSMutableArray<SPKBulkSelectionDestination *> *destinations = [NSMutableArray array];
+    NSMutableArray<MGBulkSelectionDestination *> *destinations = [NSMutableArray array];
     for (NSString *identifier in selectMediaOrder) {
         if (![configuredBulkIdentifiers containsObject:identifier])
             continue;
-        if (SPKIsActionVisible(context, configuration, identifier, media, entries, currentIndex)) {
-            [destinations addObject:[SPKBulkSelectionDestination destinationWithIdentifier:identifier
-                                                                                     title:SPKActionButtonTitleForIdentifier(identifier)
-                                                                                  iconName:SPKActionDescriptorIconName(identifier)]];
+        if (MGIsActionVisible(context, configuration, identifier, media, entries, currentIndex)) {
+            [destinations addObject:[MGBulkSelectionDestination destinationWithIdentifier:identifier
+                                                                                     title:MGActionButtonTitleForIdentifier(identifier)
+                                                                                  iconName:MGActionDescriptorIconName(identifier)]];
         }
     }
     if (destinations.count > 0) {
-        UIAction *selectMediaAction = [UIAction actionWithTitle:SPKL(@"ALERT_ACTION_SELECT_MEDIA")
-                                                          image:[SPKAssetUtils menuIconNamed:@"circle_check"]
+        UIAction *selectMediaAction = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_SELECT_MEDIA")
+                                                          image:[MGAssetUtils menuIconNamed:@"circle_check"]
                                                      identifier:nil
                                                         handler:^(__unused UIAction *action) {
                                                             // Re-resolve at tap time as well, in case the carousel changed.
-                                                            id tapBulkMedia = SPKResolveBulkMediaForContext(context);
-                                                            NSArray<SPKResolvedMediaEntry *> *tapBulkEntries = SPKDownloadableEntries(SPKEntriesFromMedia(tapBulkMedia));
+                                                            id tapBulkMedia = MGResolveBulkMediaForContext(context);
+                                                            NSArray<MGResolvedMediaEntry *> *tapBulkEntries = MGDownloadableEntries(MGEntriesFromMedia(tapBulkMedia));
                                                             if (tapBulkEntries.count == 0)
                                                                 return;
-                                                            NSString *tapBulkUsername = SPKResolvedBulkUsernameForContext(context, tapBulkEntries, tapBulkMedia);
-                                                            NSMutableArray<SPKBulkSelectionItem *> *selectionItems = [NSMutableArray array];
-                                                            for (SPKResolvedMediaEntry *entry in tapBulkEntries) {
-                                                                [selectionItems addObject:[SPKBulkSelectionItem itemWithThumbnailURL:entry.photoURL ?: entry.videoURL
+                                                            NSString *tapBulkUsername = MGResolvedBulkUsernameForContext(context, tapBulkEntries, tapBulkMedia);
+                                                            NSMutableArray<MGBulkSelectionItem *> *selectionItems = [NSMutableArray array];
+                                                            for (MGResolvedMediaEntry *entry in tapBulkEntries) {
+                                                                [selectionItems addObject:[MGBulkSelectionItem itemWithThumbnailURL:entry.photoURL ?: entry.videoURL
                                                                                                                              isVideo:(entry.videoURL != nil)]];
                                                             }
-                                                            [SPKBulkMediaSelectionViewController presentFromViewController:SPKActionContextPresenter(context)
+                                                            [MGBulkMediaSelectionViewController presentFromViewController:MGActionContextPresenter(context)
                                                                                                                      items:selectionItems
                                                                                                               destinations:destinations
                                                                                                                 completion:^(NSIndexSet *selectedIndexes, NSString *destinationIdentifier) {
-                                                                                                                    NSArray<SPKResolvedMediaEntry *> *selectedEntries = [tapBulkEntries objectsAtIndexes:selectedIndexes];
+                                                                                                                    NSArray<MGResolvedMediaEntry *> *selectedEntries = [tapBulkEntries objectsAtIndexes:selectedIndexes];
                                                                                                                     if (selectedEntries.count == 0)
                                                                                                                         return;
-                                                                                                                    SPKDownloadDestination dest = [destinationIdentifier isEqualToString:kSPKActionDownloadAllGallery] ? SPKDownloadDestinationGallery : SPKDownloadDestinationPhotos;
-                                                                                                                    UIViewController *presenter = SPKActionContextPresenter(context);
-                                                                                                                    UIView *anchorView = SPKActionContextAnchorView(context);
-                                                                                                                    SPKDownloadSourceSurface surface = [SPKDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
-                                                                                                                    SPKPerformBatchDownloadWithQualityPrompt(selectedEntries, context.source, tapBulkUsername, tapBulkMedia, dest, destinationIdentifier, presenter, anchorView, surface);
+                                                                                                                    MGDownloadDestination dest = [destinationIdentifier isEqualToString:kMGActionDownloadAllGallery] ? MGDownloadDestinationGallery : MGDownloadDestinationPhotos;
+                                                                                                                    UIViewController *presenter = MGActionContextPresenter(context);
+                                                                                                                    UIView *anchorView = MGActionContextAnchorView(context);
+                                                                                                                    MGDownloadSourceSurface surface = [MGDownloadHelpers sourceSurfaceForActionButtonSource:context.source];
+                                                                                                                    MGPerformBatchDownloadWithQualityPrompt(selectedEntries, context.source, tapBulkUsername, tapBulkMedia, dest, destinationIdentifier, presenter, anchorView, surface);
                                                                                                                 }];
                                                         }];
         [children addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[ selectMediaAction ]]];
@@ -3818,29 +3818,29 @@ static NSArray<UIMenuElement *> *SPKBuildBulkMenuChildren(SPKActionButtonConfigu
         return @[];
     // Present the bulk actions as their own section, styled like the other
     // collapsible sections. Title carries the carousel item count.
-    NSString *baseTitle = sectionTitle.length > 0 ? sectionTitle : SPKL(@"ACTION_BUTTON_ACTION_BUTTON_CONFIGURATION_BULK_TEXT");
+    NSString *baseTitle = sectionTitle.length > 0 ? sectionTitle : MGL(@"ACTION_BUTTON_ACTION_BUTTON_CONFIGURATION_BULK_TEXT");
     NSString *title = [NSString stringWithFormat:@"%@ • %lu", baseTitle, (unsigned long)bulkEntries.count];
-    UIImage *bulkIcon = [[[SPKAssetUtils menuIconNamed:(sectionIconName.length > 0 ? sectionIconName : @"carousel")] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
+    UIImage *bulkIcon = [[[MGAssetUtils menuIconNamed:(sectionIconName.length > 0 ? sectionIconName : @"carousel")] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
     UIMenuElement *section = collapsible
-                                 ? SPKSubmenuOrSingleElement(title, bulkIcon, children)
+                                 ? MGSubmenuOrSingleElement(title, bulkIcon, children)
                                  : [UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:children];
     return section ? @[ section ] : @[];
 }
 
 // The posted date shown at the top of the menu, or an empty string.
-static NSString *SPKActionMenuDateTitle(SPKActionButtonContext *context) {
+static NSString *MGActionMenuDateTitle(MGActionButtonContext *context) {
     // Profile pictures have no posted date — the media object is an IGUser. Skip the
     // lookup rather than walking a large user object to conclude nothing every time.
-    if (![SPKUtils getBoolPref:@"general_action_btn_show_date"] || context.source == SPKActionButtonSourceProfile)
+    if (![MGUtils getBoolPref:@"general_action_btn_show_date"] || context.source == MGActionButtonSourceProfile)
         return @"";
-    id media = SPKResolveMediaForContext(context);
-    NSDate *postedDate = [SPKUtils postedDateFromMediaObject:media];
+    id media = MGResolveMediaForContext(context);
+    NSDate *postedDate = [MGUtils postedDateFromMediaObject:media];
     if (!postedDate) {
-        SPKLog(@"ActionButton", @"menu title has no date: source=%ld media=%@", (long)context.source,
+        MGLog(@"ActionButton", @"menu title has no date: source=%ld media=%@", (long)context.source,
                media ? NSStringFromClass([media class]) : @"(nil)");
         return @"";
     }
-    return [SPKUtils spk_formattedDateHeader:postedDate] ?: @"";
+    return [MGUtils mg_formattedDateHeader:postedDate] ?: @"";
 }
 
 // Builds the ordered section menu elements from a FRESH resolve of the current
@@ -3850,33 +3850,33 @@ static NSString *SPKActionMenuDateTitle(SPKActionButtonContext *context) {
 // reflect the visible item instead of whatever slide 0 was when the button was
 // first configured. Instants does the same for the snap on screen. Other
 // surfaces call it once (their menus are built eagerly, as before).
-static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonContext *context,
-                                                            SPKActionButtonConfiguration *configuration,
+static NSArray<UIMenuElement *> *MGBuildActionMenuElements(MGActionButtonContext *context,
+                                                            MGActionButtonConfiguration *configuration,
                                                             __weak UIButton *weakButton) {
-    id media = SPKResolveMediaForContext(context);
-    NSArray<SPKResolvedMediaEntry *> *entries = SPKEntriesFromMedia(media);
-    NSInteger currentIndex = SPKResolveCurrentIndexForContext(context);
-    SPKResolvedMediaEntry *currentEntry = nil;
+    id media = MGResolveMediaForContext(context);
+    NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
+    NSInteger currentIndex = MGResolveCurrentIndexForContext(context);
+    MGResolvedMediaEntry *currentEntry = nil;
     if (entries.count > 0) {
-        currentEntry = entries[SPKClampedIndex(currentIndex, (NSInteger)entries.count)];
+        currentEntry = entries[MGClampedIndex(currentIndex, (NSInteger)entries.count)];
     }
-    NSArray<NSString *> *visibleActions = SPKVisibleActionsForContext(context, media, entries, currentIndex);
+    NSArray<NSString *> *visibleActions = MGVisibleActionsForContext(context, media, entries, currentIndex);
 
     NSMutableArray<UIMenuElement *> *menuElements = [NSMutableArray array];
-    NSArray<SPKActionMenuSection *> *visibleSectionsList = [configuration visibleSections];
-    NSMutableDictionary<NSString *, SPKActionMenuSection *> *visibleSectionsByID = [NSMutableDictionary dictionary];
-    for (SPKActionMenuSection *visibleSection in visibleSectionsList) {
+    NSArray<MGActionMenuSection *> *visibleSectionsList = [configuration visibleSections];
+    NSMutableDictionary<NSString *, MGActionMenuSection *> *visibleSectionsByID = [NSMutableDictionary dictionary];
+    for (MGActionMenuSection *visibleSection in visibleSectionsList) {
         if (visibleSection.identifier)
             visibleSectionsByID[visibleSection.identifier] = visibleSection;
     }
     BOOL firstGroup = YES;
-    for (SPKActionMenuSection *orderedSection in configuration.sections) {
+    for (MGActionMenuSection *orderedSection in configuration.sections) {
         if ([orderedSection.identifier isEqualToString:@"bulk"]) {
             NSString *bulkTitle = orderedSection.title;
             NSString *bulkIconName = orderedSection.iconName;
             BOOL bulkCollapsible = orderedSection.collapsible;
             UIDeferredMenuElement *bulkDeferred = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-                completion(SPKBuildBulkMenuChildren(configuration, context, bulkTitle, bulkIconName, bulkCollapsible));
+                completion(MGBuildBulkMenuChildren(configuration, context, bulkTitle, bulkIconName, bulkCollapsible));
             }];
             if (!firstGroup) {
                 [menuElements addObject:[UIMenu menuWithTitle:@"" image:nil identifier:nil options:UIMenuOptionsDisplayInline children:@[]]];
@@ -3885,7 +3885,7 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
             firstGroup = NO;
             continue;
         }
-        SPKActionMenuSection *group = visibleSectionsByID[orderedSection.identifier];
+        MGActionMenuSection *group = visibleSectionsByID[orderedSection.identifier];
         if (!group)
             continue;
         NSString *title = group.title;
@@ -3899,33 +3899,33 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
             if (![visibleActions containsObject:identifier])
                 continue;
 
-            if (context.source == SPKActionButtonSourceProfile && [identifier isEqualToString:kSPKActionProfileCopyInfo]) {
+            if (context.source == MGActionButtonSourceProfile && [identifier isEqualToString:kMGActionProfileCopyInfo]) {
                 NSMutableArray<UIMenuElement *> *copyChildren = [NSMutableArray array];
-                for (NSString *copyIdentifier in SPKProfileConfiguredCopyInfoActions()) {
-                    [copyChildren addObject:[UIAction actionWithTitle:SPKActionButtonTitleForIdentifier(copyIdentifier)
-                                                                image:SPKActionButtonMenuIconForContext(copyIdentifier, context, 22.0)
+                for (NSString *copyIdentifier in MGProfileConfiguredCopyInfoActions()) {
+                    [copyChildren addObject:[UIAction actionWithTitle:MGActionButtonTitleForIdentifier(copyIdentifier)
+                                                                image:MGActionButtonMenuIconForContext(copyIdentifier, context, 22.0)
                                                            identifier:nil
                                                               handler:^(__unused UIAction *action) {
                                                                   UIButton *strongButton = weakButton;
                                                                   if (strongButton) {
-                                                                      objc_setAssociatedObject(strongButton, kSPKActionButtonLastMenuActionAssocKey, copyIdentifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+                                                                      objc_setAssociatedObject(strongButton, kMGActionButtonLastMenuActionAssocKey, copyIdentifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
                                                                   }
-                                                                  SPKExecuteActionIdentifier(copyIdentifier, context, NO);
+                                                                  MGExecuteActionIdentifier(copyIdentifier, context, NO);
                                                               }]];
                 }
-                profileCopyInfoElement = SPKSubmenuOrSingleElement(SPKActionButtonDisplayTitleForContext(identifier, context, currentEntry),
-                                                                   SPKActionButtonMenuIconForContext(identifier, context, 22.0),
+                profileCopyInfoElement = MGSubmenuOrSingleElement(MGActionButtonDisplayTitleForContext(identifier, context, currentEntry),
+                                                                   MGActionButtonMenuIconForContext(identifier, context, 22.0),
                                                                    copyChildren);
             } else {
-                UIAction *menuAction = [UIAction actionWithTitle:SPKActionButtonDisplayTitleForContext(identifier, context, currentEntry)
-                                                           image:SPKActionButtonMenuIconForContext(identifier, context, 22.0)
+                UIAction *menuAction = [UIAction actionWithTitle:MGActionButtonDisplayTitleForContext(identifier, context, currentEntry)
+                                                           image:MGActionButtonMenuIconForContext(identifier, context, 22.0)
                                                       identifier:nil
                                                          handler:^(__unused UIAction *action) {
                                                              UIButton *strongButton = weakButton;
                                                              if (strongButton) {
-                                                                 objc_setAssociatedObject(strongButton, kSPKActionButtonLastMenuActionAssocKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+                                                                 objc_setAssociatedObject(strongButton, kMGActionButtonLastMenuActionAssocKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
                                                              }
-                                                             SPKExecuteActionIdentifier(identifier, context, NO);
+                                                             MGExecuteActionIdentifier(identifier, context, NO);
                                                          }];
                 [groupElements addObject:menuAction];
             }
@@ -3953,7 +3953,7 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
         if (group.collapsible && groupElements.count > 1) {
             UIImage *sectionImage = nil;
             if (group.iconName.length > 0) {
-                sectionImage = [[[SPKAssetUtils menuIconNamed:group.iconName] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
+                sectionImage = [[[MGAssetUtils menuIconNamed:group.iconName] imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate] imageWithTintColor:[UIColor labelColor] renderingMode:UIImageRenderingModeAlwaysOriginal];
             }
             UIMenu *submenu = [UIMenu menuWithTitle:title ?: @""
                                               image:sectionImage
@@ -3971,10 +3971,10 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
         firstGroup = NO;
     }
 
-    if (context.source == SPKActionButtonSourceProfile) {
+    if (context.source == MGActionButtonSourceProfile) {
         UIDeferredMenuElement *deferred = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-            id freshMedia = SPKResolveMediaForContext(context);
-            completion(SPKProfileInfoMenuElements(freshMedia));
+            id freshMedia = MGResolveMediaForContext(context);
+            completion(MGProfileInfoMenuElements(freshMedia));
         }];
         [menuElements addObject:[UIMenu menuWithTitle:@""
                                                 image:nil
@@ -3985,15 +3985,15 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
 
     if (menuElements.count == 0) {
         for (NSString *identifier in visibleActions) {
-            [menuElements addObject:[UIAction actionWithTitle:SPKActionButtonDisplayTitleForContext(identifier, context, currentEntry)
-                                                        image:SPKActionButtonMenuIconForContext(identifier, context, 22.0)
+            [menuElements addObject:[UIAction actionWithTitle:MGActionButtonDisplayTitleForContext(identifier, context, currentEntry)
+                                                        image:MGActionButtonMenuIconForContext(identifier, context, 22.0)
                                                    identifier:nil
                                                       handler:^(__unused UIAction *action) {
                                                           UIButton *strongButton = weakButton;
                                                           if (strongButton) {
-                                                              objc_setAssociatedObject(strongButton, kSPKActionButtonLastMenuActionAssocKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+                                                              objc_setAssociatedObject(strongButton, kMGActionButtonLastMenuActionAssocKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
                                                           }
-                                                          SPKExecuteActionIdentifier(identifier, context, NO);
+                                                          MGExecuteActionIdentifier(identifier, context, NO);
                                                       }]];
         }
     }
@@ -4001,41 +4001,41 @@ static NSArray<UIMenuElement *> *SPKBuildActionMenuElements(SPKActionButtonConte
     return menuElements;
 }
 
-void SPKConfigureActionButton(UIButton *button, SPKActionButtonContext *context) {
+void MGConfigureActionButton(UIButton *button, MGActionButtonContext *context) {
     if (!button || !context)
         return;
-    BOOL legacyDiagnostics = SPKActionButtonLegacyDiagnosticsEnabled(context.source);
+    BOOL legacyDiagnostics = MGActionButtonLegacyDiagnosticsEnabled(context.source);
     if (legacyDiagnostics) {
-        SPKLog(@"ActionButton", @"Configuring feed action button class=%@ view=%@ iOS=%@",
+        MGLog(@"ActionButton", @"Configuring feed action button class=%@ view=%@ iOS=%@",
                NSStringFromClass(button.class),
                NSStringFromClass(context.view.class),
                [UIDevice currentDevice].systemVersion);
     }
 
-    if (!objc_getAssociatedObject(button, kSPKActionButtonConfigurationObserverAssocKey)) {
+    if (!objc_getAssociatedObject(button, kMGActionButtonConfigurationObserverAssocKey)) {
         __weak UIButton *weakObservedButton = button;
-        id token = [[NSNotificationCenter defaultCenter] addObserverForName:SPKActionButtonConfigurationDidChangeNotification
+        id token = [[NSNotificationCenter defaultCenter] addObserverForName:MGActionButtonConfigurationDidChangeNotification
                                                                      object:nil
                                                                       queue:nil
                                                                  usingBlock:^(__unused NSNotification *note) {
                                                                      dispatch_async(dispatch_get_main_queue(), ^{
                                                                          UIButton *strongButton = weakObservedButton;
-                                                                         SPKActionButtonContext *storedContext = SPKActionButtonContextFromButton(strongButton);
+                                                                         MGActionButtonContext *storedContext = MGActionButtonContextFromButton(strongButton);
                                                                          if (!strongButton || !storedContext)
                                                                              return;
-                                                                         objc_setAssociatedObject(strongButton, kSPKActionButtonMenuSignatureAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
-                                                                         SPKConfigureActionButton(strongButton, storedContext);
+                                                                         objc_setAssociatedObject(strongButton, kMGActionButtonMenuSignatureAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+                                                                         MGConfigureActionButton(strongButton, storedContext);
                                                                      });
                                                                  }];
-        objc_setAssociatedObject(button, kSPKActionButtonConfigurationObserverAssocKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGActionButtonConfigurationObserverAssocKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    id media = SPKResolveMediaForContext(context);
-    NSArray<SPKResolvedMediaEntry *> *entries = SPKEntriesFromMedia(media);
-    NSInteger currentIndex = SPKResolveCurrentIndexForContext(context);
-    NSArray<NSString *> *visibleActions = SPKVisibleActionsForContext(context, media, entries, currentIndex);
+    id media = MGResolveMediaForContext(context);
+    NSArray<MGResolvedMediaEntry *> *entries = MGEntriesFromMedia(media);
+    NSInteger currentIndex = MGResolveCurrentIndexForContext(context);
+    NSArray<NSString *> *visibleActions = MGVisibleActionsForContext(context, media, entries, currentIndex);
     if (legacyDiagnostics) {
-        SPKLog(@"ActionButton", @"Feed action button resolved visibleActions=%lu entries=%lu currentIndex=%ld",
+        MGLog(@"ActionButton", @"Feed action button resolved visibleActions=%lu entries=%lu currentIndex=%ld",
                (unsigned long)visibleActions.count,
                (unsigned long)entries.count,
                (long)currentIndex);
@@ -4045,36 +4045,36 @@ void SPKConfigureActionButton(UIButton *button, SPKActionButtonContext *context)
         button.hidden = YES;
         button.menu = nil;
         if (legacyDiagnostics) {
-            SPKLog(@"ActionButton", @"Feed action button hidden: no visible actions");
+            MGLog(@"ActionButton", @"Feed action button hidden: no visible actions");
         }
         return;
     }
 
     button.hidden = NO;
 
-    NSString *defaultIdentifier = SPKResolvedDefaultActionIdentifier(visibleActions, context.source);
-    UIImage *defaultImage = SPKButtonDefaultImage(defaultIdentifier, context.source, context);
-    SPKSetButtonVisualImage(button, defaultImage, context.source, defaultIdentifier);
-    BOOL shouldOpenMenuOnTap = [defaultIdentifier isEqualToString:kSPKActionNone];
-    SPKActionButtonConfiguration *configuration = [SPKActionButtonConfiguration configurationForSource:context.source
-                                                                                            topicTitle:context.settingsTitle ?: SPKActionButtonTopicTitleForSource(context.source)
-                                                                                      supportedActions:context.supportedActions ?: SPKActionButtonSupportedActionsForSource(context.source)
-                                                                                       defaultSections:SPKActionButtonDefaultSectionsForSource(context.source)];
+    NSString *defaultIdentifier = MGResolvedDefaultActionIdentifier(visibleActions, context.source);
+    UIImage *defaultImage = MGButtonDefaultImage(defaultIdentifier, context.source, context);
+    MGSetButtonVisualImage(button, defaultImage, context.source, defaultIdentifier);
+    BOOL shouldOpenMenuOnTap = [defaultIdentifier isEqualToString:kMGActionNone];
+    MGActionButtonConfiguration *configuration = [MGActionButtonConfiguration configurationForSource:context.source
+                                                                                            topicTitle:context.settingsTitle ?: MGActionButtonTopicTitleForSource(context.source)
+                                                                                      supportedActions:context.supportedActions ?: MGActionButtonSupportedActionsForSource(context.source)
+                                                                                       defaultSections:MGActionButtonDefaultSectionsForSource(context.source)];
     // Instants builds its menu contents when it opens (below), so the bulk count is read there
     // instead. Resolving every snap's URLs here ran inside the header's layout pass.
-    BOOL defersMenu = context.source == SPKActionButtonSourceFeed || context.source == SPKActionButtonSourceInstants;
+    BOOL defersMenu = context.source == MGActionButtonSourceFeed || context.source == MGActionButtonSourceInstants;
     NSUInteger bulkEntryCount = 0;
-    if (context.source != SPKActionButtonSourceInstants) {
-        id bulkMedia = SPKResolveBulkMediaForContext(context);
-        bulkEntryCount = SPKDownloadableEntries(SPKEntriesFromMedia(bulkMedia)).count;
+    if (context.source != MGActionButtonSourceInstants) {
+        id bulkMedia = MGResolveBulkMediaForContext(context);
+        bulkEntryCount = MGDownloadableEntries(MGEntriesFromMedia(bulkMedia)).count;
     }
-    NSString *menuSignature = SPKActionButtonMenuSignature(context, configuration, visibleActions, defaultIdentifier, bulkEntryCount);
-    NSString *existingSignature = objc_getAssociatedObject(button, kSPKActionButtonMenuSignatureAssocKey);
+    NSString *menuSignature = MGActionButtonMenuSignature(context, configuration, visibleActions, defaultIdentifier, bulkEntryCount);
+    NSString *existingSignature = objc_getAssociatedObject(button, kMGActionButtonMenuSignatureAssocKey);
     if ([existingSignature isEqualToString:menuSignature] && button.menu != nil) {
         button.showsMenuAsPrimaryAction = shouldOpenMenuOnTap;
-        objc_setAssociatedObject(button, kSPKActionButtonContextAssocKey, context, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGActionButtonContextAssocKey, context, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         if (legacyDiagnostics) {
-            SPKLog(@"ActionButton", @"Feed action button reused menu default=%@ opensMenu=%@",
+            MGLog(@"ActionButton", @"Feed action button reused menu default=%@ opensMenu=%@",
                    defaultIdentifier ?: @"(nil)",
                    shouldOpenMenuOnTap ? @"YES" : @"NO");
         }
@@ -4083,37 +4083,37 @@ void SPKConfigureActionButton(UIButton *button, SPKActionButtonContext *context)
 
     __weak UIButton *weakButton = button;
     // No bespoke touch-down haptic: the resolved action emits its own completion haptic
-    // (via SPKNotify, which already respects general_disable_haptics), and the menu-open
+    // (via MGNotify, which already respects general_disable_haptics), and the menu-open
     // (None) path uses the system context-menu haptic. A selection haptic on touch-down
     // stacked a second, wrong-feeling tick on top of those. Clear any stale one left on a
     // reused button by an earlier configure pass.
-    UIAction *oldHapticAction = objc_getAssociatedObject(button, kSPKActionButtonHapticActionAssocKey);
+    UIAction *oldHapticAction = objc_getAssociatedObject(button, kMGActionButtonHapticActionAssocKey);
     if (oldHapticAction) {
         [button removeAction:oldHapticAction forControlEvents:UIControlEventTouchDown];
-        objc_setAssociatedObject(button, kSPKActionButtonHapticActionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGActionButtonHapticActionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
-    UIAction *oldTapAction = objc_getAssociatedObject(button, kSPKActionButtonTapActionAssocKey);
+    UIAction *oldTapAction = objc_getAssociatedObject(button, kMGActionButtonTapActionAssocKey);
     if (oldTapAction)
         [button removeAction:oldTapAction forControlEvents:UIControlEventTouchUpInside];
 
     if (shouldOpenMenuOnTap) {
-        objc_setAssociatedObject(button, kSPKActionButtonTapActionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGActionButtonTapActionAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     } else {
         UIAction *newTapAction = [UIAction actionWithHandler:^(__unused UIAction *action) {
             UIButton *strongButton = weakButton;
-            SPKActionButtonContext *strongContext = SPKActionButtonContextFromButton(strongButton);
+            MGActionButtonContext *strongContext = MGActionButtonContextFromButton(strongButton);
             if (!strongContext)
                 return;
 
-            id tapMedia = SPKResolveMediaForContext(strongContext);
-            NSArray<SPKResolvedMediaEntry *> *tapEntries = SPKEntriesFromMedia(tapMedia);
-            NSArray<NSString *> *tapVisibleActions = SPKVisibleActionsForContext(strongContext, tapMedia, tapEntries, SPKResolveCurrentIndexForContext(strongContext));
-            NSString *tapIdentifier = SPKResolvedDefaultActionIdentifier(tapVisibleActions, strongContext.source);
-            SPKExecuteActionIdentifier(tapIdentifier, strongContext, YES);
+            id tapMedia = MGResolveMediaForContext(strongContext);
+            NSArray<MGResolvedMediaEntry *> *tapEntries = MGEntriesFromMedia(tapMedia);
+            NSArray<NSString *> *tapVisibleActions = MGVisibleActionsForContext(strongContext, tapMedia, tapEntries, MGResolveCurrentIndexForContext(strongContext));
+            NSString *tapIdentifier = MGResolvedDefaultActionIdentifier(tapVisibleActions, strongContext.source);
+            MGExecuteActionIdentifier(tapIdentifier, strongContext, YES);
         }];
         [button addAction:newTapAction forControlEvents:UIControlEventTouchUpInside];
-        objc_setAssociatedObject(button, kSPKActionButtonTapActionAssocKey, newTapAction, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGActionButtonTapActionAssocKey, newTapAction, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     // Feed items have in-line, laterally-swipeable mixed carousels whose current slide
@@ -4122,24 +4122,24 @@ void SPKConfigureActionButton(UIButton *button, SPKActionButtonContext *context)
     // lazily at open time, so video-only actions track what is on screen and the bulk
     // resolve stays off the layout path. Other surfaces build eagerly.
     UIMenu *fullMenu;
-    // The Instants menu outlives the snap it was built for; SPKActionMenuButton re-dates
+    // The Instants menu outlives the snap it was built for; MGActionMenuButton re-dates
     // it each time it opens.
-    NSString *menuTitle = SPKActionMenuDateTitle(context);
+    NSString *menuTitle = MGActionMenuDateTitle(context);
 
     if (defersMenu) {
         UIDeferredMenuElement *deferred = [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-            completion(SPKBuildActionMenuElements(context, configuration, weakButton));
+            completion(MGBuildActionMenuElements(context, configuration, weakButton));
         }];
         fullMenu = [UIMenu menuWithTitle:menuTitle children:@[ deferred ]];
     } else {
-        fullMenu = [UIMenu menuWithTitle:menuTitle children:SPKBuildActionMenuElements(context, configuration, weakButton)];
+        fullMenu = [UIMenu menuWithTitle:menuTitle children:MGBuildActionMenuElements(context, configuration, weakButton)];
     }
     button.menu = fullMenu;
     button.showsMenuAsPrimaryAction = shouldOpenMenuOnTap;
-    objc_setAssociatedObject(button, kSPKActionButtonContextAssocKey, context, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kSPKActionButtonMenuSignatureAssocKey, menuSignature, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonContextAssocKey, context, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGActionButtonMenuSignatureAssocKey, menuSignature, OBJC_ASSOCIATION_COPY_NONATOMIC);
     if (legacyDiagnostics) {
-        SPKLog(@"ActionButton", @"Feed action button menu complete default=%@ opensMenu=%@",
+        MGLog(@"ActionButton", @"Feed action button menu complete default=%@ opensMenu=%@",
                defaultIdentifier ?: @"(nil)",
                shouldOpenMenuOnTap ? @"YES" : @"NO");
     }

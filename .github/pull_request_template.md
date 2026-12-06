@@ -30,9 +30,9 @@ the translation checklist instead.
 **Checklist**
 
 - [ ] Hooked Instagram classes and methods are declared in `src/InstagramHeaders.h`, not inline
-- [ ] New symbols are prefixed `SPK` / `spk_`
-- [ ] New preferences are surface-prefixed and read through `SPKUtils`
-- [ ] User-facing text goes through `SPKL` / `SPKLC` / `SPKLP` with semantic keys, and `tools/lint-i18n.py` passes
+- [ ] New symbols are prefixed `MG` / `mg_`
+- [ ] New preferences are surface-prefixed and read through `MGUtils`
+- [ ] User-facing text goes through `MGL` / `MGLC` / `MGLP` with semantic keys, and `tools/lint-i18n.py` passes
 - [ ] `README.md` and `FEATURES.md` updated, if relevant
 
 **Screenshots or recording**

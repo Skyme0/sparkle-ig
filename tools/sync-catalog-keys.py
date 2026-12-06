@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Bring every community catalog to key parity with English.
 
-The catalogs in translations/ do not ship with Sparkle, but they are distributed as
+The catalogs in translations/ do not ship with MartyGram, but they are distributed as
 language packs, so a key missing from one is a string the pack cannot translate
 at all. New keys are inserted with the English value: the pack stays complete,
 and the linter reports the entry as still-in-English, which is the to-do list a
@@ -15,11 +15,11 @@ import sys
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-ENGLISH = ROOT / "resources" / "Sparkle.bundle" / "en.lproj" / "Localizable.strings"
+ENGLISH = ROOT / "resources" / "MartyGram.bundle" / "en.lproj" / "Localizable.strings"
 TRANSLATIONS = ROOT / "translations"
 # Snapshot of English as of the last sync. Without it a seeded placeholder goes
 # stale the moment the English wording is revised: the key is present, so nothing
-# reports it, and every pack keeps showing text Sparkle no longer says.
+# reports it, and every pack keeps showing text MartyGram no longer says.
 BASELINE = TRANSLATIONS / ".english-baseline.strings"
 ENTRY_RE = re.compile(r'^"((?:\\.|[^"\\])*)"\s*=\s*.*;\s*$')
 

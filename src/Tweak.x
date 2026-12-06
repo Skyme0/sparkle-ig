@@ -1,5 +1,5 @@
-#import "SPKStrings.h"
-#import "App/SPKFlexLoader.h"
+#import "MGStrings.h"
+#import "App/MGFlexLoader.h"
 #import "InstagramHeaders.h"
 #import "Shared/ActionButton/ActionButtonCore.h"
 #import "Tweak.h"
@@ -12,21 +12,21 @@
 
 // Screenshot handlers
 
-#define VOID_HANDLESCREENSHOT(orig) [SPKUtils getBoolPref:@"msgs_disable_screenshot_detection"] ? nil : orig;
+#define VOID_HANDLESCREENSHOT(orig) [MGUtils getBoolPref:@"msgs_disable_screenshot_detection"] ? nil : orig;
 #define NONVOID_HANDLESCREENSHOT(orig) return VOID_HANDLESCREENSHOT(orig)
 
 ///////////////////////////////////////////////////////////
 
 // * Tweak version *
-NSString *SPKVersionString = @"v1.7.0";
+NSString *MGVersionString = @"v1.7.0";
 
 // Variables that work across features
-__weak id SPKPendingDirectVisualMessageToMarkSeen = nil;
-NSString *SPKForcedStorySeenMediaPK = nil;
-BOOL SPKForceMarkStoryAsSeen = NO;
-BOOL SPKForceStoryAutoAdvance = NO;
+__weak id MGPendingDirectVisualMessageToMarkSeen = nil;
+NSString *MGForcedStorySeenMediaPK = nil;
+BOOL MGForceMarkStoryAsSeen = NO;
+BOOL MGForceStoryAutoAdvance = NO;
 
-static NSString *SPKIdentifierStringFromValue(id value) {
+static NSString *MGIdentifierStringFromValue(id value) {
     if (!value || value == (id)kCFNull)
         return nil;
     if ([value isKindOfClass:[NSString class]]) {
@@ -40,7 +40,7 @@ static NSString *SPKIdentifierStringFromValue(id value) {
     return nil;
 }
 
-static id SPKValueForSelectorOrKey(id object, NSString *name) {
+static id MGValueForSelectorOrKey(id object, NSString *name) {
     if (!object || name.length == 0)
         return nil;
 
@@ -56,7 +56,7 @@ static id SPKValueForSelectorOrKey(id object, NSString *name) {
     }
 }
 
-static BOOL SPKObjectIsKindOfClassNamed(id object, NSString *className) {
+static BOOL MGObjectIsKindOfClassNamed(id object, NSString *className) {
     if (!object || className.length == 0)
         return NO;
     Class cls = NSClassFromString(className);
@@ -84,7 +84,7 @@ static BOOL SPKObjectIsKindOfClassNamed(id object, NSString *className) {
     return NO;
 }
 
-static NSArray *SPKFilterDirectInboxObjects(NSArray *originalObjs) {
+static NSArray *MGFilterDirectInboxObjects(NSArray *originalObjs) {
     if (![originalObjs isKindOfClass:[NSArray class]])
         return originalObjs;
 
@@ -94,47 +94,47 @@ static NSArray *SPKFilterDirectInboxObjects(NSArray *originalObjs) {
         BOOL shouldHide = NO;
 
         // Section header
-        if (SPKObjectIsKindOfClassNamed(obj, @"IGDirectInboxHeaderCellViewModel")) {
-            NSString *title = SPKValueForSelectorOrKey(obj, @"title");
+        if (MGObjectIsKindOfClassNamed(obj, @"IGDirectInboxHeaderCellViewModel")) {
+            NSString *title = MGValueForSelectorOrKey(obj, @"title");
 
             // "Suggestions" header
             if ([title isEqualToString:@"Suggestions"]) {
-                if ([SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding suggested chats (header: messages tab)");
+                if ([MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
+                    MGLog(@"General", @"[MartyGram] Hiding suggested chats (header: messages tab)");
                     shouldHide = YES;
                 }
             }
 
             // "Accounts to follow/message" header
             else if ([title hasPrefix:@"Accounts to"]) {
-                if ([SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding suggested users: (header: inbox view)");
+                if ([MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
+                    MGLog(@"General", @"[MartyGram] Hiding suggested users: (header: inbox view)");
                     shouldHide = YES;
                 }
             }
         }
 
         // Suggested recipients
-        else if (SPKObjectIsKindOfClassNamed(obj, @"IGDirectInboxSuggestedThreadCellViewModel")) {
-            if ([SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested chats (recipients: channels tab)");
+        else if (MGObjectIsKindOfClassNamed(obj, @"IGDirectInboxSuggestedThreadCellViewModel")) {
+            if ([MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
+                MGLog(@"General", @"[MartyGram] Hiding suggested chats (recipients: channels tab)");
                 shouldHide = YES;
             }
         }
 
         // "Accounts to follow" recipients
-        else if (SPKObjectIsKindOfClassNamed(obj, @"IGDiscoverPeopleItemConfiguration") ||
-                 SPKObjectIsKindOfClassNamed(obj, @"IGDiscoverPeopleConnectionItemConfiguration")) {
-            if ([SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested chats: (recipients: inbox view)");
+        else if (MGObjectIsKindOfClassNamed(obj, @"IGDiscoverPeopleItemConfiguration") ||
+                 MGObjectIsKindOfClassNamed(obj, @"IGDiscoverPeopleConnectionItemConfiguration")) {
+            if ([MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
+                MGLog(@"General", @"[MartyGram] Hiding suggested chats: (recipients: inbox view)");
                 shouldHide = YES;
             }
         }
 
         // Hide notes tray
-        else if (SPKObjectIsKindOfClassNamed(obj, @"IGDirectNotesTrayRowViewModel")) {
-            if ([SPKUtils getBoolPref:@"msgs_hide_notes_tray"]) {
-                SPKLog(@"General", @"[Sparkle] Hiding notes tray");
+        else if (MGObjectIsKindOfClassNamed(obj, @"IGDirectNotesTrayRowViewModel")) {
+            if ([MGUtils getBoolPref:@"msgs_hide_notes_tray"]) {
+                MGLog(@"General", @"[MartyGram] Hiding notes tray");
                 shouldHide = YES;
             }
         }
@@ -147,20 +147,20 @@ static NSArray *SPKFilterDirectInboxObjects(NSArray *originalObjs) {
     return [filteredObjs copy];
 }
 
-static NSString *SPKStoryMediaIdentifierFromObject(id object, NSInteger depth) {
+static NSString *MGStoryMediaIdentifierFromObject(id object, NSInteger depth) {
     if (!object || depth > 3)
         return nil;
 
     for (NSString *name in @[ @"pk", @"mediaPK", @"mediaPk", @"mediaID", @"mediaId", @"id", @"itemID", @"itemId" ]) {
-        NSString *identifier = SPKIdentifierStringFromValue(SPKValueForSelectorOrKey(object, name));
+        NSString *identifier = MGIdentifierStringFromValue(MGValueForSelectorOrKey(object, name));
         if (identifier.length > 0)
             return identifier;
     }
 
     for (NSString *name in @[ @"media", @"mediaItem", @"storyItem", @"item", @"model" ]) {
-        id nested = SPKValueForSelectorOrKey(object, name);
+        id nested = MGValueForSelectorOrKey(object, name);
         if (nested && nested != object) {
-            NSString *identifier = SPKStoryMediaIdentifierFromObject(nested, depth + 1);
+            NSString *identifier = MGStoryMediaIdentifierFromObject(nested, depth + 1);
             if (identifier.length > 0)
                 return identifier;
         }
@@ -169,16 +169,16 @@ static NSString *SPKStoryMediaIdentifierFromObject(id object, NSInteger depth) {
     return nil;
 }
 
-NSString *SPKStoryMediaIdentifier(id media) {
-    return SPKStoryMediaIdentifierFromObject(media, 0);
+NSString *MGStoryMediaIdentifier(id media) {
+    return MGStoryMediaIdentifierFromObject(media, 0);
 }
 
-static void SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSource source) {
-    NSDictionary<NSString *, NSString *> *feedback = SPKConsumePendingRepostFeedback(source);
+static void MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSource source) {
+    NSDictionary<NSString *, NSString *> *feedback = MGConsumePendingRepostFeedback(source);
     if (!feedback)
         return;
     NSString *iconResource = feedback[@"iconResource"] ?: @"ig_icon_reshare_outline_24";
-    SPKNotify(kSPKNotificationRepost, feedback[@"title"] ?: SPKL(@"GENERAL_REPOST_TAPPED_TOAST"), nil, iconResource, SPKNotificationToneForIconResource(iconResource));
+    MGNotify(kMGNotificationRepost, feedback[@"title"] ?: MGL(@"GENERAL_REPOST_TAPPED_TOAST"), nil, iconResource, MGNotificationToneForIconResource(iconResource));
 }
 
 @interface _UISheetDetent : NSObject
@@ -194,30 +194,30 @@ static void SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSource source) {
 @property (nonatomic, assign, setter=_setIndexOfLastUndimmedDetent:) NSInteger _indexOfLastUndimmedDetent;
 @end
 
-static const void *kSPKFlexThreeFingerGestureKey = &kSPKFlexThreeFingerGestureKey;
+static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 
 // MARK: Liquid glass
 
-%group SPKTweakLaunchCriticalHooks
+%group MGTweakLaunchCriticalHooks
 
 %hook IGDSLauncherConfig
 - (_Bool)isLiquidGlassInAppNotificationEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 - (_Bool)isLiquidGlassContextMenuEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 - (_Bool)isLiquidGlassToastEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 - (_Bool)isLiquidGlassToastPeekEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 - (_Bool)isLiquidGlassAlertDialogEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 - (_Bool)isLiquidGlassIconBarButtonEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 %end
 
@@ -225,7 +225,7 @@ static const void *kSPKFlexThreeFingerGestureKey = &kSPKFlexThreeFingerGestureKe
 // The launcher-config toast hooks above still cover older versions.
 %hook _TtC20IGDSToastLiquidGlass20IGDSToastLiquidGlass
 + (_Bool)isEnabled {
-    return [SPKUtils spk_liquidGlassGateValueWithOrig:%orig];
+    return [MGUtils mg_liquidGlassGateValueWithOrig:%orig];
 }
 %end
 
@@ -253,7 +253,7 @@ static const void *kSPKFlexThreeFingerGestureKey = &kSPKFlexThreeFingerGestureKe
 
 // MARK: Screenshots
 
-%group SPKTweakPrivacyHooks
+%group MGTweakPrivacyHooks
 
 // Disable anti-screenshot feature on visual messages
 %hook IGStoryViewerContainerView
@@ -283,8 +283,8 @@ static const void *kSPKFlexThreeFingerGestureKey = &kSPKFlexThreeFingerGestureKe
 
 %hook IGDirectVisualMessageScreenshotSafetyLogger
 - (id)initWithUserSession:(id)arg1 entryPoint:(NSInteger)arg2 {
-    if ([SPKUtils getBoolPref:@"msgs_disable_screenshot_detection"]) {
-        SPKLog(@"General", @"[Sparkle] Disable visual message screenshot safety logger");
+    if ([MGUtils getBoolPref:@"msgs_disable_screenshot_detection"]) {
+        MGLog(@"General", @"[MartyGram] Disable visual message screenshot safety logger");
         return nil;
     }
 
@@ -363,7 +363,7 @@ static const void *kSPKFlexThreeFingerGestureKey = &kSPKFlexThreeFingerGestureKe
 // Direct suggested chats (in search bar)
 // The recipient's own bot flags identify Meta AI, Support AI and AI agents
 // without matching their localized display names.
-static BOOL SPKDirectRecipientIsAIBot(id recipient) {
+static BOOL MGDirectRecipientIsAIBot(id recipient) {
     if (!recipient)
         return NO;
     if ([recipient respondsToSelector:@selector(isMetaAiBot)] && [recipient isMetaAiBot])
@@ -376,10 +376,10 @@ static BOOL SPKDirectRecipientIsAIBot(id recipient) {
 
 BOOL showSearchSectionLabelForTag(NSInteger tag) {
     if (
-        (tag == 18 && [SPKUtils getBoolPref:@"general_hide_meta_ai_msgs"])           // AI
-        || (tag == 20 && [SPKUtils getBoolPref:@"general_hide_meta_ai_msgs"])        // Ask Meta AI
-        || (tag == 2 && [SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) // More suggestions
-        || (tag == 13 && [SPKUtils getBoolPref:@"msgs_hide_suggested_chats"])        // Suggested channels
+        (tag == 18 && [MGUtils getBoolPref:@"general_hide_meta_ai_msgs"])           // AI
+        || (tag == 20 && [MGUtils getBoolPref:@"general_hide_meta_ai_msgs"])        // Ask Meta AI
+        || (tag == 2 && [MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) // More suggestions
+        || (tag == 13 && [MGUtils getBoolPref:@"msgs_hide_suggested_chats"])        // Suggested channels
     ) {
         return false;
     }
@@ -387,7 +387,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
     return true;
 }
 
-%group SPKTweakMessagesHooks
+%group MGTweakMessagesHooks
 
 %hook IGDirectInboxSearchSectionPartitioningComponent
 - (id)initWithSectionTitle:(id)arg1
@@ -409,7 +409,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 - (id)objectsForListAdapter:(id)arg1 {
     NSArray *originalObjs = %orig();
     NSMutableArray *filteredObjs = [NSMutableArray arrayWithCapacity:[originalObjs count]];
-    BOOL hideMetaAI = [SPKUtils getBoolPref:@"general_hide_meta_ai_msgs"];
+    BOOL hideMetaAI = [MGUtils getBoolPref:@"general_hide_meta_ai_msgs"];
 
     // Header of the section being walked, and whether this pass emptied it.
     // Section tags shift between IG versions, so a header is also dropped when
@@ -443,7 +443,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
             [obj isKindOfClass:%c(IGDirectInboxSearchAIAgentsPillsSectionViewModel)] || [obj isKindOfClass:%c(IGDirectInboxSearchAIAgentsSuggestedPromptViewModel)] || [obj isKindOfClass:%c(IGDirectInboxSearchAIAgentsSuggestedPromptLoggingViewModel)]) {
 
             if (hideMetaAI) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested chats (ai agents)");
+                MGLog(@"General", @"[MartyGram] Hiding suggested chats (ai agents)");
 
                 shouldHide = YES;
             }
@@ -455,8 +455,8 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
             // Broadcast channels
             if ([[obj recipient] isBroadcastChannel]) {
-                if ([SPKUtils getBoolPref:@"msgs_hide_suggested_chats"]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding suggested chats (broadcast channels recipient)");
+                if ([MGUtils getBoolPref:@"msgs_hide_suggested_chats"]) {
+                    MGLog(@"General", @"[MartyGram] Hiding suggested chats (broadcast channels recipient)");
 
                     shouldHide = YES;
                 }
@@ -465,15 +465,15 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
             // Meta AI (special section types)
             else if (([obj sectionType] == 20) || [obj sectionType] == 18) {
                 if (hideMetaAI) {
-                    SPKLog(@"General", @"[Sparkle] Hiding meta ai suggested chats (meta ai recipient)");
+                    MGLog(@"General", @"[MartyGram] Hiding meta ai suggested chats (meta ai recipient)");
 
                     shouldHide = YES;
                 }
             }
 
             // Meta AI and other AI bots (Support AI, AI agents)
-            else if (hideMetaAI && SPKDirectRecipientIsAIBot([obj recipient])) {
-                SPKLog(@"General", @"[Sparkle] Hiding meta ai suggested chats (ai bot recipient)");
+            else if (hideMetaAI && MGDirectRecipientIsAIBot([obj recipient])) {
+                MGLog(@"General", @"[MartyGram] Hiding meta ai suggested chats (ai bot recipient)");
 
                 shouldHide = YES;
             }
@@ -481,7 +481,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
             // Meta AI (catch-all)
             else if ([[[obj recipient] threadName] isEqualToString:@"Meta AI"]) {
                 if (hideMetaAI) {
-                    SPKLog(@"General", @"[Sparkle] Hiding meta ai suggested chats (meta ai recipient)");
+                    MGLog(@"General", @"[MartyGram] Hiding meta ai suggested chats (meta ai recipient)");
 
                     shouldHide = YES;
                 }
@@ -527,13 +527,13 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         BOOL shouldHide = NO;
 
         // Meta AI suggested user in direct new message view
-        if ([SPKUtils getBoolPref:@"general_hide_meta_ai_msgs"]) {
+        if ([MGUtils getBoolPref:@"general_hide_meta_ai_msgs"]) {
 
             if ([obj isKindOfClass:%c(IGDirectCreateChatCellViewModel)]) {
 
                 // "AI Chats"
                 if ([[obj valueForKey:@"title"] isEqualToString:@"AI chats"]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding meta ai: direct thread creation ai chats section");
+                    MGLog(@"General", @"[MartyGram] Hiding meta ai: direct thread creation ai chats section");
 
                     shouldHide = YES;
                 }
@@ -544,7 +544,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
                 // Meta AI suggested user
                 if ([[[obj recipient] threadName] isEqualToString:@"Meta AI"]) {
-                    SPKLog(@"General", @"[Sparkle] Hiding meta ai: direct thread creation ai suggestion");
+                    MGLog(@"General", @"[MartyGram] Hiding meta ai: direct thread creation ai suggestion");
 
                     shouldHide = YES;
                 }
@@ -552,9 +552,9 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         }
 
         // Invite friends to insta contacts upsell
-        if ([SPKUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
+        if ([MGUtils getBoolPref:@"general_hide_suggested_users_msgs"]) {
             if ([obj isKindOfClass:%c(IGContactInvitesSearchUpsellViewModel)]) {
-                SPKLog(@"General", @"[Sparkle] Hiding suggested users: invite contacts upsell");
+                MGLog(@"General", @"[MartyGram] Hiding suggested users: invite contacts upsell");
 
                 shouldHide = YES;
             }
@@ -573,20 +573,20 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 // Direct suggested chats (inbox view)
 %hook IGDirectInboxListAdapterDataSource
 - (id)objectsForListAdapter:(id)arg1 {
-    return SPKFilterDirectInboxObjects(%orig());
+    return MGFilterDirectInboxObjects(%orig());
 }
 %end
 
 // Direct suggested chats (inbox view, latest Swift data source)
 %hook _TtC34IGDirectInboxListAdapterDataSource34IGDirectInboxListAdapterDataSource
 - (id)objectsForListAdapter:(id)arg1 {
-    return SPKFilterDirectInboxObjects(%orig());
+    return MGFilterDirectInboxObjects(%orig());
 }
 %end
 
 %end
 
-%group SPKTweakGeneralUIHooks
+%group MGTweakGeneralUIHooks
 
 // Explore page results
 %hook IGSearchListKitDataSource
@@ -598,7 +598,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         BOOL shouldHide = NO;
 
         // Meta AI
-        if ([SPKUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
+        if ([MGUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
 
             // Section header
             if ([obj isKindOfClass:%c(IGLabelItemViewModel)]) {
@@ -621,11 +621,11 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
             }
 
             // Meta AI suggested search results
-            else if ([obj isKindOfClass:SPKResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel")]) {
+            else if ([obj isKindOfClass:MGResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel")]) {
 
                 // itemType 6 is meta ai suggestions
                 if ([obj itemType] == 6) {
-                    if ([SPKUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
+                    if ([MGUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
                         shouldHide = YES;
                     }
 
@@ -633,7 +633,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
                 // Meta AI user account in search results
                 else if ([[[obj title] string] isEqualToString:@"meta.ai"]) {
-                    if ([SPKUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
+                    if ([MGUtils getBoolPref:@"general_hide_meta_ai_explore"]) {
                         shouldHide = YES;
                     }
                 }
@@ -641,7 +641,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         }
 
         // No suggested users
-        if ([SPKUtils getBoolPref:@"general_hide_suggested_users_search"]) {
+        if ([MGUtils getBoolPref:@"general_hide_suggested_users_search"]) {
 
             // Section header
             if ([obj isKindOfClass:%c(IGLabelItemViewModel)]) {
@@ -676,7 +676,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 %end
 
-%group SPKTweakFeedHooks
+%group MGTweakFeedHooks
 
 // Story tray
 %hook IGMainStoryTrayDataSource
@@ -691,10 +691,10 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         // (stories_hide_suggested_accounts), handled by the shared story tray
         // filter in Features/Stories/HideRecentHighlights.x.
 
-        if ([SPKUtils getBoolPref:@"general_hide_ads_feed"]) {
+        if ([MGUtils getBoolPref:@"general_hide_ads_feed"]) {
             // "New!" account id is 3538572169
             if ([obj isKindOfClass:%c(IGStoryTrayViewModel)] && (obj.isUnseenNux == YES || [obj.pk isEqualToString:@"3538572169"])) {
-                SPKLog(@"General", @"[Sparkle] Removing ads: story tray");
+                MGLog(@"General", @"[MartyGram] Removing ads: story tray");
 
                 shouldHide = YES;
             }
@@ -713,7 +713,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 // Story tray expanded footer (Suggested accounts to follow)
 %hook IGStoryTraySectionController
 - (void)storyTrayControllerShowSUPOGEducationBump {
-    if ([SPKUtils getBoolPref:@"general_hide_suggested_users_feed"])
+    if ([MGUtils getBoolPref:@"general_hide_suggested_users_feed"])
         return;
 
     return %orig();
@@ -722,7 +722,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 %end
 
-%group SPKTweakGeneralMenuHooks
+%group MGTweakGeneralMenuHooks
 
 // Modern IGDS app menus
 %hook IGDSMenu
@@ -736,8 +736,8 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
         if (
             [[obj valueForKey:@"title"] isEqualToString:@"AI images"] || [[obj valueForKey:@"title"] isEqualToString:@"Meta AI"]) {
 
-            if ([SPKUtils getBoolPref:@"general_hide_meta_ai_global"]) {
-                SPKLog(@"General", @"[Sparkle] Hiding meta ai from IGDS menu");
+            if ([MGUtils getBoolPref:@"general_hide_meta_ai_global"]) {
+                MGLog(@"General", @"[MartyGram] Hiding meta ai from IGDS menu");
 
                 shouldHide = YES;
             }
@@ -759,7 +759,7 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 // MARK: Confirm buttons
 
-%group SPKTweakFeedConfirmHooks
+%group MGTweakFeedConfirmHooks
 
 %hook IGFeedItemUFICell
 - (void)UFIButtonBarDidTapOnLike:(id)arg1 {
@@ -767,36 +767,36 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 }
 
 - (void)UFIButtonBarDidTapOnRepost:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"feed_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered");
+    if ([MGUtils getBoolPref:@"feed_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
-                SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceFeed);
+                MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceFeed);
             }
             cancelHandler:^{
-                SPKConsumePendingRepostFeedback(SPKActionButtonSourceFeed);
+                MGConsumePendingRepostFeedback(MGActionButtonSourceFeed);
             }
-            title:SPKL(@"FEED_CONFIRMATION_CONFIRM_REPOST_TITLE")
-            message:SPKL(@"GENERAL_TWEAK_REPOST_POST_CONFIRMATION_MESSAGE")];
+            title:MGL(@"FEED_CONFIRMATION_CONFIRM_REPOST_TITLE")
+            message:MGL(@"GENERAL_TWEAK_REPOST_POST_CONFIRMATION_MESSAGE")];
     } else {
         %orig;
-        SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceFeed);
+        MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceFeed);
         return;
     }
 }
 
 - (void)UFIButtonBarDidLongPressOnRepost:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"feed_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered (long press ignored)");
+    if ([MGUtils getBoolPref:@"feed_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered (long press ignored)");
     } else {
         return %orig;
     }
 }
 - (void)UFIButtonBarDidLongPressOnRepost:(id)arg1 withGestureRecognizer:(id)arg2 {
-    if ([SPKUtils getBoolPref:@"feed_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered (long press ignored)");
+    if ([MGUtils getBoolPref:@"feed_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered (long press ignored)");
     } else {
         return %orig;
     }
@@ -805,76 +805,76 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 %end
 
-%group SPKTweakReelsConfirmHooks
+%group MGTweakReelsConfirmHooks
 
 %hook IGSundialViewerVerticalUFI
 // IG 436+ variant: handler renamed to `didTapRepostButton` (no underscore, no arg).
 - (void)didTapRepostButton {
-    if ([SPKUtils getBoolPref:@"reels_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered");
+    if ([MGUtils getBoolPref:@"reels_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
-                SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+                MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
             }
             cancelHandler:^{
-                SPKConsumePendingRepostFeedback(SPKActionButtonSourceReels);
+                MGConsumePendingRepostFeedback(MGActionButtonSourceReels);
             }
-            title:SPKL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
-            message:SPKL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
+            title:MGL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
+            message:MGL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
     } else {
         %orig;
-        SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+        MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
         return;
     }
 }
 
 - (void)_didTapRepostButton {
-    if ([SPKUtils getBoolPref:@"reels_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered");
+    if ([MGUtils getBoolPref:@"reels_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
-                SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+                MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
             }
             cancelHandler:^{
-                SPKConsumePendingRepostFeedback(SPKActionButtonSourceReels);
+                MGConsumePendingRepostFeedback(MGActionButtonSourceReels);
             }
-            title:SPKL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
-            message:SPKL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
+            title:MGL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
+            message:MGL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
     } else {
         %orig;
-        SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+        MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
         return;
     }
 }
 
 - (void)_didTapRepostButton:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"reels_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered");
+    if ([MGUtils getBoolPref:@"reels_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
-                SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+                MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
             }
             cancelHandler:^{
-                SPKConsumePendingRepostFeedback(SPKActionButtonSourceReels);
+                MGConsumePendingRepostFeedback(MGActionButtonSourceReels);
             }
-            title:SPKL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
-            message:SPKL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
+            title:MGL(@"GENERAL_TWEAK_CONFIRM_REEL_REPOST_TEXT")
+            message:MGL(@"GENERAL_TWEAK_REPOST_REEL_CONFIRMATION_MESSAGE")];
     } else {
         %orig;
-        SPKShowPendingRepostFeedbackIfNeeded(SPKActionButtonSourceReels);
+        MGShowPendingRepostFeedbackIfNeeded(MGActionButtonSourceReels);
         return;
     }
 }
 
 - (void)_didLongPressRepostButton:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"reels_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered (long press ignored)");
+    if ([MGUtils getBoolPref:@"reels_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered (long press ignored)");
     } else {
         return %orig;
     }
@@ -882,8 +882,8 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 // IG 436+ renamed this handler to drop the leading underscore.
 - (void)didLongPressRepostButton:(id)arg1 {
-    if ([SPKUtils getBoolPref:@"reels_confirm_repost"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm repost triggered (long press ignored)");
+    if ([MGUtils getBoolPref:@"reels_confirm_repost"]) {
+        MGLog(@"General", @"[MartyGram] Confirm repost triggered (long press ignored)");
     } else {
         return %orig;
     }
@@ -894,11 +894,11 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 
 /////////////////////////////////////////////////////////////////////////////
 
-%group SPKTweakFlexEarlyCompatibilityHooks
+%group MGTweakFlexEarlyCompatibilityHooks
 
 %hook UIWindow
 - (BOOL)_shouldCreateContextAsSecure {
-    Class flexWindowClass = SPKFlexWindowClass();
+    Class flexWindowClass = MGFlexWindowClass();
     if (flexWindowClass && [self isKindOfClass:flexWindowClass]) {
         return YES;
     }
@@ -908,31 +908,31 @@ BOOL showSearchSectionLabelForTag(NSInteger tag) {
 - (void)becomeKeyWindow {
     %orig;
 
-    if (objc_getAssociatedObject(self, kSPKFlexThreeFingerGestureKey)) {
+    if (objc_getAssociatedObject(self, kMGFlexThreeFingerGestureKey)) {
         return;
     }
 
-    Class flexWindowClass = SPKFlexWindowClass();
+    Class flexWindowClass = MGFlexWindowClass();
     if (flexWindowClass && [self isKindOfClass:flexWindowClass]) {
         return;
     }
 
-    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(spk_handleFlexGesture:)];
+    UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:self action:@selector(mg_handleFlexGesture:)];
     longPress.minimumPressDuration = 1.0;
     longPress.numberOfTouchesRequired = 3;
     longPress.cancelsTouchesInView = NO;
     longPress.delaysTouchesBegan = NO;
     longPress.delaysTouchesEnded = NO;
     [self addGestureRecognizer:longPress];
-    objc_setAssociatedObject(self, kSPKFlexThreeFingerGestureKey, longPress, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, kMGFlexThreeFingerGestureKey, longPress, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-%new - (void)spk_handleFlexGesture:(UILongPressGestureRecognizer *)sender {
+%new - (void)mg_handleFlexGesture:(UILongPressGestureRecognizer *)sender {
 if (sender.state != UIGestureRecognizerStateBegan)
     return;
 
-if ([SPKUtils getBoolPref:@"tools_flex_instagram"]) {
-    SPKFlexShowExplorer(@"three_finger");
+if ([MGUtils getBoolPref:@"tools_flex_instagram"]) {
+    MGFlexShowExplorer(@"three_finger");
 }
 }
 %end
@@ -957,7 +957,7 @@ if ([SPKUtils getBoolPref:@"tools_flex_instagram"]) {
 
 %end
 
-%group SPKTweakFlexLoadedCompatibilityHooks
+%group MGTweakFlexLoadedCompatibilityHooks
 
 %hook FLEXExplorerViewController
 - (BOOL)_canShowWhileLocked {
@@ -967,13 +967,13 @@ if ([SPKUtils getBoolPref:@"tools_flex_instagram"]) {
 
 %end
 
-static BOOL SPKPrefEnabled(NSString *key) {
-    return [SPKUtils getBoolPref:key];
+static BOOL MGPrefEnabled(NSString *key) {
+    return [MGUtils getBoolPref:key];
 }
 
-static BOOL SPKAnyPrefEnabled(NSArray<NSString *> *keys) {
+static BOOL MGAnyPrefEnabled(NSArray<NSString *> *keys) {
     for (NSString *key in keys) {
-        if (SPKPrefEnabled(key)) {
+        if (MGPrefEnabled(key)) {
             return YES;
         }
     }
@@ -981,78 +981,78 @@ static BOOL SPKAnyPrefEnabled(NSArray<NSString *> *keys) {
     return NO;
 }
 
-static void SPKInstallTweakPrivacyHooksIfNeeded(void) {
-    if (!SPKPrefEnabled(@"msgs_disable_screenshot_detection")) {
+static void MGInstallTweakPrivacyHooksIfNeeded(void) {
+    if (!MGPrefEnabled(@"msgs_disable_screenshot_detection")) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKTweakPrivacyHooks,
-                       IGDirectVisualMessageViewerSession = SPKResolveIGClass(@"IGDirectVisualMessageViewerSession.IGDirectVisualMessageViewerSession", @"IGDirectVisualMessageViewerSession"),
-                       IGDirectVisualMessageReplayService = SPKResolveIGClass(@"IGDirectVisualMessageServiceKit.IGDirectVisualMessageReplayService", @"IGDirectVisualMessageReplayService"),
-                       IGDirectMediaViewerViewController = SPKResolveIGClass(@"IGDirectMediaViewerKitSwift.IGDirectMediaViewerViewController", @"IGDirectMediaViewerViewController"));
+        %init(MGTweakPrivacyHooks,
+                       IGDirectVisualMessageViewerSession = MGResolveIGClass(@"IGDirectVisualMessageViewerSession.IGDirectVisualMessageViewerSession", @"IGDirectVisualMessageViewerSession"),
+                       IGDirectVisualMessageReplayService = MGResolveIGClass(@"IGDirectVisualMessageServiceKit.IGDirectVisualMessageReplayService", @"IGDirectVisualMessageReplayService"),
+                       IGDirectMediaViewerViewController = MGResolveIGClass(@"IGDirectMediaViewerKitSwift.IGDirectMediaViewerViewController", @"IGDirectMediaViewerViewController"));
     });
 }
 
-static void SPKInstallTweakFlexSupportHooksIfNeeded(void) {
-    if (!SPKFlexIsBundled()) {
+static void MGInstallTweakFlexSupportHooksIfNeeded(void) {
+    if (!MGFlexIsBundled()) {
         return;
     }
 
     static dispatch_once_t flexEarlyOnceToken;
     dispatch_once(&flexEarlyOnceToken, ^{
-        %init(SPKTweakFlexEarlyCompatibilityHooks);
+        %init(MGTweakFlexEarlyCompatibilityHooks);
     });
 }
 
-void SPKInstallFlexLoadedCompatibilityHooksIfNeeded(void) {
+void MGInstallFlexLoadedCompatibilityHooksIfNeeded(void) {
     static dispatch_once_t flexLoadedOnceToken;
     dispatch_once(&flexLoadedOnceToken, ^{
-        %init(SPKTweakFlexLoadedCompatibilityHooks);
+        %init(MGTweakFlexLoadedCompatibilityHooks);
     });
 }
 
-void SPKInstallTweakLaunchCriticalHooks(void) {
+void MGInstallTweakLaunchCriticalHooks(void) {
     static dispatch_once_t launchOnceToken;
     dispatch_once(&launchOnceToken, ^{
-        %init(SPKTweakLaunchCriticalHooks);
+        %init(MGTweakLaunchCriticalHooks);
     });
 
-    SPKInstallTweakFlexSupportHooksIfNeeded();
+    MGInstallTweakFlexSupportHooksIfNeeded();
 }
 
-void SPKInstallTweakFeedHooksIfNeeded(void) {
-    if (SPKAnyPrefEnabled(@[
+void MGInstallTweakFeedHooksIfNeeded(void) {
+    if (MGAnyPrefEnabled(@[
             @"general_hide_ads_feed",
             @"general_hide_suggested_users_feed"
         ])) {
         static dispatch_once_t feedOnceToken;
         dispatch_once(&feedOnceToken, ^{
-            %init(SPKTweakFeedHooks,
-                           IGMainStoryTrayDataSource = SPKResolveIGClass(@"IGMainStoryTrayDataSource.IGMainStoryTrayDataSource", @"IGMainStoryTrayDataSource"));
+            %init(MGTweakFeedHooks,
+                           IGMainStoryTrayDataSource = MGResolveIGClass(@"IGMainStoryTrayDataSource.IGMainStoryTrayDataSource", @"IGMainStoryTrayDataSource"));
         });
     }
 
-    if (SPKAnyPrefEnabled(@[
+    if (MGAnyPrefEnabled(@[
             @"feed_confirm_repost"
         ])) {
         static dispatch_once_t confirmOnceToken;
         dispatch_once(&confirmOnceToken, ^{
-            %init(SPKTweakFeedConfirmHooks);
+            %init(MGTweakFeedConfirmHooks);
         });
     }
 }
 
-void SPKInstallTweakStoryHooksIfNeeded(void) {
-    SPKInstallTweakPrivacyHooksIfNeeded();
-    SPKInstallTweakFeedHooksIfNeeded();
+void MGInstallTweakStoryHooksIfNeeded(void) {
+    MGInstallTweakPrivacyHooksIfNeeded();
+    MGInstallTweakFeedHooksIfNeeded();
 }
 
-void SPKInstallTweakReelsHooksIfNeeded(void) {
-    SPKInstallTweakPrivacyHooksIfNeeded();
+void MGInstallTweakReelsHooksIfNeeded(void) {
+    MGInstallTweakPrivacyHooksIfNeeded();
 
-    if (!SPKAnyPrefEnabled(@[
+    if (!MGAnyPrefEnabled(@[
             @"reels_confirm_repost"
         ])) {
         return;
@@ -1060,14 +1060,14 @@ void SPKInstallTweakReelsHooksIfNeeded(void) {
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKTweakReelsConfirmHooks, IGSundialViewerVerticalUFI = SPKReelsVerticalUFIClass());
+        %init(MGTweakReelsConfirmHooks, IGSundialViewerVerticalUFI = MGReelsVerticalUFIClass());
     });
 }
 
-void SPKInstallTweakMessagesHooksIfNeeded(void) {
-    SPKInstallTweakPrivacyHooksIfNeeded();
+void MGInstallTweakMessagesHooksIfNeeded(void) {
+    MGInstallTweakPrivacyHooksIfNeeded();
 
-    if (!SPKAnyPrefEnabled(@[
+    if (!MGAnyPrefEnabled(@[
             @"general_hide_meta_ai_msgs",
             @"general_hide_suggested_users_msgs",
             @"msgs_hide_suggested_chats",
@@ -1078,28 +1078,28 @@ void SPKInstallTweakMessagesHooksIfNeeded(void) {
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKTweakMessagesHooks);
+        %init(MGTweakMessagesHooks);
     });
 }
 
-void SPKInstallTweakGeneralUIHooksIfNeeded(void) {
-    if (SPKAnyPrefEnabled(@[
+void MGInstallTweakGeneralUIHooksIfNeeded(void) {
+    if (MGAnyPrefEnabled(@[
             @"general_hide_meta_ai_explore",
             @"general_hide_suggested_users_search"
         ])) {
         static dispatch_once_t generalOnceToken;
         dispatch_once(&generalOnceToken, ^{
-            %init(SPKTweakGeneralUIHooks,
-                           IGSearchListKitDataSource = SPKResolveIGClass(@"IGGenericSearch.IGSearchListKitDataSource", @"IGSearchListKitDataSource"));
+            %init(MGTweakGeneralUIHooks,
+                           IGSearchListKitDataSource = MGResolveIGClass(@"IGGenericSearch.IGSearchListKitDataSource", @"IGSearchListKitDataSource"));
         });
     }
 
-    if (SPKPrefEnabled(@"general_hide_meta_ai_global")) {
+    if (MGPrefEnabled(@"general_hide_meta_ai_global")) {
         static dispatch_once_t menuOnceToken;
         dispatch_once(&menuOnceToken, ^{
-            %init(SPKTweakGeneralMenuHooks);
+            %init(MGTweakGeneralMenuHooks);
         });
     }
 
-    SPKInstallTweakFlexSupportHooksIfNeeded();
+    MGInstallTweakFlexSupportHooksIfNeeded();
 }

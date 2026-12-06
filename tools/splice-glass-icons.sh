@@ -6,12 +6,12 @@
 # as an alternate icon by CFBundleIconName. Instagram's own catalog is kept
 # byte-for-byte; only new facets and renditions are added (tools/car-splice).
 #
-# Asset names are namespaced as SPKAppIcon-<name> because Instagram already
-# ships unrelated assets with short names such as "sparkle". The alternate icon
+# Asset names are namespaced as MGAppIcon-<name> because Instagram already
+# ships unrelated assets with short names such as "martygram". The alternate icon
 # key stays <name>. Alongside each icon, two appearance-aware imagesets are
 # rendered with Icon Composer's ictool for the in-app picker, since an icon stack
-# cannot be loaded as a UIImage: SPKAppIconPreview-<name> (default and dark) and
-# SPKAppIconPreview-<name>-Clear (clear and clear dark).
+# cannot be loaded as a UIImage: MGAppIconPreview-<name> (default and dark) and
+# MGAppIconPreview-<name>-Clear (clear and clear dark).
 
 set -euo pipefail
 
@@ -43,7 +43,7 @@ if [ ! -x "$ictool" ]; then
     exit 1
 fi
 
-work_dir="$(mktemp -d "${TMPDIR:-/tmp}/sparkle-glass-icons.XXXXXX")"
+work_dir="$(mktemp -d "${TMPDIR:-/tmp}/martygram-glass-icons.XXXXXX")"
 trap 'rm -rf "$work_dir"' EXIT
 
 clang -fobjc-arc -framework Foundation -framework CoreGraphics \
@@ -92,12 +92,12 @@ names=()
 inputs=()
 for package in "${packages[@]}"; do
     name="$(basename "$package" .icon)"
-    cp -R "$package" "$work_dir/SPKAppIcon-$name.icon"
+    cp -R "$package" "$work_dir/MGAppIcon-$name.icon"
     names+=("$name")
-    inputs+=("$work_dir/SPKAppIcon-$name.icon")
+    inputs+=("$work_dir/MGAppIcon-$name.icon")
 
-    preview_imageset "$package" "SPKAppIconPreview-$name" Default Dark
-    preview_imageset "$package" "SPKAppIconPreview-$name-Clear" ClearLight ClearDark
+    preview_imageset "$package" "MGAppIconPreview-$name" Default Dark
+    preview_imageset "$package" "MGAppIconPreview-$name-Clear" ClearLight ClearDark
 done
 
 min_os="$(/usr/libexec/PlistBuddy -c 'Print :MinimumOSVersion' "$PLIST" 2>/dev/null || echo 15.0)"
@@ -121,12 +121,12 @@ for catalog in "${preview_catalogs[@]}"; do
     compile_and_splice "$(basename "$catalog" .xcassets)" "$catalog"
 done
 
-SPK_PLIST="$PLIST" SPK_ICON_NAMES="$(IFS=,; echo "${names[*]}")" python3 -I - <<'PY'
+MG_PLIST="$PLIST" MG_ICON_NAMES="$(IFS=,; echo "${names[*]}")" python3 -I - <<'PY'
 import os
 import plistlib
 
-path = os.environ["SPK_PLIST"]
-names = [n for n in os.environ["SPK_ICON_NAMES"].split(",") if n]
+path = os.environ["MG_PLIST"]
+names = [n for n in os.environ["MG_ICON_NAMES"].split(",") if n]
 
 with open(path, "rb") as fh:
     raw = fh.read()
@@ -137,7 +137,7 @@ for container in ("CFBundleIcons", "CFBundleIcons~ipad"):
     icons = root.setdefault(container, {})
     alternates = icons.setdefault("CFBundleAlternateIcons", {})
     for name in names:
-        alternates[name] = {"CFBundleIconName": f"SPKAppIcon-{name}"}
+        alternates[name] = {"CFBundleIconName": f"MGAppIcon-{name}"}
 
 with open(path, "wb") as fh:
     plistlib.dump(root, fh, fmt=fmt)

@@ -1,14 +1,14 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
 
-%group SPKCopyDescriptionHooks
+%group MGCopyDescriptionHooks
 
 %hook IGCoreTextView
 - (void)didMoveToSuperview {
     %orig;
 
-    if ([SPKUtils getBoolPref:@"general_copy_text"]) {
+    if ([MGUtils getBoolPref:@"general_copy_text"]) {
         [self addHandleLongPress];
     }
 
@@ -36,24 +36,24 @@ NSString *result = [[regex stringByReplacingMatchesInString:self.text
                                                withTemplate:@""]
     stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
 
-SPKLog(@"General", @"[Sparkle] Copying description");
+MGLog(@"General", @"[MartyGram] Copying description");
 
 // Copy text to system clipboard
 UIPasteboard *pasteboard = [UIPasteboard generalPasteboard];
 pasteboard.string = result;
 
-SPKNotify(kSPKNotificationCopyDescription, SPKL(@"GENERAL_COPY_DESCRIPTION_COPIED_TEXT_CLIPBOARD_TEXT"), nil, @"circle_check_filled", SPKNotificationToneSuccess);
+MGNotify(kMGNotificationCopyDescription, MGL(@"GENERAL_COPY_DESCRIPTION_COPIED_TEXT_CLIPBOARD_TEXT"), nil, @"circle_check_filled", MGNotificationToneSuccess);
 }
 %end
 
 %end
 
-void SPKInstallCopyDescriptionHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"general_copy_text"])
+void MGInstallCopyDescriptionHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"general_copy_text"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKCopyDescriptionHooks);
+        %init(MGCopyDescriptionHooks);
     });
 }

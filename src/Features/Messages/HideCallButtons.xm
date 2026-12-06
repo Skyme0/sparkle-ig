@@ -1,40 +1,40 @@
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static BOOL SPKShouldHideDirectCallButton(UIView *button) {
+static BOOL MGShouldHideDirectCallButton(UIView *button) {
     if (![button isKindOfClass:NSClassFromString(@"IGDirectCallButton")])
         return NO;
     NSString *identifier = button.accessibilityIdentifier;
     if ([identifier isEqualToString:@"audio-call"])
-        return [SPKUtils getBoolPref:@"msgs_hide_audio_call_btn"];
+        return [MGUtils getBoolPref:@"msgs_hide_audio_call_btn"];
     if ([identifier isEqualToString:@"video-chat"])
-        return [SPKUtils getBoolPref:@"msgs_hide_video_call_btn"];
+        return [MGUtils getBoolPref:@"msgs_hide_video_call_btn"];
     return NO;
 }
 
-static BOOL SPKViewContainsHiddenDirectCallButton(UIView *rootView) {
+static BOOL MGViewContainsHiddenDirectCallButton(UIView *rootView) {
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:rootView];
     while (queue.count > 0) {
         UIView *view = queue.firstObject;
         [queue removeObjectAtIndex:0];
-        if (SPKShouldHideDirectCallButton(view))
+        if (MGShouldHideDirectCallButton(view))
             return YES;
         [queue addObjectsFromArray:view.subviews];
     }
     return NO;
 }
 
-static NSArray<UIBarButtonItem *> *SPKFilterHiddenDirectCallBarButtonItems(NSArray<UIBarButtonItem *> *items) {
+static NSArray<UIBarButtonItem *> *MGFilterHiddenDirectCallBarButtonItems(NSArray<UIBarButtonItem *> *items) {
     if (items.count == 0)
         return items;
 
     return [items filteredArrayUsingPredicate:
                       [NSPredicate predicateWithBlock:^BOOL(UIBarButtonItem *item, NSDictionary *_) {
-                          return !SPKShouldHideDirectCallButton(item.customView);
+                          return !MGShouldHideDirectCallButton(item.customView);
                       }]];
 }
 
-static void SPKRepackNavigationBarPlatters(UIView *container) {
+static void MGRepackNavigationBarPlatters(UIView *container) {
     NSMutableArray<UIView *> *platters = [NSMutableArray array];
     for (UIView *subview in container.subviews) {
         if ([NSStringFromClass(subview.class) isEqualToString:@"_UINavigationBarPlatterView"]) {
@@ -45,7 +45,7 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
     CGFloat hiddenWidth = 0.0;
     NSMutableArray<UIView *> *visiblePlatters = [NSMutableArray array];
     for (UIView *platter in platters) {
-        if (SPKViewContainsHiddenDirectCallButton(platter)) {
+        if (MGViewContainsHiddenDirectCallButton(platter)) {
             hiddenWidth += CGRectGetWidth(platter.frame);
             platter.hidden = YES;
         } else {
@@ -61,30 +61,30 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
     }
 }
 
-%group SPKHideDirectCallButtonsHooks
+%group MGHideDirectCallButtonsHooks
 
 %hook IGDirectThreadCallButtonsCoordinator
 
 - (void)_didTapAudioButton {
-    if ([SPKUtils getBoolPref:@"msgs_hide_audio_call_btn"])
+    if ([MGUtils getBoolPref:@"msgs_hide_audio_call_btn"])
         return;
     %orig;
 }
 
 - (void)_didTapAudioButton:(id)button {
-    if ([SPKUtils getBoolPref:@"msgs_hide_audio_call_btn"])
+    if ([MGUtils getBoolPref:@"msgs_hide_audio_call_btn"])
         return;
     %orig;
 }
 
 - (void)_didTapVideoButton {
-    if ([SPKUtils getBoolPref:@"msgs_hide_video_call_btn"])
+    if ([MGUtils getBoolPref:@"msgs_hide_video_call_btn"])
         return;
     %orig;
 }
 
 - (void)_didTapVideoButton:(id)button {
-    if ([SPKUtils getBoolPref:@"msgs_hide_video_call_btn"])
+    if ([MGUtils getBoolPref:@"msgs_hide_video_call_btn"])
         return;
     %orig;
 }
@@ -95,9 +95,9 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
 
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"HideCallButtons.didMoveToWindow");
+    MG_PERF_SCOPE(@"HideCallButtons.didMoveToWindow");
     UIView *button = (UIView *)self;
-    if (button.window && SPKShouldHideDirectCallButton(button)) {
+    if (button.window && MGShouldHideDirectCallButton(button)) {
         button.hidden = YES;
     }
 }
@@ -107,7 +107,7 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
 %hook IGTallNavigationBarView
 
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items {
-    %orig(SPKFilterHiddenDirectCallBarButtonItems(items));
+    %orig(MGFilterHiddenDirectCallBarButtonItems(items));
 }
 
 %end
@@ -116,14 +116,14 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"HideCallButtons.layoutSubviews");
+    MG_PERF_SCOPE(@"HideCallButtons.layoutSubviews");
 
     NSMutableArray<UIView *> *queue = [NSMutableArray arrayWithObject:(UIView *)self];
     while (queue.count > 0) {
         UIView *view = queue.firstObject;
         [queue removeObjectAtIndex:0];
         if ([NSStringFromClass(view.class) containsString:@"NavigationBarPlatterContainer"]) {
-            SPKRepackNavigationBarPlatters(view);
+            MGRepackNavigationBarPlatters(view);
             break;
         }
         [queue addObjectsFromArray:view.subviews];
@@ -134,9 +134,9 @@ static void SPKRepackNavigationBarPlatters(UIView *container) {
 
 %end
 
-extern "C" void SPKInstallHideDirectCallButtonsHooksIfEnabled(void) {
+extern "C" void MGInstallHideDirectCallButtonsHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKHideDirectCallButtonsHooks);
+        %init(MGHideDirectCallButtonsHooks);
     });
 }

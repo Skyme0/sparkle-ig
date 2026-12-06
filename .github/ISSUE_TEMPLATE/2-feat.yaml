@@ -16,7 +16,7 @@ body:
     id: area
     attributes:
       label: Area
-      description: Where in Instagram or Sparkle would it live?
+      description: Where in Instagram or MartyGram would it live?
       options:
         - Feed
         - Stories
@@ -29,7 +29,7 @@ body:
         - Downloads
         - Interface
         - Notifications
-        - Sparkle Settings
+        - MartyGram Settings
         - Other
     validations:
       required: true

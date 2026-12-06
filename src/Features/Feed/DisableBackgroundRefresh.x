@@ -6,21 +6,21 @@
 #import <objc/runtime.h>
 #import <substrate.h>
 
-static BOOL spkDisableBgRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_disable_bg_refresh"];
+static BOOL mgDisableBgRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_disable_bg_refresh"];
 }
 
-static BOOL spkDisableHomeRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_disable_home_refresh"];
+static BOOL mgDisableHomeRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_disable_home_refresh"];
 }
 
-static BOOL spkDisableReelsRefresh(void) {
-    return [SPKUtils getBoolPref:@"reels_disable_tab_refresh"];
+static BOOL mgDisableReelsRefresh(void) {
+    return [MGUtils getBoolPref:@"reels_disable_tab_refresh"];
 }
 
 // Returns a very large interval when disabled, -1 to keep Instagram's value.
-static double spkOverrideInterval(void) {
-    if (spkDisableBgRefresh())
+static double mgOverrideInterval(void) {
+    if (mgDisableBgRefresh())
         return 999999.0;
     return -1.0;
 }
@@ -30,31 +30,31 @@ static double spkOverrideInterval(void) {
 
 static double (*orig_wsRefresh)(id, SEL, id, id);
 static double new_wsRefresh(id self, SEL _cmd, id config, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_wsRefresh(self, _cmd, config, store);
 }
 
 static double (*orig_wsBgRefresh)(id, SEL, id, id);
 static double new_wsBgRefresh(id self, SEL _cmd, id config, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_wsBgRefresh(self, _cmd, config, store);
 }
 
 static double (*orig_peakWsRefresh)(id, SEL, double, id, id);
 static double new_peakWsRefresh(id self, SEL _cmd, double interval, id config, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_peakWsRefresh(self, _cmd, interval, config, store);
 }
 
 static double (*orig_peakWsBgRefresh)(id, SEL, id, id);
 static double new_peakWsBgRefresh(id self, SEL _cmd, id config, id store) {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : orig_peakWsBgRefresh(self, _cmd, config, store);
 }
 
 // IG 448 renamed the launcherSet: argument to mobileConfig: with the same
 // shape, so each hook takes whichever of the two names the build ships.
-static void SPKHookRefreshUtilityMethod(Class metaClass, NSString *legacyName, NSString *currentName, IMP replacement, IMP *original) {
+static void MGHookRefreshUtilityMethod(Class metaClass, NSString *legacyName, NSString *currentName, IMP replacement, IMP *original) {
     for (NSString *name in @[ currentName, legacyName ]) {
         SEL sel = NSSelectorFromString(name);
         if (class_getInstanceMethod(metaClass, sel)) {
@@ -64,24 +64,24 @@ static void SPKHookRefreshUtilityMethod(Class metaClass, NSString *legacyName, N
     }
 }
 
-static void SPKInstallRefreshUtilityHooks(void) {
+static void MGInstallRefreshUtilityHooks(void) {
     Class refreshUtilityClass = NSClassFromString(@"IGMainFeedViewModelUtility.IGMainFeedRefreshUtility");
     if (refreshUtilityClass) {
         Class metaClass = object_getClass(refreshUtilityClass);
 
-        SPKHookRefreshUtilityMethod(metaClass,
+        MGHookRefreshUtilityMethod(metaClass,
                                     @"warmStartRefreshIntervalWithLauncherSet:feedRefreshInstructionsStore:",
                                     @"warmStartRefreshIntervalWithMobileConfig:feedRefreshInstructionsStore:",
                                     (IMP)new_wsRefresh, (IMP *)&orig_wsRefresh);
-        SPKHookRefreshUtilityMethod(metaClass,
+        MGHookRefreshUtilityMethod(metaClass,
                                     @"warmStartBackgroundRefreshIntervalWithLauncherSet:feedRefreshInstructionsStore:",
                                     @"warmStartBackgroundRefreshIntervalWithMobileConfig:feedRefreshInstructionsStore:",
                                     (IMP)new_wsBgRefresh, (IMP *)&orig_wsBgRefresh);
-        SPKHookRefreshUtilityMethod(metaClass,
+        MGHookRefreshUtilityMethod(metaClass,
                                     @"onPeakWarmStartRefreshIntervalWithWarmStartFetchInterval:launcherSet:feedRefreshInstructionsStore:",
                                     @"onPeakWarmStartRefreshIntervalWithWarmStartFetchInterval:mobileConfig:feedRefreshInstructionsStore:",
                                     (IMP)new_peakWsRefresh, (IMP *)&orig_peakWsRefresh);
-        SPKHookRefreshUtilityMethod(metaClass,
+        MGHookRefreshUtilityMethod(metaClass,
                                     @"onPeakWarmStartBackgroundRefreshIntervalWithLauncherSet:feedRefreshInstructionsStore:",
                                     @"onPeakWarmStartBackgroundRefreshIntervalWithMobileConfig:feedRefreshInstructionsStore:",
                                     (IMP)new_peakWsBgRefresh, (IMP *)&orig_peakWsBgRefresh);
@@ -94,7 +94,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 // the selector is absent. The real gate on modern IG is the refresh-utility
 // class methods above.
 
-%group SPKBackgroundRefreshHooks
+%group MGBackgroundRefreshHooks
 
 %hook IGMainFeedNetworkSource
 
@@ -124,8 +124,8 @@ static void SPKInstallRefreshUtilityHooks(void) {
                             isInFollowingTab:(BOOL)a24
           useShimmerLoadingWhenNoStoriesTray:(BOOL)a25 {
 
-    double override = spkOverrideInterval();
-    if (spkDisableBgRefresh())
+    double override = mgOverrideInterval();
+    if (mgDisableBgRefresh())
         disable = YES;
     if (override > 0.0) {
         a18 = override;
@@ -138,22 +138,22 @@ static void SPKInstallRefreshUtilityHooks(void) {
 }
 
 - (double)minWarmStartFetchInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)peakMinWarmStartFetchInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)minimumWarmStartBackgroundedInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
 - (double)peakMinimumWarmStartBackgroundedInterval {
-    double override = spkOverrideInterval();
+    double override = mgOverrideInterval();
     return override > 0.0 ? override : %orig;
 }
 
@@ -162,7 +162,7 @@ static void SPKInstallRefreshUtilityHooks(void) {
 %hook IGMainFeedViewController
 
 - (void)hotStartRefresh {
-    if (spkDisableBgRefresh())
+    if (mgDisableBgRefresh())
         return;
     %orig;
 }
@@ -170,11 +170,11 @@ static void SPKInstallRefreshUtilityHooks(void) {
 %end
 
 // Implemented in FeedRefreshConfirm.x.
-BOOL SPKFeedConfirmHomeTabRefresh(UIViewController *feedController, dispatch_block_t replay);
+BOOL MGFeedConfirmHomeTabRefresh(UIViewController *feedController, dispatch_block_t replay);
 // Implemented in Navigation.xm.
-BOOL SPKNavigationIsApplyingLaunchTab(void);
+BOOL MGNavigationIsApplyingLaunchTab(void);
 
-static UIViewController *spkSelectedTabTopController(id tabBarController) {
+static UIViewController *mgSelectedTabTopController(id tabBarController) {
     UIViewController *selected = nil;
     if ([tabBarController respondsToSelector:@selector(selectedViewController)])
         selected = [tabBarController valueForKey:@"selectedViewController"];
@@ -188,8 +188,8 @@ static UIViewController *spkSelectedTabTopController(id tabBarController) {
 // screen is the feed itself, or a container holding it
 // (IGHomeFeedContentContainerViewController on foldables), so single-child
 // containers are looked through.
-static UIViewController *spkHomeTabFeedController(id tabBarController) {
-    UIViewController *current = spkSelectedTabTopController(tabBarController);
+static UIViewController *mgHomeTabFeedController(id tabBarController) {
+    UIViewController *current = mgSelectedTabTopController(tabBarController);
     for (NSUInteger depth = 0; current && depth < 4; depth++) {
         if ([NSStringFromClass([current class]) containsString:@"MainFeed"])
             return current;
@@ -200,7 +200,7 @@ static UIViewController *spkHomeTabFeedController(id tabBarController) {
     return nil;
 }
 
-static void spkScrollFeedToTop(UIViewController *feedController) {
+static void mgScrollFeedToTop(UIViewController *feedController) {
     NSMutableArray *queue = [NSMutableArray array];
     if (feedController.view)
         [queue addObject:feedController.view];
@@ -226,20 +226,20 @@ static void spkScrollFeedToTop(UIViewController *feedController) {
 %hook IGTabBarController
 
 - (void)_timelineButtonPressed {
-    // Sparkle applies the launch tab by pressing its button, which is not a
+    // MartyGram applies the launch tab by pressing its button, which is not a
     // re-tap of the feed, so it runs untouched.
-    if (SPKNavigationIsApplyingLaunchTab()) {
+    if (MGNavigationIsApplyingLaunchTab()) {
         %orig;
         return;
     }
 
-    BOOL disableRefresh = spkDisableHomeRefresh();
-    if (!disableRefresh && ![SPKUtils getBoolPref:@"feed_confirm_refresh"]) {
+    BOOL disableRefresh = mgDisableHomeRefresh();
+    if (!disableRefresh && ![MGUtils getBoolPref:@"feed_confirm_refresh"]) {
         %orig;
         return;
     }
 
-    UIViewController *top = spkHomeTabFeedController(self);
+    UIViewController *top = mgHomeTabFeedController(self);
     if (!top) {
         %orig;
         return;
@@ -249,19 +249,19 @@ static void spkScrollFeedToTop(UIViewController *feedController) {
     // refresh control to drive it only scrolls up, so nothing refreshes unasked.
     // On the Pull to Tune feed this press runs untouched and the prompt comes
     // after IG starts the logo.
-    if (disableRefresh || !SPKFeedConfirmHomeTabRefresh(top, ^{
+    if (disableRefresh || !MGFeedConfirmHomeTabRefresh(top, ^{
             %orig;
         }))
-        spkScrollFeedToTop(top);
+        mgScrollFeedToTop(top);
 }
 
 - (void)_discoverVideoButtonPressed {
-    if (!spkDisableReelsRefresh()) {
+    if (!mgDisableReelsRefresh()) {
         %orig;
         return;
     }
 
-    UIViewController *top = spkSelectedTabTopController(self);
+    UIViewController *top = mgSelectedTabTopController(self);
     NSString *topClass = top ? NSStringFromClass([top class]) : @"";
     BOOL onReelsTab = [topClass containsString:@"Sundial"] ||
                       [topClass containsString:@"Reels"] ||
@@ -284,12 +284,12 @@ static void spkScrollFeedToTop(UIViewController *feedController) {
 // init/getter hooks are dead there — and every override re-checks the pref at
 // call time, so installing early and unconditionally is both correct and cheap.
 %ctor {
-    SPKInstallRefreshUtilityHooks();
-    %init(SPKBackgroundRefreshHooks);
+    MGInstallRefreshUtilityHooks();
+    %init(MGBackgroundRefreshHooks);
 }
 
-// Kept for SPKStartupHooks.m registry compat — now a no-op since the refresh
+// Kept for MGStartupHooks.m registry compat — now a no-op since the refresh
 // hooks install at %ctor / dylib load.
-void SPKInstallBackgroundRefreshHooksIfEnabled(void) {
+void MGInstallBackgroundRefreshHooksIfEnabled(void) {
     // Intentionally empty — hooks installed in %ctor above.
 }

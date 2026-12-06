@@ -12,13 +12,13 @@
 //
 // A status bar tap never touches the refresh control: the feed refreshes from
 // inside the system scroll-to-top, which first asks the feed's scroll delegate
-// -scrollViewShouldScrollToTop:. The system scroll is declined; Sparkle scrolls
+// -scrollViewShouldScrollToTop:. The system scroll is declined; MartyGram scrolls
 // up itself and starts the control loading, which turns the tap into a pull
 // that is already waiting for its answer. A Home tab re-tap on the feed takes
 // the same path, through the tab bar hook in DisableBackgroundRefresh.x.
 
 #import "../../InstagramHeaders.h"
-#import "../../Shared/i18n/SPKStrings.h"
+#import "../../Shared/i18n/MGStrings.h"
 #import "../../Utils.h"
 #import <QuartzCore/QuartzCore.h>
 #import <objc/message.h>
@@ -28,24 +28,24 @@
 // A refresh confirmed from a re-tap may start the control's loading animation a
 // moment later, which sends ValueChanged again. That send is part of the
 // refresh the user already accepted.
-static CFTimeInterval const kSPKFeedConfirmedRefreshGrace = 2.0;
+static CFTimeInterval const kMGFeedConfirmedRefreshGrace = 2.0;
 
-static BOOL sSPKFeedRunningConfirmedRefresh = NO;
-static CFTimeInterval sSPKFeedConfirmedRefreshUntil = 0;
-static BOOL sSPKFeedRefreshPromptPending = NO;
-static NSMutableArray<dispatch_block_t> *sSPKFeedDeferredRefreshCalls = nil;
+static BOOL sMGFeedRunningConfirmedRefresh = NO;
+static CFTimeInterval sMGFeedConfirmedRefreshUntil = 0;
+static BOOL sMGFeedRefreshPromptPending = NO;
+static NSMutableArray<dispatch_block_t> *sMGFeedDeferredRefreshCalls = nil;
 // Set when the control's own ValueChanged was held back by a pending prompt.
-static BOOL sSPKFeedValueChangedDeferred = NO;
+static BOOL sMGFeedValueChangedDeferred = NO;
 // The control whose spinner stays up while the prompt is pending. The feed ends
 // a loading state it did not start (a tap's spinner has no fetch behind it), so
 // -finishLoading on this control is ignored until the prompt is answered.
-static __weak IGRefreshControl *sSPKFeedHeldControl = nil;
+static __weak IGRefreshControl *sMGFeedHeldControl = nil;
 
-static BOOL SPKFeedShouldConfirmRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_confirm_refresh"];
+static BOOL MGFeedShouldConfirmRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_confirm_refresh"];
 }
 
-static BOOL SPKFeedIsMainFeedController(id object) {
+static BOOL MGFeedIsMainFeedController(id object) {
     if (!object)
         return NO;
     // Covers 410's IGMainFeedViewController and the 445+ ObjC/Swift twins
@@ -53,65 +53,65 @@ static BOOL SPKFeedIsMainFeedController(id object) {
     return [NSStringFromClass([object class]) containsString:@"MainFeedViewController"];
 }
 
-static BOOL SPKFeedPassesThrough(void) {
-    return sSPKFeedRunningConfirmedRefresh || CACurrentMediaTime() < sSPKFeedConfirmedRefreshUntil;
+static BOOL MGFeedPassesThrough(void) {
+    return sMGFeedRunningConfirmedRefresh || CACurrentMediaTime() < sMGFeedConfirmedRefreshUntil;
 }
 
-static void SPKFeedRunConfirmed(dispatch_block_t orig) {
-    sSPKFeedRunningConfirmedRefresh = YES;
-    sSPKFeedConfirmedRefreshUntil = CACurrentMediaTime() + kSPKFeedConfirmedRefreshGrace;
+static void MGFeedRunConfirmed(dispatch_block_t orig) {
+    sMGFeedRunningConfirmedRefresh = YES;
+    sMGFeedConfirmedRefreshUntil = CACurrentMediaTime() + kMGFeedConfirmedRefreshGrace;
     if (orig)
         orig();
-    NSArray<dispatch_block_t> *deferred = [sSPKFeedDeferredRefreshCalls copy];
-    [sSPKFeedDeferredRefreshCalls removeAllObjects];
+    NSArray<dispatch_block_t> *deferred = [sMGFeedDeferredRefreshCalls copy];
+    [sMGFeedDeferredRefreshCalls removeAllObjects];
     for (dispatch_block_t call in deferred)
         call();
-    sSPKFeedRunningConfirmedRefresh = NO;
+    sMGFeedRunningConfirmedRefresh = NO;
 }
 
 // Returns YES when the call was consumed: it runs once the prompt is answered,
 // or never if it is cancelled.
-static BOOL SPKFeedDeferIfPromptPending(dispatch_block_t orig) {
-    if (SPKFeedPassesThrough() || !sSPKFeedRefreshPromptPending)
+static BOOL MGFeedDeferIfPromptPending(dispatch_block_t orig) {
+    if (MGFeedPassesThrough() || !sMGFeedRefreshPromptPending)
         return NO;
-    if (!sSPKFeedDeferredRefreshCalls)
-        sSPKFeedDeferredRefreshCalls = [NSMutableArray array];
-    [sSPKFeedDeferredRefreshCalls addObject:[orig copy]];
+    if (!sMGFeedDeferredRefreshCalls)
+        sMGFeedDeferredRefreshCalls = [NSMutableArray array];
+    [sMGFeedDeferredRefreshCalls addObject:[orig copy]];
     return YES;
 }
 
-static void SPKFeedPresentPrompt(dispatch_block_t orig, dispatch_block_t cancel) {
-    sSPKFeedRefreshPromptPending = YES;
-    sSPKFeedValueChangedDeferred = NO;
-    [SPKUtils
+static void MGFeedPresentPrompt(dispatch_block_t orig, dispatch_block_t cancel) {
+    sMGFeedRefreshPromptPending = YES;
+    sMGFeedValueChangedDeferred = NO;
+    [MGUtils
         showConfirmation:^(void) {
-            sSPKFeedRefreshPromptPending = NO;
-            sSPKFeedHeldControl = nil;
-            SPKFeedRunConfirmed(orig);
+            sMGFeedRefreshPromptPending = NO;
+            sMGFeedHeldControl = nil;
+            MGFeedRunConfirmed(orig);
         }
         cancelHandler:^(void) {
-            sSPKFeedRefreshPromptPending = NO;
-            sSPKFeedHeldControl = nil;
-            [sSPKFeedDeferredRefreshCalls removeAllObjects];
+            sMGFeedRefreshPromptPending = NO;
+            sMGFeedHeldControl = nil;
+            [sMGFeedDeferredRefreshCalls removeAllObjects];
             if (cancel)
                 cancel();
         }
-        title:SPKL(@"FEED_REFRESH_CONFIRM_PROMPT_TITLE")
-        message:SPKL(@"FEED_REFRESH_CONFIRM_PROMPT_MESSAGE")];
+        title:MGL(@"FEED_REFRESH_CONFIRM_PROMPT_TITLE")
+        message:MGL(@"FEED_REFRESH_CONFIRM_PROMPT_MESSAGE")];
 }
 
-static IGRefreshControl *SPKFeedRefreshControlForController(id controller) {
+static IGRefreshControl *MGFeedRefreshControlForController(id controller) {
     id control = nil;
     if ([controller respondsToSelector:@selector(refreshControl)])
         control = ((id (*)(id, SEL))objc_msgSend)(controller, @selector(refreshControl));
     if (!control)
-        control = [SPKUtils getIvarForObj:controller name:"_refreshControl"];
+        control = [MGUtils getIvarForObj:controller name:"_refreshControl"];
     return [control isKindOfClass:objc_getClass("IGRefreshControl")] ? control : nil;
 }
 
 // The controller never heard of a cancelled pull, so ending the control's own
 // loading state is enough to collapse the spinner and restore the inset.
-static void SPKFeedFinishCancelledPull(IGRefreshControl *control) {
+static void MGFeedFinishCancelledPull(IGRefreshControl *control) {
     if ([control respondsToSelector:@selector(finishLoading)])
         [control finishLoading];
 }
@@ -127,98 +127,98 @@ static void SPKFeedFinishCancelledPull(IGRefreshControl *control) {
 // after it has already seen the drag end, so it never executes the refresh and
 // the spinner is left in a half state), so on that feed the gate sits on the
 // execute call alone.
-static BOOL sSPKFeedPullToTuneGateInstalled = NO;
+static BOOL sMGFeedPullToTuneGateInstalled = NO;
 
-static BOOL SPKFeedUsesPullToTune(id controller) {
-    if (!sSPKFeedPullToTuneGateInstalled || ![controller respondsToSelector:@selector(pullToTuneExecuteRefresh)] ||
+static BOOL MGFeedUsesPullToTune(id controller) {
+    if (!sMGFeedPullToTuneGateInstalled || ![controller respondsToSelector:@selector(pullToTuneExecuteRefresh)] ||
         ![controller respondsToSelector:@selector(pullToTuneIsEnabled)])
         return NO;
     return [(IGMainFeedViewController_objc *)controller pullToTuneIsEnabled];
 }
 
-static void SPKFeedHandlePullRefresh(id controller, IGRefreshControl *control, dispatch_block_t orig) {
-    if (!SPKFeedShouldConfirmRefresh() || SPKFeedPassesThrough()) {
+static void MGFeedHandlePullRefresh(id controller, IGRefreshControl *control, dispatch_block_t orig) {
+    if (!MGFeedShouldConfirmRefresh() || MGFeedPassesThrough()) {
         orig();
         return;
     }
-    if (SPKFeedDeferIfPromptPending(orig))
+    if (MGFeedDeferIfPromptPending(orig))
         return;
     // Only marks the refresh pending on the Pull to Tune feed; the execute call
     // asks instead.
-    if (SPKFeedUsesPullToTune(controller)) {
+    if (MGFeedUsesPullToTune(controller)) {
         orig();
         return;
     }
 
-    IGRefreshControl *refreshControl = control ?: SPKFeedRefreshControlForController(controller);
-    SPKLog(@"Feed", @"Asking before feed refresh (%@)", NSStringFromClass([controller class]));
-    SPKFeedPresentPrompt(orig, ^{
-        SPKFeedFinishCancelledPull(refreshControl);
+    IGRefreshControl *refreshControl = control ?: MGFeedRefreshControlForController(controller);
+    MGLog(@"Feed", @"Asking before feed refresh (%@)", NSStringFromClass([controller class]));
+    MGFeedPresentPrompt(orig, ^{
+        MGFeedFinishCancelledPull(refreshControl);
     });
-    sSPKFeedHeldControl = refreshControl;
+    sMGFeedHeldControl = refreshControl;
 }
 
 // MARK: - Pull gate
 
-static IMP sSPKFeedOrigRefreshControlSendActions = NULL;
+static IMP sMGFeedOrigRefreshControlSendActions = NULL;
 
-static id SPKFeedControllerForRefreshControl(UIControl *control) {
+static id MGFeedControllerForRefreshControl(UIControl *control) {
     id delegate = [control respondsToSelector:@selector(delegate)] ? ((id (*)(id, SEL))objc_msgSend)(control, @selector(delegate)) : nil;
-    if (SPKFeedIsMainFeedController(delegate))
+    if (MGFeedIsMainFeedController(delegate))
         return delegate;
     for (id target in control.allTargets) {
-        if (SPKFeedIsMainFeedController(target))
+        if (MGFeedIsMainFeedController(target))
             return target;
     }
     return nil;
 }
 
-static void SPKFeedRefreshControlSendActions(UIControl *self, SEL _cmd, UIControlEvents events) {
+static void MGFeedRefreshControlSendActions(UIControl *self, SEL _cmd, UIControlEvents events) {
     void (^orig)(void) = ^{
-        ((void (*)(id, SEL, UIControlEvents))sSPKFeedOrigRefreshControlSendActions)(self, _cmd, events);
+        ((void (*)(id, SEL, UIControlEvents))sMGFeedOrigRefreshControlSendActions)(self, _cmd, events);
     };
-    if (!(events & UIControlEventValueChanged) || !SPKFeedShouldConfirmRefresh()) {
+    if (!(events & UIControlEventValueChanged) || !MGFeedShouldConfirmRefresh()) {
         orig();
         return;
     }
-    id controller = SPKFeedControllerForRefreshControl(self);
+    id controller = MGFeedControllerForRefreshControl(self);
     if (!controller) {
         orig();
         return;
     }
-    if (sSPKFeedRefreshPromptPending && !SPKFeedPassesThrough())
-        sSPKFeedValueChangedDeferred = YES;
-    SPKFeedHandlePullRefresh(controller, (IGRefreshControl *)self, orig);
+    if (sMGFeedRefreshPromptPending && !MGFeedPassesThrough())
+        sMGFeedValueChangedDeferred = YES;
+    MGFeedHandlePullRefresh(controller, (IGRefreshControl *)self, orig);
 }
 
 // UIControl owns -sendActionsForControlEvents:, so the override is added to
-// IGRefreshControl alone. Another Sparkle gate may already have added one; that
+// IGRefreshControl alone. Another MartyGram gate may already have added one; that
 // implementation then becomes this gate's original, so both run in turn.
-static void SPKFeedInstallRefreshControlGate(void) {
+static void MGFeedInstallRefreshControlGate(void) {
     Class cls = objc_getClass("IGRefreshControl");
     SEL sel = @selector(sendActionsForControlEvents:);
     Method method = cls ? class_getInstanceMethod(cls, sel) : NULL;
     if (!method)
         return;
     IMP inherited = method_getImplementation(method);
-    if (class_addMethod(cls, sel, (IMP)SPKFeedRefreshControlSendActions, method_getTypeEncoding(method)))
-        sSPKFeedOrigRefreshControlSendActions = inherited;
+    if (class_addMethod(cls, sel, (IMP)MGFeedRefreshControlSendActions, method_getTypeEncoding(method)))
+        sMGFeedOrigRefreshControlSendActions = inherited;
     else
-        sSPKFeedOrigRefreshControlSendActions = method_setImplementation(method, (IMP)SPKFeedRefreshControlSendActions);
+        sMGFeedOrigRefreshControlSendActions = method_setImplementation(method, (IMP)MGFeedRefreshControlSendActions);
 }
 
-static void (*orig_SPKFeedFinishLoading)(id, SEL);
-static void SPKFeedFinishLoading(IGRefreshControl *self, SEL _cmd) {
-    if (sSPKFeedRefreshPromptPending && self == sSPKFeedHeldControl) {
-        SPKLog(@"Feed", @"Keeping the refresh spinner up while the prompt is pending");
+static void (*orig_MGFeedFinishLoading)(id, SEL);
+static void MGFeedFinishLoading(IGRefreshControl *self, SEL _cmd) {
+    if (sMGFeedRefreshPromptPending && self == sMGFeedHeldControl) {
+        MGLog(@"Feed", @"Keeping the refresh spinner up while the prompt is pending");
         return;
     }
-    orig_SPKFeedFinishLoading(self, _cmd);
+    orig_MGFeedFinishLoading(self, _cmd);
 }
 
 // MARK: - Controller entry points
 
-static BOOL SPKFeedClassOwnsMethod(Class cls, SEL sel) {
+static BOOL MGFeedClassOwnsMethod(Class cls, SEL sel) {
     unsigned int count = 0;
     Method *methods = class_copyMethodList(cls, &count);
     BOOL found = NO;
@@ -230,24 +230,24 @@ static BOOL SPKFeedClassOwnsMethod(Class cls, SEL sel) {
 
 // Pull-to-refresh entry point: -_refreshWhenPTR (410, ObjC twin) or
 // -refreshWhenPTR (Swift twin).
-static void SPKFeedHookPullEntryPoint(Class cls, SEL sel) {
-    if (!cls || !SPKFeedClassOwnsMethod(cls, sel))
+static void MGFeedHookPullEntryPoint(Class cls, SEL sel) {
+    if (!cls || !MGFeedClassOwnsMethod(cls, sel))
         return;
     __block IMP orig = NULL;
     IMP replacement = imp_implementationWithBlock(^(id self) {
-        SPKFeedHandlePullRefresh(self, nil, ^{
+        MGFeedHandlePullRefresh(self, nil, ^{
             ((void (*)(id, SEL))orig)(self, sel);
         });
     });
     MSHookMessageEx(cls, sel, replacement, &orig);
 }
 
-static IGRefreshControl *SPKFeedPullToTuneRefreshControl(id controller) {
+static IGRefreshControl *MGFeedPullToTuneRefreshControl(id controller) {
     id control = nil;
     if ([controller respondsToSelector:@selector(pullToTuneRefreshControl)])
         control = [(IGMainFeedViewController_objc *)controller pullToTuneRefreshControl];
     if (![control isKindOfClass:objc_getClass("IGRefreshControl")])
-        control = SPKFeedRefreshControlForController(controller);
+        control = MGFeedRefreshControlForController(controller);
     return control;
 }
 
@@ -255,14 +255,14 @@ static IGRefreshControl *SPKFeedPullToTuneRefreshControl(id controller) {
 // and the coordinator hears -refreshDidFinish through the control's delegate).
 // If the coordinator still believes a refresh is in flight once the control is
 // idle again, it is told directly so the next pull is not swallowed.
-static void SPKFeedFinishCancelledPullToTune(id controller, IGRefreshControl *control) {
-    SPKFeedFinishCancelledPull(control);
+static void MGFeedFinishCancelledPullToTune(id controller, IGRefreshControl *control) {
+    MGFeedFinishCancelledPull(control);
     __weak id weakController = controller;
     __weak IGRefreshControl *weakControl = control;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(1.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         id strongController = weakController;
         IGRefreshControl *strongControl = weakControl;
-        if (!strongController || sSPKFeedRefreshPromptPending)
+        if (!strongController || sMGFeedRefreshPromptPending)
             return;
         if (strongControl && [strongControl respondsToSelector:@selector(refreshState)] && strongControl.refreshState != 0)
             return;
@@ -274,52 +274,52 @@ static void SPKFeedFinishCancelledPullToTune(id controller, IGRefreshControl *co
         if (![coordinator respondsToSelector:inFlightSel] || ![coordinator respondsToSelector:finishSel])
             return;
         if (((BOOL (*)(id, SEL))objc_msgSend)(coordinator, inFlightSel)) {
-            SPKLog(@"Feed", @"Pull to Tune still in flight after cancel, finishing it");
+            MGLog(@"Feed", @"Pull to Tune still in flight after cancel, finishing it");
             ((void (*)(id, SEL))objc_msgSend)(coordinator, finishSel);
         }
     });
 }
 
-static void SPKFeedHookPullToTuneExecute(Class cls) {
+static void MGFeedHookPullToTuneExecute(Class cls) {
     SEL sel = @selector(pullToTuneExecuteRefresh);
-    if (!cls || !SPKFeedClassOwnsMethod(cls, sel))
+    if (!cls || !MGFeedClassOwnsMethod(cls, sel))
         return;
     __block IMP orig = NULL;
     IMP replacement = imp_implementationWithBlock(^(id self) {
         dispatch_block_t call = ^{
             ((void (*)(id, SEL))orig)(self, sel);
         };
-        if (!SPKFeedShouldConfirmRefresh() || SPKFeedPassesThrough()) {
+        if (!MGFeedShouldConfirmRefresh() || MGFeedPassesThrough()) {
             call();
             return;
         }
-        if (SPKFeedDeferIfPromptPending(call))
+        if (MGFeedDeferIfPromptPending(call))
             return;
 
-        IGRefreshControl *control = SPKFeedPullToTuneRefreshControl(self);
-        SPKLog(@"Feed", @"Asking before Pull to Tune feed refresh (%@)", NSStringFromClass([self class]));
+        IGRefreshControl *control = MGFeedPullToTuneRefreshControl(self);
+        MGLog(@"Feed", @"Asking before Pull to Tune feed refresh (%@)", NSStringFromClass([self class]));
         __weak id weakSelf = self;
-        SPKFeedPresentPrompt(call, ^{
-            SPKFeedFinishCancelledPullToTune(weakSelf, control);
+        MGFeedPresentPrompt(call, ^{
+            MGFeedFinishCancelledPullToTune(weakSelf, control);
         });
-        sSPKFeedHeldControl = control;
+        sMGFeedHeldControl = control;
     });
     MSHookMessageEx(cls, sel, replacement, &orig);
-    sSPKFeedPullToTuneGateInstalled = YES;
+    sMGFeedPullToTuneGateInstalled = YES;
 }
 
 // The release callback can start the refresh on older builds, so it waits for
 // a pending prompt instead of racing it.
-static void SPKFeedHookReleaseCallback(Class cls) {
+static void MGFeedHookReleaseCallback(Class cls) {
     SEL sel = @selector(refreshControl:didReleaseWithRefreshControlState:);
-    if (!cls || !SPKFeedClassOwnsMethod(cls, sel))
+    if (!cls || !MGFeedClassOwnsMethod(cls, sel))
         return;
     __block IMP orig = NULL;
     IMP replacement = imp_implementationWithBlock(^(id self, id control, long long state) {
         dispatch_block_t call = ^{
             ((void (*)(id, SEL, id, long long))orig)(self, sel, control, state);
         };
-        if (SPKFeedDeferIfPromptPending(call))
+        if (MGFeedDeferIfPromptPending(call))
             return;
         call();
     });
@@ -328,11 +328,11 @@ static void SPKFeedHookReleaseCallback(Class cls) {
 
 // MARK: - Status bar tap and Home tab re-tap
 
-static BOOL SPKFeedScrollViewIsAtTop(UIScrollView *scrollView) {
+static BOOL MGFeedScrollViewIsAtTop(UIScrollView *scrollView) {
     return scrollView.contentOffset.y <= -scrollView.adjustedContentInset.top + 1.0;
 }
 
-static void SPKFeedScrollToTopWithoutRefresh(UIScrollView *scrollView) {
+static void MGFeedScrollToTopWithoutRefresh(UIScrollView *scrollView) {
     CGPoint topOffset = CGPointMake(scrollView.contentOffset.x, -scrollView.adjustedContentInset.top);
     if (!CGPointEqualToPoint(scrollView.contentOffset, topOffset))
         [scrollView setContentOffset:topOffset animated:YES];
@@ -340,7 +340,7 @@ static void SPKFeedScrollToTopWithoutRefresh(UIScrollView *scrollView) {
 
 // The feed's control is normally a subview of its scroll view; when it is hosted
 // elsewhere, the feed controller up the responder chain still owns it.
-static IGRefreshControl *SPKFeedRefreshControlForScrollView(UIScrollView *scrollView) {
+static IGRefreshControl *MGFeedRefreshControlForScrollView(UIScrollView *scrollView) {
     Class controlClass = objc_getClass("IGRefreshControl");
     if (!controlClass)
         return nil;
@@ -349,36 +349,36 @@ static IGRefreshControl *SPKFeedRefreshControlForScrollView(UIScrollView *scroll
             return (IGRefreshControl *)subview;
     }
     for (UIResponder *responder = scrollView.nextResponder; responder; responder = responder.nextResponder) {
-        if (SPKFeedIsMainFeedController(responder))
-            return SPKFeedRefreshControlForController(responder);
+        if (MGFeedIsMainFeedController(responder))
+            return MGFeedRefreshControlForController(responder);
     }
     return nil;
 }
 
 // Bumped by every tap prompt so a late spinner start belonging to an answered
 // prompt does nothing. Only one prompt is ever up, so one started flag is enough.
-static NSUInteger sSPKFeedTapPromptToken = 0;
-static BOOL sSPKFeedTapSpinnerStarted = NO;
+static NSUInteger sMGFeedTapPromptToken = 0;
+static BOOL sMGFeedTapSpinnerStarted = NO;
 
 // Starting the spinner mid-scroll lets the scroll events tear it down again, so
 // it waits for the feed to arrive at the top (or gives up waiting after a while
 // and starts anyway).
-static void SPKFeedStartSpinnerWhenAtTop(UIScrollView *scrollView, IGRefreshControl *control, NSUInteger token, NSInteger attemptsLeft) {
-    if (token != sSPKFeedTapPromptToken || !sSPKFeedRefreshPromptPending || !scrollView || !control)
+static void MGFeedStartSpinnerWhenAtTop(UIScrollView *scrollView, IGRefreshControl *control, NSUInteger token, NSInteger attemptsLeft) {
+    if (token != sMGFeedTapPromptToken || !sMGFeedRefreshPromptPending || !scrollView || !control)
         return;
-    BOOL settled = SPKFeedScrollViewIsAtTop(scrollView) && !scrollView.isDecelerating;
+    BOOL settled = MGFeedScrollViewIsAtTop(scrollView) && !scrollView.isDecelerating;
     if (!settled && attemptsLeft > 0) {
         __weak UIScrollView *weakScrollView = scrollView;
         __weak IGRefreshControl *weakControl = control;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            SPKFeedStartSpinnerWhenAtTop(weakScrollView, weakControl, token, attemptsLeft - 1);
+            MGFeedStartSpinnerWhenAtTop(weakScrollView, weakControl, token, attemptsLeft - 1);
         });
         return;
     }
     if (![control respondsToSelector:@selector(startLoadingAnimated:)])
         return;
-    sSPKFeedTapSpinnerStarted = YES;
-    sSPKFeedHeldControl = control;
+    sMGFeedTapSpinnerStarted = YES;
+    sMGFeedHeldControl = control;
     [control startLoadingAnimated:YES];
 }
 
@@ -394,25 +394,25 @@ static void SPKFeedStartSpinnerWhenAtTop(UIScrollView *scrollView, IGRefreshCont
 // control alone shows the logo but never fetches. So IG's tap runs untouched
 // (it scrolls up and the logo animates, as for a pull), and the prompt sits on
 // the feed view model's head-load fetch, which then waits for the answer while
-// the logo keeps going. Only a fetch armed by a tap Sparkle saw is asked about,
+// the logo keeps going. Only a fetch armed by a tap MartyGram saw is asked about,
 // since IG fetches the feed on its own for other reasons (launch, hot start).
-static CFTimeInterval const kSPKFeedPullToTuneTapArmWindow = 1.5;
-static CFTimeInterval sSPKFeedPullToTuneTapArmedUntil = 0;
-static __weak id sSPKFeedPullToTuneTapController = nil;
-static __weak IGRefreshControl *sSPKFeedPullToTuneTapControl = nil;
+static CFTimeInterval const kMGFeedPullToTuneTapArmWindow = 1.5;
+static CFTimeInterval sMGFeedPullToTuneTapArmedUntil = 0;
+static __weak id sMGFeedPullToTuneTapController = nil;
+static __weak IGRefreshControl *sMGFeedPullToTuneTapControl = nil;
 // A status bar tap hands the scroll to the system's scroll-to-top, which can run
 // for a while from far down; IG starts the logo straight away there instead of
-// waiting for the top, so Sparkle does too.
-static BOOL sSPKFeedPullToTuneTapWaitsForTop = YES;
+// waiting for the top, so MartyGram does too.
+static BOOL sMGFeedPullToTuneTapWaitsForTop = YES;
 
-static void SPKFeedArmPullToTuneTap(IGRefreshControl *control, BOOL waitForTop) {
-    sSPKFeedPullToTuneTapArmedUntil = CACurrentMediaTime() + kSPKFeedPullToTuneTapArmWindow;
-    sSPKFeedPullToTuneTapWaitsForTop = waitForTop;
-    sSPKFeedPullToTuneTapControl = control;
-    sSPKFeedPullToTuneTapController = SPKFeedControllerForRefreshControl(control);
+static void MGFeedArmPullToTuneTap(IGRefreshControl *control, BOOL waitForTop) {
+    sMGFeedPullToTuneTapArmedUntil = CACurrentMediaTime() + kMGFeedPullToTuneTapArmWindow;
+    sMGFeedPullToTuneTapWaitsForTop = waitForTop;
+    sMGFeedPullToTuneTapControl = control;
+    sMGFeedPullToTuneTapController = MGFeedControllerForRefreshControl(control);
 }
 
-static void SPKFeedSendCoordinator(id controller, NSString *selectorName) {
+static void MGFeedSendCoordinator(id controller, NSString *selectorName) {
     id coordinator = [controller respondsToSelector:@selector(pullToTuneCoordinator)]
                          ? [(IGMainFeedViewController_objc *)controller pullToTuneCoordinator]
                          : nil;
@@ -424,110 +424,110 @@ static void SPKFeedSendCoordinator(id controller, NSString *selectorName) {
 // IG's tap shows the logo only after the fetch call returns as started
 // (-startLoadingAnimated:, then the coordinator's refresh chrome), and it reads
 // that from the fetch actually running, so a held fetch leaves the feed without
-// a logo. Sparkle starts both itself once the feed is at the top, while the
+// a logo. MartyGram starts both itself once the feed is at the top, while the
 // prompt is still pending.
-static void SPKFeedStartPullToTuneTapLogo(id controller, IGRefreshControl *control, NSUInteger token, NSInteger attemptsLeft) {
-    if (token != sSPKFeedTapPromptToken || !sSPKFeedRefreshPromptPending || !control || sSPKFeedTapSpinnerStarted)
+static void MGFeedStartPullToTuneTapLogo(id controller, IGRefreshControl *control, NSUInteger token, NSInteger attemptsLeft) {
+    if (token != sMGFeedTapPromptToken || !sMGFeedRefreshPromptPending || !control || sMGFeedTapSpinnerStarted)
         return;
-    id scrollView = [SPKUtils getIvarForObj:control name:"_scrollView"];
+    id scrollView = [MGUtils getIvarForObj:control name:"_scrollView"];
     BOOL settled = ![scrollView isKindOfClass:[UIScrollView class]] ||
-                   (SPKFeedScrollViewIsAtTop(scrollView) && ![(UIScrollView *)scrollView isDecelerating]);
+                   (MGFeedScrollViewIsAtTop(scrollView) && ![(UIScrollView *)scrollView isDecelerating]);
     if (!settled && attemptsLeft > 0) {
         __weak id weakController = controller;
         __weak IGRefreshControl *weakControl = control;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.05 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            SPKFeedStartPullToTuneTapLogo(weakController, weakControl, token, attemptsLeft - 1);
+            MGFeedStartPullToTuneTapLogo(weakController, weakControl, token, attemptsLeft - 1);
         });
         return;
     }
     if (control.refreshState != 0 || ![control respondsToSelector:@selector(startLoadingAnimated:)])
         return;
-    sSPKFeedTapSpinnerStarted = YES;
+    sMGFeedTapSpinnerStarted = YES;
     [control startLoadingAnimated:YES];
-    SPKFeedSendCoordinator(controller, @"startRefreshChrome");
+    MGFeedSendCoordinator(controller, @"startRefreshChrome");
 }
 
-typedef BOOL (*SPKFeedViewModelFetchIMP)(id, SEL, long long, id, id, id, BOOL, id, id);
+typedef BOOL (*MGFeedViewModelFetchIMP)(id, SEL, long long, id, id, id, BOOL, id, id);
 
-static void SPKFeedHookViewModelFetch(void) {
+static void MGFeedHookViewModelFetch(void) {
     Class cls = objc_getClass("IGMainFeedViewModel");
     SEL sel = NSSelectorFromString(@"fetchDataWithMainFeedFetchReason:hoistedMediaID:hoistedMediaShortcode:"
                                    @"deeplinkURL:isAppStartNonFeedSurface:requestCancellationBlock:cachedMediaIDs:");
-    if (!cls || !SPKFeedClassOwnsMethod(cls, sel))
+    if (!cls || !MGFeedClassOwnsMethod(cls, sel))
         return;
     __block IMP orig = NULL;
     IMP replacement = imp_implementationWithBlock(^BOOL(id self, long long reason, id mediaID, id shortcode, id url,
                                                         BOOL appStartNonFeed, id cancellationBlock, id cachedIDs) {
         dispatch_block_t call = ^{
-            ((SPKFeedViewModelFetchIMP)orig)(self, sel, reason, mediaID, shortcode, url, appStartNonFeed, cancellationBlock, cachedIDs);
+            ((MGFeedViewModelFetchIMP)orig)(self, sel, reason, mediaID, shortcode, url, appStartNonFeed, cancellationBlock, cachedIDs);
         };
-        BOOL armed = CACurrentMediaTime() < sSPKFeedPullToTuneTapArmedUntil;
-        if (!armed || !SPKFeedShouldConfirmRefresh() || SPKFeedPassesThrough())
-            return ((SPKFeedViewModelFetchIMP)orig)(self, sel, reason, mediaID, shortcode, url, appStartNonFeed, cancellationBlock, cachedIDs);
-        sSPKFeedPullToTuneTapArmedUntil = 0;
+        BOOL armed = CACurrentMediaTime() < sMGFeedPullToTuneTapArmedUntil;
+        if (!armed || !MGFeedShouldConfirmRefresh() || MGFeedPassesThrough())
+            return ((MGFeedViewModelFetchIMP)orig)(self, sel, reason, mediaID, shortcode, url, appStartNonFeed, cancellationBlock, cachedIDs);
+        sMGFeedPullToTuneTapArmedUntil = 0;
         // A YES keeps the caller treating the refresh as started; the fetch
         // itself runs once the answer is Confirm.
-        if (SPKFeedDeferIfPromptPending(call))
+        if (MGFeedDeferIfPromptPending(call))
             return YES;
 
-        id controller = sSPKFeedPullToTuneTapController;
-        IGRefreshControl *control = sSPKFeedPullToTuneTapControl;
-        SPKLog(@"Feed", @"Asking before Pull to Tune tap refresh (reason %lld)", reason);
+        id controller = sMGFeedPullToTuneTapController;
+        IGRefreshControl *control = sMGFeedPullToTuneTapControl;
+        MGLog(@"Feed", @"Asking before Pull to Tune tap refresh (reason %lld)", reason);
         __weak id weakController = controller;
         __weak IGRefreshControl *weakControl = control;
-        NSUInteger token = ++sSPKFeedTapPromptToken;
-        NSInteger attempts = sSPKFeedPullToTuneTapWaitsForTop ? 40 : 0;
-        sSPKFeedTapSpinnerStarted = NO;
-        SPKFeedPresentPrompt(^{
+        NSUInteger token = ++sMGFeedTapPromptToken;
+        NSInteger attempts = sMGFeedPullToTuneTapWaitsForTop ? 40 : 0;
+        sMGFeedTapSpinnerStarted = NO;
+        MGFeedPresentPrompt(^{
             // Confirmed before the logo got going: show it now, as IG would have.
             id strongController = weakController;
             IGRefreshControl *strongControl = weakControl;
-            if (!sSPKFeedTapSpinnerStarted && strongControl && strongControl.refreshState == 0) {
-                sSPKFeedTapSpinnerStarted = YES;
+            if (!sMGFeedTapSpinnerStarted && strongControl && strongControl.refreshState == 0) {
+                sMGFeedTapSpinnerStarted = YES;
                 [strongControl startLoadingAnimated:YES];
-                SPKFeedSendCoordinator(strongController, @"startRefreshChrome");
+                MGFeedSendCoordinator(strongController, @"startRefreshChrome");
             }
             call();
             if ([strongController respondsToSelector:@selector(pullToTuneDidStartRefresh)])
                 ((void (*)(id, SEL))objc_msgSend)(strongController, @selector(pullToTuneDidStartRefresh));
         }, ^{
-            if (sSPKFeedTapSpinnerStarted)
-                SPKFeedFinishCancelledPullToTune(weakController, weakControl);
+            if (sMGFeedTapSpinnerStarted)
+                MGFeedFinishCancelledPullToTune(weakController, weakControl);
         });
-        sSPKFeedHeldControl = control;
+        sMGFeedHeldControl = control;
         // After IG's tap handler returns, so its own scroll to the top has begun.
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKFeedStartPullToTuneTapLogo(weakController, weakControl, token, attempts);
+            MGFeedStartPullToTuneTapLogo(weakController, weakControl, token, attempts);
         });
         return YES;
     });
     MSHookMessageEx(cls, sel, replacement, &orig);
 }
 
-static void SPKFeedConfirmTapRefresh(UIScrollView *scrollView, IGRefreshControl *control) {
-    NSUInteger token = ++sSPKFeedTapPromptToken;
+static void MGFeedConfirmTapRefresh(UIScrollView *scrollView, IGRefreshControl *control) {
+    NSUInteger token = ++sMGFeedTapPromptToken;
     __weak IGRefreshControl *weakControl = control;
-    sSPKFeedTapSpinnerStarted = NO;
-    SPKFeedPresentPrompt(^{
+    sMGFeedTapSpinnerStarted = NO;
+    MGFeedPresentPrompt(^{
         IGRefreshControl *strongControl = weakControl;
-        if (strongControl && !sSPKFeedValueChangedDeferred)
+        if (strongControl && !sMGFeedValueChangedDeferred)
             [strongControl sendActionsForControlEvents:UIControlEventValueChanged];
     }, ^{
-        if (sSPKFeedTapSpinnerStarted)
-            SPKFeedFinishCancelledPull(weakControl);
+        if (sMGFeedTapSpinnerStarted)
+            MGFeedFinishCancelledPull(weakControl);
     });
 
-    SPKFeedScrollToTopWithoutRefresh(scrollView);
-    SPKFeedStartSpinnerWhenAtTop(scrollView, control, token, 40);
+    MGFeedScrollToTopWithoutRefresh(scrollView);
+    MGFeedStartSpinnerWhenAtTop(scrollView, control, token, 40);
 }
 
 // The Home tab's top screen is not always the feed controller itself (newer
 // builds wrap it in a container), so the feed's scroll view is found by walking
 // the tab's views for the scroll view that hosts the feed's refresh control,
 // the same lookup a status bar tap uses.
-static UIScrollView *SPKFeedScrollViewWithRefreshControl(UIViewController *root, IGRefreshControl **controlOut) {
-    IGRefreshControl *direct = SPKFeedRefreshControlForController(root);
-    id directScrollView = direct ? [SPKUtils getIvarForObj:direct name:"_scrollView"] : nil;
+static UIScrollView *MGFeedScrollViewWithRefreshControl(UIViewController *root, IGRefreshControl **controlOut) {
+    IGRefreshControl *direct = MGFeedRefreshControlForController(root);
+    id directScrollView = direct ? [MGUtils getIvarForObj:direct name:"_scrollView"] : nil;
     if ([directScrollView isKindOfClass:[UIScrollView class]]) {
         *controlOut = direct;
         return directScrollView;
@@ -542,8 +542,8 @@ static UIScrollView *SPKFeedScrollViewWithRefreshControl(UIViewController *root,
         [queue removeObjectAtIndex:0];
         scanned++;
         if ([current isKindOfClass:[UICollectionView class]]) {
-            IGRefreshControl *control = SPKFeedRefreshControlForScrollView((UIScrollView *)current);
-            id controlScrollView = control ? [SPKUtils getIvarForObj:control name:"_scrollView"] : nil;
+            IGRefreshControl *control = MGFeedRefreshControlForScrollView((UIScrollView *)current);
+            id controlScrollView = control ? [MGUtils getIvarForObj:control name:"_scrollView"] : nil;
             if (control && (!controlScrollView || controlScrollView == current)) {
                 *controlOut = control;
                 return (UIScrollView *)current;
@@ -558,53 +558,53 @@ static UIScrollView *SPKFeedScrollViewWithRefreshControl(UIViewController *root,
 // is re-tapped on the feed with Confirm Feed Refresh on. Returns NO when there is
 // no refresh control to drive; the caller then only scrolls to the top.
 // `replay` runs IG's own re-tap handling; it is used on the Pull to Tune feed.
-BOOL SPKFeedConfirmHomeTabRefresh(UIViewController *feedController, dispatch_block_t replay) {
-    if (sSPKFeedRefreshPromptPending)
+BOOL MGFeedConfirmHomeTabRefresh(UIViewController *feedController, dispatch_block_t replay) {
+    if (sMGFeedRefreshPromptPending)
         return YES;
     IGRefreshControl *control = nil;
-    UIScrollView *scrollView = SPKFeedScrollViewWithRefreshControl(feedController, &control);
+    UIScrollView *scrollView = MGFeedScrollViewWithRefreshControl(feedController, &control);
     if (!scrollView || !control) {
-        SPKLog(@"Feed", @"No refresh control for Home tab re-tap (%@)", NSStringFromClass([feedController class]));
+        MGLog(@"Feed", @"No refresh control for Home tab re-tap (%@)", NSStringFromClass([feedController class]));
         return NO;
     }
-    SPKLog(@"Feed", @"Asking before Home tab feed refresh (%@, %@)", NSStringFromClass([feedController class]), NSStringFromClass([scrollView class]));
-    if (replay && SPKFeedUsesPullToTune(SPKFeedControllerForRefreshControl(control))) {
-        SPKFeedArmPullToTuneTap(control, YES);
+    MGLog(@"Feed", @"Asking before Home tab feed refresh (%@, %@)", NSStringFromClass([feedController class]), NSStringFromClass([scrollView class]));
+    if (replay && MGFeedUsesPullToTune(MGFeedControllerForRefreshControl(control))) {
+        MGFeedArmPullToTuneTap(control, YES);
         replay();
     } else {
-        SPKFeedConfirmTapRefresh(scrollView, control);
+        MGFeedConfirmTapRefresh(scrollView, control);
     }
     return YES;
 }
 
-static void SPKFeedHookStatusBarScrollToTop(Class cls) {
+static void MGFeedHookStatusBarScrollToTop(Class cls) {
     SEL sel = @selector(scrollViewShouldScrollToTop:);
-    if (!cls || !SPKFeedClassOwnsMethod(cls, sel))
+    if (!cls || !MGFeedClassOwnsMethod(cls, sel))
         return;
     __block IMP orig = NULL;
     IMP replacement = imp_implementationWithBlock(^BOOL(id self, UIScrollView *scrollView) {
         // Disable Home Tab Refresh has its own answer: scroll without refreshing.
-        if (!SPKFeedShouldConfirmRefresh() || [SPKUtils getBoolPref:@"feed_disable_home_refresh"] ||
-            SPKFeedPassesThrough() || ![scrollView isKindOfClass:[UIScrollView class]])
+        if (!MGFeedShouldConfirmRefresh() || [MGUtils getBoolPref:@"feed_disable_home_refresh"] ||
+            MGFeedPassesThrough() || ![scrollView isKindOfClass:[UIScrollView class]])
             return ((BOOL (*)(id, SEL, UIScrollView *))orig)(self, sel, scrollView);
-        if (sSPKFeedRefreshPromptPending)
+        if (sMGFeedRefreshPromptPending)
             return NO;
 
-        IGRefreshControl *control = SPKFeedRefreshControlForScrollView(scrollView);
+        IGRefreshControl *control = MGFeedRefreshControlForScrollView(scrollView);
         if (!control) {
             // No control to drive: scroll up and leave the feed as it is.
-            SPKLog(@"Feed", @"No refresh control for status bar tap (%@), scrolling without refresh", NSStringFromClass([self class]));
-            SPKFeedScrollToTopWithoutRefresh(scrollView);
+            MGLog(@"Feed", @"No refresh control for status bar tap (%@), scrolling without refresh", NSStringFromClass([self class]));
+            MGFeedScrollToTopWithoutRefresh(scrollView);
             return NO;
         }
 
-        if (SPKFeedUsesPullToTune(SPKFeedControllerForRefreshControl(control))) {
+        if (MGFeedUsesPullToTune(MGFeedControllerForRefreshControl(control))) {
             // IG's own tap runs; the prompt comes from -pullToTuneDidStartRefresh.
-            SPKFeedArmPullToTuneTap(control, NO);
+            MGFeedArmPullToTuneTap(control, NO);
             return ((BOOL (*)(id, SEL, UIScrollView *))orig)(self, sel, scrollView);
         }
-        SPKLog(@"Feed", @"Asking before status bar feed refresh (%@)", NSStringFromClass([self class]));
-        SPKFeedConfirmTapRefresh(scrollView, control);
+        MGLog(@"Feed", @"Asking before status bar feed refresh (%@)", NSStringFromClass([self class]));
+        MGFeedConfirmTapRefresh(scrollView, control);
         return NO;
     });
     MSHookMessageEx(cls, sel, replacement, &orig);
@@ -612,14 +612,14 @@ static void SPKFeedHookStatusBarScrollToTop(Class cls) {
 
 // Installed regardless of the pref so the toggle applies live: every hook
 // re-checks it at call time and is a pass-through when it is off.
-void SPKInstallFeedRefreshConfirmHooksIfNeeded(void) {
+void MGInstallFeedRefreshConfirmHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        SPKFeedInstallRefreshControlGate();
-        SPKFeedHookViewModelFetch();
+        MGFeedInstallRefreshControlGate();
+        MGFeedHookViewModelFetch();
         Class controlClass = objc_getClass("IGRefreshControl");
         if (controlClass && class_getInstanceMethod(controlClass, @selector(finishLoading)))
-            MSHookMessageEx(controlClass, @selector(finishLoading), (IMP)SPKFeedFinishLoading, (IMP *)&orig_SPKFeedFinishLoading);
+            MSHookMessageEx(controlClass, @selector(finishLoading), (IMP)MGFeedFinishLoading, (IMP *)&orig_MGFeedFinishLoading);
 
         NSArray<NSString *> *classNames = @[
             @"IGMainFeedViewController",
@@ -630,15 +630,15 @@ void SPKInstallFeedRefreshConfirmHooksIfNeeded(void) {
             Class cls = objc_getClass(name.UTF8String);
             if (!cls)
                 continue;
-            SPKFeedHookPullEntryPoint(cls, NSSelectorFromString(@"_refreshWhenPTR"));
-            SPKFeedHookPullEntryPoint(cls, NSSelectorFromString(@"refreshWhenPTR"));
-            SPKFeedHookReleaseCallback(cls);
-            SPKFeedHookPullToTuneExecute(cls);
+            MGFeedHookPullEntryPoint(cls, NSSelectorFromString(@"_refreshWhenPTR"));
+            MGFeedHookPullEntryPoint(cls, NSSelectorFromString(@"refreshWhenPTR"));
+            MGFeedHookReleaseCallback(cls);
+            MGFeedHookPullToTuneExecute(cls);
         }
 
         // The feed scroll view's delegate (410 and later) and the Swift scroll
         // orchestrator some home feed builds route the same callback through.
-        SPKFeedHookStatusBarScrollToTop(objc_getClass("IGMainFeedScrollViewDelegateDistributor"));
-        SPKFeedHookStatusBarScrollToTop(objc_getClass("_TtC35IGHomeSundialFeedScrollOrchestrator35IGHomeSundialFeedScrollOrchestrator"));
+        MGFeedHookStatusBarScrollToTop(objc_getClass("IGMainFeedScrollViewDelegateDistributor"));
+        MGFeedHookStatusBarScrollToTop(objc_getClass("_TtC35IGHomeSundialFeedScrollOrchestrator35IGHomeSundialFeedScrollOrchestrator"));
     });
 }

@@ -1,6 +1,6 @@
 <!--
 Translation pull request. For anything else, open a normal pull request.
-Guide: https://github.com/efibalogh/sparkle-ig/blob/main/TRANSLATING.md
+Guide: https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md
 -->
 
 **Language:** <!-- e.g. Romanian (ro) -->
@@ -19,7 +19,7 @@ Guide: https://github.com/efibalogh/sparkle-ig/blob/main/TRANSLATING.md
 **Reviewed as a speaker of this language**
 
 - [ ] I read every string I changed and it reads naturally
-- [ ] I read the whole catalog end to end <!-- tick only if true: this is what qualifies a language to ship with Sparkle -->
+- [ ] I read the whole catalog end to end <!-- tick only if true: this is what qualifies a language to ship with MartyGram -->
 
 **Tested on device** *(optional but useful)*
 <!-- Installed as a language pack and checked settings, alerts, menus, dates. RTL languages: also layout direction. -->

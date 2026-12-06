@@ -1,14 +1,14 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 #import <objc/runtime.h>
 
-static NSString *const kSPKConfirmSendPref = @"general_confirm_send";
+static NSString *const kMGConfirmSendPref = @"general_confirm_send";
 
 @interface IGTextButton : UIButton
 @property (copy, nonatomic) NSString *text;
 @end
 
-static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
+static NSString *MGGetShareTypeFromController(UIViewController *vc) {
     if (!vc)
         return nil;
 
@@ -31,9 +31,9 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
     // 1. Check Comment
     id commentIdObj = nil;
     if (delegate)
-        commentIdObj = [SPKUtils getIvarForObj:delegate name:"_commentId"];
+        commentIdObj = [MGUtils getIvarForObj:delegate name:"_commentId"];
     if (!commentIdObj && recipientListVC)
-        commentIdObj = [SPKUtils getIvarForObj:recipientListVC name:"_commentId"];
+        commentIdObj = [MGUtils getIvarForObj:recipientListVC name:"_commentId"];
     if (commentIdObj && [commentIdObj isKindOfClass:[NSString class]] && [(NSString *)commentIdObj length] > 0) {
         return @"comment";
     }
@@ -41,9 +41,9 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
     // 2. Check Story
     id storyItem = nil;
     if (delegate)
-        storyItem = [SPKUtils getIvarForObj:delegate name:"_currentStoryItem"];
+        storyItem = [MGUtils getIvarForObj:delegate name:"_currentStoryItem"];
     if (!storyItem && recipientListVC)
-        storyItem = [SPKUtils getIvarForObj:recipientListVC name:"_currentStoryItem"];
+        storyItem = [MGUtils getIvarForObj:recipientListVC name:"_currentStoryItem"];
     if (storyItem) {
         return @"story";
     }
@@ -54,10 +54,10 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
         media = [recipientListVC performSelector:@selector(media)];
     }
     if (!media && delegate) {
-        media = [SPKUtils getIvarForObj:delegate name:"_media"];
+        media = [MGUtils getIvarForObj:delegate name:"_media"];
     }
     if (!media && recipientListVC) {
-        media = [SPKUtils getIvarForObj:recipientListVC name:"_media"];
+        media = [MGUtils getIvarForObj:recipientListVC name:"_media"];
     }
 
     if (media) {
@@ -65,7 +65,7 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
             return @"reel";
         }
         if ([media respondsToSelector:@selector(isIGTVMedia)] && [media isIGTVMedia]) {
-            return SPKL(@"MESSAGES_CONFIRM_SEND_IGTV_VIDEO_TEXT");
+            return MGL(@"MESSAGES_CONFIRM_SEND_IGTV_VIDEO_TEXT");
         }
         if ([media respondsToSelector:@selector(isFeedPost)] && [media isFeedPost]) {
             return @"post";
@@ -76,9 +76,9 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
     // 4. Check SelectedPost (KVC/ivar fallback)
     id selectedPost = nil;
     if (delegate)
-        selectedPost = [SPKUtils getIvarForObj:delegate name:"_selectedPost"];
+        selectedPost = [MGUtils getIvarForObj:delegate name:"_selectedPost"];
     if (!selectedPost && recipientListVC)
-        selectedPost = [SPKUtils getIvarForObj:recipientListVC name:"_selectedPost"];
+        selectedPost = [MGUtils getIvarForObj:recipientListVC name:"_selectedPost"];
     if (selectedPost) {
         if ([selectedPost respondsToSelector:@selector(isClipsMedia)] && [selectedPost isClipsMedia]) {
             return @"reel";
@@ -89,49 +89,49 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
     // 5. Check other types
     id collection = nil;
     if (delegate)
-        collection = [SPKUtils getIvarForObj:delegate name:"_collection"];
+        collection = [MGUtils getIvarForObj:delegate name:"_collection"];
     if (!collection && recipientListVC)
-        collection = [SPKUtils getIvarForObj:recipientListVC name:"_collection"];
+        collection = [MGUtils getIvarForObj:recipientListVC name:"_collection"];
     if (collection) {
-        return SPKL(@"MESSAGES_CONFIRM_SEND_COLLECTION_TEXT");
+        return MGL(@"MESSAGES_CONFIRM_SEND_COLLECTION_TEXT");
     }
 
     id audioTrack = nil;
     if (delegate)
-        audioTrack = [SPKUtils getIvarForObj:delegate name:"_musicTrack"];
+        audioTrack = [MGUtils getIvarForObj:delegate name:"_musicTrack"];
     if (!audioTrack && recipientListVC)
-        audioTrack = [SPKUtils getIvarForObj:recipientListVC name:"_musicTrack"];
+        audioTrack = [MGUtils getIvarForObj:recipientListVC name:"_musicTrack"];
     if (audioTrack) {
         return @"audio";
     }
 
     id location = nil;
     if (delegate)
-        location = [SPKUtils getIvarForObj:delegate name:"_location"];
+        location = [MGUtils getIvarForObj:delegate name:"_location"];
     if (!location && recipientListVC)
-        location = [SPKUtils getIvarForObj:recipientListVC name:"_location"];
+        location = [MGUtils getIvarForObj:recipientListVC name:"_location"];
     if (location) {
         return @"location";
     }
 
     id broadcastOwner = nil;
     if (delegate)
-        broadcastOwner = [SPKUtils getIvarForObj:delegate name:"_broadcastOwner"];
+        broadcastOwner = [MGUtils getIvarForObj:delegate name:"_broadcastOwner"];
     if (!broadcastOwner && recipientListVC)
-        broadcastOwner = [SPKUtils getIvarForObj:recipientListVC name:"_broadcastOwner"];
+        broadcastOwner = [MGUtils getIvarForObj:recipientListVC name:"_broadcastOwner"];
     if (broadcastOwner) {
-        return SPKL(@"MESSAGES_CONFIRM_SEND_BROADCAST_CHANNEL_TEXT");
+        return MGL(@"MESSAGES_CONFIRM_SEND_BROADCAST_CHANNEL_TEXT");
     }
 
     return nil;
 }
 
-%group SPKConfirmSendHooks
+%group MGConfirmSendHooks
 
-%hook SPKBottomButtonsViewClass
+%hook MGBottomButtonsViewClass
 
 - (void)primaryButtonTappedWithButton:(id)button {
-    if (![SPKUtils getBoolPref:kSPKConfirmSendPref]) {
+    if (![MGUtils getBoolPref:kMGConfirmSendPref]) {
         %orig;
         return;
     }
@@ -146,19 +146,19 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
     // Send button — so confirm on any primary tap. (The old send/share title sniff
     // was both redundant and localized, silently disabling confirm on non-English.)
 
-    UIViewController *vc = [SPKUtils nearestViewControllerForView:(UIView *)self];
-    NSString *contentType = SPKGetShareTypeFromController(vc);
+    UIViewController *vc = [MGUtils nearestViewControllerForView:(UIView *)self];
+    NSString *contentType = MGGetShareTypeFromController(vc);
     NSString *title = nil;
     NSString *message = nil;
     if (contentType) {
-        title = [NSString stringWithFormat:SPKL(@"MESSAGES_CONFIRM_SEND_CONFIRM_SENDING_VALUE_FORMAT"), [contentType capitalizedString]];
-        message = [NSString stringWithFormat:SPKL(@"MESSAGES_CONFIRM_SEND_SEND_VALUE_FORMAT"), contentType];
+        title = [NSString stringWithFormat:MGL(@"MESSAGES_CONFIRM_SEND_CONFIRM_SENDING_VALUE_FORMAT"), [contentType capitalizedString]];
+        message = [NSString stringWithFormat:MGL(@"MESSAGES_CONFIRM_SEND_SEND_VALUE_FORMAT"), contentType];
     } else {
-        title = SPKL(@"MESSAGES_CONFIRM_SEND_CONFIRM_SEND_TEXT");
-        message = SPKL(@"MESSAGES_CONFIRM_SEND_SEND_CONFIRMATION_MESSAGE");
+        title = MGL(@"MESSAGES_CONFIRM_SEND_CONFIRM_SEND_TEXT");
+        message = MGL(@"MESSAGES_CONFIRM_SEND_SEND_CONFIRMATION_MESSAGE");
     }
 
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             %orig;
         }
@@ -168,15 +168,15 @@ static NSString *SPKGetShareTypeFromController(UIViewController *vc) {
 
 %end
 
-%end // group SPKConfirmSendHooks
+%end // group MGConfirmSendHooks
 
-extern "C" void SPKInstallConfirmSendHooksIfEnabled(void) {
+extern "C" void MGInstallConfirmSendHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         // IG 451 moved the share sheet's Swift module from IGShareSheet to IGDirectShareSheetUI.
-        Class bottomButtonsViewClass = SPKResolveIGClass(@"IGDirectShareSheetUI.IGSharesheetBottomButtonsView", @"IGShareSheet.IGSharesheetBottomButtonsView");
+        Class bottomButtonsViewClass = MGResolveIGClass(@"IGDirectShareSheetUI.IGSharesheetBottomButtonsView", @"IGShareSheet.IGSharesheetBottomButtonsView");
         if (bottomButtonsViewClass) {
-            %init(SPKConfirmSendHooks, SPKBottomButtonsViewClass = bottomButtonsViewClass);
+            %init(MGConfirmSendHooks, MGBottomButtonsViewClass = bottomButtonsViewClass);
         }
     });
 }

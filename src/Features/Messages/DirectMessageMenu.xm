@@ -1,50 +1,50 @@
 #import <UIKit/UIKit.h>
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <substrate.h>
 
-// Sparkle's injection point for IG's native Direct menus: the composer's plus/
+// MartyGram's injection point for IG's native Direct menus: the composer's plus/
 // overflow menu and the per-message long-press menu. Each row's domain logic
 // lives in a coordinator or resolver; this file only decides which rows exist
 // and splices them into IG's element arrays.
 
 #import "../../AssetUtils.h"
-#import "../../Shared/Audio/SPKAudioDMUploadCoordinator.h"
-#import "../../Shared/Audio/SPKAudioDownloadCoordinator.h"
-#import "../../Shared/Audio/SPKAudioItem.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/MediaUpload/SPKMediaDMUploadCoordinator.h"
-#import "../../Shared/Messages/SPKDirectAudioResolver.h"
-#import "../../Shared/Messages/SPKDirectMenuElement.h"
-#import "../../Shared/Messages/SPKDirectReflection.h"
-#import "../../Shared/UI/SPKIGAlertPresenter.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/Audio/MGAudioDMUploadCoordinator.h"
+#import "../../Shared/Audio/MGAudioDownloadCoordinator.h"
+#import "../../Shared/Audio/MGAudioItem.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/MediaUpload/MGMediaDMUploadCoordinator.h"
+#import "../../Shared/Messages/MGDirectAudioResolver.h"
+#import "../../Shared/Messages/MGDirectMenuElement.h"
+#import "../../Shared/Messages/MGDirectReflection.h"
+#import "../../Shared/UI/MGIGAlertPresenter.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 #import "DMGifTitle.h"
 
-static __unsafe_unretained id sSPKDMComposerForOverflowMenu = nil;
+static __unsafe_unretained id sMGDMComposerForOverflowMenu = nil;
 // Tracked per row: IGDSMenu renders through a prism menu it builds itself, so the
 // same composer menu passes through both injection points and each row must be
 // claimed by exactly one of them.
-static BOOL sSPKDMComposerAudioInjected = NO;
-static BOOL sSPKDMComposerMediaInjected = NO;
-static BOOL sSPKDMAudioRowPending = NO;
-static id sSPKDMAudioRowViewModel = nil;
+static BOOL sMGDMComposerAudioInjected = NO;
+static BOOL sMGDMComposerMediaInjected = NO;
+static BOOL sMGDMAudioRowPending = NO;
+static id sMGDMAudioRowViewModel = nil;
 
-static id (*orig_SPKDMPrismMenuViewInit3)(id, SEL, NSArray *, id, BOOL);
-static id (*orig_SPKDMPrismMenuViewInit5)(id, SEL, NSArray *, id, BOOL, BOOL, BOOL);
-static id (*orig_SPKDMPrismMenuInit3)(id, SEL, NSArray *, id, BOOL);
-static id (*orig_SPKDMPrismMenuInit6)(id, SEL, NSArray *, id, BOOL, BOOL, BOOL, BOOL);
+static id (*orig_MGDMPrismMenuViewInit3)(id, SEL, NSArray *, id, BOOL);
+static id (*orig_MGDMPrismMenuViewInit5)(id, SEL, NSArray *, id, BOOL, BOOL, BOOL);
+static id (*orig_MGDMPrismMenuInit3)(id, SEL, NSArray *, id, BOOL);
+static id (*orig_MGDMPrismMenuInit6)(id, SEL, NSArray *, id, BOOL, BOOL, BOOL, BOOL);
 
 
-static id SPKDMComposerSenderTarget(id composer) {
+static id MGDMComposerSenderTarget(id composer) {
     if ([composer respondsToSelector:@selector(buttonDelegate)]) {
         return ((id (*)(id, SEL))objc_msgSend)(composer, @selector(buttonDelegate));
     }
     // IG 435+: the overflow controller holds a delegate that may be a wrapper
     // around the composer rather than the composer itself.
-    id innerComposer = SPKDirectValueForSelectorNamed(composer, @"composer");
+    id innerComposer = MGDirectValueForSelectorNamed(composer, @"composer");
     if ([innerComposer respondsToSelector:@selector(buttonDelegate)]) {
         return ((id (*)(id, SEL))objc_msgSend)(innerComposer, @selector(buttonDelegate));
     }
@@ -54,17 +54,17 @@ static id SPKDMComposerSenderTarget(id composer) {
 // The overflow controller's link back to the composer: `_composer` up to IG 434,
 // `_delegate` from IG 435 (which is the composer, conforming to the new
 // IGDirectComposerOverflowControllerDelegate protocol).
-static id SPKDMComposerFromOverflowController(id overflowController) {
-    return SPKDirectIvarValue(overflowController, "_composer")
-               ?: SPKDirectIvarValue(overflowController, "_delegate");
+static id MGDMComposerFromOverflowController(id overflowController) {
+    return MGDirectIvarValue(overflowController, "_composer")
+               ?: MGDirectIvarValue(overflowController, "_delegate");
 }
 
-static BOOL SPKDMUploadMenuEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_upload_audio_messages"] ||
-           [SPKUtils getBoolPref:@"msgs_upload_gallery_media"];
+static BOOL MGDMUploadMenuEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_upload_audio_messages"] ||
+           [MGUtils getBoolPref:@"msgs_upload_gallery_media"];
 }
 
-static id SPKDMComposerFromView(id view) {
+static id MGDMComposerFromView(id view) {
     if ([view isKindOfClass:%c(IGDirectComposer)])
         return view;
     if ([view isKindOfClass:UIView.class]) {
@@ -76,7 +76,7 @@ static id SPKDMComposerFromView(id view) {
     return nil;
 }
 
-static id SPKDMMenuItem(NSString *title, UIImage *image, void (^handler)(id item)) {
+static id MGDMMenuItem(NSString *title, UIImage *image, void (^handler)(id item)) {
     Class menuItemClass = NSClassFromString(@"IGDSMenuItem");
     SEL titleImageHandler = NSSelectorFromString(@"menuItemWithTitle:image:handler:");
     if (menuItemClass && [menuItemClass respondsToSelector:titleImageHandler]) {
@@ -100,69 +100,69 @@ static id SPKDMMenuItem(NSString *title, UIImage *image, void (^handler)(id item
     return nil;
 }
 
-static id SPKDMUploadAudioMenuItemForComposer(id composer) {
-    id senderTarget = SPKDMComposerSenderTarget(composer);
-    BOOL supports = [SPKAudioDMUploadCoordinator senderTargetSupportsAudioUpload:senderTarget];
+static id MGDMUploadAudioMenuItemForComposer(id composer) {
+    id senderTarget = MGDMComposerSenderTarget(composer);
+    BOOL supports = [MGAudioDMUploadCoordinator senderTargetSupportsAudioUpload:senderTarget];
     if (!supports) {
-        SPKWarnLog(@"AudioUpload", @"Missing direct audio sender on composer delegate: %@", senderTarget);
+        MGWarnLog(@"AudioUpload", @"Missing direct audio sender on composer delegate: %@", senderTarget);
         return nil;
     }
 
     __weak id weakComposer = composer;
-    return SPKDMMenuItem(SPKL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"), [SPKAssetUtils instagramIconNamed:@"audio_upload" pointSize:24.0], ^(__unused id item) {
+    return MGDMMenuItem(MGL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"), [MGAssetUtils instagramIconNamed:@"audio_upload" pointSize:24.0], ^(__unused id item) {
         id strongComposer = weakComposer;
         if (!strongComposer)
             return;
         UIView *composerView = [strongComposer isKindOfClass:UIView.class] ? (UIView *)strongComposer : nil;
-        UIViewController *presenter = (composerView ? [SPKUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
-        [SPKAudioDMUploadCoordinator presentUploadPickerForSenderTarget:senderTarget
+        UIViewController *presenter = (composerView ? [MGUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
+        [MGAudioDMUploadCoordinator presentUploadPickerForSenderTarget:senderTarget
                                                               presenter:presenter
                                                              sourceView:composerView];
     });
 }
 
-static id SPKDMUploadMediaMenuItemForComposer(id composer) {
-    id senderTarget = SPKDMComposerSenderTarget(composer);
-    BOOL supports = [SPKMediaDMUploadCoordinator senderTargetSupportsMediaUpload:senderTarget];
+static id MGDMUploadMediaMenuItemForComposer(id composer) {
+    id senderTarget = MGDMComposerSenderTarget(composer);
+    BOOL supports = [MGMediaDMUploadCoordinator senderTargetSupportsMediaUpload:senderTarget];
     if (!supports) {
-        SPKWarnLog(@"MediaUpload", @"Missing direct media sender on composer delegate: %@", senderTarget);
+        MGWarnLog(@"MediaUpload", @"Missing direct media sender on composer delegate: %@", senderTarget);
         return nil;
     }
 
     __weak id weakComposer = composer;
-    return SPKDMMenuItem(SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_UPLOAD_PHOTO_TEXT"), [SPKAssetUtils instagramIconNamed:@"photo" pointSize:24.0], ^(__unused id item) {
+    return MGDMMenuItem(MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_UPLOAD_PHOTO_TEXT"), [MGAssetUtils instagramIconNamed:@"photo" pointSize:24.0], ^(__unused id item) {
         id strongComposer = weakComposer;
         if (!strongComposer)
             return;
         UIView *composerView = [strongComposer isKindOfClass:UIView.class] ? (UIView *)strongComposer : nil;
-        UIViewController *presenter = (composerView ? [SPKUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
-        [SPKMediaDMUploadCoordinator presentGalleryUploadPickerForSenderTarget:senderTarget
+        UIViewController *presenter = (composerView ? [MGUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
+        [MGMediaDMUploadCoordinator presentGalleryUploadPickerForSenderTarget:senderTarget
                                                                      presenter:presenter
                                                                     sourceView:composerView];
     });
 }
 
-// Builds the Sparkle items appended to the composer overflow (+) menu, in order.
+// Builds the MartyGram items appended to the composer overflow (+) menu, in order.
 //
 // IGDSMenu carries plain items with no submenu case, but it renders through a
 // prism menu it builds from them, so the audio row is left to that later stage
 // whenever it can be a submenu there.
-static NSArray *SPKDMComposerExtraMenuItems(id composer) {
+static NSArray *MGDMComposerExtraMenuItems(id composer) {
     NSMutableArray *items = [NSMutableArray array];
-    BOOL audioPref = [SPKUtils getBoolPref:@"msgs_upload_audio_messages"];
-    BOOL mediaPref = [SPKUtils getBoolPref:@"msgs_upload_gallery_media"];
-    if (audioPref && !sSPKDMComposerAudioInjected && !SPKDirectPrismSubmenuAvailable()) {
-        id audioItem = SPKDMUploadAudioMenuItemForComposer(composer);
+    BOOL audioPref = [MGUtils getBoolPref:@"msgs_upload_audio_messages"];
+    BOOL mediaPref = [MGUtils getBoolPref:@"msgs_upload_gallery_media"];
+    if (audioPref && !sMGDMComposerAudioInjected && !MGDirectPrismSubmenuAvailable()) {
+        id audioItem = MGDMUploadAudioMenuItemForComposer(composer);
         if (audioItem) {
             [items addObject:audioItem];
-            sSPKDMComposerAudioInjected = YES;
+            sMGDMComposerAudioInjected = YES;
         }
     }
-    if (mediaPref && !sSPKDMComposerMediaInjected) {
-        id mediaItem = SPKDMUploadMediaMenuItemForComposer(composer);
+    if (mediaPref && !sMGDMComposerMediaInjected) {
+        id mediaItem = MGDMUploadMediaMenuItemForComposer(composer);
         if (mediaItem) {
             [items addObject:mediaItem];
-            sSPKDMComposerMediaInjected = YES;
+            sMGDMComposerMediaInjected = YES;
         }
     }
     return items;
@@ -170,28 +170,28 @@ static NSArray *SPKDMComposerExtraMenuItems(id composer) {
 
 // The audio rows, in the order they appear in both the submenu and the fallback
 // action sheet. Resolution is deferred to tap time so building the menu stays cheap.
-static void SPKDMRunAudioAction(id viewModel, SPKAudioAction action, NSString *notificationIdentifier);
+static void MGDMRunAudioAction(id viewModel, MGAudioAction action, NSString *notificationIdentifier);
 
-static NSArray<SPKDirectMenuAction *> *SPKDMAudioActionsForViewModel(id viewModel) {
+static NSArray<MGDirectMenuAction *> *MGDMAudioActionsForViewModel(id viewModel) {
     __strong id capturedViewModel = viewModel;
     NSArray<NSArray *> *specs = @[
-        @[ SPKL(@"ALERT_ACTION_SAVE_AUDIO_FILES"), @"audio_download", @(SPKAudioActionSaveToFiles), kSPKNotificationDownloadAudio ],
-        @[ SPKL(@"ALERT_ACTION_SHARE_AUDIO"), @"share", @(SPKAudioActionConvertAndShare), kSPKNotificationDownloadAudioShare ],
-        @[ SPKL(@"ALERT_ACTION_SAVE_AUDIO_GALLERY"), @"sparkle_gallery", @(SPKAudioActionConvertAndSaveToGallery), kSPKNotificationDownloadAudioGallery ],
-        @[ SPKL(@"ALERT_ACTION_PLAY_AUDIO"), @"play", @(SPKAudioActionPlay), kSPKNotificationPlayAudio ],
-        @[ SPKL(@"ALERT_ACTION_COPY_AUDIO_DOWNLOAD_URL"), @"link", @(SPKAudioActionCopyURL), kSPKNotificationCopyAudioURL ],
+        @[ MGL(@"ALERT_ACTION_SAVE_AUDIO_FILES"), @"audio_download", @(MGAudioActionSaveToFiles), kMGNotificationDownloadAudio ],
+        @[ MGL(@"ALERT_ACTION_SHARE_AUDIO"), @"share", @(MGAudioActionConvertAndShare), kMGNotificationDownloadAudioShare ],
+        @[ MGL(@"ALERT_ACTION_SAVE_AUDIO_GALLERY"), @"martygram_gallery", @(MGAudioActionConvertAndSaveToGallery), kMGNotificationDownloadAudioGallery ],
+        @[ MGL(@"ALERT_ACTION_PLAY_AUDIO"), @"play", @(MGAudioActionPlay), kMGNotificationPlayAudio ],
+        @[ MGL(@"ALERT_ACTION_COPY_AUDIO_DOWNLOAD_URL"), @"link", @(MGAudioActionCopyURL), kMGNotificationCopyAudioURL ],
     ];
 
-    NSMutableArray<SPKDirectMenuAction *> *actions = [NSMutableArray arrayWithCapacity:specs.count];
+    NSMutableArray<MGDirectMenuAction *> *actions = [NSMutableArray arrayWithCapacity:specs.count];
     for (NSArray *spec in specs) {
         NSString *title = spec[0];
-        SPKAudioAction action = (SPKAudioAction)[spec[2] integerValue];
+        MGAudioAction action = (MGAudioAction)[spec[2] integerValue];
         NSString *notificationIdentifier = spec[3];
-        SPKDirectMenuAction *menuAction =
-            [SPKDirectMenuAction actionWithTitle:title
-                                           image:[SPKAssetUtils instagramIconNamed:spec[1] pointSize:24.0]
+        MGDirectMenuAction *menuAction =
+            [MGDirectMenuAction actionWithTitle:title
+                                           image:[MGAssetUtils instagramIconNamed:spec[1] pointSize:24.0]
                                          handler:^{
-                                             SPKDMRunAudioAction(capturedViewModel, action, notificationIdentifier);
+                                             MGDMRunAudioAction(capturedViewModel, action, notificationIdentifier);
                                          }];
         if (menuAction)
             [actions addObject:menuAction];
@@ -199,27 +199,27 @@ static NSArray<SPKDirectMenuAction *> *SPKDMAudioActionsForViewModel(id viewMode
     return [actions copy];
 }
 
-static void SPKDMRunAudioAction(id viewModel, SPKAudioAction action, NSString *notificationIdentifier) {
+static void MGDMRunAudioAction(id viewModel, MGAudioAction action, NSString *notificationIdentifier) {
     UIViewController *presenter = topMostController();
     UIView *sourceView = presenter.view;
-    SPKAudioItem *audioItem = [SPKAudioDownloadCoordinator audioItemFromMediaObject:viewModel source:SPKAudioSourceDMs];
+    MGAudioItem *audioItem = [MGAudioDownloadCoordinator audioItemFromMediaObject:viewModel source:MGAudioSourceDMs];
     if (!audioItem) {
-        SPKNotify(kSPKNotificationDownloadShare,
-                  SPKL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"),
-                  SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_REFRESH_THREAD_TRY_AGAIN_IF_URL_EXPIRED_TEXT"),
+        MGNotify(kMGNotificationDownloadShare,
+                  MGL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"),
+                  MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_REFRESH_THREAD_TRY_AGAIN_IF_URL_EXPIRED_TEXT"),
                   @"error_filled",
-                  SPKNotificationToneError);
+                  MGNotificationToneError);
         return;
     }
 
-    SPKGallerySaveMetadata *metadata = [[SPKGallerySaveMetadata alloc] init];
-    NSString *username = SPKDirectAudioResolvedUsername(viewModel);
+    MGGallerySaveMetadata *metadata = [[MGGallerySaveMetadata alloc] init];
+    NSString *username = MGDirectAudioResolvedUsername(viewModel);
     metadata.source = (int16_t)[audioItem gallerySource];
     metadata.sourceUsername = username.length > 0 ? username : (audioItem.artist.length > 0 ? audioItem.artist : @"direct");
     metadata.sourceMediaPK = audioItem.mediaIdentifier;
     metadata.sourceMediaURLString = audioItem.sourceURLString ?: audioItem.url.absoluteString;
 
-    [SPKAudioDownloadCoordinator performAction:action
+    [MGAudioDownloadCoordinator performAction:action
                                           item:audioItem
                                      presenter:presenter
                                     sourceView:sourceView
@@ -228,59 +228,59 @@ static void SPKDMRunAudioAction(id viewModel, SPKAudioAction action, NSString *n
 }
 
 // Fallback for builds where the menu cannot carry a submenu.
-static void SPKDMPresentDownloadAudioActionsForViewModel(id viewModel) {
+static void MGDMPresentDownloadAudioActionsForViewModel(id viewModel) {
     UIViewController *presenter = topMostController();
-    if (![SPKAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel]) {
-        SPKNotify(kSPKNotificationDownloadShare,
-                  SPKL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"),
-                  SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_REFRESH_THREAD_TRY_AGAIN_IF_URL_EXPIRED_TEXT"),
+    if (![MGAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel]) {
+        MGNotify(kMGNotificationDownloadShare,
+                  MGL(@"GENERAL_AUDIO_PAGE_DOWNLOAD_COULD_NOT_FIND_AUDIO_URL_TEXT"),
+                  MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_REFRESH_THREAD_TRY_AGAIN_IF_URL_EXPIRED_TEXT"),
                   @"error_filled",
-                  SPKNotificationToneError);
+                  MGNotificationToneError);
         return;
     }
 
-    NSMutableArray<SPKIGAlertAction *> *alertActions = [NSMutableArray array];
-    for (SPKDirectMenuAction *action in SPKDMAudioActionsForViewModel(viewModel)) {
+    NSMutableArray<MGIGAlertAction *> *alertActions = [NSMutableArray array];
+    for (MGDirectMenuAction *action in MGDMAudioActionsForViewModel(viewModel)) {
         void (^handler)(void) = action.handler;
-        [alertActions addObject:[SPKIGAlertAction actionWithTitle:action.title
-                                                            style:SPKIGAlertActionStyleDefault
+        [alertActions addObject:[MGIGAlertAction actionWithTitle:action.title
+                                                            style:MGIGAlertActionStyleDefault
                                                           handler:handler]];
     }
-    [alertActions addObject:[SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_CANCEL")
-                                                        style:SPKIGAlertActionStyleCancel
+    [alertActions addObject:[MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_CANCEL")
+                                                        style:MGIGAlertActionStyleCancel
                                                       handler:nil]];
 
-    [SPKIGAlertPresenter presentActionSheetFromViewController:presenter
-                                                        title:SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_TITLE")
+    [MGIGAlertPresenter presentActionSheetFromViewController:presenter
+                                                        title:MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_TITLE")
                                                       message:nil
                                                       actions:[alertActions copy]];
 }
 
-static id SPKDMDownloadAudioMenuItemForViewModel(id viewModel) {
-    if (![SPKUtils getBoolPref:@"downloads_audio_enabled"])
+static id MGDMDownloadAudioMenuItemForViewModel(id viewModel) {
+    if (![MGUtils getBoolPref:@"downloads_audio_enabled"])
         return nil;
-    if (![SPKUtils getBoolPref:@"msgs_download_audio_messages"])
+    if (![MGUtils getBoolPref:@"msgs_download_audio_messages"])
         return nil;
-    if (![SPKAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel])
+    if (![MGAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel])
         return nil;
 
     __strong id capturedViewModel = viewModel;
-    return SPKDMMenuItem(SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"), [SPKAssetUtils instagramIconNamed:@"action" pointSize:24.0], ^(__unused id item) {
-        SPKDMPresentDownloadAudioActionsForViewModel(capturedViewModel);
+    return MGDMMenuItem(MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"), [MGAssetUtils instagramIconNamed:@"action" pointSize:24.0], ^(__unused id item) {
+        MGDMPresentDownloadAudioActionsForViewModel(capturedViewModel);
     });
 }
 
-static id SPKDMPrismAudioDownloadElement(id templateElement, id viewModel) {
+static id MGDMPrismAudioDownloadElement(id templateElement, id viewModel) {
     Class builderClass = NSClassFromString(@"IGDSPrismMenuItemBuilder");
     if (!builderClass || !templateElement || !viewModel)
         return nil;
 
     // Preferred shape: the actions expand in place, the way IG's own "More" row
     // does, instead of covering the thread with an action sheet.
-    id submenu = SPKDirectPrismSubmenuElement(templateElement,
-                                              SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"),
-                                              [SPKAssetUtils instagramIconNamed:@"action" pointSize:24.0],
-                                              SPKDMAudioActionsForViewModel(viewModel));
+    id submenu = MGDirectPrismSubmenuElement(templateElement,
+                                              MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"),
+                                              [MGAssetUtils instagramIconNamed:@"action" pointSize:24.0],
+                                              MGDMAudioActionsForViewModel(viewModel));
     if (submenu)
         return submenu;
 
@@ -297,11 +297,11 @@ static id SPKDMPrismAudioDownloadElement(id templateElement, id viewModel) {
 
     __strong id capturedViewModel = viewModel;
     void (^handler)(void) = ^{
-        SPKDMPresentDownloadAudioActionsForViewModel(capturedViewModel);
+        MGDMPresentDownloadAudioActionsForViewModel(capturedViewModel);
     };
 
-    id builder = ((id (*)(id, SEL, id))objc_msgSend)([builderClass alloc], initSelector, SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"));
-    builder = ((id (*)(id, SEL, id))objc_msgSend)(builder, imageSelector, [SPKAssetUtils instagramIconNamed:@"action" pointSize:24.0]);
+    id builder = ((id (*)(id, SEL, id))objc_msgSend)([builderClass alloc], initSelector, MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_AUDIO_ACTIONS_ACTION"));
+    builder = ((id (*)(id, SEL, id))objc_msgSend)(builder, imageSelector, [MGAssetUtils instagramIconNamed:@"action" pointSize:24.0]);
     builder = ((id (*)(id, SEL, id))objc_msgSend)(builder, handlerSelector, handler);
     id menuItem = ((id (*)(id, SEL))objc_msgSend)(builder, buildSelector);
     if (!menuItem)
@@ -321,27 +321,27 @@ static id SPKDMPrismAudioDownloadElement(id templateElement, id viewModel) {
 }
 
 // The three audio sources as submenu rows, each opening its picker directly.
-static NSArray<SPKDirectMenuAction *> *SPKDMAudioUploadSourceActionsForComposer(id composer, id senderTarget) {
+static NSArray<MGDirectMenuAction *> *MGDMAudioUploadSourceActionsForComposer(id composer, id senderTarget) {
     NSArray<NSArray *> *specs = @[
-        @[ SPKL(@"ALERT_ACTION_SELECT_PHOTOS"), @"photo", @(SPKAudioDMUploadSourcePhotos) ],
-        @[ SPKL(@"ALERT_ACTION_SELECT_GALLERY"), @"sparkle_gallery", @(SPKAudioDMUploadSourceGallery) ],
-        @[ SPKL(@"ALERT_ACTION_SELECT_FILES"), @"folder", @(SPKAudioDMUploadSourceFiles) ],
+        @[ MGL(@"ALERT_ACTION_SELECT_PHOTOS"), @"photo", @(MGAudioDMUploadSourcePhotos) ],
+        @[ MGL(@"ALERT_ACTION_SELECT_GALLERY"), @"martygram_gallery", @(MGAudioDMUploadSourceGallery) ],
+        @[ MGL(@"ALERT_ACTION_SELECT_FILES"), @"folder", @(MGAudioDMUploadSourceFiles) ],
     ];
 
     __weak id weakComposer = composer;
-    NSMutableArray<SPKDirectMenuAction *> *actions = [NSMutableArray arrayWithCapacity:specs.count];
+    NSMutableArray<MGDirectMenuAction *> *actions = [NSMutableArray arrayWithCapacity:specs.count];
     for (NSArray *spec in specs) {
-        SPKAudioDMUploadSource source = (SPKAudioDMUploadSource)[spec[2] integerValue];
-        SPKDirectMenuAction *action =
-            [SPKDirectMenuAction actionWithTitle:spec[0]
-                                           image:[SPKAssetUtils instagramIconNamed:spec[1] pointSize:24.0]
+        MGAudioDMUploadSource source = (MGAudioDMUploadSource)[spec[2] integerValue];
+        MGDirectMenuAction *action =
+            [MGDirectMenuAction actionWithTitle:spec[0]
+                                           image:[MGAssetUtils instagramIconNamed:spec[1] pointSize:24.0]
                                          handler:^{
                                              id strongComposer = weakComposer;
                                              if (!strongComposer)
                                                  return;
                                              UIView *composerView = [strongComposer isKindOfClass:UIView.class] ? (UIView *)strongComposer : nil;
-                                             UIViewController *presenter = (composerView ? [SPKUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
-                                             [SPKAudioDMUploadCoordinator presentUploadPickerForSource:source
+                                             UIViewController *presenter = (composerView ? [MGUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
+                                             [MGAudioDMUploadCoordinator presentUploadPickerForSource:source
                                                                                           senderTarget:senderTarget
                                                                                              presenter:presenter
                                                                                             sourceView:composerView];
@@ -352,84 +352,84 @@ static NSArray<SPKDirectMenuAction *> *SPKDMAudioUploadSourceActionsForComposer(
     return [actions copy];
 }
 
-static NSArray *SPKDMPrismUploadElementsForComposer(id composer, id templateElement) {
+static NSArray *MGDMPrismUploadElementsForComposer(id composer, id templateElement) {
     if (!composer || !templateElement)
         return @[];
 
-    id senderTarget = SPKDMComposerSenderTarget(composer);
+    id senderTarget = MGDMComposerSenderTarget(composer);
     NSMutableArray *elements = [NSMutableArray array];
 
-    if (!sSPKDMComposerAudioInjected &&
-        [SPKUtils getBoolPref:@"msgs_upload_audio_messages"] &&
-        [SPKAudioDMUploadCoordinator senderTargetSupportsAudioUpload:senderTarget]) {
+    if (!sMGDMComposerAudioInjected &&
+        [MGUtils getBoolPref:@"msgs_upload_audio_messages"] &&
+        [MGAudioDMUploadCoordinator senderTargetSupportsAudioUpload:senderTarget]) {
         __weak id weakComposer = composer;
         // The source picker is a submenu where the menu supports one, so choosing
         // a source no longer costs an extra action sheet.
-        id audioElement = SPKDirectPrismSubmenuElement(templateElement,
-                                                       SPKL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"),
-                                                       [SPKAssetUtils instagramIconNamed:@"audio_upload" pointSize:24.0],
-                                                       SPKDMAudioUploadSourceActionsForComposer(composer, senderTarget));
+        id audioElement = MGDirectPrismSubmenuElement(templateElement,
+                                                       MGL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"),
+                                                       [MGAssetUtils instagramIconNamed:@"audio_upload" pointSize:24.0],
+                                                       MGDMAudioUploadSourceActionsForComposer(composer, senderTarget));
         if (!audioElement) {
-            audioElement = SPKDirectPrismMenuElement(templateElement,
-                                                SPKL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"),
-                                                [SPKAssetUtils instagramIconNamed:@"audio_upload"
+            audioElement = MGDirectPrismMenuElement(templateElement,
+                                                MGL(@"MESSAGES_AUDIO_UPLOAD_AUDIO_TITLE"),
+                                                [MGAssetUtils instagramIconNamed:@"audio_upload"
                                                                         pointSize:24.0],
                                                 ^{
                                                     id strongComposer = weakComposer;
                                                     if (!strongComposer)
                                                         return;
                                                     UIView *composerView = [strongComposer isKindOfClass:UIView.class] ? (UIView *)strongComposer : nil;
-                                                    UIViewController *presenter = (composerView ? [SPKUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
-                                                    [SPKAudioDMUploadCoordinator presentUploadPickerForSenderTarget:senderTarget
+                                                    UIViewController *presenter = (composerView ? [MGUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
+                                                    [MGAudioDMUploadCoordinator presentUploadPickerForSenderTarget:senderTarget
                                                                                                           presenter:presenter
                                                                                                          sourceView:composerView];
                                                 });
         }
         if (audioElement) {
             [elements addObject:audioElement];
-            sSPKDMComposerAudioInjected = YES;
+            sMGDMComposerAudioInjected = YES;
         }
     }
 
-    if (!sSPKDMComposerMediaInjected &&
-        [SPKUtils getBoolPref:@"msgs_upload_gallery_media"] &&
-        [SPKMediaDMUploadCoordinator senderTargetSupportsMediaUpload:senderTarget]) {
+    if (!sMGDMComposerMediaInjected &&
+        [MGUtils getBoolPref:@"msgs_upload_gallery_media"] &&
+        [MGMediaDMUploadCoordinator senderTargetSupportsMediaUpload:senderTarget]) {
         __weak id weakComposer = composer;
-        id mediaElement = SPKDirectPrismMenuElement(templateElement,
-                                                SPKL(@"MESSAGES_DIRECT_MESSAGE_MENU_UPLOAD_PHOTO_TEXT"),
-                                                [SPKAssetUtils instagramIconNamed:@"photo"
+        id mediaElement = MGDirectPrismMenuElement(templateElement,
+                                                MGL(@"MESSAGES_DIRECT_MESSAGE_MENU_UPLOAD_PHOTO_TEXT"),
+                                                [MGAssetUtils instagramIconNamed:@"photo"
                                                                         pointSize:24.0],
                                                 ^{
                                                     id strongComposer = weakComposer;
                                                     if (!strongComposer)
                                                         return;
                                                     UIView *composerView = [strongComposer isKindOfClass:UIView.class] ? (UIView *)strongComposer : nil;
-                                                    UIViewController *presenter = (composerView ? [SPKUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
-                                                    [SPKMediaDMUploadCoordinator presentGalleryUploadPickerForSenderTarget:senderTarget
+                                                    UIViewController *presenter = (composerView ? [MGUtils viewControllerForAncestralView:composerView] : nil) ?: topMostController();
+                                                    [MGMediaDMUploadCoordinator presentGalleryUploadPickerForSenderTarget:senderTarget
                                                                                                                  presenter:presenter
                                                                                                                 sourceView:composerView];
                                                 });
         if (mediaElement) {
             [elements addObject:mediaElement];
-            sSPKDMComposerMediaInjected = YES;
+            sMGDMComposerMediaInjected = YES;
         }
     }
 
     return elements;
 }
 
-static NSArray *SPKDMPrismMenuElementsWithAudioDownload(NSArray *elements) {
-    if (!sSPKDMAudioRowPending)
+static NSArray *MGDMPrismMenuElementsWithAudioDownload(NSArray *elements) {
+    if (!sMGDMAudioRowPending)
         return elements;
-    sSPKDMAudioRowPending = NO;
+    sMGDMAudioRowPending = NO;
 
-    id viewModel = sSPKDMAudioRowViewModel;
-    sSPKDMAudioRowViewModel = nil;
-    if (![SPKUtils getBoolPref:@"msgs_download_audio_messages"] || ![elements isKindOfClass:NSArray.class] || elements.count == 0) {
+    id viewModel = sMGDMAudioRowViewModel;
+    sMGDMAudioRowViewModel = nil;
+    if (![MGUtils getBoolPref:@"msgs_download_audio_messages"] || ![elements isKindOfClass:NSArray.class] || elements.count == 0) {
         return elements;
     }
 
-    id newElement = SPKDMPrismAudioDownloadElement(elements.firstObject, viewModel);
+    id newElement = MGDMPrismAudioDownloadElement(elements.firstObject, viewModel);
     if (!newElement)
         return elements;
 
@@ -437,7 +437,7 @@ static NSArray *SPKDMPrismMenuElementsWithAudioDownload(NSArray *elements) {
     // anchored to the parent row and expands from the bottom of the menu, so a
     // submenu placed first lands on top of the menu it belongs to.
     NSMutableArray *updated = [NSMutableArray arrayWithArray:elements];
-    if (SPKDirectMenuContainsSparkleSubmenu(@[ newElement ])) {
+    if (MGDirectMenuContainsMartyGramSubmenu(@[ newElement ])) {
         [updated addObject:newElement];
     } else {
         [updated insertObject:newElement atIndex:0];
@@ -445,11 +445,11 @@ static NSArray *SPKDMPrismMenuElementsWithAudioDownload(NSArray *elements) {
     return [updated copy];
 }
 
-static NSArray *SPKDMPrismMenuElementsWithGifTitle(NSArray *elements) {
+static NSArray *MGDMPrismMenuElementsWithGifTitle(NSArray *elements) {
     if (![elements isKindOfClass:NSArray.class] || elements.count == 0)
         return elements;
 
-    NSArray *titleElements = SPKDMGifTitleElementsForMenu(elements);
+    NSArray *titleElements = MGDMGifTitleElementsForMenu(elements);
     if (titleElements.count == 0)
         return elements;
 
@@ -458,15 +458,15 @@ static NSArray *SPKDMPrismMenuElementsWithGifTitle(NSArray *elements) {
     return [updated copy];
 }
 
-static NSArray *SPKDMPrismMenuElementsWithInjections(NSArray *elements) {
-    NSArray *updated = SPKDMPrismMenuElementsWithGifTitle(elements);
-    updated = SPKDMPrismMenuElementsWithAudioDownload(updated);
-    if (!SPKDMUploadMenuEnabled() || !sSPKDMComposerForOverflowMenu ||
+static NSArray *MGDMPrismMenuElementsWithInjections(NSArray *elements) {
+    NSArray *updated = MGDMPrismMenuElementsWithGifTitle(elements);
+    updated = MGDMPrismMenuElementsWithAudioDownload(updated);
+    if (!MGDMUploadMenuEnabled() || !sMGDMComposerForOverflowMenu ||
         ![updated isKindOfClass:NSArray.class] || updated.count == 0) {
         return updated;
     }
 
-    NSArray *uploadElements = SPKDMPrismUploadElementsForComposer(sSPKDMComposerForOverflowMenu, updated.firstObject);
+    NSArray *uploadElements = MGDMPrismUploadElementsForComposer(sMGDMComposerForOverflowMenu, updated.firstObject);
     if (uploadElements.count == 0)
         return updated;
 
@@ -475,39 +475,39 @@ static NSArray *SPKDMPrismMenuElementsWithInjections(NSArray *elements) {
     return [merged copy];
 }
 
-// IG's overflow panel inherits the parent menu's width, which clips Sparkle rows
+// IG's overflow panel inherits the parent menu's width, which clips MartyGram rows
 // that are longer than IG's own. The view can size a submenu to its contents.
-static void SPKDMAllowSubmenuDynamicWidth(id view, NSArray *elements) {
+static void MGDMAllowSubmenuDynamicWidth(id view, NSArray *elements) {
     SEL selector = @selector(setShouldAllowSubmenuDynamicWidth:);
-    if (!SPKDirectMenuContainsSparkleSubmenu(elements) || ![view respondsToSelector:selector])
+    if (!MGDirectMenuContainsMartyGramSubmenu(elements) || ![view respondsToSelector:selector])
         return;
     ((void (*)(id, SEL, BOOL))objc_msgSend)(view, selector, YES);
 }
 
-static id SPKDMPrismMenuViewInit3(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled) {
-    NSArray *injected = SPKDMPrismMenuElementsWithInjections(elements);
-    id view = orig_SPKDMPrismMenuViewInit3(self, _cmd, injected, headerText, edrEnabled);
-    SPKDMAllowSubmenuDynamicWidth(view, injected);
-    SPKDMGifTitleRegisterMenuView(view);
+static id MGDMPrismMenuViewInit3(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled) {
+    NSArray *injected = MGDMPrismMenuElementsWithInjections(elements);
+    id view = orig_MGDMPrismMenuViewInit3(self, _cmd, injected, headerText, edrEnabled);
+    MGDMAllowSubmenuDynamicWidth(view, injected);
+    MGDMGifTitleRegisterMenuView(view);
     return view;
 }
 
-static id SPKDMPrismMenuViewInit5(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled, BOOL allowScrollingItems, BOOL allowMixedTextAlignment) {
-    NSArray *injected = SPKDMPrismMenuElementsWithInjections(elements);
-    id view = orig_SPKDMPrismMenuViewInit5(self, _cmd, injected, headerText, edrEnabled, allowScrollingItems, allowMixedTextAlignment);
-    SPKDMAllowSubmenuDynamicWidth(view, injected);
-    SPKDMGifTitleRegisterMenuView(view);
+static id MGDMPrismMenuViewInit5(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled, BOOL allowScrollingItems, BOOL allowMixedTextAlignment) {
+    NSArray *injected = MGDMPrismMenuElementsWithInjections(elements);
+    id view = orig_MGDMPrismMenuViewInit5(self, _cmd, injected, headerText, edrEnabled, allowScrollingItems, allowMixedTextAlignment);
+    MGDMAllowSubmenuDynamicWidth(view, injected);
+    MGDMGifTitleRegisterMenuView(view);
     return view;
 }
 
-static id SPKDMPrismMenuInit3(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled) {
-    id menu = orig_SPKDMPrismMenuInit3(self, _cmd, SPKDMPrismMenuElementsWithInjections(elements), headerText, edrEnabled);
-    SPKDMGifTitleRegisterMenuView(menu);
+static id MGDMPrismMenuInit3(id self, SEL _cmd, NSArray *elements, id headerText, BOOL edrEnabled) {
+    id menu = orig_MGDMPrismMenuInit3(self, _cmd, MGDMPrismMenuElementsWithInjections(elements), headerText, edrEnabled);
+    MGDMGifTitleRegisterMenuView(menu);
     return menu;
 }
 
 // The init IGDSMenu uses for the prism menu behind a composer menu.
-static id SPKDMPrismMenuInit6(id self,
+static id MGDMPrismMenuInit6(id self,
                               SEL _cmd,
                               NSArray *elements,
                               id headerText,
@@ -515,55 +515,55 @@ static id SPKDMPrismMenuInit6(id self,
                               BOOL allowScrollingItems,
                               BOOL allowMixedTextAlignment,
                               BOOL enableScrollToDismiss) {
-    id menu = orig_SPKDMPrismMenuInit6(self,
+    id menu = orig_MGDMPrismMenuInit6(self,
                                        _cmd,
-                                       SPKDMPrismMenuElementsWithInjections(elements),
+                                       MGDMPrismMenuElementsWithInjections(elements),
                                        headerText,
                                        edrEnabled,
                                        allowScrollingItems,
                                        allowMixedTextAlignment,
                                        enableScrollToDismiss);
-    SPKDMGifTitleRegisterMenuView(menu);
+    MGDMGifTitleRegisterMenuView(menu);
     return menu;
 }
 
-static void SPKDMSetUploadComposerContext(id composer) {
-    sSPKDMComposerForOverflowMenu = composer;
-    sSPKDMComposerAudioInjected = NO;
-    sSPKDMComposerMediaInjected = NO;
+static void MGDMSetUploadComposerContext(id composer) {
+    sMGDMComposerForOverflowMenu = composer;
+    sMGDMComposerAudioInjected = NO;
+    sMGDMComposerMediaInjected = NO;
 }
 
-static void SPKDMClearUploadComposerContext(void) {
-    sSPKDMComposerForOverflowMenu = nil;
-    sSPKDMComposerAudioInjected = NO;
-    sSPKDMComposerMediaInjected = NO;
+static void MGDMClearUploadComposerContext(void) {
+    sMGDMComposerForOverflowMenu = nil;
+    sMGDMComposerAudioInjected = NO;
+    sMGDMComposerMediaInjected = NO;
 }
 
 // Records the message a long-press menu is being built for, so the prism menu
 // init that follows can add the rows that depend on it.
-static void SPKDMNoteMessageMenuViewModel(id viewModel) {
-    SPKDMGifTitleNoteMenuViewModel(viewModel);
-    if ([SPKUtils getBoolPref:@"downloads_audio_enabled"] &&
-        [SPKUtils getBoolPref:@"msgs_download_audio_messages"] &&
-        [SPKAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel]) {
-        sSPKDMAudioRowPending = YES;
-        sSPKDMAudioRowViewModel = viewModel;
+static void MGDMNoteMessageMenuViewModel(id viewModel) {
+    MGDMGifTitleNoteMenuViewModel(viewModel);
+    if ([MGUtils getBoolPref:@"downloads_audio_enabled"] &&
+        [MGUtils getBoolPref:@"msgs_download_audio_messages"] &&
+        [MGAudioDownloadCoordinator bestAudioURLFromMediaObject:viewModel]) {
+        sMGDMAudioRowPending = YES;
+        sMGDMAudioRowViewModel = viewModel;
     }
 }
 
-%group SPKDirectMessageMenuHooks
+%group MGDirectMessageMenuHooks
 
 %hook IGDirectComposerOverflowController
 
 - (id)_setupMenuItemGroup {
-    id composer = SPKDMComposerFromOverflowController(self);
-    if (!SPKDMUploadMenuEnabled() || !composer) {
+    id composer = MGDMComposerFromOverflowController(self);
+    if (!MGDMUploadMenuEnabled() || !composer) {
         return %orig;
     }
 
-    SPKDMSetUploadComposerContext(composer);
+    MGDMSetUploadComposerContext(composer);
     id result = %orig;
-    SPKDMClearUploadComposerContext();
+    MGDMClearUploadComposerContext();
     return result;
 }
 
@@ -572,16 +572,16 @@ static void SPKDMNoteMessageMenuViewModel(id viewModel) {
 %hook IGDirectComposer
 
 - (void)menuDidDismiss {
-    SPKDMClearUploadComposerContext();
+    MGDMClearUploadComposerContext();
     %orig;
 }
 
 - (void)_didTapRedesignOverflowButton:(id)button {
-    if (!SPKDMUploadMenuEnabled()) {
+    if (!MGDMUploadMenuEnabled()) {
         %orig;
         return;
     }
-    SPKDMSetUploadComposerContext(self);
+    MGDMSetUploadComposerContext(self);
     %orig;
 }
 
@@ -590,52 +590,52 @@ static void SPKDMNoteMessageMenuViewModel(id viewModel) {
 %hook IGDirectThreadViewController
 
 - (void)inputView:(id)view didTapMoreButton:(id)button {
-    id composer = SPKDMComposerFromView(view);
-    if (!SPKDMUploadMenuEnabled() || !composer) {
+    id composer = MGDMComposerFromView(view);
+    if (!MGDMUploadMenuEnabled() || !composer) {
         %orig;
         return;
     }
-    SPKDMSetUploadComposerContext(composer);
+    MGDMSetUploadComposerContext(composer);
     %orig;
 }
 
 - (void)inputView:(id)view didTapPlusButton:(id)button isExpanded:(_Bool)expanded layoutSpec:(id)layoutSpec {
-    id composer = SPKDMComposerFromView(view);
-    if (!SPKDMUploadMenuEnabled() || !composer) {
+    id composer = MGDMComposerFromView(view);
+    if (!MGDMUploadMenuEnabled() || !composer) {
         if (!expanded)
-            SPKDMClearUploadComposerContext();
+            MGDMClearUploadComposerContext();
         %orig;
         return;
     }
     if (expanded) {
-        SPKDMSetUploadComposerContext(composer);
+        MGDMSetUploadComposerContext(composer);
         %orig;
         return;
     }
     %orig;
-    SPKDMClearUploadComposerContext();
+    MGDMClearUploadComposerContext();
 }
 
 - (void)composerOverflowButtonMenuWillPrepareExpandWithPlusButton:(id)button {
-    id composer = SPKDMComposerFromView(button);
+    id composer = MGDMComposerFromView(button);
     if (!composer && [button isKindOfClass:UIView.class]) {
         for (UIView *candidate = (UIView *)button; candidate; candidate = candidate.superview) {
-            composer = SPKDMComposerFromView(candidate);
+            composer = MGDMComposerFromView(candidate);
             if (composer)
                 break;
         }
     }
-    if (SPKDMUploadMenuEnabled() && composer) {
-        SPKDMSetUploadComposerContext(composer);
+    if (MGDMUploadMenuEnabled() && composer) {
+        MGDMSetUploadComposerContext(composer);
     }
     %orig;
 }
 
 %end
 
-static id SPKDMProcessMenuItems(id menuItems) {
-    if (sSPKDMComposerForOverflowMenu && [menuItems isKindOfClass:NSArray.class]) {
-        NSArray *extraItems = SPKDMComposerExtraMenuItems(sSPKDMComposerForOverflowMenu);
+static id MGDMProcessMenuItems(id menuItems) {
+    if (sMGDMComposerForOverflowMenu && [menuItems isKindOfClass:NSArray.class]) {
+        NSArray *extraItems = MGDMComposerExtraMenuItems(sMGDMComposerForOverflowMenu);
         if (extraItems.count > 0) {
             NSMutableArray *mutableItems = [(NSArray *)menuItems mutableCopy];
             [mutableItems addObjectsFromArray:extraItems];
@@ -648,23 +648,23 @@ static id SPKDMProcessMenuItems(id menuItems) {
 %hook IGDSMenu
 
 - (id)initWithMenuItems:(id)menuItems {
-    return %orig(SPKDMProcessMenuItems(menuItems));
+    return %orig(MGDMProcessMenuItems(menuItems));
 }
 
 - (id)initWithMenuItems:(id)menuItems edr:(_Bool)edr {
-    return %orig(SPKDMProcessMenuItems(menuItems), edr);
+    return %orig(MGDMProcessMenuItems(menuItems), edr);
 }
 
 - (id)initWithMenuItems:(id)menuItems edr:(_Bool)edr headerLabelText:(id)headerLabelText {
-    return %orig(SPKDMProcessMenuItems(menuItems), edr, headerLabelText);
+    return %orig(MGDMProcessMenuItems(menuItems), edr, headerLabelText);
 }
 
 - (id)initWithMenuItems:(id)menuItems edr:(_Bool)edr headerLabelText:(id)headerLabelText enableScrollToDismiss:(_Bool)enableScrollToDismiss {
-    return %orig(SPKDMProcessMenuItems(menuItems), edr, headerLabelText, enableScrollToDismiss);
+    return %orig(MGDMProcessMenuItems(menuItems), edr, headerLabelText, enableScrollToDismiss);
 }
 
 - (id)initWithMenuItemsWithoutUIWindow:(id)menuItems edr:(_Bool)edr headerLabelText:(id)headerLabelText {
-    return %orig(SPKDMProcessMenuItems(menuItems), edr, headerLabelText);
+    return %orig(MGDMProcessMenuItems(menuItems), edr, headerLabelText);
 }
 
 %end
@@ -682,7 +682,7 @@ static id SPKDMProcessMenuItems(id menuItems) {
                                userSession:(id)userSession
                                 tapHandler:(id)tapHandler {
     id config = %orig(options, viewModel, contentType, isSticker, isMusicSticker, directNuxManager, sessionUserDefaults, launcherSet, userSession, tapHandler);
-    SPKDMNoteMessageMenuViewModel(viewModel);
+    MGDMNoteMessageMenuViewModel(viewModel);
     return config;
 }
 
@@ -698,7 +698,7 @@ static id SPKDMProcessMenuItems(id menuItems) {
                                userSession:(id)userSession
                                 tapHandler:(id)tapHandler {
     id config = %orig(options, viewModel, contentType, isSticker, isMusicSticker, directNuxManager, sessionUserDefaults, mobileConfig, userSession, tapHandler);
-    SPKDMNoteMessageMenuViewModel(viewModel);
+    MGDMNoteMessageMenuViewModel(viewModel);
     return config;
 }
 
@@ -717,7 +717,7 @@ static id SPKDMProcessMenuItems(id menuItems) {
                  moreSubmenuItemTapHandler:(id)moreSubmenuItemTapHandler {
     id config = %orig(options, viewModel, contentType, isSticker, isMusicSticker, directNuxManager, sessionUserDefaults, mobileConfig,
                       userSession, tapHandler, moreSubmenuTapHandler, moreSubmenuItemTapHandler);
-    SPKDMNoteMessageMenuViewModel(viewModel);
+    MGDMNoteMessageMenuViewModel(viewModel);
     return config;
 }
 
@@ -725,47 +725,47 @@ static id SPKDMProcessMenuItems(id menuItems) {
 
 %end
 
-extern "C" void SPKInstallDirectMessageMenuHooksIfNeeded(void) {
+extern "C" void MGInstallDirectMessageMenuHooksIfNeeded(void) {
     // Audio download/upload features sit behind the audio-downloads master switch;
     // gallery photo upload is independent of it.
-    BOOL audioFeatureEnabled = [SPKUtils getBoolPref:@"downloads_audio_enabled"] &&
-                               ([SPKUtils getBoolPref:@"msgs_download_audio_messages"] ||
-                                [SPKUtils getBoolPref:@"msgs_download_notes_audio"] ||
-                                [SPKUtils getBoolPref:@"msgs_upload_audio_messages"]);
-    BOOL mediaUploadEnabled = [SPKUtils getBoolPref:@"msgs_upload_gallery_media"];
-    if (!audioFeatureEnabled && !mediaUploadEnabled && !SPKDMGifTitleEnabled())
+    BOOL audioFeatureEnabled = [MGUtils getBoolPref:@"downloads_audio_enabled"] &&
+                               ([MGUtils getBoolPref:@"msgs_download_audio_messages"] ||
+                                [MGUtils getBoolPref:@"msgs_download_notes_audio"] ||
+                                [MGUtils getBoolPref:@"msgs_upload_audio_messages"]);
+    BOOL mediaUploadEnabled = [MGUtils getBoolPref:@"msgs_upload_gallery_media"];
+    if (!audioFeatureEnabled && !mediaUploadEnabled && !MGDMGifTitleEnabled())
         return;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDirectMessageMenuHooks);
+        %init(MGDirectMessageMenuHooks);
         Class prismMenuViewClass = objc_getClass("IGDSPrismMenu.IGDSPrismMenuView");
         SEL init3 = @selector(initWithMenuElements:headerText:edrEnabled:);
         if (prismMenuViewClass && [prismMenuViewClass instancesRespondToSelector:init3]) {
             MSHookMessageEx(prismMenuViewClass,
                             init3,
-                            (IMP)SPKDMPrismMenuViewInit3,
-                            (IMP *)&orig_SPKDMPrismMenuViewInit3);
+                            (IMP)MGDMPrismMenuViewInit3,
+                            (IMP *)&orig_MGDMPrismMenuViewInit3);
         }
         SEL init5 = @selector(initWithMenuElements:headerText:edrEnabled:allowScrollingItems:allowMixedTextAlignment:);
         if (prismMenuViewClass && [prismMenuViewClass instancesRespondToSelector:init5]) {
             MSHookMessageEx(prismMenuViewClass,
                             init5,
-                            (IMP)SPKDMPrismMenuViewInit5,
-                            (IMP *)&orig_SPKDMPrismMenuViewInit5);
+                            (IMP)MGDMPrismMenuViewInit5,
+                            (IMP *)&orig_MGDMPrismMenuViewInit5);
         }
         Class prismMenuClass = objc_getClass("IGDSPrismMenu.IGDSPrismMenu");
         if (prismMenuClass && [prismMenuClass instancesRespondToSelector:init3]) {
             MSHookMessageEx(prismMenuClass,
                             init3,
-                            (IMP)SPKDMPrismMenuInit3,
-                            (IMP *)&orig_SPKDMPrismMenuInit3);
+                            (IMP)MGDMPrismMenuInit3,
+                            (IMP *)&orig_MGDMPrismMenuInit3);
         }
         SEL init6 = @selector(initWithMenuElements:headerText:edrEnabled:allowScrollingItems:allowMixedTextAlignment:enableScrollToDismiss:);
         if (prismMenuClass && [prismMenuClass instancesRespondToSelector:init6]) {
             MSHookMessageEx(prismMenuClass,
                             init6,
-                            (IMP)SPKDMPrismMenuInit6,
-                            (IMP *)&orig_SPKDMPrismMenuInit6);
+                            (IMP)MGDMPrismMenuInit6,
+                            (IMP *)&orig_MGDMPrismMenuInit6);
         }
     });
 }

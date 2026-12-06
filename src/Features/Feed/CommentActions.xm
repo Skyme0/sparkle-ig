@@ -1,22 +1,22 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 #import <substrate.h>
 
 #import "../../AssetUtils.h"
-#import "../../Shared/Downloads/SPKDownloadHelpers.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/Gallery/SPKGalleryOriginController.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/Giphy/SPKGiphyMetadata.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/Downloads/MGDownloadHelpers.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/Gallery/MGGalleryOriginController.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/Giphy/MGGiphyMetadata.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 
-static NSString *const kSPKCommentCopyTextPref = @"general_comments_copy_text";
-static NSString *const kSPKCommentMediaActionsPref = @"general_comments_media_actions";
-static NSString *const kSPKCommentGIFTitlePref = @"general_comments_gif_title";
+static NSString *const kMGCommentCopyTextPref = @"general_comments_copy_text";
+static NSString *const kMGCommentMediaActionsPref = @"general_comments_media_actions";
+static NSString *const kMGCommentGIFTitlePref = @"general_comments_gif_title";
 
-static id SPKCommentObjectForSelector(id object, NSString *selectorName) {
+static id MGCommentObjectForSelector(id object, NSString *selectorName) {
     if (!object || selectorName.length == 0)
         return nil;
     SEL selector = NSSelectorFromString(selectorName);
@@ -29,7 +29,7 @@ static id SPKCommentObjectForSelector(id object, NSString *selectorName) {
     }
 }
 
-static BOOL SPKCommentBoolForSelector(id object, NSString *selectorName) {
+static BOOL MGCommentBoolForSelector(id object, NSString *selectorName) {
     if (!object || selectorName.length == 0)
         return NO;
     SEL selector = NSSelectorFromString(selectorName);
@@ -42,14 +42,14 @@ static BOOL SPKCommentBoolForSelector(id object, NSString *selectorName) {
     }
 }
 
-static id SPKCommentObjectForIvar(id object, NSString *ivarName) {
+static id MGCommentObjectForIvar(id object, NSString *ivarName) {
     if (!object || ivarName.length == 0)
         return nil;
     Ivar ivar = class_getInstanceVariable([object class], ivarName.UTF8String);
     return ivar ? object_getIvar(object, ivar) : nil;
 }
 
-static NSString *SPKCommentStringValue(id value) {
+static NSString *MGCommentStringValue(id value) {
     if ([value isKindOfClass:NSString.class])
         return value;
     if ([value isKindOfClass:NSURL.class])
@@ -59,48 +59,48 @@ static NSString *SPKCommentStringValue(id value) {
     return nil;
 }
 
-static NSString *SPKCommentStringForSelector(id object, NSString *selectorName) {
-    return SPKCommentStringValue(SPKCommentObjectForSelector(object, selectorName));
+static NSString *MGCommentStringForSelector(id object, NSString *selectorName) {
+    return MGCommentStringValue(MGCommentObjectForSelector(object, selectorName));
 }
 
-static UIImage *SPKCommentIcon(NSString *name) {
+static UIImage *MGCommentIcon(NSString *name) {
     // menuIconNamed: avoids the UIGraphicsImageRenderer downscale that iOS 16's
-    // UIMenu renders blank for vector-backed (.svg) glyphs. See SPKAssetUtils.
-    return [SPKAssetUtils menuIconNamed:name];
+    // UIMenu renders blank for vector-backed (.svg) glyphs. See MGAssetUtils.
+    return [MGAssetUtils menuIconNamed:name];
 }
 
-static id SPKCommentLongPressedComment(id controller) {
-    return SPKCommentObjectForIvar(controller, @"_longPressedComment");
+static id MGCommentLongPressedComment(id controller) {
+    return MGCommentObjectForIvar(controller, @"_longPressedComment");
 }
 
-static NSString *SPKCommentAttachmentURLString(id comment) {
-    id attachment = SPKCommentObjectForSelector(comment, @"commentAttachment");
+static NSString *MGCommentAttachmentURLString(id comment) {
+    id attachment = MGCommentObjectForSelector(comment, @"commentAttachment");
     if (!attachment)
-        attachment = SPKCommentObjectForIvar(comment, @"_commentAttachment");
+        attachment = MGCommentObjectForIvar(comment, @"_commentAttachment");
     if (!attachment)
         return nil;
 
-    NSString *urlString = SPKCommentStringForSelector(attachment, @"imageURL");
+    NSString *urlString = MGCommentStringForSelector(attachment, @"imageURL");
     if (urlString.length == 0) {
-        urlString = SPKCommentStringValue(SPKCommentObjectForIvar(attachment, @"_image_imageURL"));
+        urlString = MGCommentStringValue(MGCommentObjectForIvar(attachment, @"_image_imageURL"));
     }
     return urlString;
 }
 
-static NSString *SPKCommentPhotoURLString(id comment) {
-    id apiCommentDict = SPKCommentObjectForSelector(comment, @"apiCommentDict");
-    id mediaCommentInfo = SPKCommentObjectForSelector(apiCommentDict, @"mediaCommentInfo");
-    id media = SPKCommentObjectForSelector(mediaCommentInfo, @"media");
+static NSString *MGCommentPhotoURLString(id comment) {
+    id apiCommentDict = MGCommentObjectForSelector(comment, @"apiCommentDict");
+    id mediaCommentInfo = MGCommentObjectForSelector(apiCommentDict, @"mediaCommentInfo");
+    id media = MGCommentObjectForSelector(mediaCommentInfo, @"media");
     if (media) {
-        NSURL *url = [SPKUtils getPhotoUrlForMedia:media];
+        NSURL *url = [MGUtils getPhotoUrlForMedia:media];
         if (!url) {
-            id photoObject = SPKCommentObjectForSelector(media, @"photo");
+            id photoObject = MGCommentObjectForSelector(media, @"photo");
             if (photoObject)
-                url = [SPKUtils getPhotoUrl:photoObject];
+                url = [MGUtils getPhotoUrl:photoObject];
         }
         if (!url) {
-            id imageSpecifier = SPKCommentObjectForSelector(media, @"imageSpecifier");
-            NSString *specURLString = SPKCommentStringForSelector(imageSpecifier, @"url");
+            id imageSpecifier = MGCommentObjectForSelector(media, @"imageSpecifier");
+            NSString *specURLString = MGCommentStringForSelector(imageSpecifier, @"url");
             if (specURLString.length > 0)
                 url = [NSURL URLWithString:specURLString];
         }
@@ -108,57 +108,57 @@ static NSString *SPKCommentPhotoURLString(id comment) {
             return url.absoluteString;
     }
 
-    return SPKCommentAttachmentURLString(comment);
+    return MGCommentAttachmentURLString(comment);
 }
 
-static UIImage *SPKCommentUserUploadedImage(id comment) {
-    id image = SPKCommentObjectForSelector(comment, @"userUploadedImage");
+static UIImage *MGCommentUserUploadedImage(id comment) {
+    id image = MGCommentObjectForSelector(comment, @"userUploadedImage");
     return [image isKindOfClass:[UIImage class]] ? (UIImage *)image : nil;
 }
 
-static SPKGallerySaveMetadata *SPKCommentMediaMetadata(id comment, NSString *mediaID, NSString *mediaURLString) {
-    SPKGallerySaveMetadata *metadata = [[SPKGallerySaveMetadata alloc] init];
-    metadata.source = (int16_t)SPKGallerySourceComments;
+static MGGallerySaveMetadata *MGCommentMediaMetadata(id comment, NSString *mediaID, NSString *mediaURLString) {
+    MGGallerySaveMetadata *metadata = [[MGGallerySaveMetadata alloc] init];
+    metadata.source = (int16_t)MGGallerySourceComments;
     metadata.sourceMediaPK = mediaID;
     metadata.sourceMediaURLString = mediaURLString;
 
-    id user = SPKCommentObjectForSelector(comment, @"user");
-    NSString *username = SPKCommentStringForSelector(user, @"username");
-    [SPKGalleryOriginController populateProfileMetadata:metadata username:username user:user];
+    id user = MGCommentObjectForSelector(comment, @"user");
+    NSString *username = MGCommentStringForSelector(user, @"username");
+    [MGGalleryOriginController populateProfileMetadata:metadata username:username user:user];
     return metadata;
 }
 
-static void SPKCommentDownloadMediaURL(NSURL *url, NSString *extension, SPKGallerySaveMetadata *metadata, SPKDownloadDestination destination) {
+static void MGCommentDownloadMediaURL(NSURL *url, NSString *extension, MGGallerySaveMetadata *metadata, MGDownloadDestination destination) {
     if (!url)
         return;
-    [SPKDownloadHelpers downloadURL:url
+    [MGDownloadHelpers downloadURL:url
                           extension:extension
                         destination:destination
                            metadata:metadata
-                     notificationID:kSPKNotificationDownloadGallery
+                     notificationID:kMGNotificationDownloadGallery
                           presenter:nil
-                      sourceSurface:SPKDownloadSourceSurfaceComments];
+                      sourceSurface:MGDownloadSourceSurfaceComments];
 }
 
-static void SPKCommentDownloadLocalImage(UIImage *image, SPKGallerySaveMetadata *metadata, SPKDownloadDestination destination) {
+static void MGCommentDownloadLocalImage(UIImage *image, MGGallerySaveMetadata *metadata, MGDownloadDestination destination) {
     if (!image)
         return;
-    NSString *stagedPath = [SPKDownloadHelpers stageImageForDownload:image];
+    NSString *stagedPath = [MGDownloadHelpers stageImageForDownload:image];
     if (!stagedPath)
         return;
-    [SPKDownloadHelpers submitLocalFileURL:[NSURL fileURLWithPath:stagedPath]
+    [MGDownloadHelpers submitLocalFileURL:[NSURL fileURLWithPath:stagedPath]
                                  extension:@"png"
                                destination:destination
                                   metadata:metadata
-                            notificationID:kSPKNotificationDownloadGallery
+                            notificationID:kMGNotificationDownloadGallery
                                  presenter:nil
                                 anchorView:nil
-                             sourceSurface:SPKDownloadSourceSurfaceComments];
+                             sourceSurface:MGDownloadSourceSurfaceComments];
 }
 
-static UIAction *SPKCommentAction(NSString *title, NSString *iconName, void (^handler)(void)) {
+static UIAction *MGCommentAction(NSString *title, NSString *iconName, void (^handler)(void)) {
     return [UIAction actionWithTitle:title
-                               image:SPKCommentIcon(iconName)
+                               image:MGCommentIcon(iconName)
                           identifier:nil
                              handler:^(__unused UIAction *action) {
                                  if (handler)
@@ -168,19 +168,19 @@ static UIAction *SPKCommentAction(NSString *title, NSString *iconName, void (^ha
 
 /// Row shown once the Giphy lookup resolves: the GIF's name, the channel that
 /// uploaded it as a subtitle, and a tap that copies the name.
-static UIAction *SPKCommentGIFTitleAction(SPKGiphyMetadata *metadata) {
-    UIAction *action = SPKCommentAction(metadata.title, @"info", ^{
+static UIAction *MGCommentGIFTitleAction(MGGiphyMetadata *metadata) {
+    UIAction *action = MGCommentAction(metadata.title, @"info", ^{
         UIPasteboard.generalPasteboard.string = metadata.title;
-        SPKNotify(kSPKNotificationCopyGIFTitle, SPKL(@"FEED_COMMENT_ACTIONS_GIF_TITLE_COPIED_TITLE"), nil, @"copy_filled", SPKNotificationToneSuccess);
+        MGNotify(kMGNotificationCopyGIFTitle, MGL(@"FEED_COMMENT_ACTIONS_GIF_TITLE_COPIED_TITLE"), nil, @"copy_filled", MGNotificationToneSuccess);
     });
     if (metadata.author.length > 0) {
-        action.subtitle = [NSString stringWithFormat:SPKL(@"FEED_COMMENT_ACTIONS_VALUE_FORMAT"), metadata.author];
+        action.subtitle = [NSString stringWithFormat:MGL(@"FEED_COMMENT_ACTIONS_VALUE_FORMAT"), metadata.author];
     }
     return action;
 }
 
-static UIAction *SPKCommentGIFTitleUnavailableAction(void) {
-    UIAction *action = SPKCommentAction(SPKL(@"FEED_COMMENT_ACTIONS_TITLE_UNAVAILABLE_TITLE"), @"info", nil);
+static UIAction *MGCommentGIFTitleUnavailableAction(void) {
+    UIAction *action = MGCommentAction(MGL(@"FEED_COMMENT_ACTIONS_TITLE_UNAVAILABLE_TITLE"), @"info", nil);
     action.attributes = UIMenuElementAttributesDisabled;
     return action;
 }
@@ -188,91 +188,91 @@ static UIAction *SPKCommentGIFTitleUnavailableAction(void) {
 /// Inline section that resolves the GIF's title only once the menu is actually
 /// opened. The lookup is a request to giphy.com, so it must stay tied to this
 /// deliberate user action rather than running while GIFs scroll past.
-static NSArray<UIMenuElement *> *SPKCommentGIFTitleElements(NSString *gifID) {
-    if (gifID.length == 0 || ![SPKUtils getBoolPref:kSPKCommentGIFTitlePref])
+static NSArray<UIMenuElement *> *MGCommentGIFTitleElements(NSString *gifID) {
+    if (gifID.length == 0 || ![MGUtils getBoolPref:kMGCommentGIFTitlePref])
         return @[];
 
-    SPKGiphyMetadata *cached = [SPKGiphyMetadataResolver cachedMetadataForGifMediaId:gifID];
+    MGGiphyMetadata *cached = [MGGiphyMetadataResolver cachedMetadataForGifMediaId:gifID];
     if (cached)
-        return @[ SPKCommentGIFTitleAction(cached) ];
+        return @[ MGCommentGIFTitleAction(cached) ];
 
     UIDeferredMenuElement *element = [UIDeferredMenuElement
         elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *elements)) {
-            [SPKGiphyMetadataResolver resolveMetadataForGifMediaId:gifID
-                                                        completion:^(SPKGiphyMetadata *metadata) {
-                                                            completion(@[ metadata ? SPKCommentGIFTitleAction(metadata)
-                                                                                   : SPKCommentGIFTitleUnavailableAction() ]);
+            [MGGiphyMetadataResolver resolveMetadataForGifMediaId:gifID
+                                                        completion:^(MGGiphyMetadata *metadata) {
+                                                            completion(@[ metadata ? MGCommentGIFTitleAction(metadata)
+                                                                                   : MGCommentGIFTitleUnavailableAction() ]);
                                                         }];
         }];
     return @[ element ];
 }
 
-static NSArray<UIMenuElement *> *SPKCommentMediaActionItems(id comment, NSURL *url, NSString *extension, UIImage *localImage, NSString *mediaID, NSString *copyLinkTitle, NSString *linkURLString, NSString *copyLinkToastMessage) {
-    SPKGallerySaveMetadata *metadata = SPKCommentMediaMetadata(comment, mediaID, url.absoluteString);
-    void (^performDownload)(SPKDownloadDestination) = ^(SPKDownloadDestination destination) {
+static NSArray<UIMenuElement *> *MGCommentMediaActionItems(id comment, NSURL *url, NSString *extension, UIImage *localImage, NSString *mediaID, NSString *copyLinkTitle, NSString *linkURLString, NSString *copyLinkToastMessage) {
+    MGGallerySaveMetadata *metadata = MGCommentMediaMetadata(comment, mediaID, url.absoluteString);
+    void (^performDownload)(MGDownloadDestination) = ^(MGDownloadDestination destination) {
         if (url) {
-            SPKCommentDownloadMediaURL(url, extension, metadata, destination);
+            MGCommentDownloadMediaURL(url, extension, metadata, destination);
         } else if (localImage) {
-            SPKCommentDownloadLocalImage(localImage, metadata, destination);
+            MGCommentDownloadLocalImage(localImage, metadata, destination);
         }
     };
 
     NSMutableArray<UIMenuElement *> *actions = [NSMutableArray array];
-    [actions addObject:SPKCommentAction(SPKL(@"FEED_COMMENT_ACTIONS_SAVE_PHOTOS_TEXT"), @"download", ^{
-                 performDownload(SPKDownloadDestinationPhotos);
+    [actions addObject:MGCommentAction(MGL(@"FEED_COMMENT_ACTIONS_SAVE_PHOTOS_TEXT"), @"download", ^{
+                 performDownload(MGDownloadDestinationPhotos);
              })];
-    [actions addObject:SPKCommentAction(@"Share", @"share", ^{
-                 performDownload(SPKDownloadDestinationShare);
+    [actions addObject:MGCommentAction(@"Share", @"share", ^{
+                 performDownload(MGDownloadDestinationShare);
              })];
-    [actions addObject:SPKCommentAction(SPKL(@"FEED_COMMENT_ACTIONS_SAVE_GALLERY_TEXT"), @"sparkle_gallery", ^{
-                 performDownload(SPKDownloadDestinationGallery);
+    [actions addObject:MGCommentAction(MGL(@"FEED_COMMENT_ACTIONS_SAVE_GALLERY_TEXT"), @"martygram_gallery", ^{
+                 performDownload(MGDownloadDestinationGallery);
              })];
-    [actions addObject:SPKCommentAction(SPKL(@"FEED_COMMENT_ACTIONS_COPY_TEXT"), @"copy", ^{
-                 performDownload(SPKDownloadDestinationClipboard);
+    [actions addObject:MGCommentAction(MGL(@"FEED_COMMENT_ACTIONS_COPY_TEXT"), @"copy", ^{
+                 performDownload(MGDownloadDestinationClipboard);
              })];
 
     if (linkURLString.length > 0) {
-        [actions addObject:SPKCommentAction(copyLinkTitle, @"link", ^{
+        [actions addObject:MGCommentAction(copyLinkTitle, @"link", ^{
                      UIPasteboard.generalPasteboard.string = linkURLString;
-                     SPKNotify(kSPKNotificationCopyGIFLink, copyLinkToastMessage, nil, @"copy_filled", SPKNotificationToneSuccess);
+                     MGNotify(kMGNotificationCopyGIFLink, copyLinkToastMessage, nil, @"copy_filled", MGNotificationToneSuccess);
                  })];
     }
 
     return actions;
 }
 
-static id (*SPKOriginalCommentContextMenu)(id, SEL, id, id, CGPoint);
+static id (*MGOriginalCommentContextMenu)(id, SEL, id, id, CGPoint);
 
-static id SPKCommentContextMenu(id self, SEL _cmd, id collectionView, id indexPath, CGPoint point) {
-    UIContextMenuConfiguration *configuration = SPKOriginalCommentContextMenu(self, _cmd, collectionView, indexPath, point);
+static id MGCommentContextMenu(id self, SEL _cmd, id collectionView, id indexPath, CGPoint point) {
+    UIContextMenuConfiguration *configuration = MGOriginalCommentContextMenu(self, _cmd, collectionView, indexPath, point);
     if (!configuration)
         return nil;
 
-    id comment = SPKCommentLongPressedComment(self);
-    NSString *text = SPKCommentStringForSelector(comment, @"text");
-    BOOL mediaActionsEnabled = [SPKUtils getBoolPref:kSPKCommentMediaActionsPref];
+    id comment = MGCommentLongPressedComment(self);
+    NSString *text = MGCommentStringForSelector(comment, @"text");
+    BOOL mediaActionsEnabled = [MGUtils getBoolPref:kMGCommentMediaActionsPref];
 
-    NSString *gifID = SPKCommentStringForSelector(comment, @"gifMediaId");
-    NSString *gifURLString = gifID.length > 0 ? SPKCommentAttachmentURLString(comment) : nil;
+    NSString *gifID = MGCommentStringForSelector(comment, @"gifMediaId");
+    NSString *gifURLString = gifID.length > 0 ? MGCommentAttachmentURLString(comment) : nil;
     BOOL offersGIFActions = mediaActionsEnabled && gifURLString.length > 0;
 
     NSString *photoURLString = nil;
     UIImage *photoLocalImage = nil;
     BOOL offersPhotoActions = NO;
     if (!offersGIFActions && gifID.length == 0) {
-        photoURLString = SPKCommentPhotoURLString(comment);
+        photoURLString = MGCommentPhotoURLString(comment);
         if (photoURLString.length == 0) {
-            photoLocalImage = SPKCommentUserUploadedImage(comment);
+            photoLocalImage = MGCommentUserUploadedImage(comment);
         }
-        BOOL isPhotoComment = SPKCommentBoolForSelector(comment, @"isPhotoComment");
+        BOOL isPhotoComment = MGCommentBoolForSelector(comment, @"isPhotoComment");
         offersPhotoActions = mediaActionsEnabled && (isPhotoComment || photoURLString.length > 0 || photoLocalImage != nil);
     }
 
     // Independent of the media actions toggle: the title is useful even when the
     // download actions are switched off.
-    NSArray<UIMenuElement *> *gifTitleElements = SPKCommentGIFTitleElements(gifID);
+    NSArray<UIMenuElement *> *gifTitleElements = MGCommentGIFTitleElements(gifID);
 
-    BOOL offersCopyText = text.length > 0 && [SPKUtils getBoolPref:kSPKCommentCopyTextPref];
+    BOOL offersCopyText = text.length > 0 && [MGUtils getBoolPref:kMGCommentCopyTextPref];
     if (!offersCopyText && !offersGIFActions && !offersPhotoActions && gifTitleElements.count == 0)
         return configuration;
 
@@ -286,27 +286,27 @@ static id SPKCommentContextMenu(id self, SEL _cmd, id collectionView, id indexPa
         [extraActions addObjectsFromArray:gifTitleElements];
 
         if (offersCopyText) {
-            [extraActions addObject:SPKCommentAction(SPKL(@"GENERAL_COMMENTS_COPY_COMMENT_TITLE"), @"copy", ^{
+            [extraActions addObject:MGCommentAction(MGL(@"GENERAL_COMMENTS_COPY_COMMENT_TITLE"), @"copy", ^{
                               UIPasteboard.generalPasteboard.string = text;
-                              SPKNotify(kSPKNotificationCopyComment, SPKL(@"FEED_COMMENT_ACTIONS_COMMENT_COPIED_TEXT"), nil, @"copy_filled", SPKNotificationToneSuccess);
+                              MGNotify(kMGNotificationCopyComment, MGL(@"FEED_COMMENT_ACTIONS_COMMENT_COPIED_TEXT"), nil, @"copy_filled", MGNotificationToneSuccess);
                           })];
         }
 
         if (offersGIFActions) {
             NSURL *gifURL = [NSURL URLWithString:gifURLString];
             NSString *pageURLString = gifID.length > 0 ? [NSString stringWithFormat:@"https://giphy.com/gifs/%@", gifID] : gifURLString;
-            NSArray<UIMenuElement *> *gifActions = SPKCommentMediaActionItems(comment, gifURL, @"gif", nil, gifID, SPKL(@"FEED_COMMENT_ACTIONS_COPY_GIF_LINK_TEXT"), pageURLString, SPKL(@"FEED_COMMENT_ACTIONS_GIF_LINK_COPIED_TEXT"));
-            [extraActions addObject:[UIMenu menuWithTitle:SPKL(@"MENU_GIF_ACTIONS")
-                                                    image:SPKCommentIcon(@"action")
+            NSArray<UIMenuElement *> *gifActions = MGCommentMediaActionItems(comment, gifURL, @"gif", nil, gifID, MGL(@"FEED_COMMENT_ACTIONS_COPY_GIF_LINK_TEXT"), pageURLString, MGL(@"FEED_COMMENT_ACTIONS_GIF_LINK_COPIED_TEXT"));
+            [extraActions addObject:[UIMenu menuWithTitle:MGL(@"MENU_GIF_ACTIONS")
+                                                    image:MGCommentIcon(@"action")
                                                identifier:nil
                                                   options:0
                                                  children:gifActions]];
         } else if (offersPhotoActions) {
             NSURL *photoURL = photoURLString.length > 0 ? [NSURL URLWithString:photoURLString] : nil;
             NSString *extension = photoURL.pathExtension.length > 0 ? photoURL.pathExtension : @"jpg";
-            NSArray<UIMenuElement *> *photoActions = SPKCommentMediaActionItems(comment, photoURL, extension, photoLocalImage, nil, SPKL(@"FEED_COMMENT_ACTIONS_COPY_DOWNLOAD_URL_TEXT"), photoURLString, SPKL(@"FEED_COMMENT_ACTIONS_DOWNLOAD_URL_COPIED_TEXT"));
-            [extraActions addObject:[UIMenu menuWithTitle:SPKL(@"MENU_PHOTO_ACTIONS")
-                                                    image:SPKCommentIcon(@"action")
+            NSArray<UIMenuElement *> *photoActions = MGCommentMediaActionItems(comment, photoURL, extension, photoLocalImage, nil, MGL(@"FEED_COMMENT_ACTIONS_COPY_DOWNLOAD_URL_TEXT"), photoURLString, MGL(@"FEED_COMMENT_ACTIONS_DOWNLOAD_URL_COPIED_TEXT"));
+            [extraActions addObject:[UIMenu menuWithTitle:MGL(@"MENU_PHOTO_ACTIONS")
+                                                    image:MGCommentIcon(@"action")
                                                identifier:nil
                                                   options:0
                                                  children:photoActions]];
@@ -330,10 +330,10 @@ static id SPKCommentContextMenu(id self, SEL _cmd, id collectionView, id indexPa
                                                     actionProvider:actionProvider];
 }
 
-extern "C" void SPKInstallCommentActionsHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:kSPKCommentCopyTextPref] &&
-        ![SPKUtils getBoolPref:kSPKCommentMediaActionsPref] &&
-        ![SPKUtils getBoolPref:kSPKCommentGIFTitlePref]) {
+extern "C" void MGInstallCommentActionsHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:kMGCommentCopyTextPref] &&
+        ![MGUtils getBoolPref:kMGCommentMediaActionsPref] &&
+        ![MGUtils getBoolPref:kMGCommentGIFTitlePref]) {
         return;
     }
 
@@ -342,7 +342,7 @@ extern "C" void SPKInstallCommentActionsHooksIfEnabled(void) {
         Class cls = NSClassFromString(@"IGCommentThreadViewController");
         SEL selector = @selector(collectionView:contextMenuConfigurationForItemAtIndexPath:point:);
         if (cls && class_getInstanceMethod(cls, selector)) {
-            MSHookMessageEx(cls, selector, (IMP)SPKCommentContextMenu, (IMP *)&SPKOriginalCommentContextMenu);
+            MSHookMessageEx(cls, selector, (IMP)MGCommentContextMenu, (IMP *)&MGOriginalCommentContextMenu);
         }
     });
 }

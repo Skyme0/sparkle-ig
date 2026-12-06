@@ -1,51 +1,51 @@
 #import "../InstagramHeaders.h"
 #import "../Tweak.h"
 #import "../Utils.h"
-#import "SPKCore.h"
-#import "SPKFlexLoader.h"
-#import "SPKPerfMeter.h"
-#import "SPKStabilityGuard.h"
-#import "SPKStartupProfiler.h"
-#import "../Shared/Navigation/SPKTabConfiguration.h"
+#import "MGCore.h"
+#import "MGFlexLoader.h"
+#import "MGPerfMeter.h"
+#import "MGStabilityGuard.h"
+#import "MGStartupProfiler.h"
+#import "../Shared/Navigation/MGTabConfiguration.h"
 
-static BOOL sSPKAppDidBecomeActive = NO;
-static BOOL sSPKStagedHooksFinished = NO;
-static BOOL sSPKStabilityCompletionScheduled = NO;
-static BOOL sSPKSafeModeAlertScheduled = NO;
+static BOOL sMGAppDidBecomeActive = NO;
+static BOOL sMGStagedHooksFinished = NO;
+static BOOL sMGStabilityCompletionScheduled = NO;
+static BOOL sMGSafeModeAlertScheduled = NO;
 
 // Safe mode suppresses every feature hook, which is indistinguishable from
-// Sparkle being broken unless we say so. Explain it once per launch, and keep
+// MartyGram being broken unless we say so. Explain it once per launch, and keep
 // explaining on later launches until the user turns it off — a missed alert
 // otherwise leaves them stuck with a silently inert tweak.
-static void SPKPresentSafeModeAlertIfNeeded(void) {
-    if (sSPKSafeModeAlertScheduled || !SPKStabilityGuardIsSafeStartupMode()) {
+static void MGPresentSafeModeAlertIfNeeded(void) {
+    if (sMGSafeModeAlertScheduled || !MGStabilityGuardIsSafeStartupMode()) {
         return;
     }
-    sSPKSafeModeAlertScheduled = YES;
+    sMGSafeModeAlertScheduled = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKStabilityGuardPresentSafeModeAlertIfNeeded();
+        MGStabilityGuardPresentSafeModeAlertIfNeeded();
     });
 }
 
-static void SPKMarkLaunchStableIfReady(void) {
-    if (!sSPKAppDidBecomeActive || !sSPKStagedHooksFinished || sSPKStabilityCompletionScheduled) {
+static void MGMarkLaunchStableIfReady(void) {
+    if (!sMGAppDidBecomeActive || !sMGStagedHooksFinished || sMGStabilityCompletionScheduled) {
         return;
     }
-    sSPKStabilityCompletionScheduled = YES;
+    sMGStabilityCompletionScheduled = YES;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(5.0 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKStabilityGuardMarkHooksFinished();
+        MGStabilityGuardMarkHooksFinished();
     });
 }
 
-static void SPKScheduleHookPhase(NSTimeInterval delay, NSString *name, dispatch_block_t block, BOOL finalPhase) {
+static void MGScheduleHookPhase(NSTimeInterval delay, NSString *name, dispatch_block_t block, BOOL finalPhase) {
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKStartupMark([NSString stringWithFormat:@"%@ hooks begin", name]);
+        MGStartupMark([NSString stringWithFormat:@"%@ hooks begin", name]);
         if (block)
             block();
-        SPKStartupMark([NSString stringWithFormat:@"%@ hooks installed", name]);
+        MGStartupMark([NSString stringWithFormat:@"%@ hooks installed", name]);
         if (finalPhase) {
-            sSPKStagedHooksFinished = YES;
-            SPKMarkLaunchStableIfReady();
+            sMGStagedHooksFinished = YES;
+            MGMarkLaunchStableIfReady();
         }
     });
 }
@@ -56,53 +56,53 @@ static void SPKScheduleHookPhase(NSTimeInterval delay, NSString *name, dispatch_
 // the rest. Feed already sits at the front of the normal order. Search has no
 // surface of its own (its hooks live in general UI) and Saved has no surface at
 // all, so neither moves anything.
-static BOOL SPKLaunchSurfaceForTab(NSString *identifier, SPKSurface *surface) {
-    if ([identifier isEqualToString:SPKTabIdentifierDirect])
-        *surface = SPKSurfaceMessages;
-    else if ([identifier isEqualToString:SPKTabIdentifierClips])
-        *surface = SPKSurfaceReels;
-    else if ([identifier isEqualToString:SPKTabIdentifierProfile])
-        *surface = SPKSurfaceProfile;
+static BOOL MGLaunchSurfaceForTab(NSString *identifier, MGSurface *surface) {
+    if ([identifier isEqualToString:MGTabIdentifierDirect])
+        *surface = MGSurfaceMessages;
+    else if ([identifier isEqualToString:MGTabIdentifierClips])
+        *surface = MGSurfaceReels;
+    else if ([identifier isEqualToString:MGTabIdentifierProfile])
+        *surface = MGSurfaceProfile;
     else
         return NO;
     return YES;
 }
 
-static NSString *SPKHookPhaseName(SPKSurface surface) {
+static NSString *MGHookPhaseName(MGSurface surface) {
     switch (surface) {
-    case SPKSurfaceGeneralUI: return @"general UI";
-    case SPKSurfaceFeed: return @"feed";
-    case SPKSurfaceStories: return @"stories";
-    case SPKSurfaceReels: return @"reels";
-    case SPKSurfaceMessages: return @"messages";
-    case SPKSurfaceProfile: return @"profile";
+    case MGSurfaceGeneralUI: return @"general UI";
+    case MGSurfaceFeed: return @"feed";
+    case MGSurfaceStories: return @"stories";
+    case MGSurfaceReels: return @"reels";
+    case MGSurfaceMessages: return @"messages";
+    case MGSurfaceProfile: return @"profile";
     }
     return @"unknown";
 }
 
-static void SPKScheduleStagedFeatureHooks(void) {
+static void MGScheduleStagedFeatureHooks(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         NSMutableArray<NSNumber *> *order = [@[
-            @(SPKSurfaceGeneralUI), @(SPKSurfaceFeed), @(SPKSurfaceStories),
-            @(SPKSurfaceReels), @(SPKSurfaceMessages), @(SPKSurfaceProfile)
+            @(MGSurfaceGeneralUI), @(MGSurfaceFeed), @(MGSurfaceStories),
+            @(MGSurfaceReels), @(MGSurfaceMessages), @(MGSurfaceProfile)
         ] mutableCopy];
         NSTimeInterval delay = 0.25;
 
-        SPKSurface launchSurface;
-        NSString *launchTab = SPKEffectiveLaunchTabIdentifierFromPreferences();
-        if (SPKLaunchSurfaceForTab(launchTab, &launchSurface)) {
+        MGSurface launchSurface;
+        NSString *launchTab = MGEffectiveLaunchTabIdentifierFromPreferences();
+        if (MGLaunchSurfaceForTab(launchTab, &launchSurface)) {
             [order removeObject:@(launchSurface)];
-            SPKScheduleHookPhase(0.10, SPKHookPhaseName(launchSurface), ^{
-                SPKCoreInstallSurfaceHooks(launchSurface);
+            MGScheduleHookPhase(0.10, MGHookPhaseName(launchSurface), ^{
+                MGCoreInstallSurfaceHooks(launchSurface);
             },
                                  NO);
         }
 
         for (NSUInteger i = 0; i < order.count; i++) {
-            SPKSurface surface = (SPKSurface)order[i].unsignedIntegerValue;
-            SPKScheduleHookPhase(delay, SPKHookPhaseName(surface), ^{
-                SPKCoreInstallSurfaceHooks(surface);
+            MGSurface surface = (MGSurface)order[i].unsignedIntegerValue;
+            MGScheduleHookPhase(delay, MGHookPhaseName(surface), ^{
+                MGCoreInstallSurfaceHooks(surface);
             },
                                  i == order.count - 1);
             delay += 0.10;
@@ -112,43 +112,43 @@ static void SPKScheduleStagedFeatureHooks(void) {
 
 %hook IGInstagramAppDelegate
 - (_Bool)application:(UIApplication *)application willFinishLaunchingWithOptions:(id)arg2 {
-    SPKStartupMark(@"willFinishLaunching begin");
-    SPKCoreRegisterBootstrapDefaults();
-    SPKStabilityGuardBeginLaunch();
+    MGStartupMark(@"willFinishLaunching begin");
+    MGCoreRegisterBootstrapDefaults();
+    MGStabilityGuardBeginLaunch();
     NSUserDefaults *defaults = [NSUserDefaults standardUserDefaults];
 
-    SPKLiquidGlassMode liquidGlassMode = [SPKUtils spk_liquidGlassMode];
-    if (liquidGlassMode == SPKLiquidGlassModeFollow) {
+    MGLiquidGlassMode liquidGlassMode = [MGUtils mg_liquidGlassMode];
+    if (liquidGlassMode == MGLiquidGlassModeFollow) {
         [defaults removeObjectForKey:@"instagram.override.project.lucent.navigation"];
     } else {
-        [defaults setBool:liquidGlassMode == SPKLiquidGlassModeOn
+        [defaults setBool:liquidGlassMode == MGLiquidGlassModeOn
                    forKey:@"instagram.override.project.lucent.navigation"];
     }
     [defaults removeObjectForKey:@"liquid_glass_override_enabled"];
     [defaults removeObjectForKey:@"IGLiquidGlassOverrideEnabled"];
-    SPKCoreInstallLaunchCriticalHooks();
-    SPKStartupMark(@"launch critical hooks installed");
+    MGCoreInstallLaunchCriticalHooks();
+    MGStartupMark(@"launch critical hooks installed");
 
     return %orig;
 }
 
 - (_Bool)application:(UIApplication *)application didFinishLaunchingWithOptions:(id)arg2 {
-    SPKStartupMark(@"didFinishLaunching begin");
+    MGStartupMark(@"didFinishLaunching begin");
     BOOL result = %orig;
-    SPKStartupMark(@"didFinishLaunching orig returned");
-    SPKScheduleStagedFeatureHooks();
-    SPKPerfMeterStartIfEnabled();
+    MGStartupMark(@"didFinishLaunching orig returned");
+    MGScheduleStagedFeatureHooks();
+    MGPerfMeterStartIfEnabled();
 
-    double openDelay = [SPKUtils getBoolPref:@"tools_open_settings_on_launch"] ? 0.0 : 5.0;
+    double openDelay = [MGUtils getBoolPref:@"tools_open_settings_on_launch"] ? 0.0 : 5.0;
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(openDelay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (SPKCoreOnboardingPending() || SPKCoreWhatsNewPending() || [SPKUtils getBoolPref:@"tools_open_settings_on_launch"]) {
-            SPKLog(@"Bootstrap", @"Intro sheet pending or launch-open enabled; presenting settings");
-            SPKCoreShowSettingsIfNeeded([self window]);
+        if (MGCoreOnboardingPending() || MGCoreWhatsNewPending() || [MGUtils getBoolPref:@"tools_open_settings_on_launch"]) {
+            MGLog(@"Bootstrap", @"Intro sheet pending or launch-open enabled; presenting settings");
+            MGCoreShowSettingsIfNeeded([self window]);
         }
     });
-    if ([SPKUtils getBoolPref:@"tools_flex_app_launch"]) {
-        SPKFlexShowExplorer(@"launch");
+    if ([MGUtils getBoolPref:@"tools_flex_app_launch"]) {
+        MGFlexShowExplorer(@"launch");
     }
 
     return result;
@@ -156,18 +156,18 @@ static void SPKScheduleStagedFeatureHooks(void) {
 
 - (void)applicationDidBecomeActive:(id)arg1 {
     %orig;
-    sSPKAppDidBecomeActive = YES;
-    SPKMarkLaunchStableIfReady();
+    sMGAppDidBecomeActive = YES;
+    MGMarkLaunchStableIfReady();
     // The HUD needs a window scene, which is not guaranteed at didFinishLaunching.
-    SPKPerfMeterStartIfEnabled();
-    SPKPresentSafeModeAlertIfNeeded();
+    MGPerfMeterStartIfEnabled();
+    MGPresentSafeModeAlertIfNeeded();
 
     dispatch_async(dispatch_get_global_queue(QOS_CLASS_UTILITY, 0), ^{
-        [SPKUtils evaluateAutomaticCacheClearIfNeeded];
+        [MGUtils evaluateAutomaticCacheClearIfNeeded];
     });
 
-    if ([SPKUtils getBoolPref:@"tools_flex_app_start"]) {
-        SPKFlexShowExplorer(@"focus");
+    if ([MGUtils getBoolPref:@"tools_flex_app_start"]) {
+        MGFlexShowExplorer(@"focus");
     }
 }
 %end

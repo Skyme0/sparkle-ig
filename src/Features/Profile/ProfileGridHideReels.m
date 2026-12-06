@@ -1,4 +1,4 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
@@ -44,37 +44,37 @@
 // the same point with direction 5: the tab cell's horizontal center, 8pt below
 // the cell.
 
-static NSString *const kSPKProfileGridFilterPrefKey = @"profile_grid_filter";
-static const long long kSPKProfileGridTabType = 0;
-static const NSUInteger kSPKProfileGridAutoLoadBudget = 12;
+static NSString *const kMGProfileGridFilterPrefKey = @"profile_grid_filter";
+static const long long kMGProfileGridTabType = 0;
+static const NSUInteger kMGProfileGridAutoLoadBudget = 12;
 
-typedef NS_ENUM(NSInteger, SPKProfileGridMode) {
-    SPKProfileGridModeAll = 0,
-    SPKProfileGridModePostsOnly = 1,
+typedef NS_ENUM(NSInteger, MGProfileGridMode) {
+    MGProfileGridModeAll = 0,
+    MGProfileGridModePostsOnly = 1,
 };
 
-static const void *kSPKProfileGridModeKey = &kSPKProfileGridModeKey;
-static const void *kSPKProfileGridSourceModeKey = &kSPKProfileGridSourceModeKey;
-static const void *kSPKProfileGridAutoLoadCountKey = &kSPKProfileGridAutoLoadCountKey;
-static const void *kSPKProfileGridAutoLoadPendingKey = &kSPKProfileGridAutoLoadPendingKey;
-static const void *kSPKProfileGridAutoLoadObjectsKey = &kSPKProfileGridAutoLoadObjectsKey;
+static const void *kMGProfileGridModeKey = &kMGProfileGridModeKey;
+static const void *kMGProfileGridSourceModeKey = &kMGProfileGridSourceModeKey;
+static const void *kMGProfileGridAutoLoadCountKey = &kMGProfileGridAutoLoadCountKey;
+static const void *kMGProfileGridAutoLoadPendingKey = &kMGProfileGridAutoLoadPendingKey;
+static const void *kMGProfileGridAutoLoadObjectsKey = &kMGProfileGridAutoLoadObjectsKey;
 
-static NSString *SPKProfileGridFilterPref(void) {
-    return [SPKUtils getStringPref:kSPKProfileGridFilterPrefKey] ?: @"off";
+static NSString *MGProfileGridFilterPref(void) {
+    return [MGUtils getStringPref:kMGProfileGridFilterPrefKey] ?: @"off";
 }
 
-static BOOL SPKProfileGridHideReelsDefault(void) {
-    return [SPKProfileGridFilterPref() isEqualToString:@"posts"];
+static BOOL MGProfileGridHideReelsDefault(void) {
+    return [MGProfileGridFilterPref() isEqualToString:@"posts"];
 }
 
-static BOOL SPKProfileGridFilterMenuEnabled(void) {
-    NSString *mode = SPKProfileGridFilterPref();
+static BOOL MGProfileGridFilterMenuEnabled(void) {
+    NSString *mode = MGProfileGridFilterPref();
     return [mode isEqualToString:@"all"] || [mode isEqualToString:@"posts"];
 }
 
 #pragma mark - Media
 
-static id SPKProfileGridMediaForObject(id object) {
+static id MGProfileGridMediaForObject(id object) {
     static Class mediaClass;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -95,20 +95,20 @@ static id SPKProfileGridMediaForObject(id object) {
     return [media isKindOfClass:mediaClass] ? media : nil;
 }
 
-static BOOL SPKProfileGridObjectIsReel(id object) {
-    id media = SPKProfileGridMediaForObject(object);
+static BOOL MGProfileGridObjectIsReel(id object) {
+    id media = MGProfileGridMediaForObject(object);
     if (!media || ![media respondsToSelector:@selector(isClipsMedia)])
         return NO;
     return ((BOOL (*)(id, SEL))objc_msgSend)(media, @selector(isClipsMedia));
 }
 
-static NSArray *SPKProfileGridFilteredObjects(NSArray *objects, NSUInteger *outRemoved) {
+static NSArray *MGProfileGridFilteredObjects(NSArray *objects, NSUInteger *outRemoved) {
     if (outRemoved)
         *outRemoved = 0;
     if (![objects isKindOfClass:[NSArray class]] || objects.count == 0)
         return objects;
     NSIndexSet *reels = [objects indexesOfObjectsPassingTest:^BOOL(id object, __unused NSUInteger index, __unused BOOL *stop) {
-        return SPKProfileGridObjectIsReel(object);
+        return MGProfileGridObjectIsReel(object);
     }];
     if (reels.count == 0)
         return objects;
@@ -121,7 +121,7 @@ static NSArray *SPKProfileGridFilteredObjects(NSArray *objects, NSUInteger *outR
 
 #pragma mark - Ivars
 
-static id SPKProfileGridObjectIvar(id object, const char *const *names) {
+static id MGProfileGridObjectIvar(id object, const char *const *names) {
     if (!object)
         return nil;
     for (const char *const *name = names; *name; name++) {
@@ -132,7 +132,7 @@ static id SPKProfileGridObjectIvar(id object, const char *const *names) {
     return nil;
 }
 
-static BOOL SPKProfileGridReadIntegerIvar(id object, const char *name, long long *outValue) {
+static BOOL MGProfileGridReadIntegerIvar(id object, const char *name, long long *outValue) {
     Ivar ivar = object ? class_getInstanceVariable(object_getClass(object), name) : NULL;
     if (!ivar)
         return NO;
@@ -140,15 +140,15 @@ static BOOL SPKProfileGridReadIntegerIvar(id object, const char *name, long long
     return YES;
 }
 
-static BOOL SPKProfileGridIsPostsTab(id controller) {
+static BOOL MGProfileGridIsPostsTab(id controller) {
     if (![controller respondsToSelector:@selector(tabType)])
         return NO;
-    return ((long long (*)(id, SEL))objc_msgSend)(controller, @selector(tabType)) == kSPKProfileGridTabType;
+    return ((long long (*)(id, SEL))objc_msgSend)(controller, @selector(tabType)) == kMGProfileGridTabType;
 }
 
 #pragma mark - Mode
 
-static UIViewController *SPKProfileGridProfileControllerForController(UIViewController *controller) {
+static UIViewController *MGProfileGridProfileControllerForController(UIViewController *controller) {
     static Class profileClass;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -161,40 +161,40 @@ static UIViewController *SPKProfileGridProfileControllerForController(UIViewCont
     return nil;
 }
 
-static UIViewController *SPKProfileGridProfileControllerForView(UIView *view) {
-    UIViewController *controller = [SPKUtils viewControllerForAncestralView:view];
-    return SPKProfileGridProfileControllerForController(controller);
+static UIViewController *MGProfileGridProfileControllerForView(UIView *view) {
+    UIViewController *controller = [MGUtils viewControllerForAncestralView:view];
+    return MGProfileGridProfileControllerForController(controller);
 }
 
 // The mode lives on the profile screen so it lasts for that visit; a profile
 // opened later starts from the preference again.
-static SPKProfileGridMode SPKProfileGridModeForProfile(UIViewController *profile) {
-    if (!SPKProfileGridFilterMenuEnabled())
-        return SPKProfileGridModeAll;
-    NSNumber *stored = profile ? objc_getAssociatedObject(profile, kSPKProfileGridModeKey) : nil;
+static MGProfileGridMode MGProfileGridModeForProfile(UIViewController *profile) {
+    if (!MGProfileGridFilterMenuEnabled())
+        return MGProfileGridModeAll;
+    NSNumber *stored = profile ? objc_getAssociatedObject(profile, kMGProfileGridModeKey) : nil;
     if (stored)
-        return (SPKProfileGridMode)stored.integerValue;
-    return SPKProfileGridHideReelsDefault() ? SPKProfileGridModePostsOnly : SPKProfileGridModeAll;
+        return (MGProfileGridMode)stored.integerValue;
+    return MGProfileGridHideReelsDefault() ? MGProfileGridModePostsOnly : MGProfileGridModeAll;
 }
 
-static id SPKProfileGridFeedSourceForController(id controller) {
+static id MGProfileGridFeedSourceForController(id controller) {
     id profileFeedSource = nil;
     @try {
         profileFeedSource = [controller valueForKey:@"profileFeedSource"];
     } @catch (__unused NSException *exception) {
     }
     static const char *const names[] = {"_feedSource", "feedSource", NULL};
-    return SPKProfileGridObjectIvar(profileFeedSource, names);
+    return MGProfileGridObjectIvar(profileFeedSource, names);
 }
 
-static BOOL SPKProfileGridSourceIsPostsOnly(id feedSource) {
-    NSNumber *mode = feedSource ? objc_getAssociatedObject(feedSource, kSPKProfileGridSourceModeKey) : nil;
-    return mode.integerValue == SPKProfileGridModePostsOnly;
+static BOOL MGProfileGridSourceIsPostsOnly(id feedSource) {
+    NSNumber *mode = feedSource ? objc_getAssociatedObject(feedSource, kMGProfileGridSourceModeKey) : nil;
+    return mode.integerValue == MGProfileGridModePostsOnly;
 }
 
 #pragma mark - Auto-load
 
-static BOOL SPKProfileGridSourceCanLoadMore(id feedSource) {
+static BOOL MGProfileGridSourceCanLoadMore(id feedSource) {
     if (!feedSource)
         return NO;
     BOOL more = [feedSource respondsToSelector:@selector(moreAvailable)] && ((BOOL (*)(id, SEL))objc_msgSend)(feedSource, @selector(moreAvailable));
@@ -202,18 +202,18 @@ static BOOL SPKProfileGridSourceCanLoadMore(id feedSource) {
     return more && !loading;
 }
 
-static void SPKProfileGridAutoLoadIfNeeded(UIViewController *controller, id feedSource, NSUInteger objectCount, NSUInteger removed) {
-    if (removed == 0 || [objc_getAssociatedObject(controller, kSPKProfileGridAutoLoadPendingKey) boolValue])
+static void MGProfileGridAutoLoadIfNeeded(UIViewController *controller, id feedSource, NSUInteger objectCount, NSUInteger removed) {
+    if (removed == 0 || [objc_getAssociatedObject(controller, kMGProfileGridAutoLoadPendingKey) boolValue])
         return;
     // One request per page: the grid is asked for objects several times while
     // a page is pending, before the source reports that it is loading.
-    NSNumber *lastObjects = objc_getAssociatedObject(controller, kSPKProfileGridAutoLoadObjectsKey);
+    NSNumber *lastObjects = objc_getAssociatedObject(controller, kMGProfileGridAutoLoadObjectsKey);
     if (lastObjects && lastObjects.unsignedIntegerValue >= objectCount)
         return;
-    NSUInteger count = [objc_getAssociatedObject(controller, kSPKProfileGridAutoLoadCountKey) unsignedIntegerValue];
-    if (count >= kSPKProfileGridAutoLoadBudget)
+    NSUInteger count = [objc_getAssociatedObject(controller, kMGProfileGridAutoLoadCountKey) unsignedIntegerValue];
+    if (count >= kMGProfileGridAutoLoadBudget)
         return;
-    objc_setAssociatedObject(controller, kSPKProfileGridAutoLoadPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGProfileGridAutoLoadPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     __weak UIViewController *weakController = controller;
     __weak id weakSource = feedSource;
     // Runs after the list adapter has applied the update, so content size
@@ -222,8 +222,8 @@ static void SPKProfileGridAutoLoadIfNeeded(UIViewController *controller, id feed
         UIViewController *strongController = weakController;
         if (!strongController)
             return;
-        objc_setAssociatedObject(strongController, kSPKProfileGridAutoLoadPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        if (!strongController.viewIfLoaded.window || !SPKProfileGridSourceCanLoadMore(weakSource))
+        objc_setAssociatedObject(strongController, kMGProfileGridAutoLoadPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        if (!strongController.viewIfLoaded.window || !MGProfileGridSourceCanLoadMore(weakSource))
             return;
         UIScrollView *scrollView = [strongController respondsToSelector:@selector(scrollView)] ? ((id (*)(id, SEL))objc_msgSend)(strongController, @selector(scrollView)) : nil;
         if (![scrollView isKindOfClass:[UIScrollView class]])
@@ -235,37 +235,37 @@ static void SPKProfileGridAutoLoadIfNeeded(UIViewController *controller, id feed
         SEL nearBottom = @selector(scrollViewWillScrollNearBottom:triggeredByManualCheck:);
         if (![strongController respondsToSelector:nearBottom])
             return;
-        objc_setAssociatedObject(strongController, kSPKProfileGridAutoLoadObjectsKey, @(objectCount), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        NSUInteger used = [objc_getAssociatedObject(strongController, kSPKProfileGridAutoLoadCountKey) unsignedIntegerValue] + 1;
-        objc_setAssociatedObject(strongController, kSPKProfileGridAutoLoadCountKey, @(used), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(strongController, kMGProfileGridAutoLoadObjectsKey, @(objectCount), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        NSUInteger used = [objc_getAssociatedObject(strongController, kMGProfileGridAutoLoadCountKey) unsignedIntegerValue] + 1;
+        objc_setAssociatedObject(strongController, kMGProfileGridAutoLoadCountKey, @(used), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         ((void (*)(id, SEL, id, BOOL))objc_msgSend)(strongController, nearBottom, scrollView, YES);
     });
 }
 
 #pragma mark - Grid
 
-static id SPKProfileGridProcessObjects(UIViewController *controller, id objects) {
-    if (!SPKProfileGridIsPostsTab(controller))
+static id MGProfileGridProcessObjects(UIViewController *controller, id objects) {
+    if (!MGProfileGridIsPostsTab(controller))
         return objects;
-    UIViewController *profile = SPKProfileGridProfileControllerForController(controller);
-    SPKProfileGridMode mode = SPKProfileGridModeForProfile(profile);
-    id feedSource = SPKProfileGridFeedSourceForController(controller);
+    UIViewController *profile = MGProfileGridProfileControllerForController(controller);
+    MGProfileGridMode mode = MGProfileGridModeForProfile(profile);
+    id feedSource = MGProfileGridFeedSourceForController(controller);
     if (feedSource)
-        objc_setAssociatedObject(feedSource, kSPKProfileGridSourceModeKey, @(mode), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (mode != SPKProfileGridModePostsOnly)
+        objc_setAssociatedObject(feedSource, kMGProfileGridSourceModeKey, @(mode), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (mode != MGProfileGridModePostsOnly)
         return objects;
     NSUInteger removed = 0;
-    NSArray *filtered = SPKProfileGridFilteredObjects(objects, &removed);
-    SPKProfileGridAutoLoadIfNeeded(controller, feedSource, [objects count], removed);
+    NSArray *filtered = MGProfileGridFilteredObjects(objects, &removed);
+    MGProfileGridAutoLoadIfNeeded(controller, feedSource, [objects count], removed);
     return filtered;
 }
 
 static id (*orig_userGridObjects)(id, SEL, id);
 static id hooked_userGridObjects(id self, SEL _cmd, id adapter) {
-    return SPKProfileGridProcessObjects(self, orig_userGridObjects(self, _cmd, adapter));
+    return MGProfileGridProcessObjects(self, orig_userGridObjects(self, _cmd, adapter));
 }
 
-static void SPKProfileGridReloadPostsTab(UIViewController *profile) {
+static void MGProfileGridReloadPostsTab(UIViewController *profile) {
     id controllers = nil;
     @try {
         controllers = [profile respondsToSelector:@selector(tabViewControllersForIdentifiers)] ? ((id (*)(id, SEL))objc_msgSend)(profile, @selector(tabViewControllersForIdentifiers)) : nil;
@@ -273,10 +273,10 @@ static void SPKProfileGridReloadPostsTab(UIViewController *profile) {
     }
     NSArray *candidates = [controllers isKindOfClass:[NSDictionary class]] ? [controllers allValues] : nil;
     for (UIViewController *controller in candidates) {
-        if (![controller isKindOfClass:[UIViewController class]] || !SPKProfileGridIsPostsTab(controller))
+        if (![controller isKindOfClass:[UIViewController class]] || !MGProfileGridIsPostsTab(controller))
             continue;
-        objc_setAssociatedObject(controller, kSPKProfileGridAutoLoadCountKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(controller, kSPKProfileGridAutoLoadObjectsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(controller, kMGProfileGridAutoLoadCountKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(controller, kMGProfileGridAutoLoadObjectsKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         UIScrollView *scrollView = [controller respondsToSelector:@selector(scrollView)] ? ((id (*)(id, SEL))objc_msgSend)(controller, @selector(scrollView)) : nil;
         id adapter = [scrollView isKindOfClass:[UICollectionView class]] ? ((UICollectionView *)scrollView).dataSource : nil;
         if ([adapter respondsToSelector:@selector(performUpdatesAnimated:completion:)])
@@ -286,36 +286,36 @@ static void SPKProfileGridReloadPostsTab(UIViewController *profile) {
 
 #pragma mark - Tapped feed
 
-static id SPKProfileGridServiceFeedSource(id service) {
+static id MGProfileGridServiceFeedSource(id service) {
     static const char *const names[] = {"_feedNetworkSource", "feedNetworkSource", NULL};
-    return SPKProfileGridObjectIvar(service, names);
+    return MGProfileGridObjectIvar(service, names);
 }
 
-static BOOL SPKProfileGridServiceFilters(id service) {
+static BOOL MGProfileGridServiceFilters(id service) {
     static Class serviceClass;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        serviceClass = SPKResolveIGClass(@"IGProfileContextualFeed.IGProfileContextualFeedServiceProvider", @"IGProfileContextualFeedServiceProvider");
+        serviceClass = MGResolveIGClass(@"IGProfileContextualFeed.IGProfileContextualFeedServiceProvider", @"IGProfileContextualFeedServiceProvider");
     });
     if (!serviceClass || ![service isKindOfClass:serviceClass])
         return NO;
-    return SPKProfileGridSourceIsPostsOnly(SPKProfileGridServiceFeedSource(service));
+    return MGProfileGridSourceIsPostsOnly(MGProfileGridServiceFeedSource(service));
 }
 
-static id SPKProfileGridServiceFiltered(id service, id objects) {
-    if (!SPKProfileGridServiceFilters(service))
+static id MGProfileGridServiceFiltered(id service, id objects) {
+    if (!MGProfileGridServiceFilters(service))
         return objects;
-    return SPKProfileGridFilteredObjects(objects, NULL);
+    return MGProfileGridFilteredObjects(objects, NULL);
 }
 
 static id (*orig_servicePosts)(id, SEL);
 static id hooked_servicePosts(id self, SEL _cmd) {
-    return SPKProfileGridServiceFiltered(self, orig_servicePosts(self, _cmd));
+    return MGProfileGridServiceFiltered(self, orig_servicePosts(self, _cmd));
 }
 
 static unsigned long long (*orig_serviceItemCount)(id, SEL);
 static unsigned long long hooked_serviceItemCount(id self, SEL _cmd) {
-    if (!SPKProfileGridServiceFilters(self))
+    if (!MGProfileGridServiceFilters(self))
         return orig_serviceItemCount(self, _cmd);
     id posts = [self respondsToSelector:@selector(posts)] ? ((id (*)(id, SEL))objc_msgSend)(self, @selector(posts)) : nil;
     return [posts isKindOfClass:[NSArray class]] ? [posts count] : orig_serviceItemCount(self, _cmd);
@@ -323,22 +323,22 @@ static unsigned long long hooked_serviceItemCount(id self, SEL _cmd) {
 
 static id (*orig_serviceItemsAfter)(id, SEL, id);
 static id hooked_serviceItemsAfter(id self, SEL _cmd, id after) {
-    return SPKProfileGridServiceFiltered(self, orig_serviceItemsAfter(self, _cmd, after));
+    return MGProfileGridServiceFiltered(self, orig_serviceItemsAfter(self, _cmd, after));
 }
 
 static void (*orig_feedDidFinishLoading)(id, SEL, id, id, BOOL);
 static void hooked_feedDidFinishLoading(id self, SEL _cmd, id service, id objects, BOOL loadMore) {
-    orig_feedDidFinishLoading(self, _cmd, service, SPKProfileGridServiceFiltered(service, objects), loadMore);
+    orig_feedDidFinishLoading(self, _cmd, service, MGProfileGridServiceFiltered(service, objects), loadMore);
 }
 
 static void (*orig_feedDidChange)(id, SEL, id, id);
 static void hooked_feedDidChange(id self, SEL _cmd, id service, id objects) {
-    orig_feedDidChange(self, _cmd, service, SPKProfileGridServiceFiltered(service, objects));
+    orig_feedDidChange(self, _cmd, service, MGProfileGridServiceFiltered(service, objects));
 }
 
 #pragma mark - Chevron
 
-static BOOL SPKProfileGridIsGridSegment(id segment) {
+static BOOL MGProfileGridIsGridSegment(id segment) {
     static Class gridSegmentClass;
     static Class legacySegmentClass;
     static dispatch_once_t onceToken;
@@ -351,31 +351,31 @@ static BOOL SPKProfileGridIsGridSegment(id segment) {
     if (gridSegmentClass && [segment isKindOfClass:gridSegmentClass])
         return YES;
     long long tabType = -1;
-    return legacySegmentClass && [segment isKindOfClass:legacySegmentClass] && SPKProfileGridReadIntegerIvar(segment, "_tabType", &tabType) && tabType == kSPKProfileGridTabType;
+    return legacySegmentClass && [segment isKindOfClass:legacySegmentClass] && MGProfileGridReadIntegerIvar(segment, "_tabType", &tabType) && tabType == kMGProfileGridTabType;
 }
 
 static BOOL hooked_gridSegmentShouldShowChevron(id self, SEL _cmd) {
-    return SPKProfileGridFilterMenuEnabled();
+    return MGProfileGridFilterMenuEnabled();
 }
 
 static BOOL (*orig_legacySegmentShouldShowChevron)(id, SEL);
 static BOOL hooked_legacySegmentShouldShowChevron(id self, SEL _cmd) {
-    if (SPKProfileGridFilterMenuEnabled() && SPKProfileGridIsGridSegment(self)) {
+    if (MGProfileGridFilterMenuEnabled() && MGProfileGridIsGridSegment(self)) {
         return YES;
     }
     return orig_legacySegmentShouldShowChevron ? orig_legacySegmentShouldShowChevron(self, _cmd) : NO;
 }
 
 // Instagram's checkmark, as the Reels sort menu marks its selected option.
-static UIImage *SPKProfileGridCheckmarkImage(void) {
+static UIImage *MGProfileGridCheckmarkImage(void) {
     static UIImage *image;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        typedef UIImage *(*SPKIconAssetsImageFn)(uint32_t, void *);
-        SPKIconAssetsImageFn iconAssetsImage = (SPKIconAssetsImageFn)dlsym(RTLD_DEFAULT, "IGIconAssetsImage");
+        typedef UIImage *(*MGIconAssetsImageFn)(uint32_t, void *);
+        MGIconAssetsImageFn iconAssetsImage = (MGIconAssetsImageFn)dlsym(RTLD_DEFAULT, "IGIconAssetsImage");
         UIImage *icon = iconAssetsImage ? iconAssetsImage(0xf795b2c9, NULL) : nil;
         if (!icon)
-            icon = [SPKAssetUtils instagramIconNamed:@"ig_icon_check_outline_24"];
+            icon = [MGAssetUtils instagramIconNamed:@"ig_icon_check_outline_24"];
         SEL templateSelector = NSSelectorFromString(@"ig_templateImage");
         if ([icon respondsToSelector:templateSelector])
             image = ((id (*)(id, SEL))objc_msgSend)(icon, templateSelector);
@@ -384,36 +384,36 @@ static UIImage *SPKProfileGridCheckmarkImage(void) {
     return image;
 }
 
-static UICollectionViewCell *SPKProfileGridTabCellForControl(id control, long long index) {
+static UICollectionViewCell *MGProfileGridTabCellForControl(id control, long long index) {
     static const char *const collectionNames[] = {"_collectionView", NULL};
-    UICollectionView *collectionView = SPKProfileGridObjectIvar(control, collectionNames);
+    UICollectionView *collectionView = MGProfileGridObjectIvar(control, collectionNames);
     if (![collectionView isKindOfClass:[UICollectionView class]] || index < 0)
         return nil;
     return [collectionView cellForItemAtIndexPath:[NSIndexPath indexPathForItem:index inSection:0]];
 }
 
-static void SPKProfileGridSetChevronSelected(UICollectionViewCell *cell, BOOL selected) {
+static void MGProfileGridSetChevronSelected(UICollectionViewCell *cell, BOOL selected) {
     if ([cell respondsToSelector:@selector(setChevronSelected:)])
         ((void (*)(id, SEL, BOOL))objc_msgSend)(cell, @selector(setChevronSelected:), selected);
 }
 
-@interface SPKProfileGridMenuDelegate : NSObject
+@interface MGProfileGridMenuDelegate : NSObject
 @property (nonatomic, weak) UICollectionViewCell *cell;
 @property (nonatomic, strong) id menu;
 @end
 
-@implementation SPKProfileGridMenuDelegate
+@implementation MGProfileGridMenuDelegate
 
 - (void)menuDidDismiss {
-    SPKProfileGridSetChevronSelected(self.cell, NO);
+    MGProfileGridSetChevronSelected(self.cell, NO);
     self.menu = nil;
 }
 
 @end
 
-static SPKProfileGridMenuDelegate *sSPKProfileGridMenuDelegate;
+static MGProfileGridMenuDelegate *sMGProfileGridMenuDelegate;
 
-static id SPKProfileGridMenuItem(NSString *title, BOOL selected, void (^handler)(void)) {
+static id MGProfileGridMenuItem(NSString *title, BOOL selected, void (^handler)(void)) {
     Class itemClass = NSClassFromString(@"IGDSMenuItem");
     SEL initSelector = @selector(initWithTitle:image:handler:);
     if (!itemClass || ![itemClass instancesRespondToSelector:initSelector])
@@ -423,7 +423,7 @@ static id SPKProfileGridMenuItem(NSString *title, BOOL selected, void (^handler)
     };
     id item = ((id (*)(id, SEL, id, id, id))objc_msgSend)([itemClass alloc], initSelector, title, nil, itemHandler);
     if (selected && [item respondsToSelector:@selector(setAccessoryImage:)])
-        ((void (*)(id, SEL, id))objc_msgSend)(item, @selector(setAccessoryImage:), SPKProfileGridCheckmarkImage());
+        ((void (*)(id, SEL, id))objc_msgSend)(item, @selector(setAccessoryImage:), MGProfileGridCheckmarkImage());
     return item;
 }
 
@@ -432,15 +432,15 @@ static id SPKProfileGridMenuItem(NSString *title, BOOL selected, void (^handler)
 // full-width tab strip without pills). Its width is measured from the menu view
 // Instagram already built, and the anchor moves in just far enough to keep the
 // whole menu inside the margins.
-static const CGFloat kSPKProfileGridMenuMargin = 16.0;
+static const CGFloat kMGProfileGridMenuMargin = 16.0;
 
-static UIView *SPKProfileGridMenuContentView(id menu) {
+static UIView *MGProfileGridMenuContentView(id menu) {
     static const char *const prismNames[] = {"_prismMenu", NULL};
     static const char *const legacyNames[] = {"_menuView", NULL};
-    id prism = SPKProfileGridObjectIvar(menu, prismNames);
+    id prism = MGProfileGridObjectIvar(menu, prismNames);
     UIView *view = [prism respondsToSelector:@selector(menuView)] ? ((id (*)(id, SEL))objc_msgSend)(prism, @selector(menuView)) : nil;
     if (![view isKindOfClass:[UIView class]])
-        view = SPKProfileGridObjectIvar(menu, legacyNames);
+        view = MGProfileGridObjectIvar(menu, legacyNames);
     return [view isKindOfClass:[UIView class]] ? view : nil;
 }
 
@@ -448,11 +448,11 @@ static UIView *SPKProfileGridMenuContentView(id menu) {
 // back short, and once the anchor sits too close to an edge Instagram narrows
 // the menu instead of moving it, so the measured and the observed widths are
 // both kept and the larger one wins.
-static CGFloat sSPKProfileGridObservedMenuWidth;
+static CGFloat sMGProfileGridObservedMenuWidth;
 
-static CGFloat SPKProfileGridMeasuredMenuWidth(id menu, CGFloat available) {
-    UIView *view = SPKProfileGridMenuContentView(menu);
-    CGFloat width = sSPKProfileGridObservedMenuWidth;
+static CGFloat MGProfileGridMeasuredMenuWidth(id menu, CGFloat available) {
+    UIView *view = MGProfileGridMenuContentView(menu);
+    CGFloat width = sMGProfileGridObservedMenuWidth;
     if (view) {
         width = MAX(width, [view sizeThatFits:CGSizeMake(available, CGFLOAT_MAX)].width);
         if ([view respondsToSelector:@selector(menuSize)])
@@ -461,33 +461,33 @@ static CGFloat SPKProfileGridMeasuredMenuWidth(id menu, CGFloat available) {
     return width;
 }
 
-static CGFloat SPKProfileGridClampedMenuX(CGFloat width, CGFloat x, CGFloat screenWidth) {
-    CGFloat available = screenWidth - 2.0 * kSPKProfileGridMenuMargin;
+static CGFloat MGProfileGridClampedMenuX(CGFloat width, CGFloat x, CGFloat screenWidth) {
+    CGFloat available = screenWidth - 2.0 * kMGProfileGridMenuMargin;
     if (width <= 0.0 || available <= 0.0)
         return x;
     CGFloat half = MIN(width, available) / 2.0;
-    return MIN(MAX(x, kSPKProfileGridMenuMargin + half), screenWidth - kSPKProfileGridMenuMargin - half);
+    return MIN(MAX(x, kMGProfileGridMenuMargin + half), screenWidth - kMGProfileGridMenuMargin - half);
 }
 
-static BOOL SPKProfileGridPresentFilterMenu(UIViewController *profile, id control, long long index) {
+static BOOL MGProfileGridPresentFilterMenu(UIViewController *profile, id control, long long index) {
     Class menuClass = NSClassFromString(@"IGDSMenu");
     SEL presentSelector = @selector(presentAtPointInWindowCoordinates:direction:);
     if (!profile || !menuClass || ![menuClass instancesRespondToSelector:@selector(initWithMenuItems:)])
         return NO;
 
-    SPKProfileGridMode current = SPKProfileGridModeForProfile(profile);
+    MGProfileGridMode current = MGProfileGridModeForProfile(profile);
     __weak UIViewController *weakProfile = profile;
-    id (^option)(NSString *, SPKProfileGridMode) = ^id(NSString *title, SPKProfileGridMode mode) {
-        return SPKProfileGridMenuItem(title, current == mode, ^{
+    id (^option)(NSString *, MGProfileGridMode) = ^id(NSString *title, MGProfileGridMode mode) {
+        return MGProfileGridMenuItem(title, current == mode, ^{
             UIViewController *target = weakProfile;
-            if (!target || SPKProfileGridModeForProfile(target) == mode)
+            if (!target || MGProfileGridModeForProfile(target) == mode)
                 return;
-            objc_setAssociatedObject(target, kSPKProfileGridModeKey, @(mode), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            SPKProfileGridReloadPostsTab(target);
+            objc_setAssociatedObject(target, kMGProfileGridModeKey, @(mode), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            MGProfileGridReloadPostsTab(target);
         });
     };
-    id allItem = option(SPKL(@"PROFILE_GRID_FILTER_MENU_ALL_ACTION"), SPKProfileGridModeAll);
-    id postsItem = option(SPKL(@"PROFILE_GRID_FILTER_MENU_POSTS_ONLY_ACTION"), SPKProfileGridModePostsOnly);
+    id allItem = option(MGL(@"PROFILE_GRID_FILTER_MENU_ALL_ACTION"), MGProfileGridModeAll);
+    id postsItem = option(MGL(@"PROFILE_GRID_FILTER_MENU_POSTS_ONLY_ACTION"), MGProfileGridModePostsOnly);
     if (!allItem || !postsItem)
         return NO;
 
@@ -501,7 +501,7 @@ static BOOL SPKProfileGridPresentFilterMenu(UIViewController *profile, id contro
     id presenter = [menu respondsToSelector:presentSelector] ? menu : nil;
     long long direction = 5;
     if (!presenter) {
-        id prism = SPKProfileGridObjectIvar(menu, prismNames);
+        id prism = MGProfileGridObjectIvar(menu, prismNames);
         if ([prism respondsToSelector:presentSelector]) {
             presenter = prism;
             SEL mapDirection = NSSelectorFromString(@"_prismDirectionFromDirection:");
@@ -514,30 +514,30 @@ static BOOL SPKProfileGridPresentFilterMenu(UIViewController *profile, id contro
 
     // Same anchor as the Reels sort menu: the tab cell's horizontal center,
     // 8pt below the cell.
-    UICollectionViewCell *cell = SPKProfileGridTabCellForControl(control, index);
+    UICollectionViewCell *cell = MGProfileGridTabCellForControl(control, index);
     UIView *anchor = cell ?: ([control isKindOfClass:[UIView class]] ? control : profile.view);
     CGRect frame = [anchor convertRect:anchor.bounds toView:nil];
     CGPoint point = CGPointMake(CGRectGetMidX(frame), CGRectGetMaxY(frame) + 8.0);
     UIWindow *window = anchor.window;
     CGFloat screenWidth = CGRectGetWidth(window ? window.bounds : UIScreen.mainScreen.bounds);
-    CGFloat measuredWidth = SPKProfileGridMeasuredMenuWidth(menu, screenWidth - 2.0 * kSPKProfileGridMenuMargin);
-    point.x = SPKProfileGridClampedMenuX(measuredWidth, point.x, screenWidth);
+    CGFloat measuredWidth = MGProfileGridMeasuredMenuWidth(menu, screenWidth - 2.0 * kMGProfileGridMenuMargin);
+    point.x = MGProfileGridClampedMenuX(measuredWidth, point.x, screenWidth);
 
-    if (!sSPKProfileGridMenuDelegate)
-        sSPKProfileGridMenuDelegate = [SPKProfileGridMenuDelegate new];
-    sSPKProfileGridMenuDelegate.cell = cell;
-    sSPKProfileGridMenuDelegate.menu = menu;
+    if (!sMGProfileGridMenuDelegate)
+        sMGProfileGridMenuDelegate = [MGProfileGridMenuDelegate new];
+    sMGProfileGridMenuDelegate.cell = cell;
+    sMGProfileGridMenuDelegate.menu = menu;
     if ([menu respondsToSelector:@selector(setDelegate:)])
-        ((void (*)(id, SEL, id))objc_msgSend)(menu, @selector(setDelegate:), sSPKProfileGridMenuDelegate);
+        ((void (*)(id, SEL, id))objc_msgSend)(menu, @selector(setDelegate:), sMGProfileGridMenuDelegate);
 
-    SPKProfileGridSetChevronSelected(cell, YES);
+    MGProfileGridSetChevronSelected(cell, YES);
     ((void (*)(id, SEL, CGPoint, long long))objc_msgSend)(presenter, presentSelector, point, direction);
     // Remember the real width for the next menu, in case this one was measured
     // short.
     dispatch_async(dispatch_get_main_queue(), ^{
-        UIView *content = SPKProfileGridMenuContentView(menu);
+        UIView *content = MGProfileGridMenuContentView(menu);
         CGFloat shown = content.window ? CGRectGetWidth([content convertRect:content.bounds toView:nil]) : 0.0;
-        sSPKProfileGridObservedMenuWidth = MAX(sSPKProfileGridObservedMenuWidth, shown);
+        sMGProfileGridObservedMenuWidth = MAX(sMGProfileGridObservedMenuWidth, shown);
     });
     return YES;
 }
@@ -548,9 +548,9 @@ static void (*orig_profileDidTapChevron)(id, SEL, id, long long);
 static void hooked_profileDidTapChevron(id self, SEL _cmd, id control, long long index) {
     NSArray *segments = [control respondsToSelector:@selector(segments)] ? ((id (*)(id, SEL))objc_msgSend)(control, @selector(segments)) : nil;
     id segment = ([segments isKindOfClass:[NSArray class]] && index >= 0 && index < (long long)segments.count) ? segments[index] : nil;
-    if (SPKProfileGridFilterMenuEnabled() && SPKProfileGridIsGridSegment(segment)) {
-        if (!SPKProfileGridPresentFilterMenu(self, control, index))
-            SPKWarnLog(@"ProfileGrid", @"filter menu unavailable: IGDSMenu API missing");
+    if (MGProfileGridFilterMenuEnabled() && MGProfileGridIsGridSegment(segment)) {
+        if (!MGProfileGridPresentFilterMenu(self, control, index))
+            MGWarnLog(@"ProfileGrid", @"filter menu unavailable: IGDSMenu API missing");
         return;
     }
     orig_profileDidTapChevron(self, _cmd, control, index);
@@ -563,7 +563,7 @@ static void hooked_profileDidTapChevron(id self, SEL _cmd, id control, long long
 // the top.
 static void (*orig_profileTabControlValueChanged)(id, SEL, id);
 static void hooked_profileTabControlValueChanged(id self, SEL _cmd, id control) {
-    if (!SPKProfileGridFilterMenuEnabled() || ![control respondsToSelector:@selector(selectedIndex)] || ![control respondsToSelector:@selector(segments)]) {
+    if (!MGProfileGridFilterMenuEnabled() || ![control respondsToSelector:@selector(selectedIndex)] || ![control respondsToSelector:@selector(segments)]) {
         orig_profileTabControlValueChanged(self, _cmd, control);
         return;
     }
@@ -571,7 +571,7 @@ static void hooked_profileTabControlValueChanged(id self, SEL _cmd, id control) 
     NSArray *segments = ((id (*)(id, SEL))objc_msgSend)(control, @selector(segments));
     id segment = ([segments isKindOfClass:[NSArray class]] && index >= 0 && index < (long long)segments.count) ? segments[index] : nil;
     UIViewController *current = [self respondsToSelector:@selector(currentPageViewController)] ? ((id (*)(id, SEL))objc_msgSend)(self, @selector(currentPageViewController)) : nil;
-    if (!SPKProfileGridIsGridSegment(segment) || ![current isKindOfClass:[UIViewController class]] || !SPKProfileGridIsPostsTab(current)) {
+    if (!MGProfileGridIsGridSegment(segment) || ![current isKindOfClass:[UIViewController class]] || !MGProfileGridIsPostsTab(current)) {
         orig_profileTabControlValueChanged(self, _cmd, control);
         return;
     }
@@ -580,12 +580,12 @@ static void hooked_profileTabControlValueChanged(id self, SEL _cmd, id control) 
     orig_profileTabControlValueChanged(self, _cmd, control);
     if (isnan(before) || fabs(scrollView.contentOffset.y - before) > 0.5)
         return;
-    SPKProfileGridPresentFilterMenu(self, control, index);
+    MGProfileGridPresentFilterMenu(self, control, index);
 }
 
 #pragma mark - Install
 
-static BOOL SPKProfileGridHook(const char *className, SEL selector, IMP replacement, IMP *original) {
+static BOOL MGProfileGridHook(const char *className, SEL selector, IMP replacement, IMP *original) {
     Class cls = objc_getClass(className);
     if (cls && class_getInstanceMethod(cls, selector)) {
         MSHookMessageEx(cls, selector, replacement, original);
@@ -596,26 +596,26 @@ static BOOL SPKProfileGridHook(const char *className, SEL selector, IMP replacem
 
 // Newer builds register the Swift class under its mangled name; 410.1.0 only
 // has the bare Objective-C name. Prefer the mangled one when it exists.
-static const char *SPKProfileGridClassName(const char *mangled, const char *bare) {
+static const char *MGProfileGridClassName(const char *mangled, const char *bare) {
     return objc_getClass(mangled) ? mangled : bare;
 }
 
-FOUNDATION_EXPORT void SPKInstallProfileGridHideReelsHooksIfNeeded(void) {
+FOUNDATION_EXPORT void MGInstallProfileGridHideReelsHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         // Posts tab grid.
-        SPKProfileGridHook(SPKProfileGridClassName("_TtC9IGProfile35IGProfileUserGridFeedViewController", "IGProfileUserGridFeedViewController"),
+        MGProfileGridHook(MGProfileGridClassName("_TtC9IGProfile35IGProfileUserGridFeedViewController", "IGProfileUserGridFeedViewController"),
                            @selector(objectsForListAdapter:), (IMP)hooked_userGridObjects, (IMP *)&orig_userGridObjects);
 
         // Feed opened from a grid post.
-        const char *service = SPKProfileGridClassName("_TtC23IGProfileContextualFeed38IGProfileContextualFeedServiceProvider", "IGProfileContextualFeedServiceProvider");
-        SPKProfileGridHook(service, @selector(posts), (IMP)hooked_servicePosts, (IMP *)&orig_servicePosts);
-        SPKProfileGridHook(service, @selector(itemCount), (IMP)hooked_serviceItemCount, (IMP *)&orig_serviceItemCount);
-        SPKProfileGridHook(service, @selector(allItemsVisibleAfter:), (IMP)hooked_serviceItemsAfter, (IMP *)&orig_serviceItemsAfter);
-        const char *feedController = SPKProfileGridClassName("_TtC30IGContextualFeedViewController30IGContextualFeedViewController", "IGContextualFeedViewController");
-        SPKProfileGridHook(feedController, @selector(contextualFeedService:didFinishLoadingWithObjects:isLoadMoreFetch:),
+        const char *service = MGProfileGridClassName("_TtC23IGProfileContextualFeed38IGProfileContextualFeedServiceProvider", "IGProfileContextualFeedServiceProvider");
+        MGProfileGridHook(service, @selector(posts), (IMP)hooked_servicePosts, (IMP *)&orig_servicePosts);
+        MGProfileGridHook(service, @selector(itemCount), (IMP)hooked_serviceItemCount, (IMP *)&orig_serviceItemCount);
+        MGProfileGridHook(service, @selector(allItemsVisibleAfter:), (IMP)hooked_serviceItemsAfter, (IMP *)&orig_serviceItemsAfter);
+        const char *feedController = MGProfileGridClassName("_TtC30IGContextualFeedViewController30IGContextualFeedViewController", "IGContextualFeedViewController");
+        MGProfileGridHook(feedController, @selector(contextualFeedService:didFinishLoadingWithObjects:isLoadMoreFetch:),
                            (IMP)hooked_feedDidFinishLoading, (IMP *)&orig_feedDidFinishLoading);
-        SPKProfileGridHook(feedController, @selector(contextualFeedService:didChangeToObjects:),
+        MGProfileGridHook(feedController, @selector(contextualFeedService:didChangeToObjects:),
                            (IMP)hooked_feedDidChange, (IMP *)&orig_feedDidChange);
 
         // Chevron on the posts tab.
@@ -627,11 +627,11 @@ FOUNDATION_EXPORT void SPKInstallProfileGridHideReelsHooksIfNeeded(void) {
             else
                 class_addMethod(gridSegment, chevron, (IMP)hooked_gridSegmentShouldShowChevron, "B@:");
         }
-        SPKProfileGridHook("IGProfileTabControlSegment", @selector(shouldShowChevron),
+        MGProfileGridHook("IGProfileTabControlSegment", @selector(shouldShowChevron),
                            (IMP)hooked_legacySegmentShouldShowChevron, (IMP *)&orig_legacySegmentShouldShowChevron);
-        SPKProfileGridHook("IGProfileViewController", @selector(segmentedTabControl:didTapChevronAtIndex:),
+        MGProfileGridHook("IGProfileViewController", @selector(segmentedTabControl:didTapChevronAtIndex:),
                            (IMP)hooked_profileDidTapChevron, (IMP *)&orig_profileDidTapChevron);
-        SPKProfileGridHook("IGProfileViewController", @selector(_tabControlValueChanged:),
+        MGProfileGridHook("IGProfileViewController", @selector(_tabControlValueChanged:),
                            (IMP)hooked_profileTabControlValueChanged, (IMP *)&orig_profileTabControlValueChanged);
     });
 }

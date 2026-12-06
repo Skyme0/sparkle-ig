@@ -5,11 +5,11 @@
 
 extern "C" void MSHookMessageEx(Class cls, SEL sel, IMP replacement, IMP *result);
 
-static NSString *const kSPKHideAudioUnavailableToastPreferenceKey = @"stories_hide_audio_unavailable_toast";
-static NSString *const kSPKAudioUnavailableToastIdentifier = @"audio-go-dark-toast";
+static NSString *const kMGHideAudioUnavailableToastPreferenceKey = @"stories_hide_audio_unavailable_toast";
+static NSString *const kMGAudioUnavailableToastIdentifier = @"audio-go-dark-toast";
 
-static BOOL SPKShouldHideAudioUnavailableToastModel(id model) {
-    if (![SPKUtils getBoolPref:kSPKHideAudioUnavailableToastPreferenceKey] || !model)
+static BOOL MGShouldHideAudioUnavailableToastModel(id model) {
+    if (![MGUtils getBoolPref:kMGHideAudioUnavailableToastPreferenceKey] || !model)
         return NO;
 
     SEL identifierSelector = NSSelectorFromString(@"identifier");
@@ -17,11 +17,11 @@ static BOOL SPKShouldHideAudioUnavailableToastModel(id model) {
         return NO;
 
     id identifier = ((id (*)(id, SEL))objc_msgSend)(model, identifierSelector);
-    return [identifier isKindOfClass:[NSString class]] && [identifier isEqualToString:kSPKAudioUnavailableToastIdentifier];
+    return [identifier isKindOfClass:[NSString class]] && [identifier isEqualToString:kMGAudioUnavailableToastIdentifier];
 }
 
-static void (*SPKOriginalShowActionableToast)(id, SEL, id, id, BOOL, double, long long, unsigned long long, unsigned long long, id, id, id, id) = NULL;
-static void SPKShowActionableToast(id self,
+static void (*MGOriginalShowActionableToast)(id, SEL, id, id, BOOL, double, long long, unsigned long long, unsigned long long, id, id, id, id) = NULL;
+static void MGShowActionableToast(id self,
                                    SEL selector,
                                    id model,
                                    id presentationContext,
@@ -34,11 +34,11 @@ static void SPKShowActionableToast(id self,
                                    id tapToastAction,
                                    id presentedHandler,
                                    id dismissedHandler) {
-    if (SPKShouldHideAudioUnavailableToastModel(model))
+    if (MGShouldHideAudioUnavailableToastModel(model))
         return;
 
-    if (SPKOriginalShowActionableToast) {
-        SPKOriginalShowActionableToast(self,
+    if (MGOriginalShowActionableToast) {
+        MGOriginalShowActionableToast(self,
                                        selector,
                                        model,
                                        presentationContext,
@@ -54,25 +54,25 @@ static void SPKShowActionableToast(id self,
     }
 }
 
-static void (*SPKOriginalShowStoryAudioUnavailableToast)(id, SEL) = NULL;
-static void SPKShowStoryAudioUnavailableToast(id self, SEL selector) {
-    if ([SPKUtils getBoolPref:kSPKHideAudioUnavailableToastPreferenceKey])
+static void (*MGOriginalShowStoryAudioUnavailableToast)(id, SEL) = NULL;
+static void MGShowStoryAudioUnavailableToast(id self, SEL selector) {
+    if ([MGUtils getBoolPref:kMGHideAudioUnavailableToastPreferenceKey])
         return;
 
-    if (SPKOriginalShowStoryAudioUnavailableToast)
-        SPKOriginalShowStoryAudioUnavailableToast(self, selector);
+    if (MGOriginalShowStoryAudioUnavailableToast)
+        MGOriginalShowStoryAudioUnavailableToast(self, selector);
 }
 
-static void (*SPKOriginalPresentAudioUnavailableToast)(id, SEL, id) = NULL;
-static void SPKPresentAudioUnavailableToast(id self, SEL selector, id media) {
-    if ([SPKUtils getBoolPref:kSPKHideAudioUnavailableToastPreferenceKey])
+static void (*MGOriginalPresentAudioUnavailableToast)(id, SEL, id) = NULL;
+static void MGPresentAudioUnavailableToast(id self, SEL selector, id media) {
+    if ([MGUtils getBoolPref:kMGHideAudioUnavailableToastPreferenceKey])
         return;
 
-    if (SPKOriginalPresentAudioUnavailableToast)
-        SPKOriginalPresentAudioUnavailableToast(self, selector, media);
+    if (MGOriginalPresentAudioUnavailableToast)
+        MGOriginalPresentAudioUnavailableToast(self, selector, media);
 }
 
-static BOOL SPKHookAudioUnavailableToastMethod(const char *className,
+static BOOL MGHookAudioUnavailableToastMethod(const char *className,
                                                 SEL selector,
                                                 IMP replacement,
                                                 IMP *original) {
@@ -84,34 +84,34 @@ static BOOL SPKHookAudioUnavailableToastMethod(const char *className,
     return YES;
 }
 
-extern "C" void SPKInstallHideAudioUnavailableToastHooksIfEnabled(void) {
+extern "C" void MGInstallHideAudioUnavailableToastHooksIfEnabled(void) {
     // Install independently of the current value because this preference may
     // be account-scoped and is safe to re-check whenever Instagram presents it.
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        BOOL installedCurrentStory = SPKHookAudioUnavailableToastMethod("_TtC30IGStorySectionAudioCoordinator30IGStorySectionAudioCoordinator",
+        BOOL installedCurrentStory = MGHookAudioUnavailableToastMethod("_TtC30IGStorySectionAudioCoordinator30IGStorySectionAudioCoordinator",
                                                                          NSSelectorFromString(@"showAudioUnavailableToast"),
-                                                                         (IMP)SPKShowStoryAudioUnavailableToast,
-                                                                         (IMP *)&SPKOriginalShowStoryAudioUnavailableToast);
-        BOOL installedLegacySundial = SPKHookAudioUnavailableToastMethod("IGSundialViewerInteractionCoordinator",
+                                                                         (IMP)MGShowStoryAudioUnavailableToast,
+                                                                         (IMP *)&MGOriginalShowStoryAudioUnavailableToast);
+        BOOL installedLegacySundial = MGHookAudioUnavailableToastMethod("IGSundialViewerInteractionCoordinator",
                                                                          NSSelectorFromString(@"presentAudioUnavailableToastFor:"),
-                                                                         (IMP)SPKPresentAudioUnavailableToast,
-                                                                         (IMP *)&SPKOriginalPresentAudioUnavailableToast);
+                                                                         (IMP)MGPresentAudioUnavailableToast,
+                                                                         (IMP *)&MGOriginalPresentAudioUnavailableToast);
         // Older Instagram builds funnel actionable toasts through the presenter
         // itself; newer ones delegate to a concrete presenter and leave the
         // original class as a dispatcher without the method. Try both.
         SEL showAlertSelector = NSSelectorFromString(@"_showAlertWithViewModel:presentationContext:isAnimated:animationDuration:presentationPriority:origin:toastType:tapActionBlock:tapToastBlock:presentedHandler:dismissedHandler:");
-        BOOL installedActionablePresenter = SPKHookAudioUnavailableToastMethod("IGActionableConfirmationToastPresenter",
+        BOOL installedActionablePresenter = MGHookAudioUnavailableToastMethod("IGActionableConfirmationToastPresenter",
                                                                                showAlertSelector,
-                                                                               (IMP)SPKShowActionableToast,
-                                                                               (IMP *)&SPKOriginalShowActionableToast);
+                                                                               (IMP)MGShowActionableToast,
+                                                                               (IMP *)&MGOriginalShowActionableToast);
         if (!installedActionablePresenter)
-            installedActionablePresenter = SPKHookAudioUnavailableToastMethod("IGActionableConfirmationToastConcretePresenter",
+            installedActionablePresenter = MGHookAudioUnavailableToastMethod("IGActionableConfirmationToastConcretePresenter",
                                                                               showAlertSelector,
-                                                                              (IMP)SPKShowActionableToast,
-                                                                              (IMP *)&SPKOriginalShowActionableToast);
+                                                                              (IMP)MGShowActionableToast,
+                                                                              (IMP *)&MGOriginalShowActionableToast);
 
-        SPKLog(@"Stories", @"Audio unavailable toast hooks installed currentStory=%@ legacySundial=%@ actionablePresenter=%@",
+        MGLog(@"Stories", @"Audio unavailable toast hooks installed currentStory=%@ legacySundial=%@ actionablePresenter=%@",
                installedCurrentStory ? @"YES" : @"NO",
                installedLegacySundial ? @"YES" : @"NO",
                installedActionablePresenter ? @"YES" : @"NO");

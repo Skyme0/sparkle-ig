@@ -23,11 +23,11 @@
 // IG's server-generated push id ("gid"), which IG's genuinely local
 // notifications do not.
 //
-// Sparkle's own requests (the presence mirror and the background-download finish
-// notification; SPKNotify draws an in-app view instead) carry no "gid", so none
+// MartyGram's own requests (the presence mirror and the background-download finish
+// notification; MGNotify draws an in-app view instead) carry no "gid", so none
 // of them can be caught by this.
 
-static BOOL SPKNotificationRequestIsPushDerived(UNNotificationRequest *request) {
+static BOOL MGNotificationRequestIsPushDerived(UNNotificationRequest *request) {
     NSDictionary *userInfo = request.content.userInfo;
     if (![userInfo isKindOfClass:[NSDictionary class]]) {
         return NO;
@@ -47,19 +47,19 @@ static BOOL SPKNotificationRequestIsPushDerived(UNNotificationRequest *request) 
     return userInfo[@"gid"] != nil;
 }
 
-%group SPKFixDuplicateNotificationsHooks
+%group MGFixDuplicateNotificationsHooks
 
 %hook UNUserNotificationCenter
 
 - (void)addNotificationRequest:(UNNotificationRequest *)request withCompletionHandler:(void (^)(NSError *error))completionHandler {
     // Installed from %ctor, which runs ahead of the surface registry that
     // normally enforces the master kill switch, so honour it here.
-    if ([SPKUtils getBoolPref:@"tools_disable_all"]) {
+    if ([MGUtils getBoolPref:@"tools_disable_all"]) {
         %orig;
         return;
     }
 
-    if (![SPKUtils getBoolPref:@"tools_fix_duplicate_notifications"]) {
+    if (![MGUtils getBoolPref:@"tools_fix_duplicate_notifications"]) {
         %orig;
         return;
     }
@@ -70,7 +70,7 @@ static BOOL SPKNotificationRequestIsPushDerived(UNNotificationRequest *request) 
     // push and re-adds it just the same -- the foreground gate is what let them
     // through. There is also no safe way to read applicationState here, since
     // this is called off the main thread.
-    if (SPKNotificationRequestIsPushDerived(request)) {
+    if (MGNotificationRequestIsPushDerived(request)) {
         // Drop it, but still satisfy the API contract by completing without error.
         if (completionHandler)
             completionHandler(nil);
@@ -84,12 +84,12 @@ static BOOL SPKNotificationRequestIsPushDerived(UNNotificationRequest *request) 
 
 %end
 
-static void SPKInstallFixDuplicateNotificationsHooksNow(void) {
+static void MGInstallFixDuplicateNotificationsHooksNow(void) {
     // Install unconditionally and gate on the pref inside the hook so the toggle
     // takes effect live, without a restart.
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKFixDuplicateNotificationsHooks);
+        %init(MGFixDuplicateNotificationsHooks);
     });
 }
 
@@ -101,10 +101,10 @@ static void SPKInstallFixDuplicateNotificationsHooksNow(void) {
 // in place. Hooking one system class is cheap enough to do here, and the pref
 // is still read per call, so this costs nothing when the feature is off.
 %ctor {
-    SPKInstallFixDuplicateNotificationsHooksNow();
+    MGInstallFixDuplicateNotificationsHooksNow();
 }
 
-void SPKInstallFixDuplicateNotificationsHooksIfNeeded(void) {
+void MGInstallFixDuplicateNotificationsHooksIfNeeded(void) {
     // Kept for the surface registry; the %ctor above has already run.
-    SPKInstallFixDuplicateNotificationsHooksNow();
+    MGInstallFixDuplicateNotificationsHooksNow();
 }

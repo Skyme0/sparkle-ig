@@ -2,31 +2,31 @@
 #import <limits.h>
 
 #import "../../InstagramHeaders.h"
-#import "../../Shared/i18n/SPKStrings.h"
-#import "../../Networking/SPKInstagramAPI.h"
-#import "../../Shared/Navigation/SPKDestinations.h"
-#import "../../Shared/Navigation/SPKTabConfiguration.h"
-#import "../../Shared/Stories/SPKStoryOpener.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
-#import "../../Shared/UI/SPKReplayedLongPressGesture.h"
+#import "../../Shared/i18n/MGStrings.h"
+#import "../../Networking/MGInstagramAPI.h"
+#import "../../Shared/Navigation/MGDestinations.h"
+#import "../../Shared/Navigation/MGTabConfiguration.h"
+#import "../../Shared/Stories/MGStoryOpener.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
+#import "../../Shared/UI/MGReplayedLongPressGesture.h"
 #import "../../Utils.h"
 
-extern "C" void SPKBeginSavedTabRoutingBypass(void);
-extern "C" void SPKEndSavedTabRoutingBypass(void);
-FOUNDATION_EXPORT BOOL SPKOpenPostPushMediaURL(NSURL *url,
+extern "C" void MGBeginSavedTabRoutingBypass(void);
+extern "C" void MGEndSavedTabRoutingBypass(void);
+FOUNDATION_EXPORT BOOL MGOpenPostPushMediaURL(NSURL *url,
                                                UIViewController *presentingVC,
                                                void (^fallback)(void),
                                                void (^onDismiss)(void));
 
 // The one confirmation a clipboard hold gives, once something opened. It is a
 // tab hold shortcut, so it follows the shortcut haptics switch like the others.
-static void SPKFireClipboardHoldHaptic(void) {
-    if (![SPKUtils getBoolPref:@"tools_shortcut_haptics"])
+static void MGFireClipboardHoldHaptic(void) {
+    if (![MGUtils getBoolPref:@"tools_shortcut_haptics"])
         return;
     [[[UIImpactFeedbackGenerator alloc] initWithStyle:UIImpactFeedbackStyleMedium] impactOccurred];
 }
 
-static NSString *SPKStringFromClipboardMediaValue(id value) {
+static NSString *MGStringFromClipboardMediaValue(id value) {
     if ([value isKindOfClass:[NSString class]])
         return [(NSString *)value length] > 0 ? value : nil;
     if ([value isKindOfClass:[NSNumber class]])
@@ -34,7 +34,7 @@ static NSString *SPKStringFromClipboardMediaValue(id value) {
     return nil;
 }
 
-static NSString *SPKClipboardMediaShortcode(NSURL *url) {
+static NSString *MGClipboardMediaShortcode(NSURL *url) {
     if (!url || ![url.scheme.lowercaseString hasPrefix:@"http"])
         return nil;
 
@@ -52,7 +52,7 @@ static NSString *SPKClipboardMediaShortcode(NSURL *url) {
     return nil;
 }
 
-static NSString *SPKClipboardMediaPKFromShortcode(NSString *shortcode) {
+static NSString *MGClipboardMediaPKFromShortcode(NSString *shortcode) {
     if (shortcode.length == 0)
         return nil;
 
@@ -67,7 +67,7 @@ static NSString *SPKClipboardMediaPKFromShortcode(NSString *shortcode) {
     return value > 0 ? [NSString stringWithFormat:@"%llu", value] : nil;
 }
 
-static NSURL *SPKClipboardAuthenticatedMediaURL(NSString *fullMediaID) {
+static NSURL *MGClipboardAuthenticatedMediaURL(NSString *fullMediaID) {
     if (fullMediaID.length == 0 || ![fullMediaID containsString:@"_"])
         return nil;
     NSString *encodedID = [fullMediaID stringByAddingPercentEncodingWithAllowedCharacters:NSCharacterSet.URLQueryAllowedCharacterSet];
@@ -76,7 +76,7 @@ static NSURL *SPKClipboardAuthenticatedMediaURL(NSString *fullMediaID) {
                : nil;
 }
 
-static NSString *SPKClipboardFullMediaIDFromResponse(NSDictionary *response, NSString *mediaPK) {
+static NSString *MGClipboardFullMediaIDFromResponse(NSDictionary *response, NSString *mediaPK) {
     NSDictionary *item = nil;
     id items = response[@"items"];
     if ([items isKindOfClass:[NSArray class]] && [items count] > 0 && [items[0] isKindOfClass:[NSDictionary class]])
@@ -86,62 +86,62 @@ static NSString *SPKClipboardFullMediaIDFromResponse(NSDictionary *response, NSS
     if (!item && [response[@"media"] isKindOfClass:[NSDictionary class]])
         item = response[@"media"];
 
-    NSString *itemID = SPKStringFromClipboardMediaValue(item[@"id"]);
+    NSString *itemID = MGStringFromClipboardMediaValue(item[@"id"]);
     if ([itemID containsString:@"_"])
         return itemID;
 
     NSDictionary *user = [item[@"user"] isKindOfClass:[NSDictionary class]] ? item[@"user"] : nil;
-    NSString *ownerPK = SPKStringFromClipboardMediaValue(user[@"pk"] ?: user[@"id"]);
-    NSString *resolvedMediaPK = SPKStringFromClipboardMediaValue(item[@"pk"]) ?: mediaPK;
+    NSString *ownerPK = MGStringFromClipboardMediaValue(user[@"pk"] ?: user[@"id"]);
+    NSString *resolvedMediaPK = MGStringFromClipboardMediaValue(item[@"pk"]) ?: mediaPK;
     return resolvedMediaPK.length > 0 && ownerPK.length > 0
                ? [NSString stringWithFormat:@"%@_%@", resolvedMediaPK, ownerPK]
                : nil;
 }
 
-static BOOL SPKOpenClipboardURLWithSavedRoutingBypass(NSURL *url) {
-    SPKBeginSavedTabRoutingBypass();
-    if ([SPKUtils openInstagramMediaURL:url])
+static BOOL MGOpenClipboardURLWithSavedRoutingBypass(NSURL *url) {
+    MGBeginSavedTabRoutingBypass();
+    if ([MGUtils openInstagramMediaURL:url])
         return YES;
-    SPKEndSavedTabRoutingBypass();
+    MGEndSavedTabRoutingBypass();
     return NO;
 }
 
 // Every post link takes this route, not only when Saved borrows a tab slot: the
 // web permalink resolves through continueUserActivity:, which newer Instagram
 // builds land in the main feed instead of the post's own page.
-static BOOL SPKOpenClipboardMediaLikeGallery(NSURL *webURL) {
-    NSString *shortcode = SPKClipboardMediaShortcode(webURL);
-    NSString *mediaPK = SPKClipboardMediaPKFromShortcode(shortcode);
+static BOOL MGOpenClipboardMediaLikeGallery(NSURL *webURL) {
+    NSString *shortcode = MGClipboardMediaShortcode(webURL);
+    NSString *mediaPK = MGClipboardMediaPKFromShortcode(shortcode);
     if (mediaPK.length == 0)
         return NO;
 
     __weak UIViewController *presenter = topMostController();
-    [SPKInstagramAPI sendRequestWithMethod:@"GET"
+    [MGInstagramAPI sendRequestWithMethod:@"GET"
                                       path:[NSString stringWithFormat:@"media/%@/info/", mediaPK]
                                       body:nil
                                 completion:^(NSDictionary *response, NSError *error) {
-        NSString *fullMediaID = SPKClipboardFullMediaIDFromResponse(response, mediaPK);
-        NSURL *mediaURL = SPKClipboardAuthenticatedMediaURL(fullMediaID);
+        NSString *fullMediaID = MGClipboardFullMediaIDFromResponse(response, mediaPK);
+        NSURL *mediaURL = MGClipboardAuthenticatedMediaURL(fullMediaID);
         UIViewController *livePresenter = presenter;
         if (!mediaURL || !livePresenter || !livePresenter.view.window) {
-            SPKWarnLog(@"Interface", @"[Sparkle] Explore long-press: native media resolution failed for %@ (%@), using permalink", shortcode, error);
-            SPKOpenClipboardURLWithSavedRoutingBypass(webURL);
+            MGWarnLog(@"Interface", @"[MartyGram] Explore long-press: native media resolution failed for %@ (%@), using permalink", shortcode, error);
+            MGOpenClipboardURLWithSavedRoutingBypass(webURL);
             return;
         }
 
         void (^legacyFallback)(void) = ^{
-            SPKOpenClipboardURLWithSavedRoutingBypass(webURL);
+            MGOpenClipboardURLWithSavedRoutingBypass(webURL);
         };
-        SPKBeginSavedTabRoutingBypass();
-        if (!SPKOpenPostPushMediaURL(mediaURL, livePresenter, legacyFallback, nil)) {
-            SPKEndSavedTabRoutingBypass();
+        MGBeginSavedTabRoutingBypass();
+        if (!MGOpenPostPushMediaURL(mediaURL, livePresenter, legacyFallback, nil)) {
+            MGEndSavedTabRoutingBypass();
             legacyFallback();
         }
     }];
     return YES;
 }
 
-static NSURL *SPKNormalizedInstagramClipboardURL(NSString *raw) {
+static NSURL *MGNormalizedInstagramClipboardURL(NSString *raw) {
     if (raw.length == 0)
         return nil;
 
@@ -187,7 +187,7 @@ static NSURL *SPKNormalizedInstagramClipboardURL(NSString *raw) {
     return nil;
 }
 
-static BOOL SPKCanAttemptOpenInstagramClipboardURL(NSURL *url) {
+static BOOL MGCanAttemptOpenInstagramClipboardURL(NSURL *url) {
     if (!url)
         return NO;
 
@@ -207,117 +207,117 @@ static BOOL SPKCanAttemptOpenInstagramClipboardURL(NSURL *url) {
 
 // A copied handle, with or without its @: one token Instagram would accept as a
 // username. Anything else (sentences, emails, links) is left to search.
-static NSString *SPKClipboardUsername(NSString *raw) {
+static NSString *MGClipboardUsername(NSString *raw) {
     NSString *trimmed = [raw stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]];
     if ([trimmed hasPrefix:@"@"])
         trimmed = [trimmed substringFromIndex:1];
     if (trimmed.length == 0 || [trimmed hasPrefix:@"."] || [trimmed hasSuffix:@"."] || [trimmed containsString:@".."])
         return nil;
-    return [SPKUtils sanitizedInstagramUsername:trimmed];
+    return [MGUtils sanitizedInstagramUsername:trimmed];
 }
 
 // The real recognizer has ended by the time a username lookup comes back, so a
-// miss replays a whole press to IG's handler (SPKReplayedLongPressGesture): on
+// miss replays a whole press to IG's handler (MGReplayedLongPressGesture): on
 // some builds Began only arms a flag on the tab bar controller and Ended is
 // what opens search.
 
 // Intercept the clipboard link at the moment IG's own long-press handler fires.
 // Returns YES if we consumed the gesture (opened a link), NO to let IG open search.
-static BOOL SPKOpenClipboardLinkIfPresent(void);
+static BOOL MGOpenClipboardLinkIfPresent(void);
 
-static BOOL SPKHandleExploreLongPressClipboard(void) {
-    if (!SPKSearchTabClipboardHold()) {
-        SPKLog(@"Interface", @"[Sparkle] Explore long-press: no clipboard hold on Search, falling through to search");
+static BOOL MGHandleExploreLongPressClipboard(void) {
+    if (!MGSearchTabClipboardHold()) {
+        MGLog(@"Interface", @"[MartyGram] Explore long-press: no clipboard hold on Search, falling through to search");
         return NO;
     }
-    return SPKOpenClipboardLinkIfPresent();
+    return MGOpenClipboardLinkIfPresent();
 }
 
 // Opens the Instagram link on the clipboard. NO when there is none to open, so
 // the caller decides what happens instead.
-static BOOL SPKOpenClipboardLinkIfPresent(void) {
+static BOOL MGOpenClipboardLinkIfPresent(void) {
     NSString *clipboard = UIPasteboard.generalPasteboard.string;
-    NSURL *url = SPKNormalizedInstagramClipboardURL(clipboard);
-    if (!SPKCanAttemptOpenInstagramClipboardURL(url)) {
-        SPKLog(@"Interface", @"[Sparkle] Explore long-press: clipboard (%@) is not an openable Instagram link", clipboard.length ? clipboard : @"<empty>");
+    NSURL *url = MGNormalizedInstagramClipboardURL(clipboard);
+    if (!MGCanAttemptOpenInstagramClipboardURL(url)) {
+        MGLog(@"Interface", @"[MartyGram] Explore long-press: clipboard (%@) is not an openable Instagram link", clipboard.length ? clipboard : @"<empty>");
         return NO;
     }
 
     // A highlight link names its reel outright, so the viewer opens directly.
     // The router gets there too, but only after opening the profile and waiting
     // on a second fetch.
-    SPKStoryLink *storyLink = [SPKStoryLink linkWithURL:url];
-    if (storyLink.isHighlight && SPKStoryOpenReel(storyLink.reelPK, storyLink.mediaPK, topMostController())) {
-        SPKLog(@"Interface", @"[Sparkle] Explore long-press: opening highlight %@ directly", storyLink.reelPK);
+    MGStoryLink *storyLink = [MGStoryLink linkWithURL:url];
+    if (storyLink.isHighlight && MGStoryOpenReel(storyLink.reelPK, storyLink.mediaPK, topMostController())) {
+        MGLog(@"Interface", @"[MartyGram] Explore long-press: opening highlight %@ directly", storyLink.reelPK);
     } else if (storyLink.username.length > 0) {
         // A live-story link names the account, and its reel is keyed by the
         // account's PK, so one lookup stands between the link and the viewer.
         // A story past its 24 hours is no longer on that reel, and opening it
         // gives an empty viewer, so it goes to the account's profile instead and
         // is looked for in the highlights there.
-        BOOL expired = SPKStoryMediaIsPastLiveWindow(storyLink.mediaPK);
+        BOOL expired = MGStoryMediaIsPastLiveWindow(storyLink.mediaPK);
         __weak UIViewController *presenter = topMostController();
-        [SPKUtils resolvePKForUsername:storyLink.username
-                         progressTitle:expired ? SPKL(@"GENERAL_UTILS_OPENING_PROFILE_TEXT") : SPKL(@"GENERAL_UTILS_OPENING_STORY_TEXT")
+        [MGUtils resolvePKForUsername:storyLink.username
+                         progressTitle:expired ? MGL(@"GENERAL_UTILS_OPENING_PROFILE_TEXT") : MGL(@"GENERAL_UTILS_OPENING_STORY_TEXT")
                             completion:^(NSString *pk, __unused NSString *fullName) {
                                 UIViewController *livePresenter = presenter;
                                 if (pk.length == 0 || !livePresenter.view.window) {
-                                    SPKOpenClipboardURLWithSavedRoutingBypass(url);
+                                    MGOpenClipboardURLWithSavedRoutingBypass(url);
                                     return;
                                 }
                                 if (!expired) {
-                                    if (!SPKStoryOpenReel(pk, storyLink.mediaPK, livePresenter))
-                                        SPKOpenClipboardURLWithSavedRoutingBypass(url);
+                                    if (!MGStoryOpenReel(pk, storyLink.mediaPK, livePresenter))
+                                        MGOpenClipboardURLWithSavedRoutingBypass(url);
                                     return;
                                 }
-                                if ([SPKUtils openInstagramProfileForUser:nil pk:pk username:storyLink.username fromViewController:livePresenter])
-                                    SPKStoryOpenExpiredStory(pk, storyLink.mediaPK, livePresenter, nil);
+                                if ([MGUtils openInstagramProfileForUser:nil pk:pk username:storyLink.username fromViewController:livePresenter])
+                                    MGStoryOpenExpiredStory(pk, storyLink.mediaPK, livePresenter, nil);
                                 else
-                                    SPKOpenClipboardURLWithSavedRoutingBypass(url);
+                                    MGOpenClipboardURLWithSavedRoutingBypass(url);
                             }];
-        SPKLog(@"Interface", @"[Sparkle] Explore long-press: resolving @%@ to open the %@ story", storyLink.username, expired ? @"expired" : @"live");
-    } else if (SPKOpenClipboardMediaLikeGallery(url)) {
-        SPKLog(@"Interface", @"[Sparkle] Explore long-press: resolving clipboard media for native push %@", url);
-    } else if (!SPKOpenClipboardURLWithSavedRoutingBypass(url)) {
-        SPKWarnLog(@"Interface", @"[Sparkle] Explore long-press: failed to open %@, falling through to search", url);
+        MGLog(@"Interface", @"[MartyGram] Explore long-press: resolving @%@ to open the %@ story", storyLink.username, expired ? @"expired" : @"live");
+    } else if (MGOpenClipboardMediaLikeGallery(url)) {
+        MGLog(@"Interface", @"[MartyGram] Explore long-press: resolving clipboard media for native push %@", url);
+    } else if (!MGOpenClipboardURLWithSavedRoutingBypass(url)) {
+        MGWarnLog(@"Interface", @"[MartyGram] Explore long-press: failed to open %@, falling through to search", url);
         return NO;
     }
 
-    SPKLog(@"Interface", @"[Sparkle] Explore long-press: opened clipboard link %@", url);
-    SPKFireClipboardHoldHaptic();
+    MGLog(@"Interface", @"[MartyGram] Explore long-press: opened clipboard link %@", url);
+    MGFireClipboardHoldHaptic();
     return YES;
 }
 
 // A clipboard hold on any tab but Search (Search goes through Instagram's own
 // search hold below). There is no Instagram behavior to fall back to, so a
 // clipboard with nothing to open says so.
-extern "C" void SPKOpenInstagramLinkFromClipboard(BOOL includeUsername) {
-    if (SPKOpenClipboardLinkIfPresent())
+extern "C" void MGOpenInstagramLinkFromClipboard(BOOL includeUsername) {
+    if (MGOpenClipboardLinkIfPresent())
         return;
-    NSString *username = includeUsername ? SPKClipboardUsername(UIPasteboard.generalPasteboard.string) : nil;
+    NSString *username = includeUsername ? MGClipboardUsername(UIPasteboard.generalPasteboard.string) : nil;
     if (username.length == 0) {
-        SPKNotify(kSPKNotificationClipboardUsername,
-                  SPKL(@"INTERFACE_TAB_BAR_HOLD_CLIPBOARD_EMPTY_TOAST"),
+        MGNotify(kMGNotificationClipboardUsername,
+                  MGL(@"INTERFACE_TAB_BAR_HOLD_CLIPBOARD_EMPTY_TOAST"),
                   nil,
                   @"error_filled",
-                  SPKNotificationToneError);
+                  MGNotificationToneError);
         return;
     }
-    [SPKUtils resolvePKForUsername:username
+    [MGUtils resolvePKForUsername:username
                         completion:^(NSString *pk, __unused NSString *fullName) {
-                            if (pk.length > 0 && [SPKUtils openInstagramProfileForUser:nil pk:pk username:username fromViewController:topMostController()]) {
-                                SPKFireClipboardHoldHaptic();
+                            if (pk.length > 0 && [MGUtils openInstagramProfileForUser:nil pk:pk username:username fromViewController:topMostController()]) {
+                                MGFireClipboardHoldHaptic();
                                 return;
                             }
-                            SPKNotify(kSPKNotificationClipboardUsername,
-                                      SPKL(@"INTERFACE_EXPLORE_SEARCH_OPEN_CLIPBOARD_USERNAME_NOT_FOUND_TOAST"),
+                            MGNotify(kMGNotificationClipboardUsername,
+                                      MGL(@"INTERFACE_EXPLORE_SEARCH_OPEN_CLIPBOARD_USERNAME_NOT_FOUND_TOAST"),
                                       [@"@" stringByAppendingString:username],
                                       @"error_filled",
-                                      SPKNotificationToneError);
+                                      MGNotificationToneError);
                         }];
 }
 
-%group SPKOpenLinkFromClipboardHooks
+%group MGOpenLinkFromClipboardHooks
 
 %hook IGTabBarController
 
@@ -329,41 +329,41 @@ extern "C" void SPKOpenInstagramLinkFromClipboard(BOOL includeUsername) {
         began = ([(UIGestureRecognizer *)gesture state] == UIGestureRecognizerStateBegan);
     }
 
-    if (began && SPKHandleExploreLongPressClipboard()) {
+    if (began && MGHandleExploreLongPressClipboard()) {
         return; // consumed: skip IG's search behavior
     }
 
     // A copied username is looked up before anything opens: a match goes straight
-    // to the profile, a miss says so and opens IG's search as if Sparkle had not
+    // to the profile, a miss says so and opens IG's search as if MartyGram had not
     // been asked. Cancelling the lookup pill leaves everything closed.
     NSString *username = nil;
-    if (began && [SPKSearchTabClipboardHold() isEqualToString:SPKDestinationClipboardLinkOrUsername])
-        username = SPKClipboardUsername(UIPasteboard.generalPasteboard.string);
+    if (began && [MGSearchTabClipboardHold() isEqualToString:MGDestinationClipboardLinkOrUsername])
+        username = MGClipboardUsername(UIPasteboard.generalPasteboard.string);
     if (username.length == 0) {
         %orig;
         return;
     }
 
-    SPKLog(@"Interface", @"[Sparkle] Explore long-press: resolving clipboard username @%@", username);
+    MGLog(@"Interface", @"[MartyGram] Explore long-press: resolving clipboard username @%@", username);
     __weak UIGestureRecognizer *originalGesture = [gesture isKindOfClass:[UIGestureRecognizer class]] ? gesture : nil;
-    [SPKUtils resolvePKForUsername:username
+    [MGUtils resolvePKForUsername:username
                         completion:^(NSString *pk, __unused NSString *fullName) {
-                            if (pk.length > 0 && [SPKUtils openInstagramProfileForUser:nil pk:pk username:username fromViewController:topMostController()]) {
-                                SPKLog(@"Interface", @"[Sparkle] Explore long-press: opened profile @%@ (%@)", username, pk);
-                                SPKFireClipboardHoldHaptic();
+                            if (pk.length > 0 && [MGUtils openInstagramProfileForUser:nil pk:pk username:username fromViewController:topMostController()]) {
+                                MGLog(@"Interface", @"[MartyGram] Explore long-press: opened profile @%@ (%@)", username, pk);
+                                MGFireClipboardHoldHaptic();
                                 return;
                             }
-                            SPKLog(@"Interface", @"[Sparkle] Explore long-press: no account for @%@, opening search", username);
-                            SPKNotify(kSPKNotificationClipboardUsername,
-                                      SPKL(@"INTERFACE_EXPLORE_SEARCH_OPEN_CLIPBOARD_USERNAME_NOT_FOUND_TOAST"),
+                            MGLog(@"Interface", @"[MartyGram] Explore long-press: no account for @%@, opening search", username);
+                            MGNotify(kMGNotificationClipboardUsername,
+                                      MGL(@"INTERFACE_EXPLORE_SEARCH_OPEN_CLIPBOARD_USERNAME_NOT_FOUND_TOAST"),
                                       [@"@" stringByAppendingString:username],
                                       @"error_filled",
-                                      SPKNotificationToneError);
-                            SPKReplayedLongPressGesture *replay = [[SPKReplayedLongPressGesture alloc] initWithTarget:nil action:NULL];
-                            replay.spk_original = originalGesture;
-                            replay.spk_state = UIGestureRecognizerStateBegan;
+                                      MGNotificationToneError);
+                            MGReplayedLongPressGesture *replay = [[MGReplayedLongPressGesture alloc] initWithTarget:nil action:NULL];
+                            replay.mg_original = originalGesture;
+                            replay.mg_state = UIGestureRecognizerStateBegan;
                             %orig(replay);
-                            replay.spk_state = UIGestureRecognizerStateEnded;
+                            replay.mg_state = UIGestureRecognizerStateEnded;
                             %orig(replay);
                         }];
 }
@@ -374,9 +374,9 @@ extern "C" void SPKOpenInstagramLinkFromClipboard(BOOL includeUsername) {
 
 // Always installed: the Search hold is read at the press, so choosing a
 // clipboard hold for Search works without a restart.
-extern "C" void SPKInstallOpenLinkFromClipboardHooksIfEnabled(void) {
+extern "C" void MGInstallOpenLinkFromClipboardHooksIfEnabled(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKOpenLinkFromClipboardHooks);
+        %init(MGOpenLinkFromClipboardHooks);
     });
 }

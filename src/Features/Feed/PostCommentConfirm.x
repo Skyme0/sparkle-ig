@@ -1,19 +1,19 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 
-%group SPKPostCommentConfirmHooks
+%group MGPostCommentConfirmHooks
 
 %hook IGCommentComposer.IGCommentComposerController
 - (void)onSendButtonTap {
-    if ([SPKUtils getBoolPref:@"feed_confirm_post_comment"]) {
-        SPKLog(@"General", @"[Sparkle] Confirm post comment triggered");
+    if ([MGUtils getBoolPref:@"feed_confirm_post_comment"]) {
+        MGLog(@"General", @"[MartyGram] Confirm post comment triggered");
 
-        [SPKUtils
+        [MGUtils
             showConfirmation:^(void) {
                 %orig;
             }
-                       title:SPKL(@"FEED_POST_COMMENT_CONFIRM_CONFIRM_COMMENT_POST_TEXT")
-                     message:SPKL(@"FEED_POST_COMMENT_CONFIRM_POST_COMMENT_CONFIRMATION_MESSAGE")];
+                       title:MGL(@"FEED_POST_COMMENT_CONFIRM_CONFIRM_COMMENT_POST_TEXT")
+                     message:MGL(@"FEED_POST_COMMENT_CONFIRM_POST_COMMENT_CONFIRMATION_MESSAGE")];
     } else {
         return %orig;
     }
@@ -22,12 +22,12 @@
 
 %end
 
-void SPKInstallPostCommentConfirmHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"feed_confirm_post_comment"])
+void MGInstallPostCommentConfirmHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"feed_confirm_post_comment"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKPostCommentConfirmHooks);
+        %init(MGPostCommentConfirmHooks);
     });
 }

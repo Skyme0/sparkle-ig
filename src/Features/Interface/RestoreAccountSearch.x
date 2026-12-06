@@ -4,7 +4,7 @@
 
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
-#import "SPKSearchRows.h"
+#import "MGSearchRows.h"
 
 // Instagram can show a person in search as an account keyword: a search-term row with
 // the person's name that opens a results page, so reaching the profile takes two taps,
@@ -17,16 +17,16 @@
 // with the flag off the account lands below the keyword suggestions, and some people
 // still come back as keywords anyway.
 
-static NSString *const kSPKRestoreAccountSearchKey = @"interface_restore_account_search";
-static NSString *const kSPKRestoreAccountSearchRowPrefix = @"spk_account_search_";
+static NSString *const kMGRestoreAccountSearchKey = @"interface_restore_account_search";
+static NSString *const kMGRestoreAccountSearchRowPrefix = @"mg_account_search_";
 
-static BOOL SPKRestoreAccountSearchEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKRestoreAccountSearchKey];
+static BOOL MGRestoreAccountSearchEnabled(void) {
+    return [MGUtils getBoolPref:kMGRestoreAccountSearchKey];
 }
 
 #pragma mark - Rows
 
-static id SPKRestoreAccountSearchValue(id object, SEL selector) {
+static id MGRestoreAccountSearchValue(id object, SEL selector) {
     if (![object respondsToSelector:selector])
         return nil;
     @try {
@@ -36,49 +36,49 @@ static id SPKRestoreAccountSearchValue(id object, SEL selector) {
     }
 }
 
-static Class SPKRestoreAccountSearchResultClass(void) {
+static Class MGRestoreAccountSearchResultClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel");
+        cls = MGResolveIGClass(@"IGSearchViewModels.IGSearchResultViewModel", @"IGSearchResultViewModel");
     });
     return cls;
 }
 
-static BOOL SPKRestoreAccountSearchIsResultRow(id object) {
-    Class cls = SPKRestoreAccountSearchResultClass();
+static BOOL MGRestoreAccountSearchIsResultRow(id object) {
+    Class cls = MGRestoreAccountSearchResultClass();
     return cls && [object isKindOfClass:cls];
 }
 
 /// The person an account keyword row stands for, nil for any other row.
-static id SPKRestoreAccountSearchKeywordUser(id row) {
+static id MGRestoreAccountSearchKeywordUser(id row) {
     static Class keywordClass;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        keywordClass = SPKResolveIGClass(@"IGSearchModels.IGKeywordSearchModel", @"IGKeywordSearchModel");
+        keywordClass = MGResolveIGClass(@"IGSearchModels.IGKeywordSearchModel", @"IGKeywordSearchModel");
     });
-    if (!keywordClass || !SPKRestoreAccountSearchIsResultRow(row))
+    if (!keywordClass || !MGRestoreAccountSearchIsResultRow(row))
         return nil;
-    id keyword = SPKRestoreAccountSearchValue(row, @selector(searchableItem));
+    id keyword = MGRestoreAccountSearchValue(row, @selector(searchableItem));
     if (![keyword isKindOfClass:keywordClass])
         return nil;
-    id user = SPKRestoreAccountSearchValue(keyword, @selector(user));
-    return [SPKUtils pkFromIGUser:user] ? user : nil;
+    id user = MGRestoreAccountSearchValue(keyword, @selector(user));
+    return [MGUtils pkFromIGUser:user] ? user : nil;
 }
 
-static NSString *SPKRestoreAccountSearchPersonPK(id row) {
-    if (!SPKRestoreAccountSearchIsResultRow(row))
+static NSString *MGRestoreAccountSearchPersonPK(id row) {
+    if (!MGRestoreAccountSearchIsResultRow(row))
         return nil;
-    id item = SPKRestoreAccountSearchValue(row, @selector(searchableItem));
+    id item = MGRestoreAccountSearchValue(row, @selector(searchableItem));
     Class userClass = objc_getClass("IGUser");
-    return userClass && [item isKindOfClass:userClass] ? [SPKUtils pkFromIGUser:item] : nil;
+    return userClass && [item isKindOfClass:userClass] ? [MGUtils pkFromIGUser:item] : nil;
 }
 
 #pragma mark - Remove button
 
 // The row's designated initializer, found by shape so a renamed argument on another
 // build just leaves the remove button off instead of crashing.
-static SEL SPKRestoreAccountSearchRowInitializer(Class cls) {
+static SEL MGRestoreAccountSearchRowInitializer(Class cls) {
     static SEL selector;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -96,7 +96,7 @@ static SEL SPKRestoreAccountSearchRowInitializer(Class cls) {
     return selector;
 }
 
-static NSString *SPKRestoreAccountSearchGetterName(NSString *part) {
+static NSString *MGRestoreAccountSearchGetterName(NSString *part) {
     if ([part hasPrefix:@"initWith"]) {
         part = [part substringFromIndex:8];
         part = [[[part substringToIndex:1] lowercaseString] stringByAppendingString:[part substringFromIndex:1]];
@@ -107,10 +107,10 @@ static NSString *SPKRestoreAccountSearchGetterName(NSString *part) {
 /// A copy of `person` with the keyword row's button, so a recent keeps its remove button.
 /// Built through the initializer, never by writing into the Swift object: that leaves its
 /// reference counts unbalanced and crashes when the row is freed.
-static id SPKRestoreAccountSearchWithButton(id person, id keywordRow) {
+static id MGRestoreAccountSearchWithButton(id person, id keywordRow) {
     Class cls = [person class];
-    SEL initializer = SPKRestoreAccountSearchRowInitializer(cls);
-    if (!initializer || !SPKRestoreAccountSearchValue(keywordRow, @selector(buttonViewModel)))
+    SEL initializer = MGRestoreAccountSearchRowInitializer(cls);
+    if (!initializer || !MGRestoreAccountSearchValue(keywordRow, @selector(buttonViewModel)))
         return person;
     @try {
         NSMethodSignature *signature = [cls instanceMethodSignatureForSelector:initializer];
@@ -120,7 +120,7 @@ static id SPKRestoreAccountSearchWithButton(id person, id keywordRow) {
         NSInvocation *invocation = [NSInvocation invocationWithMethodSignature:signature];
         invocation.selector = initializer;
         for (NSUInteger index = 0; index + 1 < parts.count; index++) {
-            NSString *getterName = SPKRestoreAccountSearchGetterName(parts[index]);
+            NSString *getterName = MGRestoreAccountSearchGetterName(parts[index]);
             id source = [getterName isEqualToString:@"buttonViewModel"] ? keywordRow : person;
             SEL getter = NSSelectorFromString(getterName);
             NSMethodSignature *getterSignature = [source methodSignatureForSelector:getter];
@@ -146,14 +146,14 @@ static id SPKRestoreAccountSearchWithButton(id person, id keywordRow) {
         id owned = result ? (__bridge_transfer id)result : nil;
         return owned ?: person;
     } @catch (NSException *exception) {
-        SPKLog(@"General", @"[Sparkle RestoreAccountSearch] copying the remove button threw: %@", exception);
+        MGLog(@"General", @"[MartyGram RestoreAccountSearch] copying the remove button threw: %@", exception);
         return person;
     }
 }
 
 // Recent entries live on the server as the keyword, so removing a converted row has to
 // remove the keyword. Keyed by person pk.
-static NSMutableDictionary<NSString *, id> *SPKRestoreAccountSearchOriginals(void) {
+static NSMutableDictionary<NSString *, id> *MGRestoreAccountSearchOriginals(void) {
     static NSMutableDictionary *originals;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -164,7 +164,7 @@ static NSMutableDictionary<NSString *, id> *SPKRestoreAccountSearchOriginals(voi
 
 // People whose keyword was removed this session: their rows stay out of every list,
 // and the keyword the server was told to hide maps back to the row actually on screen.
-static NSMutableSet<NSString *> *SPKRestoreAccountSearchHiddenPKs(void) {
+static NSMutableSet<NSString *> *MGRestoreAccountSearchHiddenPKs(void) {
     static NSMutableSet *hidden;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -173,7 +173,7 @@ static NSMutableSet<NSString *> *SPKRestoreAccountSearchHiddenPKs(void) {
     return hidden;
 }
 
-static NSMapTable *SPKRestoreAccountSearchShownForHidden(void) {
+static NSMapTable *MGRestoreAccountSearchShownForHidden(void) {
     static NSMapTable *table;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -185,22 +185,22 @@ static NSMapTable *SPKRestoreAccountSearchShownForHidden(void) {
 #pragma mark - Conversion
 
 /// A person row in the keyword row's place: same section, analytics module and source.
-static id SPKRestoreAccountSearchPersonRowFor(id keywordRow, id user, NSString *pk) {
-    id session = [SPKUtils activeUserSession];
+static id MGRestoreAccountSearchPersonRowFor(id keywordRow, id user, NSString *pk) {
+    id session = [MGUtils activeUserSession];
     if (!session)
         return nil;
-    NSString *sectionType = SPKRestoreAccountSearchValue(keywordRow, @selector(sectionType));
-    NSString *module = SPKRestoreAccountSearchValue(keywordRow, @selector(module));
+    NSString *sectionType = MGRestoreAccountSearchValue(keywordRow, @selector(sectionType));
+    NSString *module = MGRestoreAccountSearchValue(keywordRow, @selector(module));
     unsigned long long sourceType = 0;
     if ([keywordRow respondsToSelector:@selector(sourceType)])
         sourceType = ((unsigned long long (*)(id, SEL))objc_msgSend)(keywordRow, @selector(sourceType));
-    id person = SPKSearchPersonRow(user, [sectionType isKindOfClass:[NSString class]] ? sectionType : nil,
+    id person = MGSearchPersonRow(user, [sectionType isKindOfClass:[NSString class]] ? sectionType : nil,
                                    [module isKindOfClass:[NSString class]] && module.length > 0 ? module : @"blended_search",
-                                   sourceType, [kSPKRestoreAccountSearchRowPrefix stringByAppendingString:pk], session);
+                                   sourceType, [kMGRestoreAccountSearchRowPrefix stringByAppendingString:pk], session);
     if (!person)
         return nil;
-    person = SPKRestoreAccountSearchWithButton(person, keywordRow);
-    SPKRestoreAccountSearchOriginals()[pk] = keywordRow;
+    person = MGRestoreAccountSearchWithButton(person, keywordRow);
+    MGRestoreAccountSearchOriginals()[pk] = keywordRow;
     return person;
 }
 
@@ -208,27 +208,27 @@ typedef struct {
     NSUInteger replaced;
     NSUInteger dropped;
     NSUInteger kept;
-} SPKRestoreAccountSearchStats;
+} MGRestoreAccountSearchStats;
 
 /// Rows with every account keyword replaced by the person's row, or dropped when the
 /// person is already listed. Nil when nothing changed.
-static NSArray *SPKRestoreAccountSearchConvertedRows(NSArray *rows, NSMutableSet<NSString *> *listedPKs, SPKRestoreAccountSearchStats *stats) {
+static NSArray *MGRestoreAccountSearchConvertedRows(NSArray *rows, NSMutableSet<NSString *> *listedPKs, MGRestoreAccountSearchStats *stats) {
     NSMutableArray *out = nil;
     for (NSUInteger index = 0; index < rows.count; index++) {
         id row = rows[index];
-        id user = SPKRestoreAccountSearchKeywordUser(row);
+        id user = MGRestoreAccountSearchKeywordUser(row);
         if (!user) {
             [out addObject:row];
             continue;
         }
         if (!out)
             out = [[rows subarrayWithRange:NSMakeRange(0, index)] mutableCopy];
-        NSString *pk = [SPKUtils pkFromIGUser:user];
-        if ([listedPKs containsObject:pk] || [SPKRestoreAccountSearchHiddenPKs() containsObject:pk]) {
+        NSString *pk = [MGUtils pkFromIGUser:user];
+        if ([listedPKs containsObject:pk] || [MGRestoreAccountSearchHiddenPKs() containsObject:pk]) {
             stats->dropped++;
             continue;
         }
-        id person = SPKRestoreAccountSearchPersonRowFor(row, user, pk);
+        id person = MGRestoreAccountSearchPersonRowFor(row, user, pk);
         if (person) {
             [listedPKs addObject:pk];
             [out addObject:person];
@@ -241,41 +241,41 @@ static NSArray *SPKRestoreAccountSearchConvertedRows(NSArray *rows, NSMutableSet
     return out;
 }
 
-static Class SPKRestoreAccountSearchHorizontalRecentsClass(void) {
+static Class MGRestoreAccountSearchHorizontalRecentsClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGSearchViewModels.IGSearchRecentSearchesHorizontalViewModel", @"IGSearchRecentSearchesHorizontalViewModel");
+        cls = MGResolveIGClass(@"IGSearchViewModels.IGSearchRecentSearchesHorizontalViewModel", @"IGSearchRecentSearchesHorizontalViewModel");
     });
     return cls;
 }
 
-static id SPKRestoreAccountSearchApply(id models) {
-    if (!SPKRestoreAccountSearchEnabled() || ![models isKindOfClass:[NSArray class]] || [models count] == 0)
+static id MGRestoreAccountSearchApply(id models) {
+    if (!MGRestoreAccountSearchEnabled() || ![models isKindOfClass:[NSArray class]] || [models count] == 0)
         return models;
     NSArray *list = models;
 
     // People already listed as themselves, so a keyword for them is a duplicate.
     NSMutableSet<NSString *> *listedPKs = [NSMutableSet set];
-    Class horizontal = SPKRestoreAccountSearchHorizontalRecentsClass();
+    Class horizontal = MGRestoreAccountSearchHorizontalRecentsClass();
     for (id object in list) {
-        NSArray *rows = horizontal && [object isKindOfClass:horizontal] ? SPKRestoreAccountSearchValue(object, @selector(items)) : @[ object ];
+        NSArray *rows = horizontal && [object isKindOfClass:horizontal] ? MGRestoreAccountSearchValue(object, @selector(items)) : @[ object ];
         if (![rows isKindOfClass:[NSArray class]])
             continue;
         for (id row in rows) {
-            NSString *pk = SPKRestoreAccountSearchPersonPK(row);
+            NSString *pk = MGRestoreAccountSearchPersonPK(row);
             if (pk)
                 [listedPKs addObject:pk];
         }
     }
 
     BOOL changed = NO;
-    SPKRestoreAccountSearchStats stats = {0, 0, 0};
+    MGRestoreAccountSearchStats stats = {0, 0, 0};
     NSMutableArray *out = [NSMutableArray arrayWithCapacity:list.count];
     for (id object in list) {
         if (horizontal && [object isKindOfClass:horizontal] && [object respondsToSelector:@selector(initWithItems:)]) {
-            NSArray *items = SPKRestoreAccountSearchValue(object, @selector(items));
-            NSArray *converted = [items isKindOfClass:[NSArray class]] ? SPKRestoreAccountSearchConvertedRows(items, listedPKs, &stats) : nil;
+            NSArray *items = MGRestoreAccountSearchValue(object, @selector(items));
+            NSArray *converted = [items isKindOfClass:[NSArray class]] ? MGRestoreAccountSearchConvertedRows(items, listedPKs, &stats) : nil;
             if (converted) {
                 changed = YES;
                 if (converted.count == 0)
@@ -287,7 +287,7 @@ static id SPKRestoreAccountSearchApply(id models) {
             [out addObject:object];
             continue;
         }
-        NSArray *converted = SPKRestoreAccountSearchConvertedRows(@[ object ], listedPKs, &stats);
+        NSArray *converted = MGRestoreAccountSearchConvertedRows(@[ object ], listedPKs, &stats);
         if (converted) {
             changed = YES;
             [out addObjectsFromArray:converted];
@@ -306,7 +306,7 @@ static id SPKRestoreAccountSearchApply(id models) {
                                                    (unsigned long)list.count, (unsigned long)out.count];
     if (![summary isEqualToString:lastSummary]) {
         lastSummary = summary;
-        SPKLog(@"General", @"[Sparkle RestoreAccountSearch] account keywords: %@", summary);
+        MGLog(@"General", @"[MartyGram RestoreAccountSearch] account keywords: %@", summary);
     }
     return out;
 }
@@ -317,32 +317,32 @@ static id SPKRestoreAccountSearchApply(id models) {
 // "See all" recent searches screen.
 static id (*orig_typeaheadObjects)(id, SEL, id);
 static id replaced_typeaheadObjects(id self, SEL _cmd, id adapter) {
-    return SPKRestoreAccountSearchApply(orig_typeaheadObjects(self, _cmd, adapter));
+    return MGRestoreAccountSearchApply(orig_typeaheadObjects(self, _cmd, adapter));
 }
 
 static id (*orig_typeaheadViewModels)(id, SEL, id);
 static id replaced_typeaheadViewModels(id self, SEL _cmd, id dataSource) {
-    return SPKRestoreAccountSearchApply(orig_typeaheadViewModels(self, _cmd, dataSource));
+    return MGRestoreAccountSearchApply(orig_typeaheadViewModels(self, _cmd, dataSource));
 }
 
 static id (*orig_nullStateModels)(id, SEL);
 static id replaced_nullStateModels(id self, SEL _cmd) {
-    return SPKRestoreAccountSearchApply(orig_nullStateModels(self, _cmd));
+    return MGRestoreAccountSearchApply(orig_nullStateModels(self, _cmd));
 }
 
 static id (*orig_mainTypeaheadModels)(id, SEL);
 static id replaced_mainTypeaheadModels(id self, SEL _cmd) {
-    return SPKRestoreAccountSearchApply(orig_mainTypeaheadModels(self, _cmd));
+    return MGRestoreAccountSearchApply(orig_mainTypeaheadModels(self, _cmd));
 }
 
 static id (*orig_legacyTypeaheadModels)(id, SEL);
 static id replaced_legacyTypeaheadModels(id self, SEL _cmd) {
-    return SPKRestoreAccountSearchApply(orig_legacyTypeaheadModels(self, _cmd));
+    return MGRestoreAccountSearchApply(orig_legacyTypeaheadModels(self, _cmd));
 }
 
 static id (*orig_editHistoryObjects)(id, SEL, id);
 static id replaced_editHistoryObjects(id self, SEL _cmd, id adapter) {
-    return SPKRestoreAccountSearchApply(orig_editHistoryObjects(self, _cmd, adapter));
+    return MGRestoreAccountSearchApply(orig_editHistoryObjects(self, _cmd, adapter));
 }
 
 // The remove button hides the item through this helper. A converted row is swapped back
@@ -350,19 +350,19 @@ static id replaced_editHistoryObjects(id self, SEL _cmd, id adapter) {
 static void (*orig_hideItem)(id, SEL, id, long long);
 static void replaced_hideItem(id self, SEL _cmd, id item, long long position) {
     id original = nil;
-    if (SPKRestoreAccountSearchEnabled()) {
+    if (MGRestoreAccountSearchEnabled()) {
         // A converted row still holds the very user object taken from its keyword, which
         // tells it apart from a real person recent of the same account. Some builds hand
         // over the row, others its item.
-        id user = SPKRestoreAccountSearchIsResultRow(item) ? SPKRestoreAccountSearchValue(item, @selector(searchableItem)) : item;
-        NSString *pk = [SPKUtils pkFromIGUser:user];
-        id keywordRow = pk ? SPKRestoreAccountSearchOriginals()[pk] : nil;
-        id keyword = SPKRestoreAccountSearchValue(keywordRow, @selector(searchableItem));
-        if (keyword && SPKRestoreAccountSearchValue(keyword, @selector(user)) == user) {
-            original = SPKRestoreAccountSearchIsResultRow(item) ? keywordRow : keyword;
-            [SPKRestoreAccountSearchHiddenPKs() addObject:pk];
-            [SPKRestoreAccountSearchShownForHidden() setObject:item forKey:original];
-            SPKLog(@"General", @"[Sparkle RestoreAccountSearch] removing the keyword behind a converted row");
+        id user = MGRestoreAccountSearchIsResultRow(item) ? MGRestoreAccountSearchValue(item, @selector(searchableItem)) : item;
+        NSString *pk = [MGUtils pkFromIGUser:user];
+        id keywordRow = pk ? MGRestoreAccountSearchOriginals()[pk] : nil;
+        id keyword = MGRestoreAccountSearchValue(keywordRow, @selector(searchableItem));
+        if (keyword && MGRestoreAccountSearchValue(keyword, @selector(user)) == user) {
+            original = MGRestoreAccountSearchIsResultRow(item) ? keywordRow : keyword;
+            [MGRestoreAccountSearchHiddenPKs() addObject:pk];
+            [MGRestoreAccountSearchShownForHidden() setObject:item forKey:original];
+            MGLog(@"General", @"[MartyGram RestoreAccountSearch] removing the keyword behind a converted row");
         }
     }
     orig_hideItem(self, _cmd, original ?: item, position);
@@ -371,25 +371,25 @@ static void replaced_hideItem(id self, SEL _cmd, id item, long long position) {
 // When the hide succeeds the screen is told which item went, and removes it from what it
 // shows. That item is the keyword, while the screen shows the converted row, so the
 // screen is also told about the row it actually has.
-#define SPK_RESTORE_DID_HIDE(name)                                                         \
+#define MG_RESTORE_DID_HIDE(name)                                                         \
     static void (*orig_didHide_##name)(id, SEL, id);                                       \
     static void replaced_didHide_##name(id self, SEL _cmd, id item) {                      \
         orig_didHide_##name(self, _cmd, item);                                             \
-        id shown = item ? [SPKRestoreAccountSearchShownForHidden() objectForKey:item] : nil; \
+        id shown = item ? [MGRestoreAccountSearchShownForHidden() objectForKey:item] : nil; \
         if (shown && shown != item) {                                                      \
-            [SPKRestoreAccountSearchShownForHidden() removeObjectForKey:item];             \
+            [MGRestoreAccountSearchShownForHidden() removeObjectForKey:item];             \
             orig_didHide_##name(self, _cmd, shown);                                        \
         }                                                                                  \
     }
 
-SPK_RESTORE_DID_HIDE(typeahead)
-SPK_RESTORE_DID_HIDE(seeAll)
-SPK_RESTORE_DID_HIDE(mainList)
-SPK_RESTORE_DID_HIDE(results)
+MG_RESTORE_DID_HIDE(typeahead)
+MG_RESTORE_DID_HIDE(seeAll)
+MG_RESTORE_DID_HIDE(mainList)
+MG_RESTORE_DID_HIDE(results)
 
 #pragma mark - Install
 
-static BOOL SPKRestoreAccountSearchHook(Class cls, NSString *selectorName, IMP replacement, IMP *original) {
+static BOOL MGRestoreAccountSearchHook(Class cls, NSString *selectorName, IMP replacement, IMP *original) {
     SEL selector = NSSelectorFromString(selectorName);
     if (!cls || !class_getInstanceMethod(cls, selector))
         return NO;
@@ -398,34 +398,34 @@ static BOOL SPKRestoreAccountSearchHook(Class cls, NSString *selectorName, IMP r
 }
 
 // Installed unconditionally: the setting can be per account, so it is read at call time.
-void SPKInstallRestoreAccountSearchHooksIfNeeded(void) {
+void MGInstallRestoreAccountSearchHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        Class typeahead = SPKResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
-        Class nullState = SPKResolveIGClass(@"IGGenericSearch.IGSearchNullStateDataSource", @"IGSearchNullStateDataSource");
-        BOOL objects = SPKRestoreAccountSearchHook(typeahead, @"objectsForListAdapter:", (IMP)replaced_typeaheadObjects, (IMP *)&orig_typeaheadObjects);
-        BOOL viewModels = SPKRestoreAccountSearchHook(typeahead, @"viewModelsForSearchListKitDataSource:",
+        Class typeahead = MGResolveIGClass(@"IGSearchTypeahead.IGSearchNewTypeaheadViewController", nil);
+        Class nullState = MGResolveIGClass(@"IGGenericSearch.IGSearchNullStateDataSource", @"IGSearchNullStateDataSource");
+        BOOL objects = MGRestoreAccountSearchHook(typeahead, @"objectsForListAdapter:", (IMP)replaced_typeaheadObjects, (IMP *)&orig_typeaheadObjects);
+        BOOL viewModels = MGRestoreAccountSearchHook(typeahead, @"viewModelsForSearchListKitDataSource:",
                                                       (IMP)replaced_typeaheadViewModels, (IMP *)&orig_typeaheadViewModels);
-        BOOL nullModels = SPKRestoreAccountSearchHook(nullState, @"nullStateModels", (IMP)replaced_nullStateModels, (IMP *)&orig_nullStateModels);
-        BOOL mainModels = SPKRestoreAccountSearchHook(objc_getClass("IGSearchMainTypeaheadDataSource"), @"models",
+        BOOL nullModels = MGRestoreAccountSearchHook(nullState, @"nullStateModels", (IMP)replaced_nullStateModels, (IMP *)&orig_nullStateModels);
+        BOOL mainModels = MGRestoreAccountSearchHook(objc_getClass("IGSearchMainTypeaheadDataSource"), @"models",
                                                       (IMP)replaced_mainTypeaheadModels, (IMP *)&orig_mainTypeaheadModels);
-        BOOL legacyModels = SPKRestoreAccountSearchHook(objc_getClass("IGSearchTypeaheadDataSource"), @"models",
+        BOOL legacyModels = MGRestoreAccountSearchHook(objc_getClass("IGSearchTypeaheadDataSource"), @"models",
                                                         (IMP)replaced_legacyTypeaheadModels, (IMP *)&orig_legacyTypeaheadModels);
-        BOOL seeAll = SPKRestoreAccountSearchHook(SPKResolveIGClass(@"IGSearchEditHistory.IGEditSearchResultViewController", @"IGEditSearchResultViewController"), @"objectsForListAdapter:",
+        BOOL seeAll = MGRestoreAccountSearchHook(MGResolveIGClass(@"IGSearchEditHistory.IGEditSearchResultViewController", @"IGEditSearchResultViewController"), @"objectsForListAdapter:",
                                                   (IMP)replaced_editHistoryObjects, (IMP *)&orig_editHistoryObjects);
-        BOOL hide = SPKRestoreAccountSearchHook(SPKResolveIGClass(@"IGSearchKit.IGSearchHideHelper", @"IGSearchHideHelper"), @"hideItem:itemPosition:",
+        BOOL hide = MGRestoreAccountSearchHook(MGResolveIGClass(@"IGSearchKit.IGSearchHideHelper", @"IGSearchHideHelper"), @"hideItem:itemPosition:",
                                                 (IMP)replaced_hideItem, (IMP *)&orig_hideItem);
-        Class seeAllClass = SPKResolveIGClass(@"IGSearchEditHistory.IGEditSearchResultViewController", @"IGEditSearchResultViewController");
+        Class seeAllClass = MGResolveIGClass(@"IGSearchEditHistory.IGEditSearchResultViewController", @"IGEditSearchResultViewController");
         NSString *didHide = @"searchHideHelperDidHideItem:";
-        int hideCallbacks = SPKRestoreAccountSearchHook(typeahead, didHide, (IMP)replaced_didHide_typeahead, (IMP *)&orig_didHide_typeahead) +
-                            SPKRestoreAccountSearchHook(seeAllClass, didHide, (IMP)replaced_didHide_seeAll, (IMP *)&orig_didHide_seeAll) +
-                            SPKRestoreAccountSearchHook(objc_getClass("IGSearchMainTypeaheadListViewController"), didHide, (IMP)replaced_didHide_mainList,
+        int hideCallbacks = MGRestoreAccountSearchHook(typeahead, didHide, (IMP)replaced_didHide_typeahead, (IMP *)&orig_didHide_typeahead) +
+                            MGRestoreAccountSearchHook(seeAllClass, didHide, (IMP)replaced_didHide_seeAll, (IMP *)&orig_didHide_seeAll) +
+                            MGRestoreAccountSearchHook(objc_getClass("IGSearchMainTypeaheadListViewController"), didHide, (IMP)replaced_didHide_mainList,
                                                         (IMP *)&orig_didHide_mainList) +
-                            SPKRestoreAccountSearchHook(objc_getClass("IGSearchResultsViewController"), didHide, (IMP)replaced_didHide_results,
+                            MGRestoreAccountSearchHook(objc_getClass("IGSearchResultsViewController"), didHide, (IMP)replaced_didHide_results,
                                                         (IMP *)&orig_didHide_results);
-        BOOL buttonInit = SPKRestoreAccountSearchRowInitializer(SPKRestoreAccountSearchResultClass()) != NULL;
+        BOOL buttonInit = MGRestoreAccountSearchRowInitializer(MGRestoreAccountSearchResultClass()) != NULL;
 
-        SPKLog(@"General", @"[Sparkle RestoreAccountSearch] hooks objects=%d viewModels=%d nullState=%d main=%d legacy=%d seeAll=%d hide=%d hideCallbacks=%d buttonInit=%d",
+        MGLog(@"General", @"[MartyGram RestoreAccountSearch] hooks objects=%d viewModels=%d nullState=%d main=%d legacy=%d seeAll=%d hide=%d hideCallbacks=%d buttonInit=%d",
                objects, viewModels, nullModels, mainModels, legacyModels, seeAll, hide, hideCallbacks, buttonInit);
     });
 }

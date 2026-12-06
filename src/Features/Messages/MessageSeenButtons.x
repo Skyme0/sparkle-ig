@@ -1,28 +1,28 @@
 #import <objc/message.h>
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/runtime.h>
 #import <substrate.h>
 
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Messages/SPKDirectAutoSave.h"
-#import "../../Shared/Messages/SPKDirectInboxMenu.h"
-#import "../../Shared/Messages/SPKDirectLocalSeen.h"
-#import "../../Shared/Messages/SPKDirectSeenContext.h"
-#import "../../Shared/Messages/SPKPresenceTracking.h"
-#import "../../Shared/Stories/SPKStoryContext.h"
-#import "../../Shared/UI/SPKChrome.h"
-#import "../../Shared/UI/SPKChromeGlassMirror.h"
-#import "../../Shared/UI/SPKSideColumn.h"
+#import "../../Shared/Messages/MGDirectAutoSave.h"
+#import "../../Shared/Messages/MGDirectInboxMenu.h"
+#import "../../Shared/Messages/MGDirectLocalSeen.h"
+#import "../../Shared/Messages/MGDirectSeenContext.h"
+#import "../../Shared/Messages/MGPresenceTracking.h"
+#import "../../Shared/Stories/MGStoryContext.h"
+#import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/UI/MGChromeGlassMirror.h"
+#import "../../Shared/UI/MGSideColumn.h"
 #import "../../Tweak.h"
 #import "../../Utils.h"
-#import "DeletedMessagesLog/SPKDeletedMessagesViewController.h"
+#import "DeletedMessagesLog/MGDeletedMessagesViewController.h"
 #import "DirectLocalSeen.h"
 #import "DirectSeenReceiptGuard.h"
 #import "MessageSeenButtons.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-NSNotificationName const SPKMessageSeenButtonPositionDidChangeNotification = @"SPKMessageSeenButtonPositionDidChangeNotification";
+NSNotificationName const MGMessageSeenButtonPositionDidChangeNotification = @"MGMessageSeenButtonPositionDidChangeNotification";
 
 #ifdef __cplusplus
 extern "C" {
@@ -31,49 +31,49 @@ extern "C" {
 }
 #endif
 
-@interface UIViewController (SPKRefreshNavigationBar)
+@interface UIViewController (MGRefreshNavigationBar)
 - (void)refreshRightBarButtonItems;
 - (void)updateThreadNavigationBar;
 @end
 
-static NSString *const kSPKSeenMessagesBarIconResource = @"eye";
-static const void *kSPKDirectThreadIdAssocKey = &kSPKDirectThreadIdAssocKey;
-static NSInteger kSPKSeenAutoBypassCount = 0;
-static NSMutableDictionary<NSString *, NSNumber *> *SPKSeenAutoLastTriggerTimes = nil;
-static __weak id SPKDirectActiveMarkSeenTarget = nil;
-static NSString *SPKDirectActiveMarkSeenThreadId = nil;
+static NSString *const kMGSeenMessagesBarIconResource = @"eye";
+static const void *kMGDirectThreadIdAssocKey = &kMGDirectThreadIdAssocKey;
+static NSInteger kMGSeenAutoBypassCount = 0;
+static NSMutableDictionary<NSString *, NSNumber *> *MGSeenAutoLastTriggerTimes = nil;
+static __weak id MGDirectActiveMarkSeenTarget = nil;
+static NSString *MGDirectActiveMarkSeenThreadId = nil;
 
-static id SPKKVCObject(id target, NSString *key);
-static id SPKFindDirectMarkSeenTarget(id root, NSMutableSet<NSValue *> *visited);
-static UIColor *SPKThreadSeenButtonTint(UIViewController *controller);
-static NSString *SPKThreadSeenButtonIcon(UIViewController *controller);
+static id MGKVCObject(id target, NSString *key);
+static id MGFindDirectMarkSeenTarget(id root, NSMutableSet<NSValue *> *visited);
+static UIColor *MGThreadSeenButtonTint(UIViewController *controller);
+static NSString *MGThreadSeenButtonIcon(UIViewController *controller);
 
-static inline BOOL SPKDirectManualSeenRulesEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_manual_seen"] || SPKDirectManualSeenThreadCount(NO) > 0;
+static inline BOOL MGDirectManualSeenRulesEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_manual_seen"] || MGDirectManualSeenThreadCount(NO) > 0;
 }
 
-static inline BOOL SPKDirectSeenHooksNeeded(void) {
-    return SPKDirectManualSeenRulesEnabled() ||
-           [SPKUtils getBoolPref:@"msgs_manual_visual_seen"] ||
-           [SPKUtils getBoolPref:@"msgs_advance_visual_on_seen"];
+static inline BOOL MGDirectSeenHooksNeeded(void) {
+    return MGDirectManualSeenRulesEnabled() ||
+           [MGUtils getBoolPref:@"msgs_manual_visual_seen"] ||
+           [MGUtils getBoolPref:@"msgs_advance_visual_on_seen"];
 }
-static inline BOOL SPKAutoSeenOnSendEnabled(void) {
-    return SPKDirectManualSeenRulesEnabled() && [SPKUtils getBoolPref:@"msgs_seen_on_send"];
-}
-
-static inline BOOL SPKAutoSeenOnReplyEnabled(void) {
-    return SPKDirectManualSeenRulesEnabled() && [SPKUtils getBoolPref:@"msgs_seen_on_reply"];
+static inline BOOL MGAutoSeenOnSendEnabled(void) {
+    return MGDirectManualSeenRulesEnabled() && [MGUtils getBoolPref:@"msgs_seen_on_send"];
 }
 
-static inline BOOL SPKAutoSeenOnReactionEnabled(void) {
-    return SPKDirectManualSeenRulesEnabled() && [SPKUtils getBoolPref:@"msgs_seen_on_reaction"];
+static inline BOOL MGAutoSeenOnReplyEnabled(void) {
+    return MGDirectManualSeenRulesEnabled() && [MGUtils getBoolPref:@"msgs_seen_on_reply"];
 }
 
-static inline BOOL SPKAutoSeenOnTypingEnabled(void) {
-    return SPKDirectManualSeenRulesEnabled() && [SPKUtils getBoolPref:@"msgs_seen_on_typing"];
+static inline BOOL MGAutoSeenOnReactionEnabled(void) {
+    return MGDirectManualSeenRulesEnabled() && [MGUtils getBoolPref:@"msgs_seen_on_reaction"];
 }
 
-static BOOL SPKValueIsPresent(id value) {
+static inline BOOL MGAutoSeenOnTypingEnabled(void) {
+    return MGDirectManualSeenRulesEnabled() && [MGUtils getBoolPref:@"msgs_seen_on_typing"];
+}
+
+static BOOL MGValueIsPresent(id value) {
     if (!value || value == (id)kCFNull)
         return NO;
     if ([value isKindOfClass:[NSString class]])
@@ -88,7 +88,7 @@ static BOOL SPKValueIsPresent(id value) {
 // Walks the thread's object graph looking for the first object that responds to
 // `selector`. Used to reach both `markLastMessageAsSeen` and (on the same last-
 // seen tracker family) `hasUnseenMessages`.
-static id SPKFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue *> *visited) {
+static id MGFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue *> *visited) {
     if (!root)
         return nil;
 
@@ -101,7 +101,7 @@ static id SPKFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue
         return root;
 
     if ([root isKindOfClass:[UIView class]]) {
-        id target = SPKFindDirectSeenResponder([SPKUtils nearestViewControllerForView:(UIView *)root], selector, visited);
+        id target = MGFindDirectSeenResponder([MGUtils nearestViewControllerForView:(UIView *)root], selector, visited);
         if (target)
             return target;
     }
@@ -118,27 +118,27 @@ static id SPKFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue
             continue;
 
         id candidate = ((id (*)(id, SEL))objc_msgSend)(root, accessor);
-        id target = SPKFindDirectSeenResponder(candidate, selector, visited);
+        id target = MGFindDirectSeenResponder(candidate, selector, visited);
         if (target)
             return target;
     }
 
     if ([root isKindOfClass:[UIViewController class]]) {
         UIViewController *viewController = (UIViewController *)root;
-        id parentTarget = SPKFindDirectSeenResponder(viewController.parentViewController, selector, visited);
+        id parentTarget = MGFindDirectSeenResponder(viewController.parentViewController, selector, visited);
         if (parentTarget)
             return parentTarget;
 
-        id presentingTarget = SPKFindDirectSeenResponder(viewController.presentingViewController, selector, visited);
+        id presentingTarget = MGFindDirectSeenResponder(viewController.presentingViewController, selector, visited);
         if (presentingTarget)
             return presentingTarget;
 
-        id navigationTarget = SPKFindDirectSeenResponder(viewController.navigationController, selector, visited);
+        id navigationTarget = MGFindDirectSeenResponder(viewController.navigationController, selector, visited);
         if (navigationTarget)
             return navigationTarget;
 
         for (UIViewController *child in [(UIViewController *)root childViewControllers]) {
-            id target = SPKFindDirectSeenResponder(child, selector, visited);
+            id target = MGFindDirectSeenResponder(child, selector, visited);
             if (target)
                 return target;
         }
@@ -172,8 +172,8 @@ static id SPKFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue
              @"_messageList",
              @"messageList"
          ]) {
-        id candidate = [key hasPrefix:@"_"] ? [SPKUtils getIvarForObj:root name:key.UTF8String] : SPKKVCObject(root, key);
-        id target = SPKFindDirectSeenResponder(candidate, selector, visited);
+        id candidate = [key hasPrefix:@"_"] ? [MGUtils getIvarForObj:root name:key.UTF8String] : MGKVCObject(root, key);
+        id target = MGFindDirectSeenResponder(candidate, selector, visited);
         if (target)
             return target;
     }
@@ -181,21 +181,21 @@ static id SPKFindDirectSeenResponder(id root, SEL selector, NSMutableSet<NSValue
     return nil;
 }
 
-static id SPKFindDirectMarkSeenTarget(id root, NSMutableSet<NSValue *> *visited) {
-    return SPKFindDirectSeenResponder(root, @selector(markLastMessageAsSeen), visited);
+static id MGFindDirectMarkSeenTarget(id root, NSMutableSet<NSValue *> *visited) {
+    return MGFindDirectSeenResponder(root, @selector(markLastMessageAsSeen), visited);
 }
 
-static BOOL SPKMarkDirectThreadMessagesAsSeen(id controller) {
-    id target = SPKFindDirectMarkSeenTarget(controller, [NSMutableSet set]);
-    SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(controller);
+static BOOL MGMarkDirectThreadMessagesAsSeen(id controller) {
+    id target = MGFindDirectMarkSeenTarget(controller, [NSMutableSet set]);
+    MGDirectThreadContext *context = MGDirectThreadContextFromSource(controller);
     if (!target &&
-        SPKDirectActiveMarkSeenTarget &&
-        SPKDirectActiveMarkSeenThreadId.length > 0 &&
+        MGDirectActiveMarkSeenTarget &&
+        MGDirectActiveMarkSeenThreadId.length > 0 &&
         context.threadId.length > 0 &&
-        [SPKDirectActiveMarkSeenThreadId isEqualToString:context.threadId]) {
-        target = SPKFindDirectMarkSeenTarget(SPKDirectActiveMarkSeenTarget, [NSMutableSet set]);
+        [MGDirectActiveMarkSeenThreadId isEqualToString:context.threadId]) {
+        target = MGFindDirectMarkSeenTarget(MGDirectActiveMarkSeenTarget, [NSMutableSet set]);
         if (target) {
-            SPKLog(@"Messages", @"[Sparkle MessagesSeen] Using active mark target fallback threadId=%@ source=%@<%p> target=%@<%p>",
+            MGLog(@"Messages", @"[MartyGram MessagesSeen] Using active mark target fallback threadId=%@ source=%@<%p> target=%@<%p>",
                    context.threadId ?: @"(unknown)",
                    NSStringFromClass([controller class]),
                    controller,
@@ -204,29 +204,29 @@ static BOOL SPKMarkDirectThreadMessagesAsSeen(id controller) {
         }
     }
     if (!target) {
-        SPKLog(@"General", @"[Sparkle MessagesSeen] No markLastMessageAsSeen target for controller=%@<%p> threadId=%@ activeThreadId=%@",
+        MGLog(@"General", @"[MartyGram MessagesSeen] No markLastMessageAsSeen target for controller=%@<%p> threadId=%@ activeThreadId=%@",
                NSStringFromClass([controller class]),
                controller,
                context.threadId ?: @"(unknown)",
-               SPKDirectActiveMarkSeenThreadId ?: @"(none)");
+               MGDirectActiveMarkSeenThreadId ?: @"(none)");
         return NO;
     }
 
-    kSPKSeenAutoBypassCount++;
-    SPKDirectSeenReceiptGuardAllow(context.threadId);
-    SPKDirectLocalSeenWillSendReceipt(context.threadId);
+    kMGSeenAutoBypassCount++;
+    MGDirectSeenReceiptGuardAllow(context.threadId);
+    MGDirectLocalSeenWillSendReceipt(context.threadId);
     @try {
         ((void (*)(id, SEL))objc_msgSend)(target, @selector(markLastMessageAsSeen));
-        SPKDirectLocalSeenDidSendReceipt(context.threadId);
-        SPKLog(@"General", @"[Sparkle MessagesSeen] Marked via target=%@<%p> controller=%@<%p>",
+        MGDirectLocalSeenDidSendReceipt(context.threadId);
+        MGLog(@"General", @"[MartyGram MessagesSeen] Marked via target=%@<%p> controller=%@<%p>",
                NSStringFromClass([target class]),
                target,
                NSStringFromClass([controller class]),
                controller);
     } @catch (NSException *exception) {
-        if (kSPKSeenAutoBypassCount > 0)
-            kSPKSeenAutoBypassCount--;
-        SPKLog(@"General", @"[Sparkle MessagesSeen] markLastMessageAsSeen failed target=%@<%p> exception=%@",
+        if (kMGSeenAutoBypassCount > 0)
+            kMGSeenAutoBypassCount--;
+        MGLog(@"General", @"[MartyGram MessagesSeen] markLastMessageAsSeen failed target=%@<%p> exception=%@",
                NSStringFromClass([target class]),
                target,
                exception);
@@ -234,46 +234,46 @@ static BOOL SPKMarkDirectThreadMessagesAsSeen(id controller) {
     }
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (kSPKSeenAutoBypassCount > 0) {
-            kSPKSeenAutoBypassCount--;
+        if (kMGSeenAutoBypassCount > 0) {
+            kMGSeenAutoBypassCount--;
         }
     });
 
     return YES;
 }
 
-static BOOL SPKSeenAutoShouldTrigger(id source, NSString *reason) {
+static BOOL MGSeenAutoShouldTrigger(id source, NSString *reason) {
     if (!source || reason.length == 0)
         return NO;
 
     CFAbsoluteTime now = CFAbsoluteTimeGetCurrent();
-    if (!SPKSeenAutoLastTriggerTimes) {
-        SPKSeenAutoLastTriggerTimes = [NSMutableDictionary dictionary];
+    if (!MGSeenAutoLastTriggerTimes) {
+        MGSeenAutoLastTriggerTimes = [NSMutableDictionary dictionary];
     }
 
     NSString *key = [NSString stringWithFormat:@"%@:%p", reason, source];
-    NSNumber *lastTrigger = SPKSeenAutoLastTriggerTimes[key];
+    NSNumber *lastTrigger = MGSeenAutoLastTriggerTimes[key];
     if (lastTrigger && (now - lastTrigger.doubleValue) < 0.75) {
         return NO;
     }
 
-    SPKSeenAutoLastTriggerTimes[key] = @(now);
+    MGSeenAutoLastTriggerTimes[key] = @(now);
     return YES;
 }
 
-static void SPKTriggerAutoSeenForSource(id source, NSString *reason) {
-    if (!SPKDirectManualSeenAppliesToSource(source)) {
-        SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(source);
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Auto seen skipped reason=%@ threadId=%@ source=%@<%p> manual seen does not apply",
+static void MGTriggerAutoSeenForSource(id source, NSString *reason) {
+    if (!MGDirectManualSeenAppliesToSource(source)) {
+        MGDirectThreadContext *context = MGDirectThreadContextFromSource(source);
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Auto seen skipped reason=%@ threadId=%@ source=%@<%p> manual seen does not apply",
                reason,
                context.threadId ?: @"(unknown)",
                NSStringFromClass([source class]),
                source);
         return;
     }
-    if (!SPKSeenAutoShouldTrigger(source, reason)) {
-        SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(source);
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Auto seen debounced reason=%@ threadId=%@ source=%@<%p>",
+    if (!MGSeenAutoShouldTrigger(source, reason)) {
+        MGDirectThreadContext *context = MGDirectThreadContextFromSource(source);
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Auto seen debounced reason=%@ threadId=%@ source=%@<%p>",
                reason,
                context.threadId ?: @"(unknown)",
                NSStringFromClass([source class]),
@@ -281,41 +281,41 @@ static void SPKTriggerAutoSeenForSource(id source, NSString *reason) {
         return;
     }
 
-    SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(source);
-    SPKLog(@"Messages", @"[Sparkle MessagesSeen] Auto seen scheduled reason=%@ threadId=%@ source=%@<%p>",
+    MGDirectThreadContext *context = MGDirectThreadContextFromSource(source);
+    MGLog(@"Messages", @"[MartyGram MessagesSeen] Auto seen scheduled reason=%@ threadId=%@ source=%@<%p>",
            reason,
            context.threadId ?: @"(unknown)",
            NSStringFromClass([source class]),
            source);
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.35 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKMarkDirectThreadMessagesAsSeen(source);
+        MGMarkDirectThreadMessagesAsSeen(source);
     });
 }
 
-void SPKMarkDirectThreadSeenAfterOutgoingMessage(id source, BOOL isReply) {
+void MGMarkDirectThreadSeenAfterOutgoingMessage(id source, BOOL isReply) {
     if (isReply) {
-        if (!SPKAutoSeenOnReplyEnabled())
+        if (!MGAutoSeenOnReplyEnabled())
             return;
-        SPKTriggerAutoSeenForSource(source, @"reply");
+        MGTriggerAutoSeenForSource(source, @"reply");
         return;
     }
 
-    if (!SPKAutoSeenOnSendEnabled())
+    if (!MGAutoSeenOnSendEnabled())
         return;
-    SPKTriggerAutoSeenForSource(source, @"send");
+    MGTriggerAutoSeenForSource(source, @"send");
 }
 
-void SPKMarkDirectThreadSeenAfterReaction(id source) {
-    if (!SPKAutoSeenOnReactionEnabled())
+void MGMarkDirectThreadSeenAfterReaction(id source) {
+    if (!MGAutoSeenOnReactionEnabled())
         return;
-    SPKTriggerAutoSeenForSource(source, @"reaction");
+    MGTriggerAutoSeenForSource(source, @"reaction");
 }
 
 // Resolves the 1:1 chat partner from a thread context. Returns nil PK for
 // group chats or when the participant list can't be narrowed to a single
 // non-owner user — callers fall back to the full log in that case.
-static void SPKDirectResolveChatPartner(SPKDirectThreadContext *context, NSString **outPK, NSString **outName) {
+static void MGDirectResolveChatPartner(MGDirectThreadContext *context, NSString **outPK, NSString **outName) {
     if (outPK)
         *outPK = nil;
     if (outName)
@@ -384,30 +384,30 @@ static void SPKDirectResolveChatPartner(SPKDirectThreadContext *context, NSStrin
         *outName = username.length ? username : fullName;
 }
 
-static NSArray<UIMenuElement *> *SPKDirectSeenButtonMenuChildren(id source) {
+static NSArray<UIMenuElement *> *MGDirectSeenButtonMenuChildren(id source) {
     NSMutableArray<UIMenuElement *> *children = [NSMutableArray array];
-    SPKDirectSeenDebugPrintEnabled = YES;
-    SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(source);
-    SPKDirectSeenDebugPrintEnabled = NO;
-    NSString *toggleTitle = SPKDirectCurrentThreadRuleActionTitle(context);
+    MGDirectSeenDebugPrintEnabled = YES;
+    MGDirectThreadContext *context = MGDirectThreadContextFromSource(source);
+    MGDirectSeenDebugPrintEnabled = NO;
+    NSString *toggleTitle = MGDirectCurrentThreadRuleActionTitle(context);
     if (toggleTitle.length > 0) {
-        BOOL applies = SPKDirectManualSeenAppliesToSource(context);
-        UIImage *toggleImage = [SPKAssetUtils menuIconNamed:applies ? @"eye_off" : @"eye"];
+        BOOL applies = MGDirectManualSeenAppliesToSource(context);
+        UIImage *toggleImage = [MGAssetUtils menuIconNamed:applies ? @"eye_off" : @"eye"];
         UIAction *toggleAction = [UIAction actionWithTitle:toggleTitle
                                                      image:toggleImage
                                                 identifier:nil
                                                    handler:^(__unused UIAction *action) {
                                                        NSString *title = nil;
                                                        NSString *subtitle = nil;
-                                                       if (!SPKDirectToggleCurrentThreadRule(context, &title, &subtitle)) {
-                                                           SPKLog(@"Messages", @"[Sparkle MessagesSeen] Eye menu toggle failed threadId=%@ source=%@<%p>",
+                                                       if (!MGDirectToggleCurrentThreadRule(context, &title, &subtitle)) {
+                                                           MGLog(@"Messages", @"[MartyGram MessagesSeen] Eye menu toggle failed threadId=%@ source=%@<%p>",
                                                                   context.threadId ?: @"(unknown)",
                                                                   NSStringFromClass([source class]),
                                                                   source);
-                                                           SPKNotify(kSPKNotificationDirectThreadSeenRule, SPKL(@"MESSAGES_DIRECT_AUTO_SAVE_CHAT_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+                                                           MGNotify(kMGNotificationDirectThreadSeenRule, MGL(@"MESSAGES_DIRECT_AUTO_SAVE_CHAT_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
                                                            return;
                                                        }
-                                                       SPKNotify(kSPKNotificationDirectThreadSeenRule, title, subtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+                                                       MGNotify(kMGNotificationDirectThreadSeenRule, title, subtitle, @"circle_check_filled", MGNotificationToneSuccess);
                                                        dispatch_async(dispatch_get_main_queue(), ^{
                                                            if ([source respondsToSelector:@selector(refreshRightBarButtonItems)]) {
                                                                [source refreshRightBarButtonItems];
@@ -421,62 +421,62 @@ static NSArray<UIMenuElement *> *SPKDirectSeenButtonMenuChildren(id source) {
 
     // Same rule as the DM viewer's action-button entry: only offer it when auto-save is
     // on and the thread actually resolved.
-    NSString *autoSaveTitle = [SPKUtils getBoolPref:@"msgs_auto_save"]
-                                  ? SPKDirectAutoSaveCurrentThreadActionTitle(context)
+    NSString *autoSaveTitle = [MGUtils getBoolPref:@"msgs_auto_save"]
+                                  ? MGDirectAutoSaveCurrentThreadActionTitle(context)
                                   : nil;
     if (autoSaveTitle.length > 0) {
-        BOOL autoSaveApplies = SPKDirectAutoSaveAppliesToCurrentThread(context);
-        UIImage *autoSaveImage = [SPKAssetUtils menuIconNamed:autoSaveApplies ? @"download_off" : @"download"];
+        BOOL autoSaveApplies = MGDirectAutoSaveAppliesToCurrentThread(context);
+        UIImage *autoSaveImage = [MGAssetUtils menuIconNamed:autoSaveApplies ? @"download_off" : @"download"];
         UIAction *autoSaveAction = [UIAction actionWithTitle:autoSaveTitle
                                                        image:autoSaveImage
                                                   identifier:nil
                                                      handler:^(__unused UIAction *action) {
-                                                         SPKDirectPresentAutoSaveThreadRuleToggle(context);
+                                                         MGDirectPresentAutoSaveThreadRuleToggle(context);
                                                      }];
         [children addObject:autoSaveAction];
     }
 
     // Only offered when activity notifications are on and the thread is a 1:1: presence
     // is reported per user, so a group has nothing to track.
-    NSString *presenceTitle = SPKPresenceNotificationsEnabled() ? SPKPresenceCurrentChatActionTitle(context) : nil;
+    NSString *presenceTitle = MGPresenceNotificationsEnabled() ? MGPresenceCurrentChatActionTitle(context) : nil;
     if (presenceTitle.length > 0) {
         BOOL isTracked = [presenceTitle isEqualToString:@"Stop Tracking Activity"];
         UIAction *presenceAction = [UIAction actionWithTitle:presenceTitle
-                                                       image:[SPKAssetUtils menuIconNamed:isTracked ? @"activity_filled" : @"activity"]
+                                                       image:[MGAssetUtils menuIconNamed:isTracked ? @"activity_filled" : @"activity"]
                                                   identifier:nil
                                                      handler:^(__unused UIAction *action) {
-                                                         SPKPresencePresentChatRuleToggle(context);
+                                                         MGPresencePresentChatRuleToggle(context);
                                                      }];
         [children addObject:presenceAction];
     }
 
-    UIImage *logImage = [SPKAssetUtils menuIconNamed:@"channels"];
+    UIImage *logImage = [MGAssetUtils menuIconNamed:@"channels"];
     NSString *partnerPK = nil;
     NSString *partnerName = nil;
-    SPKDirectResolveChatPartner(context, &partnerPK, &partnerName);
+    MGDirectResolveChatPartner(context, &partnerPK, &partnerName);
     // Pass threadId for groups too — presentForThreadId: resolves a group entry
     // via groupForThreadId:, so a group thread opens scoped to its own log.
     NSString *threadId = context.threadId;
-    UIAction *logAction = [UIAction actionWithTitle:SPKL(@"ALERT_ACTION_DELETED_MESSAGES")
+    UIAction *logAction = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_DELETED_MESSAGES")
                                               image:logImage
                                          identifier:nil
                                             handler:^(__unused UIAction *action) {
                                                 if (threadId.length || partnerPK.length) {
-                                                    [SPKDeletedMessagesViewController presentForThreadId:threadId senderPK:partnerPK senderName:partnerName fromViewController:nil];
+                                                    [MGDeletedMessagesViewController presentForThreadId:threadId senderPK:partnerPK senderName:partnerName fromViewController:nil];
                                                 } else {
                                                     // Unresolved thread/participant — open the full list.
-                                                    [SPKDeletedMessagesViewController presentFromViewController:nil];
+                                                    [MGDeletedMessagesViewController presentFromViewController:nil];
                                                 }
                                             }];
     [children addObject:logAction];
 
-    UIImage *settingsImage = [SPKAssetUtils menuIconNamed:@"settings"];
-    UIAction *settingsAction = [UIAction actionWithTitle:SPKL(@"ALERT_ACTION_MESSAGES_SETTINGS")
+    UIImage *settingsImage = [MGAssetUtils menuIconNamed:@"settings"];
+    UIAction *settingsAction = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_MESSAGES_SETTINGS")
                                                    image:settingsImage
                                               identifier:nil
                                                  handler:^(__unused UIAction *action) {
-                                                     SPKNotificationTriggerHaptic(kSPKNotificationOpenTopicSettings, SPKNotificationToneInfo);
-                                                     [SPKUtils showSettingsForTopicTitle:@"Messages"];
+                                                     MGNotificationTriggerHaptic(kMGNotificationOpenTopicSettings, MGNotificationToneInfo);
+                                                     [MGUtils showSettingsForTopicTitle:@"Messages"];
                                                  }];
     [children addObject:settingsAction];
 
@@ -487,33 +487,33 @@ static NSArray<UIMenuElement *> *SPKDirectSeenButtonMenuChildren(id source) {
 // from live state ("Auto-Save This Chat" / "Stop Auto-Saving This Chat"). Resolving the
 // children on each presentation keeps them honest without depending on a nav-bar rebuild
 // that the composer-bubble placement never gets.
-static UIMenu *SPKDirectSeenButtonMenu(id source) {
+static UIMenu *MGDirectSeenButtonMenu(id source) {
     __weak id weakSource = source;
     UIDeferredMenuElement *deferred =
         [UIDeferredMenuElement elementWithUncachedProvider:^(void (^completion)(NSArray<UIMenuElement *> *)) {
-            completion(SPKDirectSeenButtonMenuChildren(weakSource) ?: @[]);
+            completion(MGDirectSeenButtonMenuChildren(weakSource) ?: @[]);
         }];
     return [UIMenu menuWithTitle:@"" children:@[ deferred ]];
 }
 
-static void SPKDirectRememberActiveThreadContextForController(id controller, NSString *eventName) {
-    SPKDirectThreadContext *context = SPKDirectThreadContextFromSource(controller);
+static void MGDirectRememberActiveThreadContextForController(id controller, NSString *eventName) {
+    MGDirectThreadContext *context = MGDirectThreadContextFromSource(controller);
     if (context.threadId.length == 0) {
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active thread context not set event=%@ controller=%@<%p> missing threadId",
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Active thread context not set event=%@ controller=%@<%p> missing threadId",
                eventName,
                NSStringFromClass([controller class]),
                controller);
         return;
     }
 
-    objc_setAssociatedObject(controller, kSPKDirectThreadIdAssocKey, context.threadId, OBJC_ASSOCIATION_COPY_NONATOMIC);
-    SPKDirectSetActiveThreadContext(context);
+    objc_setAssociatedObject(controller, kMGDirectThreadIdAssocKey, context.threadId, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    MGDirectSetActiveThreadContext(context);
 
-    id markTarget = SPKFindDirectMarkSeenTarget(controller, [NSMutableSet set]);
+    id markTarget = MGFindDirectMarkSeenTarget(controller, [NSMutableSet set]);
     if (markTarget) {
-        SPKDirectActiveMarkSeenTarget = markTarget;
-        SPKDirectActiveMarkSeenThreadId = [context.threadId copy];
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active mark target set event=%@ threadId=%@ target=%@<%p>",
+        MGDirectActiveMarkSeenTarget = markTarget;
+        MGDirectActiveMarkSeenThreadId = [context.threadId copy];
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Active mark target set event=%@ threadId=%@ target=%@<%p>",
                eventName,
                context.threadId ?: @"(unknown)",
                NSStringFromClass([markTarget class]),
@@ -521,76 +521,76 @@ static void SPKDirectRememberActiveThreadContextForController(id controller, NSS
     }
 }
 
-static void SPKDirectClearActiveThreadContextForController(id controller, NSString *eventName) {
-    NSString *threadId = objc_getAssociatedObject(controller, kSPKDirectThreadIdAssocKey);
-    SPKDirectThreadContext *activeContext = SPKDirectActiveThreadContext();
+static void MGDirectClearActiveThreadContextForController(id controller, NSString *eventName) {
+    NSString *threadId = objc_getAssociatedObject(controller, kMGDirectThreadIdAssocKey);
+    MGDirectThreadContext *activeContext = MGDirectActiveThreadContext();
     if (threadId.length == 0) {
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active thread context clear skipped event=%@ controller=%@<%p> no cached threadId",
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Active thread context clear skipped event=%@ controller=%@<%p> no cached threadId",
                eventName,
                NSStringFromClass([controller class]),
                controller);
         return;
     }
     if (activeContext.threadId.length == 0) {
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active thread context clear skipped event=%@ threadId=%@ no active context",
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Active thread context clear skipped event=%@ threadId=%@ no active context",
                eventName,
                threadId);
         return;
     }
     if (![activeContext.threadId isEqualToString:threadId]) {
-        SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active thread context clear skipped event=%@ cachedThreadId=%@ activeThreadId=%@",
+        MGLog(@"Messages", @"[MartyGram MessagesSeen] Active thread context clear skipped event=%@ cachedThreadId=%@ activeThreadId=%@",
                eventName,
                threadId,
                activeContext.threadId);
         return;
     }
 
-    SPKDirectSetActiveThreadContext(nil);
-    if ([SPKDirectActiveMarkSeenThreadId isEqualToString:threadId]) {
-        SPKDirectActiveMarkSeenTarget = nil;
-        SPKDirectActiveMarkSeenThreadId = nil;
+    MGDirectSetActiveThreadContext(nil);
+    if ([MGDirectActiveMarkSeenThreadId isEqualToString:threadId]) {
+        MGDirectActiveMarkSeenTarget = nil;
+        MGDirectActiveMarkSeenThreadId = nil;
     }
-    objc_setAssociatedObject(controller, kSPKDirectThreadIdAssocKey, nil, OBJC_ASSOCIATION_ASSIGN);
+    objc_setAssociatedObject(controller, kMGDirectThreadIdAssocKey, nil, OBJC_ASSOCIATION_ASSIGN);
 }
 
 // The "start/stop marking seen" row is contributed to the shared inbox long-press
-// menu rather than hooked here: several Sparkle features want rows on that same
+// menu rather than hooked here: several MartyGram features want rows on that same
 // menu, and a per-feature hook would leave them wrapping each other in install
-// order. See SPKDirectInboxMenu.
-static void SPKInstallDirectInboxSeenContextMenuHook(void) {
-    SPKDirectInboxMenuRegisterProvider(@"seen", 10, ^NSArray<UIMenuElement *> *(SPKDirectThreadContext *context, id viewModel) {
-        NSString *title = SPKDirectCurrentThreadRuleActionTitle(context);
+// order. See MGDirectInboxMenu.
+static void MGInstallDirectInboxSeenContextMenuHook(void) {
+    MGDirectInboxMenuRegisterProvider(@"seen", 10, ^NSArray<UIMenuElement *> *(MGDirectThreadContext *context, id viewModel) {
+        NSString *title = MGDirectCurrentThreadRuleActionTitle(context);
         if (title.length == 0) {
-            SPKLog(@"Messages", @"[Sparkle MessagesSeen] Inbox menu row skipped: no rule title viewModel=%@<%p>",
+            MGLog(@"Messages", @"[MartyGram MessagesSeen] Inbox menu row skipped: no rule title viewModel=%@<%p>",
                    NSStringFromClass([viewModel class]),
                    viewModel);
             return nil;
         }
 
-        BOOL applies = SPKDirectManualSeenAppliesToSource(context);
+        BOOL applies = MGDirectManualSeenAppliesToSource(context);
         // Instagram's own rows in this menu carry 24pt glyphs, so ours matches them
-        // rather than the 22pt Sparkle uses in menus it owns outright.
-        UIImage *image = [SPKAssetUtils menuIconNamed:applies ? @"eye_off" : @"eye"
-                                            pointSize:kSPKInstagramMenuIconPointSize];
+        // rather than the 22pt MartyGram uses in menus it owns outright.
+        UIImage *image = [MGAssetUtils menuIconNamed:applies ? @"eye_off" : @"eye"
+                                            pointSize:kMGInstagramMenuIconPointSize];
         UIAction *toggleAction = [UIAction actionWithTitle:title
                                                      image:image
                                                 identifier:nil
                                                    handler:^(__unused UIAction *action) {
                                                        NSString *notificationTitle = nil;
                                                        NSString *notificationSubtitle = nil;
-                                                       if (!SPKDirectToggleCurrentThreadRule(context, &notificationTitle, &notificationSubtitle)) {
-                                                           SPKLog(@"Messages", @"[Sparkle MessagesSeen] Inbox menu toggle failed threadId=%@", context.threadId ?: @"(unknown)");
-                                                           SPKNotify(kSPKNotificationDirectThreadSeenRule, SPKL(@"MESSAGES_DIRECT_AUTO_SAVE_CHAT_NOT_FOUND_TEXT"), nil, @"error_filled", SPKNotificationToneError);
+                                                       if (!MGDirectToggleCurrentThreadRule(context, &notificationTitle, &notificationSubtitle)) {
+                                                           MGLog(@"Messages", @"[MartyGram MessagesSeen] Inbox menu toggle failed threadId=%@", context.threadId ?: @"(unknown)");
+                                                           MGNotify(kMGNotificationDirectThreadSeenRule, MGL(@"MESSAGES_DIRECT_AUTO_SAVE_CHAT_NOT_FOUND_TEXT"), nil, @"error_filled", MGNotificationToneError);
                                                            return;
                                                        }
-                                                       SPKNotify(kSPKNotificationDirectThreadSeenRule, notificationTitle, notificationSubtitle, @"circle_check_filled", SPKNotificationToneSuccess);
+                                                       MGNotify(kMGNotificationDirectThreadSeenRule, notificationTitle, notificationSubtitle, @"circle_check_filled", MGNotificationToneSuccess);
                                                    }];
         return @[ toggleAction ];
     });
-    SPKDirectInboxMenuInstallHooksIfNeeded();
+    MGDirectInboxMenuInstallHooksIfNeeded();
 }
 
-static id SPKKVCObject(id target, NSString *key) {
+static id MGKVCObject(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
 
@@ -601,7 +601,7 @@ static id SPKKVCObject(id target, NSString *key) {
     }
 }
 
-static void SPKPlayButtonTappedHaptic(void) {
+static void MGPlayButtonTappedHaptic(void) {
     UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
     [feedback selectionChanged];
 }
@@ -623,49 +623,49 @@ static void SPKPlayButtonTappedHaptic(void) {
 // confined inside it (never referencing IG's views), and we set its frame each
 // layout pass from IG's already-settled geometry.
 
-static NSInteger const kSPKThreadSeenBubbleTag = 921346;
-static const void *kSPKThreadSeenBubbleComposerBottomKey = &kSPKThreadSeenBubbleComposerBottomKey;
-static const void *kSPKThreadSeenKeyboardObserverKey = &kSPKThreadSeenKeyboardObserverKey;
+static NSInteger const kMGThreadSeenBubbleTag = 921346;
+static const void *kMGThreadSeenBubbleComposerBottomKey = &kMGThreadSeenBubbleComposerBottomKey;
+static const void *kMGThreadSeenKeyboardObserverKey = &kMGThreadSeenKeyboardObserverKey;
 // You can drag the bubble anywhere to peek at what's underneath; it stays where
 // dropped ("displaced") until you scroll the thread, which snaps it home. The
 // displaced frame is remembered on the container so layout passes don't yank it.
-static const void *kSPKThreadSeenBubbleDisplacedKey = &kSPKThreadSeenBubbleDisplacedKey;
-static const void *kSPKThreadSeenScrollViewKey = &kSPKThreadSeenScrollViewKey;
+static const void *kMGThreadSeenBubbleDisplacedKey = &kMGThreadSeenBubbleDisplacedKey;
+static const void *kMGThreadSeenScrollViewKey = &kMGThreadSeenScrollViewKey;
 // Baseline contentOffset.y captured when a displaced bubble first sees the thread
 // scroll; snap-home fires once cumulative offset drifts past the threshold.
-static const void *kSPKThreadSeenScrollBaselineKey = &kSPKThreadSeenScrollBaselineKey;
-static CGFloat const kSPKThreadSeenBubbleSize = 44.0;
+static const void *kMGThreadSeenScrollBaselineKey = &kMGThreadSeenScrollBaselineKey;
+static CGFloat const kMGThreadSeenBubbleSize = 44.0;
 // How far you must scroll before a displaced bubble snaps home — enough to read a
 // bit under it without it darting back on the first pixel of movement. Measured as
 // cumulative contentOffset drift (NOT single-gesture finger travel), so multiple
 // short flicks and momentum scrolling accumulate toward it.
-static CGFloat const kSPKThreadSeenScrollSnapThreshold = 200.0;
-static __weak UIViewController *SPKThreadSeenBubbleActiveVC = nil;
+static CGFloat const kMGThreadSeenScrollSnapThreshold = 200.0;
+static __weak UIViewController *MGThreadSeenBubbleActiveVC = nil;
 
-static inline BOOL SPKThreadSeenBubbleDisplaced(UIView *container) {
-    return [objc_getAssociatedObject(container, kSPKThreadSeenBubbleDisplacedKey) boolValue];
+static inline BOOL MGThreadSeenBubbleDisplaced(UIView *container) {
+    return [objc_getAssociatedObject(container, kMGThreadSeenBubbleDisplacedKey) boolValue];
 }
 
-static inline void SPKSetThreadSeenBubbleDisplaced(UIView *container, BOOL displaced) {
-    objc_setAssociatedObject(container, kSPKThreadSeenBubbleDisplacedKey,
+static inline void MGSetThreadSeenBubbleDisplaced(UIView *container, BOOL displaced) {
+    objc_setAssociatedObject(container, kMGThreadSeenBubbleDisplacedKey,
                              displaced ? @YES : nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     // Clearing displacement resets the scroll baseline so the next displacement
     // re-captures a fresh reference offset (recorded lazily on the next scroll).
     if (!displaced)
-        objc_setAssociatedObject(container, kSPKThreadSeenScrollBaselineKey, nil,
+        objc_setAssociatedObject(container, kMGThreadSeenScrollBaselineKey, nil,
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // Seen button placement: "top" (nav bar, default) or "bottom" (composer bubble).
-static inline BOOL SPKThreadSeenButtonAtBottom(void) {
-    return [[SPKUtils getStringPref:@"msgs_seen_button_position"] isEqualToString:@"bottom"];
+static inline BOOL MGThreadSeenButtonAtBottom(void) {
+    return [[MGUtils getStringPref:@"msgs_seen_button_position"] isEqualToString:@"bottom"];
 }
 
-static inline BOOL SPKThreadSeenBubbleEnabled(void) {
-    return SPKDirectManualSeenRulesEnabled() && SPKThreadSeenButtonAtBottom();
+static inline BOOL MGThreadSeenBubbleEnabled(void) {
+    return MGDirectManualSeenRulesEnabled() && MGThreadSeenButtonAtBottom();
 }
 
-static UIView *SPKThreadComposerView(UIViewController *controller) {
+static UIView *MGThreadComposerView(UIViewController *controller) {
     if ([controller respondsToSelector:@selector(composerView)]) {
         id view = ((id (*)(id, SEL))objc_msgSend)(controller, @selector(composerView));
         if ([view isKindOfClass:[UIView class]])
@@ -685,7 +685,7 @@ static UIView *SPKThreadComposerView(UIViewController *controller) {
     return nil;
 }
 
-static NSUInteger SPKThreadComposerTextLength(UIViewController *controller) {
+static NSUInteger MGThreadComposerTextLength(UIViewController *controller) {
     if (![controller respondsToSelector:@selector(composerText)])
         return 0;
     id text = ((id (*)(id, SEL))objc_msgSend)(controller, @selector(composerText));
@@ -696,16 +696,16 @@ static NSUInteger SPKThreadComposerTextLength(UIViewController *controller) {
     return 0;
 }
 
-static SPKChromeButton *SPKThreadSeenBubbleInnerButton(UIView *container) {
+static MGChromeButton *MGThreadSeenBubbleInnerButton(UIView *container) {
     for (UIView *subview in container.subviews) {
-        if ([subview isKindOfClass:[SPKChromeButton class]])
-            return (SPKChromeButton *)subview;
+        if ([subview isKindOfClass:[MGChromeButton class]])
+            return (MGChromeButton *)subview;
     }
     return nil;
 }
 
 // The bubble matches the composer by reusing IG's actual blur material. The blur
-// lives inside an SPKChromeCanvas so "Hide UI on Capture" redacts it (secure-field
+// lives inside an MGChromeCanvas so "Hide UI on Capture" redacts it (secure-field
 // content is excluded from captures). NO shadow/border on the container — those
 // render OUTSIDE the secure canvas and would leak into screenshots.
 
@@ -713,8 +713,8 @@ static SPKChromeButton *SPKThreadSeenBubbleInnerButton(UIView *container) {
 // +buildLightBlurOvalBackgroundViewWithBlurEffectStyle:). Reuse its exact blur
 // effect so the bubble is the same material as the composer, tracking theme
 // switches. Returns nil when no blur is found (falls back to chrome material).
-static UIVisualEffect *SPKThreadComposerBlurEffect(UIViewController *controller) {
-    UIView *composer = SPKThreadComposerView(controller);
+static UIVisualEffect *MGThreadComposerBlurEffect(UIViewController *controller) {
+    UIView *composer = MGThreadComposerView(controller);
     if (!composer)
         return nil;
 
@@ -732,22 +732,22 @@ static UIVisualEffect *SPKThreadComposerBlurEffect(UIViewController *controller)
     return nil;
 }
 
-static void SPKApplyThreadSeenBubbleMaterial(UIViewController *controller, UIView *container) {
-    SPKChromeButton *inner = SPKThreadSeenBubbleInnerButton(container);
+static void MGApplyThreadSeenBubbleMaterial(UIViewController *controller, UIView *container) {
+    MGChromeButton *inner = MGThreadSeenBubbleInnerButton(container);
     if (!inner)
         return;
-    UIVisualEffect *composerEffect = SPKThreadComposerBlurEffect(controller);
+    UIVisualEffect *composerEffect = MGThreadComposerBlurEffect(controller);
     // Blur lives inside the button's own bubble → morphs with the iOS 26 menu
     // glass animation and redacts on capture.
     inner.bubbleEffect = composerEffect ?: [UIBlurEffect effectWithStyle:UIBlurEffectStyleSystemChromeMaterial];
 }
 
 // Our container, if one is currently installed on the controller's view.
-static UIView *SPKThreadSeenBubbleContainer(UIViewController *controller) {
+static UIView *MGThreadSeenBubbleContainer(UIViewController *controller) {
     if (!controller || !controller.isViewLoaded)
         return nil;
-    UIView *container = [controller.view viewWithTag:kSPKThreadSeenBubbleTag];
-    if (!container || !SPKThreadSeenBubbleInnerButton(container))
+    UIView *container = [controller.view viewWithTag:kMGThreadSeenBubbleTag];
+    if (!container || !MGThreadSeenBubbleInnerButton(container))
         return nil;
     return container;
 }
@@ -759,7 +759,7 @@ static UIView *SPKThreadSeenBubbleContainer(UIViewController *controller) {
 // detent or be dragged to full screen with the keyboard down, so hide for the
 // host's whole lifetime rather than chasing the sheet's height. Its arrival
 // and removal re-lay out the root view, which re-runs this check.
-static Class SPKThreadHalfSheetHostClass(void) {
+static Class MGThreadHalfSheetHostClass(void) {
     static Class cls;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -769,8 +769,8 @@ static Class SPKThreadHalfSheetHostClass(void) {
     return cls;
 }
 
-static BOOL SPKThreadSeenBubbleCoveredBySheet(UIViewController *controller) {
-    Class hostClass = SPKThreadHalfSheetHostClass();
+static BOOL MGThreadSeenBubbleCoveredBySheet(UIViewController *controller) {
+    Class hostClass = MGThreadHalfSheetHostClass();
     if (!hostClass)
         return NO;
     for (UIView *view in controller.view.subviews) {
@@ -780,14 +780,14 @@ static BOOL SPKThreadSeenBubbleCoveredBySheet(UIViewController *controller) {
     return NO;
 }
 
-static void SPKUpdateThreadSeenBubbleVisibility(UIViewController *controller, BOOL animated) {
-    UIView *container = SPKThreadSeenBubbleContainer(controller);
+static void MGUpdateThreadSeenBubbleVisibility(UIViewController *controller, BOOL animated) {
+    UIView *container = MGThreadSeenBubbleContainer(controller);
     if (!container)
         return;
 
     // Always available while in the thread; only hides while you're typing or
     // while an in-thread half sheet (GIF/sticker picker) is up.
-    BOOL visible = SPKThreadComposerTextLength(controller) == 0 && !SPKThreadSeenBubbleCoveredBySheet(controller);
+    BOOL visible = MGThreadComposerTextLength(controller) == 0 && !MGThreadSeenBubbleCoveredBySheet(controller);
 
     CGFloat target = visible ? 1.0 : 0.0;
     container.userInteractionEnabled = visible;
@@ -812,7 +812,7 @@ static void SPKUpdateThreadSeenBubbleVisibility(UIViewController *controller, BO
 // animated alpha, so we read its stable frame and stack our bubble ABOVE it to
 // avoid obscuring it. Excludes the composer's own inline icon buttons (which sit
 // lower, inside the composer). Returns nil when no such button is found.
-static UIView *SPKThreadJumpToPresentButton(UIViewController *controller, CGFloat composerTop) {
+static UIView *MGThreadJumpToPresentButton(UIViewController *controller, CGFloat composerTop) {
     Class buttonClass = NSClassFromString(@"IGDSMediaIconButton");
     if (!buttonClass)
         return nil;
@@ -850,35 +850,35 @@ static UIView *SPKThreadJumpToPresentButton(UIViewController *controller, CGFloa
 // Frame-position the container: fixed trailing, sitting just above the composer
 // (or, when present, above the native jump-to-present button). Composer bottom is
 // tracked from the keyboard so the bubble slides up with it.
-static void SPKLayoutThreadSeenBubble(UIViewController *controller) {
-    UIView *container = SPKThreadSeenBubbleContainer(controller);
+static void MGLayoutThreadSeenBubble(UIViewController *controller) {
+    UIView *container = MGThreadSeenBubbleContainer(controller);
     if (!container)
         return;
 
     UIView *root = controller.view;
     // While the user has dragged it aside, leave the position alone (just keep it
     // frontmost) — scrolling the thread is what snaps it home again.
-    if (SPKThreadSeenBubbleDisplaced(container)) {
+    if (MGThreadSeenBubbleDisplaced(container)) {
         [root bringSubviewToFront:container];
         return;
     }
 
     CGRect bounds = root.bounds;
     UIEdgeInsets safe = root.safeAreaInsets;
-    CGFloat size = kSPKThreadSeenBubbleSize;
+    CGFloat size = kMGThreadSeenBubbleSize;
     CGFloat margin = 12.0;
     CGFloat gap = 10.0;
 
     // Composer bottom follows the keyboard (see the keyboard observer); at rest it
     // is the safe-area bottom. Composer height comes from the composer's own bounds.
     CGFloat defaultBottom = CGRectGetHeight(bounds) - safe.bottom;
-    NSNumber *trackedBottom = objc_getAssociatedObject(container, kSPKThreadSeenBubbleComposerBottomKey);
+    NSNumber *trackedBottom = objc_getAssociatedObject(container, kMGThreadSeenBubbleComposerBottomKey);
     CGFloat composerBottom = trackedBottom ? trackedBottom.doubleValue : defaultBottom;
     if (composerBottom <= CGRectGetHeight(bounds) * 0.4 || composerBottom > defaultBottom)
         composerBottom = defaultBottom;
 
     CGFloat composerHeight = 52.0;
-    UIView *composer = SPKThreadComposerView(controller);
+    UIView *composer = MGThreadComposerView(controller);
     if (composer && [composer isDescendantOfView:root])
         composerHeight = MAX(composerHeight, CGRectGetHeight(composer.bounds));
     CGFloat composerTop = composerBottom - composerHeight;
@@ -905,7 +905,7 @@ static void SPKLayoutThreadSeenBubble(UIViewController *controller) {
 
     // Stack above the jump-to-present button only when it actually sits above the
     // composer top (ignores a stale, un-raised frame mid keyboard animation).
-    UIView *jumpButton = SPKThreadJumpToPresentButton(controller, composerTop);
+    UIView *jumpButton = MGThreadJumpToPresentButton(controller, composerTop);
     if (jumpButton) {
         CGRect jumpFrame = [root convertRect:jumpButton.bounds fromView:jumpButton];
         if (CGRectGetMinY(jumpFrame) < baseTop) {
@@ -926,8 +926,8 @@ static void SPKLayoutThreadSeenBubble(UIViewController *controller) {
 // bottom from the keyboard's end frame and repositions in the keyboard's curve.
 // (Interactive swipe-to-dismiss snaps to the final position when it commits;
 // a per-frame follow proved too janky to be worth it.)
-static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
-    if (objc_getAssociatedObject(controller, kSPKThreadSeenKeyboardObserverKey))
+static void MGEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
+    if (objc_getAssociatedObject(controller, kMGThreadSeenKeyboardObserverKey))
         return;
 
     __weak UIViewController *weakController = controller;
@@ -937,15 +937,15 @@ static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
                      queue:[NSOperationQueue mainQueue]
                 usingBlock:^(NSNotification *note) {
                     UIViewController *strong = weakController;
-                    if (!strong || !SPKThreadSeenBubbleEnabled())
+                    if (!strong || !MGThreadSeenBubbleEnabled())
                         return;
-                    UIView *container = SPKThreadSeenBubbleContainer(strong);
+                    UIView *container = MGThreadSeenBubbleContainer(strong);
                     if (!container)
                         return;
 
                     // Opening/closing the composer resets any drag-peek — otherwise a
                     // bubble dropped low would be stranded behind the keyboard.
-                    SPKSetThreadSeenBubbleDisplaced(container, NO);
+                    MGSetThreadSeenBubbleDisplaced(container, NO);
 
                     UIView *root = strong.view;
                     CGFloat composerBottom = CGRectGetHeight(root.bounds) - root.safeAreaInsets.bottom;
@@ -954,7 +954,7 @@ static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
                         CGRect keyboardEnd = [root convertRect:endValue.CGRectValue fromView:nil];
                         composerBottom = CGRectGetMinY(keyboardEnd);
                     }
-                    objc_setAssociatedObject(container, kSPKThreadSeenBubbleComposerBottomKey, @(composerBottom), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                    objc_setAssociatedObject(container, kMGThreadSeenBubbleComposerBottomKey, @(composerBottom), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
                     double duration = [note.userInfo[UIKeyboardAnimationDurationUserInfoKey] doubleValue];
                     NSInteger curve = [note.userInfo[UIKeyboardAnimationCurveUserInfoKey] integerValue];
@@ -965,7 +965,7 @@ static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
                     // final position.
                     void (^settle)(BOOL) = ^(__unused BOOL finished) {
                         UIViewController *settled = weakController;
-                        if (!settled || !SPKThreadSeenBubbleEnabled())
+                        if (!settled || !MGThreadSeenBubbleEnabled())
                             return;
                         // Animated so the correction glides rather than snaps;
                         // a no-op when the position was already right.
@@ -973,10 +973,10 @@ static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
                                               delay:0.0
                                             options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionCurveEaseOut
                                          animations:^{
-                                             SPKLayoutThreadSeenBubble(settled);
+                                             MGLayoutThreadSeenBubble(settled);
                                          }
                                          completion:nil];
-                        SPKUpdateThreadSeenBubbleVisibility(settled, YES);
+                        MGUpdateThreadSeenBubbleVisibility(settled, YES);
                     };
 
                     if (duration > 0.0) {
@@ -984,31 +984,31 @@ static void SPKEnsureThreadSeenKeyboardObserver(UIViewController *controller) {
                                               delay:0.0
                                             options:(UIViewAnimationOptions)((NSUInteger)curve << 16) | UIViewAnimationOptionBeginFromCurrentState
                                          animations:^{
-                                             SPKLayoutThreadSeenBubble(strong);
+                                             MGLayoutThreadSeenBubble(strong);
                                          }
                                          completion:settle];
                     } else {
-                        SPKLayoutThreadSeenBubble(strong);
+                        MGLayoutThreadSeenBubble(strong);
                         settle(YES);
                     }
                     // Fade out up front when the keyboard came for the GIF/sticker
                     // sheet's search field, instead of sliding across the sheet.
-                    SPKUpdateThreadSeenBubbleVisibility(strong, YES);
+                    MGUpdateThreadSeenBubbleVisibility(strong, YES);
                 }];
-    objc_setAssociatedObject(controller, kSPKThreadSeenKeyboardObserverKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenKeyboardObserverKey, token, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static void SPKRemoveThreadSeenKeyboardObserver(UIViewController *controller) {
-    id token = objc_getAssociatedObject(controller, kSPKThreadSeenKeyboardObserverKey);
+static void MGRemoveThreadSeenKeyboardObserver(UIViewController *controller) {
+    id token = objc_getAssociatedObject(controller, kMGThreadSeenKeyboardObserverKey);
     if (token) {
         [[NSNotificationCenter defaultCenter] removeObserver:token];
-        objc_setAssociatedObject(controller, kSPKThreadSeenKeyboardObserverKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(controller, kMGThreadSeenKeyboardObserverKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
 // The message list is the largest scroll view in the thread hierarchy. We watch
 // its pan recognizer (finger-driven scrolls only) to snap a displaced bubble home.
-static UIScrollView *SPKThreadMessageScrollView(UIViewController *controller) {
+static UIScrollView *MGThreadMessageScrollView(UIViewController *controller) {
     UIScrollView *best = nil;
     CGFloat bestArea = 0.0;
     NSMutableArray<UIView *> *queue = [controller.view.subviews mutableCopy];
@@ -1027,74 +1027,74 @@ static UIScrollView *SPKThreadMessageScrollView(UIViewController *controller) {
     return best;
 }
 
-static void SPKEnsureThreadSeenScrollWatcher(UIViewController *controller) {
-    if (objc_getAssociatedObject(controller, kSPKThreadSeenScrollViewKey))
+static void MGEnsureThreadSeenScrollWatcher(UIViewController *controller) {
+    if (objc_getAssociatedObject(controller, kMGThreadSeenScrollViewKey))
         return;
-    UIScrollView *scrollView = SPKThreadMessageScrollView(controller);
+    UIScrollView *scrollView = MGThreadMessageScrollView(controller);
     if (!scrollView)
         return;
-    [scrollView.panGestureRecognizer addTarget:controller action:@selector(spk_threadSeenScrollPanned:)];
-    objc_setAssociatedObject(controller, kSPKThreadSeenScrollViewKey, scrollView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    [scrollView.panGestureRecognizer addTarget:controller action:@selector(mg_threadSeenScrollPanned:)];
+    objc_setAssociatedObject(controller, kMGThreadSeenScrollViewKey, scrollView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static void SPKRemoveThreadSeenScrollWatcher(UIViewController *controller) {
-    UIScrollView *scrollView = objc_getAssociatedObject(controller, kSPKThreadSeenScrollViewKey);
+static void MGRemoveThreadSeenScrollWatcher(UIViewController *controller) {
+    UIScrollView *scrollView = objc_getAssociatedObject(controller, kMGThreadSeenScrollViewKey);
     if (scrollView) {
-        [scrollView.panGestureRecognizer removeTarget:controller action:@selector(spk_threadSeenScrollPanned:)];
-        objc_setAssociatedObject(controller, kSPKThreadSeenScrollViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [scrollView.panGestureRecognizer removeTarget:controller action:@selector(mg_threadSeenScrollPanned:)];
+        objc_setAssociatedObject(controller, kMGThreadSeenScrollViewKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
 // Snap the bubble back to its home position, animated.
-static void SPKSnapThreadSeenBubbleHome(UIViewController *controller) {
-    UIView *container = SPKThreadSeenBubbleContainer(controller);
-    if (!container || !SPKThreadSeenBubbleDisplaced(container))
+static void MGSnapThreadSeenBubbleHome(UIViewController *controller) {
+    UIView *container = MGThreadSeenBubbleContainer(controller);
+    if (!container || !MGThreadSeenBubbleDisplaced(container))
         return;
-    SPKSetThreadSeenBubbleDisplaced(container, NO);
+    MGSetThreadSeenBubbleDisplaced(container, NO);
     [UIView animateWithDuration:0.3
                           delay:0.0
          usingSpringWithDamping:0.8
           initialSpringVelocity:0.0
                         options:UIViewAnimationOptionBeginFromCurrentState | UIViewAnimationOptionAllowUserInteraction
                      animations:^{
-                         SPKLayoutThreadSeenBubble(controller);
+                         MGLayoutThreadSeenBubble(controller);
                      }
                      completion:nil];
 }
 
-static void SPKInstallThreadSeenBubble(UIViewController *controller, BOOL refreshMenu) {
+static void MGInstallThreadSeenBubble(UIViewController *controller, BOOL refreshMenu) {
     if (!controller || !controller.isViewLoaded)
         return;
 
     UIView *root = controller.view;
-    UIView *container = [root viewWithTag:kSPKThreadSeenBubbleTag];
+    UIView *container = [root viewWithTag:kMGThreadSeenBubbleTag];
 
-    if (!SPKThreadSeenBubbleEnabled() || !SPKDirectShouldShowSeenButtonForSource(controller)) {
+    if (!MGThreadSeenBubbleEnabled() || !MGDirectShouldShowSeenButtonForSource(controller)) {
         [container removeFromSuperview];
         return;
     }
 
-    SPKChromeButton *inner = container ? SPKThreadSeenBubbleInnerButton(container) : nil;
+    MGChromeButton *inner = container ? MGThreadSeenBubbleInnerButton(container) : nil;
     if (!inner) {
         [container removeFromSuperview];
-        CGFloat size = kSPKThreadSeenBubbleSize;
+        CGFloat size = kMGThreadSeenBubbleSize;
         container = [[UIView alloc] initWithFrame:CGRectMake(0.0, 0.0, size, size)];
-        container.tag = kSPKThreadSeenBubbleTag;
+        container.tag = kMGThreadSeenBubbleTag;
         container.translatesAutoresizingMaskIntoConstraints = YES;
         // No shadow/border on the container: it lives outside the secure canvas, so
         // any such adornment would survive "Hide UI on Capture".
 
         // The composer-matching blur is the button's OWN bubble (set via
-        // bubbleEffect in SPKApplyThreadSeenBubbleMaterial), so it redacts on
+        // bubbleEffect in MGApplyThreadSeenBubbleMaterial), so it redacts on
         // capture and morphs with the button (iOS 26 menu glass animation).
-        inner = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:size];
-        [inner setIconResource:SPKThreadSeenButtonIcon(controller) pointSize:24.0];
-        inner.iconTint = SPKThreadSeenButtonTint(controller);
+        inner = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:size];
+        [inner setIconResource:MGThreadSeenButtonIcon(controller) pointSize:24.0];
+        inner.iconTint = MGThreadSeenButtonTint(controller);
         inner.bubbleColor = UIColor.clearColor;
         inner.showsMenuAsPrimaryAction = NO;
         inner.clipsToBounds = NO;
-        inner.menuWillDisplayHandler = ^{ SPKPlayButtonTappedHaptic(); };
-        [inner addTarget:controller action:@selector(spk_didTapThreadSeenBubble:) forControlEvents:UIControlEventTouchUpInside];
+        inner.menuWillDisplayHandler = ^{ MGPlayButtonTappedHaptic(); };
+        [inner addTarget:controller action:@selector(mg_didTapThreadSeenBubble:) forControlEvents:UIControlEventTouchUpInside];
         [container addSubview:inner];
         // All Auto Layout stays inside the container — the fixed-size inner button
         // (its own width/height constraints) is pinned to the container's top-left.
@@ -1105,7 +1105,7 @@ static void SPKInstallThreadSeenBubble(UIViewController *controller, BOOL refres
 
         // Drag-to-peek: a quick tap still marks seen (the pan only takes over once
         // you actually move), but dragging relocates the bubble until you scroll.
-        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:controller action:@selector(spk_threadSeenBubblePanned:)];
+        UIPanGestureRecognizer *pan = [[UIPanGestureRecognizer alloc] initWithTarget:controller action:@selector(mg_threadSeenBubblePanned:)];
         [container addGestureRecognizer:pan];
 
         [root addSubview:container];
@@ -1113,22 +1113,22 @@ static void SPKInstallThreadSeenBubble(UIViewController *controller, BOOL refres
     }
 
     // Re-match the composer blur material each install (tracks theme switches).
-    SPKApplyThreadSeenBubbleMaterial(controller, container);
+    MGApplyThreadSeenBubbleMaterial(controller, container);
 
     if (refreshMenu && inner)
-        inner.menu = SPKDirectSeenButtonMenu(controller);
+        inner.menu = MGDirectSeenButtonMenu(controller);
 
-    SPKLayoutThreadSeenBubble(controller);
-    SPKUpdateThreadSeenBubbleVisibility(controller, NO);
+    MGLayoutThreadSeenBubble(controller);
+    MGUpdateThreadSeenBubbleVisibility(controller, NO);
 }
 
 // Live-reconcile an open thread when the placement pref changes from the settings
 // sheet. A page-sheet dismiss doesn't re-run viewDidAppear, so without this the
 // bubble half wouldn't update until the thread is left and re-entered. Handles
 // both directions: the nav-bar button is rebuilt via the refresh selector, and
-// the bubble is installed or torn down by SPKInstallThreadSeenBubble (a no-op
+// the bubble is installed or torn down by MGInstallThreadSeenBubble (a no-op
 // removal when placement is now "top").
-static void SPKReconcileThreadSeenPlacement(UIViewController *controller) {
+static void MGReconcileThreadSeenPlacement(UIViewController *controller) {
     if (!controller || !controller.isViewLoaded)
         return;
 
@@ -1138,47 +1138,47 @@ static void SPKReconcileThreadSeenPlacement(UIViewController *controller) {
     else if ([controller respondsToSelector:@selector(updateThreadNavigationBar)])
         [controller performSelector:@selector(updateThreadNavigationBar)];
 
-    if (SPKThreadSeenBubbleEnabled()) {
-        SPKThreadSeenBubbleActiveVC = controller;
-        UIView *existing = SPKThreadSeenBubbleContainer(controller);
+    if (MGThreadSeenBubbleEnabled()) {
+        MGThreadSeenBubbleActiveVC = controller;
+        UIView *existing = MGThreadSeenBubbleContainer(controller);
         if (existing)
-            SPKSetThreadSeenBubbleDisplaced(existing, NO);
-        SPKInstallThreadSeenBubble(controller, YES);
-        SPKEnsureThreadSeenKeyboardObserver(controller);
-        SPKEnsureThreadSeenScrollWatcher(controller);
-        SPKUpdateThreadSeenBubbleVisibility(controller, NO);
+            MGSetThreadSeenBubbleDisplaced(existing, NO);
+        MGInstallThreadSeenBubble(controller, YES);
+        MGEnsureThreadSeenKeyboardObserver(controller);
+        MGEnsureThreadSeenScrollWatcher(controller);
+        MGUpdateThreadSeenBubbleVisibility(controller, NO);
     } else {
-        // Now "top" — SPKInstallThreadSeenBubble removes the bubble (disabled).
-        SPKInstallThreadSeenBubble(controller, NO);
+        // Now "top" — MGInstallThreadSeenBubble removes the bubble (disabled).
+        MGInstallThreadSeenBubble(controller, NO);
     }
 }
 
 // MARK: - Header seen button
 
-static void SPKThreadSeenButtonTapped(UIViewController *controller) {
-    SPKPlayButtonTappedHaptic();
+static void MGThreadSeenButtonTapped(UIViewController *controller) {
+    MGPlayButtonTappedHaptic();
     if (![controller isKindOfClass:NSClassFromString(@"IGDirectThreadViewController")])
         return;
-    if (SPKMarkDirectThreadMessagesAsSeen(controller)) {
-        SPKNotify(kSPKNotificationThreadMessagesMarkSeen, SPKL(@"MESSAGES_SEEN_MARKED_MESSAGES_TOAST"), nil, @"circle_check_filled", SPKNotificationToneSuccess);
+    if (MGMarkDirectThreadMessagesAsSeen(controller)) {
+        MGNotify(kMGNotificationThreadMessagesMarkSeen, MGL(@"MESSAGES_SEEN_MARKED_MESSAGES_TOAST"), nil, @"circle_check_filled", MGNotificationToneSuccess);
     } else {
-        SPKNotify(kSPKNotificationThreadMessagesMarkSeen, SPKL(@"MESSAGES_SEEN_MARK_MESSAGES_FAILED_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationThreadMessagesMarkSeen, MGL(@"MESSAGES_SEEN_MARK_MESSAGES_FAILED_TOAST"), nil, @"error_filled", MGNotificationToneError);
     }
 }
 
-static BOOL SPKThreadHeaderSeenButtonWanted(UIViewController *controller) {
-    return SPKDirectManualSeenRulesEnabled() && !SPKThreadSeenButtonAtBottom() && SPKDirectShouldShowSeenButtonForSource(controller);
+static BOOL MGThreadHeaderSeenButtonWanted(UIViewController *controller) {
+    return MGDirectManualSeenRulesEnabled() && !MGThreadSeenButtonAtBottom() && MGDirectShouldShowSeenButtonForSource(controller);
 }
 
 // In a narrow window beside a vertical tab bar, Instagram hands the thread's call
 // buttons to the side column as the thread's own navigation items and leaves its
 // header bar empty. The seen button then joins them in the column.
-static BOOL SPKThreadHeaderItemsInColumn(UIViewController *controller) {
+static BOOL MGThreadHeaderItemsInColumn(UIViewController *controller) {
     return controller.navigationItem.rightBarButtonItems.count > 0;
 }
 
-static const void *kSPKThreadSeenGlassKey = &kSPKThreadSeenGlassKey;
-static const void *kSPKThreadSeenColumnButtonKey = &kSPKThreadSeenColumnButtonKey;
+static const void *kMGThreadSeenGlassKey = &kMGThreadSeenGlassKey;
+static const void *kMGThreadSeenColumnButtonKey = &kMGThreadSeenColumnButtonKey;
 
 // The header button's own glass circle, used while "Hide UI on Capture" is on.
 // Glass nested inside the capture canvas stops rendering whenever the system
@@ -1186,28 +1186,28 @@ static const void *kSPKThreadSeenColumnButtonKey = &kSPKThreadSeenColumnButtonKe
 // so the glass sits beside the canvas instead. To still redact it, it is masked
 // by a solid circle that lives in a capture canvas of its own: on screen the
 // mask is opaque, in a screenshot or recording it is blanked and so is the glass.
-static const void *kSPKThreadSeenHeaderGlassKey = &kSPKThreadSeenHeaderGlassKey;
-static const void *kSPKThreadSeenHeaderGlassFillKey = &kSPKThreadSeenHeaderGlassFillKey;
-static const void *kSPKThreadSeenHeaderGlassFieldKey = &kSPKThreadSeenHeaderGlassFieldKey;
+static const void *kMGThreadSeenHeaderGlassKey = &kMGThreadSeenHeaderGlassKey;
+static const void *kMGThreadSeenHeaderGlassFillKey = &kMGThreadSeenHeaderGlassFillKey;
+static const void *kMGThreadSeenHeaderGlassFieldKey = &kMGThreadSeenHeaderGlassFieldKey;
 
-static UIView *SPKFindSecureCanvas(UIView *root, NSInteger depth) {
+static UIView *MGFindSecureCanvas(UIView *root, NSInteger depth) {
     if (depth > 4)
         return nil;
     for (UIView *subview in root.subviews) {
         if ([NSStringFromClass(subview.class) containsString:@"CanvasView"])
             return subview;
-        UIView *found = SPKFindSecureCanvas(subview, depth + 1);
+        UIView *found = MGFindSecureCanvas(subview, depth + 1);
         if (found)
             return found;
     }
     return nil;
 }
 
-static void SPKApplyThreadSeenHeaderGlass(SPKChromeButton *button) {
+static void MGApplyThreadSeenHeaderGlass(MGChromeButton *button) {
     Class glassClass = NSClassFromString(@"UIGlassEffect");
     if (!button || !glassClass)
         return;
-    UIVisualEffectView *glass = objc_getAssociatedObject(button, kSPKThreadSeenHeaderGlassKey);
+    UIVisualEffectView *glass = objc_getAssociatedObject(button, kMGThreadSeenHeaderGlassKey);
     if (!glass) {
         glass = [[UIVisualEffectView alloc] initWithEffect:[[glassClass alloc] init]];
         glass.userInteractionEnabled = NO;
@@ -1217,11 +1217,11 @@ static void SPKApplyThreadSeenHeaderGlass(SPKChromeButton *button) {
         // The mask is a secure text field's canvas itself, placed by frame: it
         // never joins a window, so nothing would lay it out with constraints.
         UITextField *field = [UITextField new];
-        SPKChromeMarkSecureFieldOwned(field);
+        MGChromeMarkSecureFieldOwned(field);
         field.userInteractionEnabled = NO;
         field.secureTextEntry = YES;
         [field layoutIfNeeded];
-        UIView *canvas = SPKFindSecureCanvas(field, 0);
+        UIView *canvas = MGFindSecureCanvas(field, 0);
         if (canvas) {
             [canvas removeFromSuperview];
             canvas.translatesAutoresizingMaskIntoConstraints = YES;
@@ -1233,10 +1233,10 @@ static void SPKApplyThreadSeenHeaderGlass(SPKChromeButton *button) {
             fill.layer.cornerCurve = kCACornerCurveContinuous;
             [canvas addSubview:fill];
             glass.maskView = canvas;
-            objc_setAssociatedObject(button, kSPKThreadSeenHeaderGlassFillKey, fill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-            objc_setAssociatedObject(button, kSPKThreadSeenHeaderGlassFieldKey, field, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGThreadSeenHeaderGlassFillKey, fill, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGThreadSeenHeaderGlassFieldKey, field, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        objc_setAssociatedObject(button, kSPKThreadSeenHeaderGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGThreadSeenHeaderGlassKey, glass, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     // Sized from the button's own diameter: it can be added before the bar has
@@ -1256,7 +1256,7 @@ static void SPKApplyThreadSeenHeaderGlass(SPKChromeButton *button) {
             mask.bounds = bounds;
         if (!CGPointEqualToPoint(mask.center, CGPointMake(size.width / 2.0, size.height / 2.0)))
             mask.center = CGPointMake(size.width / 2.0, size.height / 2.0);
-        UIView *fill = objc_getAssociatedObject(button, kSPKThreadSeenHeaderGlassFillKey);
+        UIView *fill = objc_getAssociatedObject(button, kMGThreadSeenHeaderGlassFillKey);
         if (!CGRectEqualToRect(fill.frame, bounds)) {
             fill.frame = bounds;
             fill.layer.cornerRadius = radius;
@@ -1266,33 +1266,33 @@ static void SPKApplyThreadSeenHeaderGlass(SPKChromeButton *button) {
         [button insertSubview:glass atIndex:0];
 }
 
-static SPKChromeButton *SPKMakeThreadSeenButton(UIViewController *controller) {
-    SPKChromeButton *button = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
-    [button setIconResource:SPKThreadSeenButtonIcon(controller) pointSize:24.0];
-    button.accessibilityIdentifier = @"spk-seen-btn";
-    button.accessibilityLabel = SPKL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL");
+static MGChromeButton *MGMakeThreadSeenButton(UIViewController *controller) {
+    MGChromeButton *button = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
+    [button setIconResource:MGThreadSeenButtonIcon(controller) pointSize:24.0];
+    button.accessibilityIdentifier = @"mg-seen-btn";
+    button.accessibilityLabel = MGL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL");
     button.bubbleColor = UIColor.clearColor;
-    button.iconTint = SPKThreadSeenButtonTint(controller);
-    button.menu = SPKDirectSeenButtonMenu(controller);
+    button.iconTint = MGThreadSeenButtonTint(controller);
+    button.menu = MGDirectSeenButtonMenu(controller);
     button.showsMenuAsPrimaryAction = NO;
-    button.menuWillDisplayHandler = ^{ SPKPlayButtonTappedHaptic(); };
+    button.menuWillDisplayHandler = ^{ MGPlayButtonTappedHaptic(); };
     __weak UIViewController *weakController = controller;
     [button addAction:[UIAction actionWithHandler:^(__unused UIAction *action) {
-                SPKThreadSeenButtonTapped(weakController);
+                MGThreadSeenButtonTapped(weakController);
             }]
         forControlEvents:UIControlEventTouchUpInside];
     return button;
 }
 
-static void SPKRemoveThreadSeenColumnButton(UIViewController *controller) {
-    SPKChromeButton *button = objc_getAssociatedObject(controller, kSPKThreadSeenColumnButtonKey);
+static void MGRemoveThreadSeenColumnButton(UIViewController *controller) {
+    MGChromeButton *button = objc_getAssociatedObject(controller, kMGThreadSeenColumnButtonKey);
     if (!button)
         return;
     [button removeFromSuperview];
-    SPKSideColumnResetDock(button);
+    MGSideColumnResetDock(button);
 }
 
-static UIView *SPKThreadTallNavigationBar(UIViewController *controller) {
+static UIView *MGThreadTallNavigationBar(UIViewController *controller) {
     Class tallClass = NSClassFromString(@"IGTallNavigationBarView");
     if (!tallClass || !controller.isViewLoaded)
         return nil;
@@ -1307,35 +1307,35 @@ static UIView *SPKThreadTallNavigationBar(UIViewController *controller) {
 
 // Docks the seen button under the column's lowest group of call buttons, as its
 // own glass circle, or takes it away when the header row hosts it instead.
-static const void *kSPKThreadSeenLeavingKey = &kSPKThreadSeenLeavingKey;
+static const void *kMGThreadSeenLeavingKey = &kMGThreadSeenLeavingKey;
 
-static void SPKLayoutThreadSeenColumnButton(UIViewController *controller);
-static const void *kSPKThreadSeenColumnRetriesKey = &kSPKThreadSeenColumnRetriesKey;
-static const void *kSPKThreadSeenColumnRetryPendingKey = &kSPKThreadSeenColumnRetryPendingKey;
+static void MGLayoutThreadSeenColumnButton(UIViewController *controller);
+static const void *kMGThreadSeenColumnRetriesKey = &kMGThreadSeenColumnRetriesKey;
+static const void *kMGThreadSeenColumnRetryPendingKey = &kMGThreadSeenColumnRetryPendingKey;
 
 // The column can hold the thread's call buttons before they are visible: after
 // the window changes size (unfolding, for one), UIKit rebuilds the column after
 // the thread's last layout pass, and nothing lays the thread out again. A few
 // spaced retries pick the buttons up once they show.
-static void SPKRetryThreadSeenColumnButton(UIViewController *controller) {
-    if (objc_getAssociatedObject(controller, kSPKThreadSeenColumnRetryPendingKey))
+static void MGRetryThreadSeenColumnButton(UIViewController *controller) {
+    if (objc_getAssociatedObject(controller, kMGThreadSeenColumnRetryPendingKey))
         return;
-    NSInteger attempts = [objc_getAssociatedObject(controller, kSPKThreadSeenColumnRetriesKey) integerValue];
+    NSInteger attempts = [objc_getAssociatedObject(controller, kMGThreadSeenColumnRetriesKey) integerValue];
     if (attempts >= 8)
         return;
-    objc_setAssociatedObject(controller, kSPKThreadSeenColumnRetriesKey, @(attempts + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(controller, kSPKThreadSeenColumnRetryPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenColumnRetriesKey, @(attempts + 1), OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenColumnRetryPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     __weak UIViewController *weakController = controller;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.25 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
         UIViewController *strongController = weakController;
         if (!strongController)
             return;
-        objc_setAssociatedObject(strongController, kSPKThreadSeenColumnRetryPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        SPKLayoutThreadSeenColumnButton(strongController);
+        objc_setAssociatedObject(strongController, kMGThreadSeenColumnRetryPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        MGLayoutThreadSeenColumnButton(strongController);
     });
 }
 
-static void SPKLayoutThreadSeenColumnButton(UIViewController *controller) {
+static void MGLayoutThreadSeenColumnButton(UIViewController *controller) {
     // Only while this thread is the screen on show: it lives above the
     // navigation stack, so a thread being left must not bring it back.
     UINavigationController *navigation = controller.navigationController;
@@ -1343,56 +1343,56 @@ static void SPKLayoutThreadSeenColumnButton(UIViewController *controller) {
     while (stackEntry.parentViewController && stackEntry.parentViewController != navigation)
         stackEntry = stackEntry.parentViewController;
     BOOL showing = controller.view.window && navigation.topViewController == stackEntry &&
-                   !objc_getAssociatedObject(controller, kSPKThreadSeenLeavingKey) && !controller.presentedViewController;
-    BOOL inColumn = showing && SPKThreadHeaderItemsInColumn(controller);
-    if (!inColumn || !SPKThreadHeaderSeenButtonWanted(controller)) {
-        SPKRemoveThreadSeenColumnButton(controller);
-        objc_setAssociatedObject(controller, kSPKThreadSeenColumnRetriesKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                   !objc_getAssociatedObject(controller, kMGThreadSeenLeavingKey) && !controller.presentedViewController;
+    BOOL inColumn = showing && MGThreadHeaderItemsInColumn(controller);
+    if (!inColumn || !MGThreadHeaderSeenButtonWanted(controller)) {
+        MGRemoveThreadSeenColumnButton(controller);
+        objc_setAssociatedObject(controller, kMGThreadSeenColumnRetriesKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
 
     // The header bar may have taken the button before Instagram moved the call
     // buttons out; setting its items again drops it there (see the hook below).
-    IGTallNavigationBarView *tallBar = (IGTallNavigationBarView *)SPKThreadTallNavigationBar(controller);
+    IGTallNavigationBarView *tallBar = (IGTallNavigationBarView *)MGThreadTallNavigationBar(controller);
     if ([tallBar respondsToSelector:@selector(rightBarButtonItems)]) {
         NSArray<UIBarButtonItem *> *items = tallBar.rightBarButtonItems;
         for (UIBarButtonItem *item in items) {
-            if ([item.accessibilityIdentifier isEqualToString:@"spk-seen-btn"]) {
+            if ([item.accessibilityIdentifier isEqualToString:@"mg-seen-btn"]) {
                 [tallBar setRightBarButtonItems:items];
                 break;
             }
         }
     }
 
-    UIView *host = controller.tabBarController.view ?: SPKSideColumnHostForView(controller.view);
+    UIView *host = controller.tabBarController.view ?: MGSideColumnHostForView(controller.view);
     if (!host)
         return;
     // Under the column's last group, whichever buttons the thread carries (a
     // business account adds its own label button, for one).
     CGFloat alpha = 1.0;
-    CGRect group = SPKSideColumnLowestVisibleGroup(host, &alpha);
-    SPKChromeButton *button = objc_getAssociatedObject(controller, kSPKThreadSeenColumnButtonKey);
+    CGRect group = MGSideColumnLowestVisibleGroup(host, &alpha);
+    MGChromeButton *button = objc_getAssociatedObject(controller, kMGThreadSeenColumnButtonKey);
     if (CGRectIsNull(group)) {
-        SPKRemoveThreadSeenColumnButton(controller);
-        SPKRetryThreadSeenColumnButton(controller);
+        MGRemoveThreadSeenColumnButton(controller);
+        MGRetryThreadSeenColumnButton(controller);
         return;
     }
     if (!button) {
-        button = SPKMakeThreadSeenButton(controller);
-        objc_setAssociatedObject(controller, kSPKThreadSeenColumnButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        button = MGMakeThreadSeenButton(controller);
+        objc_setAssociatedObject(controller, kMGThreadSeenColumnButtonKey, button, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    UIView *glassView = objc_getAssociatedObject(button, kSPKThreadSeenGlassKey);
+    UIView *glassView = objc_getAssociatedObject(button, kMGThreadSeenGlassKey);
     if (!glassView) {
-        glassView = SPKChromeGlassMirrorMakeBubble(@"sparkle-thread-seen-glass");
+        glassView = MGChromeGlassMirrorMakeBubble(@"martygram-thread-seen-glass");
         if (glassView)
-            objc_setAssociatedObject(button, kSPKThreadSeenGlassKey, glassView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGThreadSeenGlassKey, glassView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
-    if (!SPKSideColumnDockButton(button, glassView, host, group, alpha)) {
-        SPKRemoveThreadSeenColumnButton(controller);
-        SPKRetryThreadSeenColumnButton(controller);
+    if (!MGSideColumnDockButton(button, glassView, host, group, alpha)) {
+        MGRemoveThreadSeenColumnButton(controller);
+        MGRetryThreadSeenColumnButton(controller);
         return;
     }
-    objc_setAssociatedObject(controller, kSPKThreadSeenColumnRetriesKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenColumnRetriesKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
 // The header item is kept per thread screen and handed back on every header
@@ -1400,13 +1400,13 @@ static void SPKLayoutThreadSeenColumnButton(UIViewController *controller) {
 // the button and its glass are built once. Whether the item belongs in the
 // header is still decided by the caller on every rebuild. The two capture modes
 // use different kinds of item, so switching "Hide UI on Capture" builds anew.
-static const void *kSPKThreadSeenHeaderItemKey = &kSPKThreadSeenHeaderItemKey;
-static const void *kSPKThreadSeenHeaderItemModeKey = &kSPKThreadSeenHeaderItemModeKey;
+static const void *kMGThreadSeenHeaderItemKey = &kMGThreadSeenHeaderItemKey;
+static const void *kMGThreadSeenHeaderItemModeKey = &kMGThreadSeenHeaderItemModeKey;
 
-static UIBarButtonItem *SPKThreadHeaderSeenItem(UIViewController *controller) {
-    NSNumber *mode = @([SPKUtils getBoolPref:@"interface_hide_ui_on_capture"]);
-    UIBarButtonItem *cached = objc_getAssociatedObject(controller, kSPKThreadSeenHeaderItemKey);
-    if (cached && [objc_getAssociatedObject(controller, kSPKThreadSeenHeaderItemModeKey) isEqual:mode])
+static UIBarButtonItem *MGThreadHeaderSeenItem(UIViewController *controller) {
+    NSNumber *mode = @([MGUtils getBoolPref:@"interface_hide_ui_on_capture"]);
+    UIBarButtonItem *cached = objc_getAssociatedObject(controller, kMGThreadSeenHeaderItemKey);
+    if (cached && [objc_getAssociatedObject(controller, kMGThreadSeenHeaderItemModeKey) isEqual:mode])
         return cached;
 
     // Its own glass circle rather than a share of the call buttons' capsule.
@@ -1420,52 +1420,52 @@ static UIBarButtonItem *SPKThreadHeaderSeenItem(UIViewController *controller) {
         // Nothing to hide from captures: a plain image item, so the bar draws
         // its own circle (a custom view gets padded into a capsule).
         __weak UIViewController *weakController = controller;
-        UIAction *tap = [UIAction actionWithTitle:SPKL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL")
-                                            image:[SPKAssetUtils instagramIconNamed:SPKThreadSeenButtonIcon(controller)
+        UIAction *tap = [UIAction actionWithTitle:MGL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL")
+                                            image:[MGAssetUtils instagramIconNamed:MGThreadSeenButtonIcon(controller)
                                                                           pointSize:24.0
                                                                       renderingMode:UIImageRenderingModeAlwaysTemplate]
                                        identifier:nil
                                           handler:^(__unused UIAction *action) {
-                                              SPKThreadSeenButtonTapped(weakController);
+                                              MGThreadSeenButtonTapped(weakController);
                                           }];
         seenButton = [[UIBarButtonItem alloc] initWithPrimaryAction:tap];
-        seenButton.menu = SPKDirectSeenButtonMenu(controller);
-        seenButton.tintColor = SPKThreadSeenButtonTint(controller);
+        seenButton.menu = MGDirectSeenButtonMenu(controller);
+        seenButton.tintColor = MGThreadSeenButtonTint(controller);
         ((void (*)(id, SEL, BOOL))objc_msgSend)(seenButton, sharesBackground, NO);
     } else {
         // The button draws the glass itself, so the capture redaction covers it.
-        SPKChromeButton *chromeButton = SPKMakeThreadSeenButton(controller);
+        MGChromeButton *chromeButton = MGMakeThreadSeenButton(controller);
         seenButton = [[UIBarButtonItem alloc] initWithCustomView:chromeButton];
         if (glassBar) {
             ((void (*)(id, SEL, BOOL))objc_msgSend)(seenButton, hidesShared, YES);
-            SPKApplyThreadSeenHeaderGlass(chromeButton);
+            MGApplyThreadSeenHeaderGlass(chromeButton);
         }
     }
-    seenButton.accessibilityIdentifier = @"spk-seen-btn";
-    seenButton.accessibilityLabel = SPKL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL");
+    seenButton.accessibilityIdentifier = @"mg-seen-btn";
+    seenButton.accessibilityLabel = MGL(@"MESSAGES_THREAD_SEEN_BUTTON_ACCESSIBILITY_LABEL");
 
-    objc_setAssociatedObject(controller, kSPKThreadSeenHeaderItemKey, seenButton, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(controller, kSPKThreadSeenHeaderItemModeKey, mode, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenHeaderItemKey, seenButton, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGThreadSeenHeaderItemModeKey, mode, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return seenButton;
 }
 
 // The chat reads as seen here but its sender has no receipt yet (Keep Seen
 // Locally): the eye is crossed out and dimmed until there is nothing left to send.
-static BOOL SPKThreadSeenReceiptPending(UIViewController *controller) {
-    if (!controller || !SPKDirectLocalSeenEnabled())
+static BOOL MGThreadSeenReceiptPending(UIViewController *controller) {
+    if (!controller || !MGDirectLocalSeenEnabled())
         return NO;
-    NSString *threadId = objc_getAssociatedObject(controller, kSPKDirectThreadIdAssocKey);
-    return threadId.length > 0 && SPKDirectLocalSeenAppliesToThreadId(threadId) &&
-           SPKDirectLocalSeenReceiptPending([SPKUtils currentUserPK], threadId);
+    NSString *threadId = objc_getAssociatedObject(controller, kMGDirectThreadIdAssocKey);
+    return threadId.length > 0 && MGDirectLocalSeenAppliesToThreadId(threadId) &&
+           MGDirectLocalSeenReceiptPending([MGUtils currentUserPK], threadId);
 }
 
-static NSString *SPKThreadSeenButtonIcon(UIViewController *controller) {
-    return SPKThreadSeenReceiptPending(controller) ? @"eye_off" : kSPKSeenMessagesBarIconResource;
+static NSString *MGThreadSeenButtonIcon(UIViewController *controller) {
+    return MGThreadSeenReceiptPending(controller) ? @"eye_off" : kMGSeenMessagesBarIconResource;
 }
 
 // Opaque on purpose: glass blends a see-through tint into the circle around the
 // glyph, so the dimmed eye is a grey that matches the label colour at 60% instead.
-static UIColor *SPKThreadSeenDimmedTint(void) {
+static UIColor *MGThreadSeenDimmedTint(void) {
     static UIColor *color;
     static dispatch_once_t once;
     dispatch_once(&once, ^{
@@ -1476,48 +1476,48 @@ static UIColor *SPKThreadSeenDimmedTint(void) {
     return color;
 }
 
-static UIColor *SPKThreadSeenButtonTint(UIViewController *controller) {
-    return SPKThreadSeenReceiptPending(controller) ? SPKThreadSeenDimmedTint() : UIColor.labelColor;
+static UIColor *MGThreadSeenButtonTint(UIViewController *controller) {
+    return MGThreadSeenReceiptPending(controller) ? MGThreadSeenDimmedTint() : UIColor.labelColor;
 }
 
 // Every form the eye takes: the header item (a plain glass item, or a chrome
 // button while Hide UI on Capture is on), the side column button and the bubble.
-static void SPKRefreshThreadSeenButtonTint(UIViewController *controller) {
+static void MGRefreshThreadSeenButtonTint(UIViewController *controller) {
     if (!controller)
         return;
-    NSString *icon = SPKThreadSeenButtonIcon(controller);
-    UIColor *tint = SPKThreadSeenButtonTint(controller);
-    NSMutableArray<SPKChromeButton *> *buttons = [NSMutableArray array];
-    UIBarButtonItem *item = objc_getAssociatedObject(controller, kSPKThreadSeenHeaderItemKey);
-    if ([item.customView isKindOfClass:SPKChromeButton.class]) {
-        [buttons addObject:(SPKChromeButton *)item.customView];
+    NSString *icon = MGThreadSeenButtonIcon(controller);
+    UIColor *tint = MGThreadSeenButtonTint(controller);
+    NSMutableArray<MGChromeButton *> *buttons = [NSMutableArray array];
+    UIBarButtonItem *item = objc_getAssociatedObject(controller, kMGThreadSeenHeaderItemKey);
+    if ([item.customView isKindOfClass:MGChromeButton.class]) {
+        [buttons addObject:(MGChromeButton *)item.customView];
     } else if (item) {
-        item.image = [SPKAssetUtils instagramIconNamed:icon pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
+        item.image = [MGAssetUtils instagramIconNamed:icon pointSize:24.0 renderingMode:UIImageRenderingModeAlwaysTemplate];
         item.tintColor = tint;
     }
-    SPKChromeButton *columnButton = objc_getAssociatedObject(controller, kSPKThreadSeenColumnButtonKey);
+    MGChromeButton *columnButton = objc_getAssociatedObject(controller, kMGThreadSeenColumnButtonKey);
     if (columnButton)
         [buttons addObject:columnButton];
-    UIView *bubble = controller.isViewLoaded ? SPKThreadSeenBubbleContainer(controller) : nil;
-    SPKChromeButton *bubbleButton = SPKThreadSeenBubbleInnerButton(bubble);
+    UIView *bubble = controller.isViewLoaded ? MGThreadSeenBubbleContainer(controller) : nil;
+    MGChromeButton *bubbleButton = MGThreadSeenBubbleInnerButton(bubble);
     if (bubbleButton)
         [buttons addObject:bubbleButton];
-    for (SPKChromeButton *button in buttons) {
+    for (MGChromeButton *button in buttons) {
         [button setIconResource:icon pointSize:24.0];
         button.iconTint = tint;
     }
 }
 
-%group SPKMessageSeenButtonHooks
+%group MGMessageSeenButtonHooks
 
 %hook IGTallNavigationBarView
 - (void)setRightBarButtonItems:(NSArray<UIBarButtonItem *> *)items {
     NSMutableArray *new_items = [[items filteredArrayUsingPredicate:
                                             [NSPredicate predicateWithBlock:^BOOL(UIBarButtonItem *value, NSDictionary *_) {
-                                                if ([value.accessibilityIdentifier isEqualToString:@"spk-seen-btn"]) {
+                                                if ([value.accessibilityIdentifier isEqualToString:@"mg-seen-btn"]) {
                                                     return false;
                                                 }
-                                                if ([SPKUtils getBoolPref:@"msgs_hide_reels_blend"]) {
+                                                if ([MGUtils getBoolPref:@"msgs_hide_reels_blend"]) {
                                                     return ![value.accessibilityIdentifier isEqualToString:@"blend-button"];
                                                 }
 
@@ -1527,11 +1527,11 @@ static void SPKRefreshThreadSeenButtonTint(UIViewController *controller) {
     // Messages seen — skip the nav-bar button when the user has moved it to the
     // composer bubble, or when the call buttons went to the side column (the
     // button docks there instead).
-    UIViewController *nearestVC = [SPKUtils nearestViewControllerForView:self];
+    UIViewController *nearestVC = [MGUtils nearestViewControllerForView:self];
     Class directThreadClass = NSClassFromString(@"IGDirectThreadViewController");
-    if (directThreadClass && [nearestVC isKindOfClass:directThreadClass] && SPKThreadHeaderSeenButtonWanted(nearestVC) &&
-        !SPKThreadHeaderItemsInColumn(nearestVC)) {
-        UIBarButtonItem *seenButton = SPKThreadHeaderSeenItem(nearestVC);
+    if (directThreadClass && [nearestVC isKindOfClass:directThreadClass] && MGThreadHeaderSeenButtonWanted(nearestVC) &&
+        !MGThreadHeaderItemsInColumn(nearestVC)) {
+        UIBarButtonItem *seenButton = MGThreadHeaderSeenItem(nearestVC);
         if (seenButton)
             [new_items addObject:seenButton];
     }
@@ -1543,9 +1543,9 @@ static void SPKRefreshThreadSeenButtonTint(UIViewController *controller) {
     %orig;
     // The button sizes lazily, so its glass follows once it is laid out.
     for (UIBarButtonItem *item in self.rightBarButtonItems) {
-        if ([item.accessibilityIdentifier isEqualToString:@"spk-seen-btn"] && [item.customView isKindOfClass:[SPKChromeButton class]] &&
-            objc_getAssociatedObject(item.customView, kSPKThreadSeenHeaderGlassKey))
-            SPKApplyThreadSeenHeaderGlass((SPKChromeButton *)item.customView);
+        if ([item.accessibilityIdentifier isEqualToString:@"mg-seen-btn"] && [item.customView isKindOfClass:[MGChromeButton class]] &&
+            objc_getAssociatedObject(item.customView, kMGThreadSeenHeaderGlassKey))
+            MGApplyThreadSeenHeaderGlass((MGChromeButton *)item.customView);
     }
 }
 %end
@@ -1553,49 +1553,49 @@ static void SPKRefreshThreadSeenButtonTint(UIViewController *controller) {
 %hook IGDirectThreadViewController
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    objc_setAssociatedObject(self, kSPKThreadSeenLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    if (!SPKDirectSeenHooksNeeded())
+    objc_setAssociatedObject(self, kMGThreadSeenLeavingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    if (!MGDirectSeenHooksNeeded())
         return;
-    SPKDirectRememberActiveThreadContextForController(self, @"viewWillAppear");
+    MGDirectRememberActiveThreadContextForController(self, @"viewWillAppear");
 }
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
     // The call buttons attach to the side column as the push settles, after the
     // last layout pass.
-    SPKLayoutThreadSeenColumnButton(self);
-    if (!SPKDirectSeenHooksNeeded())
+    MGLayoutThreadSeenColumnButton(self);
+    if (!MGDirectSeenHooksNeeded())
         return;
-    SPKDirectRememberActiveThreadContextForController(self, @"viewDidAppear");
+    MGDirectRememberActiveThreadContextForController(self, @"viewDidAppear");
     // Track the open thread regardless of placement so a live placement change
     // from the settings sheet can reconcile it (the top→bottom case needs this
     // even though no bubble exists yet).
-    SPKThreadSeenBubbleActiveVC = self;
-    SPKRefreshThreadSeenButtonTint(self);
-    if (SPKThreadSeenBubbleEnabled()) {
+    MGThreadSeenBubbleActiveVC = self;
+    MGRefreshThreadSeenButtonTint(self);
+    if (MGThreadSeenBubbleEnabled()) {
         // Fresh appearance always starts at the home position.
-        UIView *existing = SPKThreadSeenBubbleContainer(self);
+        UIView *existing = MGThreadSeenBubbleContainer(self);
         if (existing)
-            SPKSetThreadSeenBubbleDisplaced(existing, NO);
-        SPKInstallThreadSeenBubble(self, YES);
-        SPKEnsureThreadSeenKeyboardObserver(self);
-        SPKEnsureThreadSeenScrollWatcher(self);
-        SPKUpdateThreadSeenBubbleVisibility(self, NO);
+            MGSetThreadSeenBubbleDisplaced(existing, NO);
+        MGInstallThreadSeenBubble(self, YES);
+        MGEnsureThreadSeenKeyboardObserver(self);
+        MGEnsureThreadSeenScrollWatcher(self);
+        MGUpdateThreadSeenBubbleVisibility(self, NO);
     }
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"MessageSeenButtons.viewDidLayoutSubviews");
-    if (SPKDirectManualSeenRulesEnabled() || objc_getAssociatedObject(self, kSPKThreadSeenColumnButtonKey))
-        SPKLayoutThreadSeenColumnButton(self);
+    MG_PERF_SCOPE(@"MessageSeenButtons.viewDidLayoutSubviews");
+    if (MGDirectManualSeenRulesEnabled() || objc_getAssociatedObject(self, kMGThreadSeenColumnButtonKey))
+        MGLayoutThreadSeenColumnButton(self);
     // Cheap reposition only — the bubble is installed in viewDidAppear. Avoids
     // rebuilding thread context on every layout pass.
-    if (SPKThreadSeenBubbleEnabled()) {
-        SPKLayoutThreadSeenBubble(self);
+    if (MGThreadSeenBubbleEnabled()) {
+        MGLayoutThreadSeenBubble(self);
         // Half sheets open and close without any keyboard event; their host
         // view coming and going re-lays out the root, so re-check here.
-        SPKUpdateThreadSeenBubbleVisibility(self, YES);
+        MGUpdateThreadSeenBubbleVisibility(self, YES);
     }
 }
 
@@ -1603,37 +1603,37 @@ static void SPKRefreshThreadSeenButtonTint(UIViewController *controller) {
 // bring it back when the composer is cleared.
 - (void)composer:(id)composer didChangeToText:(id)text mode:(id)mode {
     %orig;
-    if (SPKThreadSeenBubbleEnabled())
-        SPKUpdateThreadSeenBubbleVisibility(self, YES);
+    if (MGThreadSeenBubbleEnabled())
+        MGUpdateThreadSeenBubbleVisibility(self, YES);
     // Mark seen the moment you start typing a reply. The auto-seen pipeline is
     // debounced per source+reason, so it fires once when the composer goes from
     // empty to non-empty rather than on every keystroke.
-    if (SPKAutoSeenOnTypingEnabled() && SPKThreadComposerTextLength(self) > 0)
-        SPKTriggerAutoSeenForSource(self, @"typing");
+    if (MGAutoSeenOnTypingEnabled() && MGThreadComposerTextLength(self) > 0)
+        MGTriggerAutoSeenForSource(self, @"typing");
 }
 
-%new - (void)spk_didTapThreadSeenBubble:(UIButton *)sender {
+%new - (void)mg_didTapThreadSeenBubble:(UIButton *)sender {
 (void)sender;
-SPKPlayButtonTappedHaptic();
-if (SPKMarkDirectThreadMessagesAsSeen(self)) {
-    SPKNotify(kSPKNotificationThreadMessagesMarkSeen, SPKL(@"MESSAGES_SEEN_MARKED_MESSAGES_TOAST"), nil, @"circle_check_filled", SPKNotificationToneSuccess);
+MGPlayButtonTappedHaptic();
+if (MGMarkDirectThreadMessagesAsSeen(self)) {
+    MGNotify(kMGNotificationThreadMessagesMarkSeen, MGL(@"MESSAGES_SEEN_MARKED_MESSAGES_TOAST"), nil, @"circle_check_filled", MGNotificationToneSuccess);
 } else {
-    SPKNotify(kSPKNotificationThreadMessagesMarkSeen, SPKL(@"MESSAGES_SEEN_MARK_MESSAGES_FAILED_TOAST"), nil, @"error_filled", SPKNotificationToneError);
+    MGNotify(kMGNotificationThreadMessagesMarkSeen, MGL(@"MESSAGES_SEEN_MARK_MESSAGES_FAILED_TOAST"), nil, @"error_filled", MGNotificationToneError);
 }
 // The bubble stays put after marking — no seen-state-driven hide/reappear.
 }
 
 // Drag-to-peek: relocate the bubble under the finger and mark it displaced so the
 // layout passes stop repositioning it. It stays where you drop it until you scroll.
-%new - (void)spk_threadSeenBubblePanned:(UIPanGestureRecognizer *)pan {
-    UIView *container = SPKThreadSeenBubbleContainer(self);
+%new - (void)mg_threadSeenBubblePanned:(UIPanGestureRecognizer *)pan {
+    UIView *container = MGThreadSeenBubbleContainer(self);
     if (!container)
         return;
     UIView *root = self.view;
     switch (pan.state) {
         case UIGestureRecognizerStateBegan:
         case UIGestureRecognizerStateChanged: {
-            SPKSetThreadSeenBubbleDisplaced(container, YES);
+            MGSetThreadSeenBubbleDisplaced(container, YES);
             CGPoint t = [pan translationInView:root];
             CGPoint c = container.center;
             c.x += t.x;
@@ -1666,51 +1666,51 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
 // scrolling — where the finger isn't moving at all — contributes nothing. Offset
 // is absolute and persists across flicks and inertia, so drift accumulates
 // reliably regardless of how the user scrolls.
-%new - (void)spk_threadSeenScrollPanned:(UIPanGestureRecognizer *)pan {
-    UIView *container = SPKThreadSeenBubbleContainer(self);
-    if (!container || !SPKThreadSeenBubbleDisplaced(container))
+%new - (void)mg_threadSeenScrollPanned:(UIPanGestureRecognizer *)pan {
+    UIView *container = MGThreadSeenBubbleContainer(self);
+    if (!container || !MGThreadSeenBubbleDisplaced(container))
         return;
     UIScrollView *scrollView = [pan.view isKindOfClass:[UIScrollView class]]
                                    ? (UIScrollView *)pan.view : nil;
     if (!scrollView)
         return;
     CGFloat offset = scrollView.contentOffset.y;
-    NSNumber *baseline = objc_getAssociatedObject(container, kSPKThreadSeenScrollBaselineKey);
+    NSNumber *baseline = objc_getAssociatedObject(container, kMGThreadSeenScrollBaselineKey);
     if (!baseline) {
         // First scroll after displacement — anchor here and wait for real drift.
-        objc_setAssociatedObject(container, kSPKThreadSeenScrollBaselineKey, @(offset),
+        objc_setAssociatedObject(container, kMGThreadSeenScrollBaselineKey, @(offset),
                                  OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
-    if (fabs(offset - baseline.doubleValue) > kSPKThreadSeenScrollSnapThreshold)
-        SPKSnapThreadSeenBubbleHome(self);
+    if (fabs(offset - baseline.doubleValue) > kMGThreadSeenScrollSnapThreshold)
+        MGSnapThreadSeenBubbleHome(self);
 }
 
 - (void)viewWillDisappear:(BOOL)animated {
     %orig;
     // Leaving the chat: everything on screen was read, even when Instagram never
     // asked to mark it seen while it was open.
-    NSString *localSeenThreadId = objc_getAssociatedObject(self, kSPKDirectThreadIdAssocKey);
-    if (localSeenThreadId.length > 0 && SPKDirectLocalSeenEnabled() && SPKDirectLocalSeenAppliesToThreadId(localSeenThreadId))
-        SPKDirectLocalSeenNoteThreadViewed(localSeenThreadId);
-    objc_setAssociatedObject(self, kSPKThreadSeenLeavingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKRemoveThreadSeenColumnButton(self);
+    NSString *localSeenThreadId = objc_getAssociatedObject(self, kMGDirectThreadIdAssocKey);
+    if (localSeenThreadId.length > 0 && MGDirectLocalSeenEnabled() && MGDirectLocalSeenAppliesToThreadId(localSeenThreadId))
+        MGDirectLocalSeenNoteThreadViewed(localSeenThreadId);
+    objc_setAssociatedObject(self, kMGThreadSeenLeavingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGRemoveThreadSeenColumnButton(self);
 }
 
 - (void)viewDidDisappear:(BOOL)animated {
-    if (!SPKDirectSeenHooksNeeded()) {
+    if (!MGDirectSeenHooksNeeded()) {
         %orig;
         return;
     }
     if (self.isMovingFromParentViewController || self.isBeingDismissed || self.parentViewController == nil) {
-        SPKDirectClearActiveThreadContextForController(self, @"viewDidDisappear");
-        if (SPKThreadSeenBubbleActiveVC == self)
-            SPKThreadSeenBubbleActiveVC = nil;
-        SPKRemoveThreadSeenScrollWatcher(self);
+        MGDirectClearActiveThreadContextForController(self, @"viewDidDisappear");
+        if (MGThreadSeenBubbleActiveVC == self)
+            MGThreadSeenBubbleActiveVC = nil;
+        MGRemoveThreadSeenScrollWatcher(self);
     } else {
-        NSString *threadId = objc_getAssociatedObject(self, kSPKDirectThreadIdAssocKey);
-        if (threadId.length > 0 && [SPKDirectActiveThreadContext().threadId isEqualToString:threadId]) {
-            SPKLog(@"Messages", @"[Sparkle MessagesSeen] Active thread context clear skipped event=viewDidDisappear threadId=%@ controller still retained",
+        NSString *threadId = objc_getAssociatedObject(self, kMGDirectThreadIdAssocKey);
+        if (threadId.length > 0 && [MGDirectActiveThreadContext().threadId isEqualToString:threadId]) {
+            MGLog(@"Messages", @"[MartyGram MessagesSeen] Active thread context clear skipped event=viewDidDisappear threadId=%@ controller still retained",
                    threadId);
         }
     }
@@ -1718,11 +1718,11 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
 }
 
 - (void)dealloc {
-    if (SPKDirectSeenHooksNeeded()) {
-        SPKDirectClearActiveThreadContextForController(self, @"dealloc");
+    if (MGDirectSeenHooksNeeded()) {
+        MGDirectClearActiveThreadContextForController(self, @"dealloc");
     }
-    SPKRemoveThreadSeenKeyboardObserver(self);
-    SPKRemoveThreadSeenScrollWatcher(self);
+    MGRemoveThreadSeenKeyboardObserver(self);
+    MGRemoveThreadSeenScrollWatcher(self);
     %orig;
 }
 %end
@@ -1730,13 +1730,13 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
 // Messages seen logic
 %hook IGDirectThreadViewListAdapterDataSource
 - (BOOL)shouldUpdateLastSeenMessage {
-    if (!SPKDirectManualSeenRulesEnabled())
+    if (!MGDirectManualSeenRulesEnabled())
         return %orig;
-    if (SPKDirectManualSeenAppliesToSource(self)) {
-        if (kSPKSeenAutoBypassCount > 0) {
+    if (MGDirectManualSeenAppliesToSource(self)) {
+        if (kMGSeenAutoBypassCount > 0) {
             return %orig;
         }
-        SPKDirectLocalSeenNoteThreadViewed(SPKDirectActiveThreadContext().threadId);
+        MGDirectLocalSeenNoteThreadViewed(MGDirectActiveThreadContext().threadId);
         return false;
     }
 
@@ -1746,13 +1746,13 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
 
 %hook IGDirectMessageListViewController
 - (BOOL)messageListDataSourceShouldUpdateSeenState:(id)arg1 {
-    if (!SPKDirectManualSeenRulesEnabled())
+    if (!MGDirectManualSeenRulesEnabled())
         return %orig;
-    if (SPKDirectManualSeenAppliesToSource(self)) {
-        if (kSPKSeenAutoBypassCount > 0) {
+    if (MGDirectManualSeenAppliesToSource(self)) {
+        if (kMGSeenAutoBypassCount > 0) {
             return %orig;
         }
-        SPKDirectLocalSeenNoteThreadViewed(SPKDirectActiveThreadContext().threadId);
+        MGDirectLocalSeenNoteThreadViewed(MGDirectActiveThreadContext().threadId);
         return false;
     }
 
@@ -1774,9 +1774,9 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
                         e2eloggerLogId:(id)e2eloggerLogId
     richTextFormatActionButtonsPressed:(id)richTextFormatActionButtonsPressed
                 expressiveTextMetadata:(id)expressiveTextMetadata {
-    BOOL isReply = SPKValueIsPresent(quotedMessageId);
+    BOOL isReply = MGValueIsPresent(quotedMessageId);
     %orig;
-    SPKMarkDirectThreadSeenAfterOutgoingMessage(self, isReply);
+    MGMarkDirectThreadSeenAfterOutgoingMessage(self, isReply);
 }
 
 - (void)sendTextMessageWithText:(id)text
@@ -1794,47 +1794,47 @@ if (SPKMarkDirectThreadMessagesAsSeen(self)) {
     richTextFormatActionButtonsPressed:(id)richTextFormatActionButtonsPressed
                     scheduledTimestamp:(id)scheduledTimestamp
                 expressiveTextMetadata:(id)expressiveTextMetadata {
-    BOOL isReply = SPKValueIsPresent(quotedMessage);
+    BOOL isReply = MGValueIsPresent(quotedMessage);
     %orig;
-    SPKMarkDirectThreadSeenAfterOutgoingMessage(self, isReply);
+    MGMarkDirectThreadSeenAfterOutgoingMessage(self, isReply);
 }
 %end
 
 %end
 
-void SPKInstallMessageSeenButtonHooksIfNeeded(void) {
-    if (!SPKDirectManualSeenRulesEnabled() && ![SPKUtils getBoolPref:@"msgs_hide_reels_blend"])
+void MGInstallMessageSeenButtonHooksIfNeeded(void) {
+    if (!MGDirectManualSeenRulesEnabled() && ![MGUtils getBoolPref:@"msgs_hide_reels_blend"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         // Swift from IG 456; the bare ObjC name no longer resolves there.
-        %init(SPKMessageSeenButtonHooks,
-              IGDirectThreadViewListAdapterDataSource = SPKResolveIGClass(@"IGDirectThreadViewListAdapterDataSource.IGDirectThreadViewListAdapterDataSource",
+        %init(MGMessageSeenButtonHooks,
+              IGDirectThreadViewListAdapterDataSource = MGResolveIGClass(@"IGDirectThreadViewListAdapterDataSource.IGDirectThreadViewListAdapterDataSource",
                                                                           @"IGDirectThreadViewListAdapterDataSource"));
-        SPKInstallDirectInboxSeenContextMenuHook();
-        SPKInstallDirectLocalSeenHooksIfNeeded();
-        SPKInstallDirectSeenReceiptGuardIfNeeded();
+        MGInstallDirectInboxSeenContextMenuHook();
+        MGInstallDirectLocalSeenHooksIfNeeded();
+        MGInstallDirectSeenReceiptGuardIfNeeded();
 
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKDirectLocalSeenDidChangeNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGDirectLocalSeenDidChangeNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(NSNotification *note) {
-            UIViewController *active = SPKThreadSeenBubbleActiveVC;
+            UIViewController *active = MGThreadSeenBubbleActiveVC;
             NSString *threadId = note.userInfo[@"threadId"];
             // No chat: every chat's state was cleared.
-            if (active && (!threadId || [objc_getAssociatedObject(active, kSPKDirectThreadIdAssocKey) isEqual:threadId]))
-                SPKRefreshThreadSeenButtonTint(active);
+            if (active && (!threadId || [objc_getAssociatedObject(active, kMGDirectThreadIdAssocKey) isEqual:threadId]))
+                MGRefreshThreadSeenButtonTint(active);
         }];
 
         // Reconcile the currently open thread when placement changes live.
-        [[NSNotificationCenter defaultCenter] addObserverForName:SPKMessageSeenButtonPositionDidChangeNotification
+        [[NSNotificationCenter defaultCenter] addObserverForName:MGMessageSeenButtonPositionDidChangeNotification
                                                           object:nil
                                                            queue:[NSOperationQueue mainQueue]
                                                       usingBlock:^(__unused NSNotification *note) {
-            UIViewController *active = SPKThreadSeenBubbleActiveVC;
+            UIViewController *active = MGThreadSeenBubbleActiveVC;
             if (active)
-                SPKReconcileThreadSeenPlacement(active);
+                MGReconcileThreadSeenPlacement(active);
         }];
     });
 }

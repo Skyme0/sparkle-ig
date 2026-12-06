@@ -1,64 +1,64 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "DMGifTitle.h"
 
 #import <UIKit/UIKit.h>
 #import <objc/message.h>
 
 #import "../../AssetUtils.h"
-#import "../../Shared/Giphy/SPKGiphyMetadata.h"
-#import "../../Shared/Messages/SPKDirectMenuElement.h"
-#import "../../Shared/Messages/SPKDirectReflection.h"
-#import "../../Shared/UI/SPKNotificationCenter.h"
+#import "../../Shared/Giphy/MGGiphyMetadata.h"
+#import "../../Shared/Messages/MGDirectMenuElement.h"
+#import "../../Shared/Messages/MGDirectReflection.h"
+#import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
 
 /// Direct's menu view model carries the Giphy id but no title, so this pref is
 /// itself the consent for the giphy.com lookup — it does not defer to the
 /// comments toggle.
-static NSString *const kSPKDMGifTitlePref = @"msgs_gif_title";
+static NSString *const kMGDMGifTitlePref = @"msgs_gif_title";
 
-static NSString *SPKDMGifTitlePlaceholder(void) {
-    return SPKL(@"MESSAGES_GIF_TITLE_LOOKUP_PLACEHOLDER");
+static NSString *MGDMGifTitlePlaceholder(void) {
+    return MGL(@"MESSAGES_GIF_TITLE_LOOKUP_PLACEHOLDER");
 }
 /// The placeholder row carries a subtitle purely so the label exists to be
 /// filled with the channel later — a row built without one has no second line
 /// to patch, which would force the author inline where it just truncates.
-static NSString *SPKDMGifTitleSubtitlePlaceholder(void) {
-    return SPKL(@"MESSAGES_GIF_TITLE_TAP_TO_COPY_SUBTITLE");
+static NSString *MGDMGifTitleSubtitlePlaceholder(void) {
+    return MGL(@"MESSAGES_GIF_TITLE_TAP_TO_COPY_SUBTITLE");
 }
 
-static id sSPKDMGifTitleMenuViewModel = nil;
+static id sMGDMGifTitleMenuViewModel = nil;
 /// Menus opened for the current long-press, held weakly so a dismissed menu
 /// drops out on its own.
-static NSHashTable *sSPKDMGifTitleMenuViews = nil;
-static BOOL sSPKDMGifTitlePatchPending = NO;
+static NSHashTable *sMGDMGifTitleMenuViews = nil;
+static BOOL sMGDMGifTitlePatchPending = NO;
 
-BOOL SPKDMGifTitleEnabled(void) {
-    return [SPKUtils getBoolPref:kSPKDMGifTitlePref];
+BOOL MGDMGifTitleEnabled(void) {
+    return [MGUtils getBoolPref:kMGDMGifTitlePref];
 }
 
-void SPKDMGifTitleNoteMenuViewModel(id viewModel) {
-    BOOL enabled = SPKDMGifTitleEnabled();
-    sSPKDMGifTitleMenuViewModel = enabled ? viewModel : nil;
+void MGDMGifTitleNoteMenuViewModel(id viewModel) {
+    BOOL enabled = MGDMGifTitleEnabled();
+    sMGDMGifTitleMenuViewModel = enabled ? viewModel : nil;
 
     // A new long-press: forget the previous menu's views and placeholder state.
-    sSPKDMGifTitlePatchPending = NO;
-    if (!sSPKDMGifTitleMenuViews)
-        sSPKDMGifTitleMenuViews = [NSHashTable weakObjectsHashTable];
-    [sSPKDMGifTitleMenuViews removeAllObjects];
+    sMGDMGifTitlePatchPending = NO;
+    if (!sMGDMGifTitleMenuViews)
+        sMGDMGifTitleMenuViews = [NSHashTable weakObjectsHashTable];
+    [sMGDMGifTitleMenuViews removeAllObjects];
 
     // IG builds the menu more than once per long-press, so the record cannot be
     // consumed by the first build. It stays valid for the rest of this runloop
     // turn — the synchronous menu construction — and no longer, so an unrelated
     // menu opened later never picks up a stale message.
     dispatch_async(dispatch_get_main_queue(), ^{
-        sSPKDMGifTitleMenuViewModel = nil;
+        sMGDMGifTitleMenuViewModel = nil;
     });
 }
 
 #pragma mark - Model access
 
-static NSString *SPKDMGifTitleTrimmedString(id object, NSString *selectorName) {
-    NSString *value = SPKDirectStringValue(SPKDirectValueForSelectorNamed(object, selectorName));
+static NSString *MGDMGifTitleTrimmedString(id object, NSString *selectorName) {
+    NSString *value = MGDirectStringValue(MGDirectValueForSelectorNamed(object, selectorName));
     return [value stringByTrimmingCharactersInSet:NSCharacterSet.whitespaceAndNewlineCharacterSet];
 }
 
@@ -71,30 +71,30 @@ static NSString *SPKDMGifTitleTrimmedString(id object, NSString *selectorName) {
 ///
 /// `IGGiphyGIFModel` (reachable as `giphyModel` on the message content model)
 /// does carry `title`, so it is preferred wherever it is actually available.
-static void SPKDMGifTitleReadModel(id viewModel,
+static void MGDMGifTitleReadModel(id viewModel,
                                    NSString **outTitle,
                                    NSString **outAuthor,
                                    NSString **outIdentifier) {
-    id giphyModel = SPKDirectValueForSelectorNamed(viewModel, @"giphyModel");
+    id giphyModel = MGDirectValueForSelectorNamed(viewModel, @"giphyModel");
     if (!giphyModel) {
         for (NSString *name in @[ @"content", @"animatedMedia", @"media", @"message", @"messageContent" ]) {
-            id container = SPKDirectValueForSelectorNamed(viewModel, name);
-            giphyModel = SPKDirectValueForSelectorNamed(container, @"giphyModel");
+            id container = MGDirectValueForSelectorNamed(viewModel, name);
+            giphyModel = MGDirectValueForSelectorNamed(container, @"giphyModel");
             if (giphyModel)
                 break;
         }
     }
 
-    NSString *title = SPKDMGifTitleTrimmedString(giphyModel, @"title");
-    NSString *author = SPKDMGifTitleTrimmedString(giphyModel, @"verifiedUsername");
-    NSString *identifier = SPKDMGifTitleTrimmedString(giphyModel, @"identifier");
+    NSString *title = MGDMGifTitleTrimmedString(giphyModel, @"title");
+    NSString *author = MGDMGifTitleTrimmedString(giphyModel, @"verifiedUsername");
+    NSString *identifier = MGDMGifTitleTrimmedString(giphyModel, @"identifier");
 
-    id mediaModel = SPKDirectValueForSelectorNamed(viewModel, @"mediaModel");
+    id mediaModel = MGDirectValueForSelectorNamed(viewModel, @"mediaModel");
     if (mediaModel) {
         if (identifier.length == 0)
-            identifier = SPKDMGifTitleTrimmedString(mediaModel, @"pk");
+            identifier = MGDMGifTitleTrimmedString(mediaModel, @"pk");
         if (author.length == 0)
-            author = SPKDMGifTitleTrimmedString(mediaModel, @"creatorUsername");
+            author = MGDMGifTitleTrimmedString(mediaModel, @"creatorUsername");
     }
 
     *outTitle = title;
@@ -104,23 +104,23 @@ static void SPKDMGifTitleReadModel(id viewModel,
 
 #pragma mark - Rows
 
-static UIImage *SPKDMGifTitleIcon(void) {
-    return [SPKAssetUtils instagramIconNamed:@"info" pointSize:24.0];
+static UIImage *MGDMGifTitleIcon(void) {
+    return [MGAssetUtils instagramIconNamed:@"info" pointSize:24.0];
 }
 
-static void SPKDMGifTitleCopy(NSString *title) {
+static void MGDMGifTitleCopy(NSString *title) {
     UIPasteboard.generalPasteboard.string = title;
-    SPKNotify(kSPKNotificationCopyGIFTitle, SPKL(@"FEED_COMMENT_ACTIONS_GIF_TITLE_COPIED_TITLE"), nil, @"copy_filled", SPKNotificationToneSuccess);
+    MGNotify(kMGNotificationCopyGIFTitle, MGL(@"FEED_COMMENT_ACTIONS_GIF_TITLE_COPIED_TITLE"), nil, @"copy_filled", MGNotificationToneSuccess);
 }
 
 /// Row that displays a known title; tapping copies it.
-static id SPKDMGifTitleRow(id templateElement, SPKGiphyMetadata *metadata) {
+static id MGDMGifTitleRow(id templateElement, MGGiphyMetadata *metadata) {
     NSString *subtitle = metadata.author.length > 0
                              ? [NSString stringWithFormat:@"by %@", metadata.author]
                              : nil;
     NSString *title = metadata.title;
-    return SPKDirectPrismMenuElementWithSubtitle(templateElement, title, subtitle, SPKDMGifTitleIcon(), ^{
-        SPKDMGifTitleCopy(title);
+    return MGDirectPrismMenuElementWithSubtitle(templateElement, title, subtitle, MGDMGifTitleIcon(), ^{
+        MGDMGifTitleCopy(title);
     });
 }
 
@@ -129,7 +129,7 @@ static id SPKDMGifTitleRow(id templateElement, SPKGiphyMetadata *metadata) {
 /// Rewrites every label still showing `from` in the menus opened for the current
 /// long-press. IG bakes a row's text in at build time, but nothing stops the
 /// label from being updated while the menu is on screen.
-static void SPKDMGifTitlePatchLabels(UIView *view, NSString *from, NSString *to) {
+static void MGDMGifTitlePatchLabels(UIView *view, NSString *from, NSString *to) {
     if (![view isKindOfClass:UIView.class])
         return;
     if ([view isKindOfClass:UILabel.class]) {
@@ -150,60 +150,60 @@ static void SPKDMGifTitlePatchLabels(UIView *view, NSString *from, NSString *to)
         return;
     }
     for (UIView *subview in view.subviews) {
-        SPKDMGifTitlePatchLabels(subview, from, to);
+        MGDMGifTitlePatchLabels(subview, from, to);
     }
 }
 
-static void SPKDMGifTitleFillPlaceholder(NSString *title, NSString *subtitle) {
-    for (UIView *view in sSPKDMGifTitleMenuViews) {
-        SPKDMGifTitlePatchLabels(view, SPKDMGifTitlePlaceholder(), title);
+static void MGDMGifTitleFillPlaceholder(NSString *title, NSString *subtitle) {
+    for (UIView *view in sMGDMGifTitleMenuViews) {
+        MGDMGifTitlePatchLabels(view, MGDMGifTitlePlaceholder(), title);
         if (subtitle.length > 0)
-            SPKDMGifTitlePatchLabels(view, SPKDMGifTitleSubtitlePlaceholder(), subtitle);
+            MGDMGifTitlePatchLabels(view, MGDMGifTitleSubtitlePlaceholder(), subtitle);
     }
 }
 
-void SPKDMGifTitleRegisterMenuView(id menuView) {
-    if (!sSPKDMGifTitlePatchPending || ![menuView isKindOfClass:UIView.class])
+void MGDMGifTitleRegisterMenuView(id menuView) {
+    if (!sMGDMGifTitlePatchPending || ![menuView isKindOfClass:UIView.class])
         return;
-    [sSPKDMGifTitleMenuViews addObject:menuView];
+    [sMGDMGifTitleMenuViews addObject:menuView];
 }
 
 /// Row shown while the lookup is in flight. Its text is replaced with the real
 /// title as soon as the answer arrives, so the first long-press ends up showing
 /// the name too; tapping copies whatever has resolved by then.
-static id SPKDMGifTitleLookupRow(id templateElement, NSString *identifier) {
-    return SPKDirectPrismMenuElementWithSubtitle(templateElement, SPKDMGifTitlePlaceholder(), SPKDMGifTitleSubtitlePlaceholder(), SPKDMGifTitleIcon(), ^{
-        [SPKGiphyMetadataResolver resolveMetadataForGifMediaId:identifier
-                                                    completion:^(SPKGiphyMetadata *metadata) {
+static id MGDMGifTitleLookupRow(id templateElement, NSString *identifier) {
+    return MGDirectPrismMenuElementWithSubtitle(templateElement, MGDMGifTitlePlaceholder(), MGDMGifTitleSubtitlePlaceholder(), MGDMGifTitleIcon(), ^{
+        [MGGiphyMetadataResolver resolveMetadataForGifMediaId:identifier
+                                                    completion:^(MGGiphyMetadata *metadata) {
                                                         if (!metadata) {
-                                                            SPKNotify(kSPKNotificationCopyGIFTitle, SPKL(@"MESSAGES_DMGIF_TITLE_GIF_TITLE_UNAVAILABLE_TITLE"), nil, @"info", SPKNotificationToneError);
+                                                            MGNotify(kMGNotificationCopyGIFTitle, MGL(@"MESSAGES_DMGIF_TITLE_GIF_TITLE_UNAVAILABLE_TITLE"), nil, @"info", MGNotificationToneError);
                                                             return;
                                                         }
-                                                        SPKDMGifTitleCopy(metadata.title);
+                                                        MGDMGifTitleCopy(metadata.title);
                                                     }];
     });
 }
 
-NSArray *SPKDMGifTitleElementsForMenu(NSArray *elements) {
-    id viewModel = sSPKDMGifTitleMenuViewModel;
+NSArray *MGDMGifTitleElementsForMenu(NSArray *elements) {
+    id viewModel = sMGDMGifTitleMenuViewModel;
     id templateElement = elements.firstObject;
 
-    if (!viewModel || !templateElement || !SPKDMGifTitleEnabled())
+    if (!viewModel || !templateElement || !MGDMGifTitleEnabled())
         return @[];
 
     // IG re-inits the menu with the array we already added to; without this the
     // row lands twice.
-    if (SPKDirectMenuContainsSparkleRow(elements))
+    if (MGDirectMenuContainsMartyGramRow(elements))
         return @[];
 
     NSString *title = nil;
     NSString *author = nil;
     NSString *identifier = nil;
-    SPKDMGifTitleReadModel(viewModel, &title, &author, &identifier);
+    MGDMGifTitleReadModel(viewModel, &title, &author, &identifier);
 
-    SPKGiphyMetadata *local = [SPKGiphyMetadata metadataWithTitle:title author:author];
+    MGGiphyMetadata *local = [MGGiphyMetadata metadataWithTitle:title author:author];
     if (local) {
-        id row = SPKDMGifTitleRow(templateElement, local);
+        id row = MGDMGifTitleRow(templateElement, local);
         return row ? @[ row ] : @[];
     }
 
@@ -212,25 +212,25 @@ NSArray *SPKDMGifTitleElementsForMenu(NSArray *elements) {
 
     // A warm cache means an earlier long-press already resolved this GIF, so show
     // the real title instead of asking for it again.
-    SPKGiphyMetadata *cached = [SPKGiphyMetadataResolver cachedMetadataForGifMediaId:identifier];
+    MGGiphyMetadata *cached = [MGGiphyMetadataResolver cachedMetadataForGifMediaId:identifier];
     if (cached) {
-        id row = SPKDMGifTitleRow(templateElement, cached);
+        id row = MGDMGifTitleRow(templateElement, cached);
         return row ? @[ row ] : @[];
     }
 
-    id row = SPKDMGifTitleLookupRow(templateElement, identifier);
+    id row = MGDMGifTitleLookupRow(templateElement, identifier);
     if (!row)
         return @[];
 
     // The menu is on screen long before the answer arrives, so resolve now and
     // rewrite the placeholder in place when it lands.
-    sSPKDMGifTitlePatchPending = YES;
-    [SPKGiphyMetadataResolver resolveMetadataForGifMediaId:identifier completion:^(SPKGiphyMetadata *metadata) {
-        NSString *filledTitle = metadata.title ?: SPKL(@"FEED_COMMENT_ACTIONS_TITLE_UNAVAILABLE_TITLE");
+    sMGDMGifTitlePatchPending = YES;
+    [MGGiphyMetadataResolver resolveMetadataForGifMediaId:identifier completion:^(MGGiphyMetadata *metadata) {
+        NSString *filledTitle = metadata.title ?: MGL(@"FEED_COMMENT_ACTIONS_TITLE_UNAVAILABLE_TITLE");
         NSString *filledSubtitle = metadata.author.length > 0
                                        ? [NSString stringWithFormat:@"by %@", metadata.author]
                                        : nil;
-        SPKDMGifTitleFillPlaceholder(filledTitle, filledSubtitle);
+        MGDMGifTitleFillPlaceholder(filledTitle, filledSubtitle);
     }];
 
     return @[ row ];

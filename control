@@ -1,9 +1,9 @@
-Package: com.sparkle.sparkle
-Name: Sparkle for Instagram
+Package: com.martygram.martygram
+Name: MartyGram for Instagram
 Version: 1.7.0
 Architecture: iphoneos-arm
 Description: Bring the spark back to Instagram!
-Homepage: https://github.com/efibalogh/sparkle-ig
+Homepage: https://github.com/efibalogh/martygram-ig
 Maintainer: efibalogh
 Author: efibalogh
 Section: Tweaks

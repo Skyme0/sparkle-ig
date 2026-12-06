@@ -6,7 +6,7 @@ an installed pack against. Every row carries the asset's real sha256, so a pack 
 if the bytes match what this script measured, and an installed pack is "out of date" precisely
 when its recorded hash stops matching the row here.
 
-Run it after publishing the Sparkle-<code>.zip assets for a release:
+Run it after publishing the MartyGram-<code>.zip assets for a release:
 
     tools/generate-catalog.py v1.3.1
 
@@ -27,8 +27,8 @@ from io import BytesIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "efibalogh/sparkle-ig"
-ASSET_URL = "https://github.com/{repo}/releases/download/{tag}/Sparkle-{code}.zip"
+REPO = "efibalogh/martygram-ig"
+ASSET_URL = "https://github.com/{repo}/releases/download/{tag}/MartyGram-{code}.zip"
 
 # Endonyms shown in the picker; the app falls back to NSLocale for anything absent.
 ENDONYMS = {
@@ -61,7 +61,7 @@ def parse_strings(blob: bytes) -> dict:
 def english_keys_at(tag: str) -> set[str]:
     """The English catalog as it shipped in `tag`, so coverage is measured against its own release."""
     blob = subprocess.run(
-        ["git", "show", f"{tag}:resources/Sparkle.bundle/en.lproj/Localizable.strings"],
+        ["git", "show", f"{tag}:resources/MartyGram.bundle/en.lproj/Localizable.strings"],
         cwd=ROOT, capture_output=True, check=True,
     ).stdout
     return set(parse_strings(blob))

@@ -22,7 +22,7 @@
             }
         },
         {
-            "label": "Build Sparkle and deploy with IPA",
+            "label": "Build MartyGram and deploy with IPA",
             "type": "shell",
             "command": "./build-dev.sh true",
             "group": {

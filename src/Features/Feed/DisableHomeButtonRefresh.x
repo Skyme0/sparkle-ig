@@ -1,12 +1,12 @@
 #import "../../Utils.h"
 
-static NSInteger const kSPKFeedRefreshReasonHomeButton = 5;
+static NSInteger const kMGFeedRefreshReasonHomeButton = 5;
 
-static BOOL spkShouldBlockFeedRefresh(void) {
-    return [SPKUtils getBoolPref:@"feed_disable_home_refresh"];
+static BOOL mgShouldBlockFeedRefresh(void) {
+    return [MGUtils getBoolPref:@"feed_disable_home_refresh"];
 }
 
-static BOOL spkScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
+static BOOL mgScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
     if (![scrollView isKindOfClass:[UIScrollView class]]) {
         return NO;
     }
@@ -20,12 +20,12 @@ static BOOL spkScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
     return NO;
 }
 
-%group SPKDisableHomeButtonRefreshHooks
+%group MGDisableHomeButtonRefreshHooks
 
 %hook IGMainFeedViewController
 - (void)refreshFeedWithFetchReason:(NSInteger)reason animated:(BOOL)animated {
-    if (spkShouldBlockFeedRefresh() && reason == kSPKFeedRefreshReasonHomeButton) {
-        SPKLog(@"General", @"[Sparkle] Blocking home-button feed refresh");
+    if (mgShouldBlockFeedRefresh() && reason == kMGFeedRefreshReasonHomeButton) {
+        MGLog(@"General", @"[MartyGram] Blocking home-button feed refresh");
         return;
     }
 
@@ -35,8 +35,8 @@ static BOOL spkScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
 
 %hook IGMainFeedScrollViewDelegateDistributor
 - (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
-    if (spkShouldBlockFeedRefresh()) {
-        return spkScrollViewToTopWithoutRefresh(scrollView);
+    if (mgShouldBlockFeedRefresh()) {
+        return mgScrollViewToTopWithoutRefresh(scrollView);
     }
 
     return %orig;
@@ -46,8 +46,8 @@ static BOOL spkScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
 // Swift class from IGHomeSundialFeedScrollOrchestrator.
 %hook _TtC35IGHomeSundialFeedScrollOrchestrator35IGHomeSundialFeedScrollOrchestrator
 - (BOOL)scrollViewShouldScrollToTop:(UIScrollView *)scrollView {
-    if (spkShouldBlockFeedRefresh()) {
-        return spkScrollViewToTopWithoutRefresh(scrollView);
+    if (mgShouldBlockFeedRefresh()) {
+        return mgScrollViewToTopWithoutRefresh(scrollView);
     }
 
     return %orig;
@@ -56,12 +56,12 @@ static BOOL spkScrollViewToTopWithoutRefresh(UIScrollView *scrollView) {
 
 %end
 
-void SPKInstallDisableHomeButtonRefreshHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"feed_disable_home_refresh"])
+void MGInstallDisableHomeButtonRefreshHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"feed_disable_home_refresh"])
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDisableHomeButtonRefreshHooks);
+        %init(MGDisableHomeButtonRefreshHooks);
     });
 }

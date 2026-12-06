@@ -8,8 +8,8 @@
 // handoff that is readable (stock entitlements) is left alone.
 
 #import "../../InstagramHeaders.h"
-#import "../../Shared/UI/SPKIGAlertPresenter.h"
-#import "../../Shared/i18n/SPKStrings.h"
+#import "../../Shared/UI/MGIGAlertPresenter.h"
+#import "../../Shared/i18n/MGStrings.h"
 #import "../../Utils.h"
 
 #import <UIKit/UIKit.h>
@@ -19,13 +19,13 @@ extern SecTaskRef SecTaskCreateFromSelf(CFAllocatorRef allocator);
 extern CFTypeRef SecTaskCopyValueForEntitlement(SecTaskRef task, CFStringRef entitlement, CFErrorRef *error);
 
 // A cold launch can deliver the same URL through both hooks.
-static BOOL spk_editsShareAlertPending = NO;
+static BOOL mg_editsShareAlertPending = NO;
 
 // The URL names the file but not where it lives, and asking NSFileManager for the
 // group container proves nothing: the sideload shim answers that with a private
 // stand-in directory. What decides the read is the entitlement this process was
 // actually signed with.
-static BOOL SPKEditsShareHandoffIsReadable(void) {
+static BOOL MGEditsShareHandoffIsReadable(void) {
     static BOOL entitled = NO;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -39,49 +39,49 @@ static BOOL SPKEditsShareHandoffIsReadable(void) {
     return entitled;
 }
 
-static void SPKEditsSharePresentAlert(void) {
+static void MGEditsSharePresentAlert(void) {
     // On a cold launch the URL arrives before there is anything to present from.
     if ([UIApplication sharedApplication].applicationState != UIApplicationStateActive) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            SPKEditsSharePresentAlert();
+            MGEditsSharePresentAlert();
         });
         return;
     }
-    spk_editsShareAlertPending = NO;
-    [SPKIGAlertPresenter presentAlertFromViewController:topMostController()
-                                                  title:SPKL(@"GENERAL_EDITS_SHARE_UNAVAILABLE_TITLE")
-                                                message:SPKL(@"GENERAL_EDITS_SHARE_UNAVAILABLE_MESSAGE")
+    mg_editsShareAlertPending = NO;
+    [MGIGAlertPresenter presentAlertFromViewController:topMostController()
+                                                  title:MGL(@"GENERAL_EDITS_SHARE_UNAVAILABLE_TITLE")
+                                                message:MGL(@"GENERAL_EDITS_SHARE_UNAVAILABLE_MESSAGE")
                                                 actions:@[
-                                                    [SPKIGAlertAction actionWithTitle:SPKL(@"ALERT_ACTION_OK")
-                                                                                style:SPKIGAlertActionStyleDefault
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_OK")
+                                                                                style:MGIGAlertActionStyleDefault
                                                                               handler:nil],
                                                 ]];
 }
 
 // YES when the URL is an Edits handoff this process cannot read.
-static BOOL SPKEditsShareInterceptURL(NSURL *url) {
+static BOOL MGEditsShareInterceptURL(NSURL *url) {
     if (![url isKindOfClass:[NSURL class]] ||
         ![url.scheme.lowercaseString isEqualToString:@"instagram"] ||
         ![url.host.lowercaseString isEqualToString:@"basel_share"] ||
-        SPKEditsShareHandoffIsReadable()) {
+        MGEditsShareHandoffIsReadable()) {
         return NO;
     }
-    if (!spk_editsShareAlertPending) {
-        spk_editsShareAlertPending = YES;
+    if (!mg_editsShareAlertPending) {
+        mg_editsShareAlertPending = YES;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.6 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            SPKEditsSharePresentAlert();
+            MGEditsSharePresentAlert();
         });
     }
     return YES;
 }
 
-%group SPKEditsShareFallback
+%group MGEditsShareFallback
 
 %hook IGAppCoordinator
 
 // Warm opens: the scene delegate forwards its URL contexts here.
 - (BOOL)application:(id)application openURL:(NSURL *)url options:(id)options {
-    if (SPKEditsShareInterceptURL(url))
+    if (MGEditsShareInterceptURL(url))
         return YES;
     return %orig;
 }
@@ -91,7 +91,7 @@ static BOOL SPKEditsShareInterceptURL(NSURL *url) {
     if (![options isKindOfClass:[UISceneConnectionOptions class]])
         return;
     for (UIOpenURLContext *context in options.URLContexts) {
-        SPKEditsShareInterceptURL(context.URL);
+        MGEditsShareInterceptURL(context.URL);
     }
 }
 
@@ -99,11 +99,11 @@ static BOOL SPKEditsShareInterceptURL(NSURL *url) {
 
 %end
 
-void SPKInstallEditsShareFallbackHooksIfNeeded(void) {
+void MGInstallEditsShareFallbackHooksIfNeeded(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         if (objc_getClass("IGAppCoordinator")) {
-            %init(SPKEditsShareFallback);
+            %init(MGEditsShareFallback);
         }
     });
 }

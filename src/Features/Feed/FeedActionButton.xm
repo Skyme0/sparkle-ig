@@ -1,42 +1,42 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
 
 #import "../../InstagramHeaders.h"
 #import "../../Shared/ActionButton/ActionButtonCore.h"
-#import "../../Shared/ActionButton/SPKActionButtonConfiguration.h"
-#import "../../Shared/Gallery/SPKGalleryFile.h"
-#import "../../Shared/Gallery/SPKGalleryOriginController.h"
-#import "../../Shared/Gallery/SPKGallerySaveMetadata.h"
-#import "../../Shared/MediaPreview/SPKMediaItem.h"
+#import "../../Shared/ActionButton/MGActionButtonConfiguration.h"
+#import "../../Shared/Gallery/MGGalleryFile.h"
+#import "../../Shared/Gallery/MGGalleryOriginController.h"
+#import "../../Shared/Gallery/MGGallerySaveMetadata.h"
+#import "../../Shared/MediaPreview/MGMediaItem.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
 extern "C" void MSHookMessageEx(Class cls, SEL sel, IMP replacement, IMP *result);
 
-static NSInteger const kSPKFeedActionButtonTag = 921341;
-static const void *kSPKFeedExpandLongPressMarkerAssocKey = &kSPKFeedExpandLongPressMarkerAssocKey;
-static const void *kSPKFeedExpandLongPressDelegateAssocKey = &kSPKFeedExpandLongPressDelegateAssocKey;
+static NSInteger const kMGFeedActionButtonTag = 921341;
+static const void *kMGFeedExpandLongPressMarkerAssocKey = &kMGFeedExpandLongPressMarkerAssocKey;
+static const void *kMGFeedExpandLongPressDelegateAssocKey = &kMGFeedExpandLongPressDelegateAssocKey;
 // Tracks which post the button was last configured for, so a recycled bar
 // showing a NEW post triggers a reconfigure even though its layout is unchanged.
-static const void *kSPKFeedConfiguredMediaAssocKey = &kSPKFeedConfiguredMediaAssocKey;
+static const void *kMGFeedConfiguredMediaAssocKey = &kMGFeedConfiguredMediaAssocKey;
 
 @interface IGFeedItemPageVideoCell : UICollectionViewCell
 @end
 
-static id SPKFeedMediaForZoomFromView(UIView *view);
-static BOOL SPKFeedLongPressExpandEnabled(void);
-static BOOL SPKFeedMediaHasExpandableAsset(id media);
-static BOOL SPKFeedViewHasExpandableAsset(UIView *view);
-static BOOL SPKFeedShouldSuppressNativeLongPress(UIGestureRecognizer *gestureRecognizer);
-static BOOL SPKFeedShouldSuppressNativeLongPressFromHandler(id handler, UIGestureRecognizer *gestureRecognizer);
+static id MGFeedMediaForZoomFromView(UIView *view);
+static BOOL MGFeedLongPressExpandEnabled(void);
+static BOOL MGFeedMediaHasExpandableAsset(id media);
+static BOOL MGFeedViewHasExpandableAsset(UIView *view);
+static BOOL MGFeedShouldSuppressNativeLongPress(UIGestureRecognizer *gestureRecognizer);
+static BOOL MGFeedShouldSuppressNativeLongPressFromHandler(id handler, UIGestureRecognizer *gestureRecognizer);
 
-@interface SPKFeedExpandLongPressDelegate : NSObject <UIGestureRecognizerDelegate>
+@interface MGFeedExpandLongPressDelegate : NSObject <UIGestureRecognizerDelegate>
 @end
 
-@implementation SPKFeedExpandLongPressDelegate
+@implementation MGFeedExpandLongPressDelegate
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gestureRecognizer {
-    return SPKFeedShouldSuppressNativeLongPress(gestureRecognizer);
+    return MGFeedShouldSuppressNativeLongPress(gestureRecognizer);
 }
 
 // Reels shown in feed draw their author header (avatar, username, follow) inside
@@ -68,95 +68,95 @@ static BOOL SPKFeedShouldSuppressNativeLongPressFromHandler(id handler, UIGestur
 }
 @end
 
-static BOOL SPKFeedLongPressExpandEnabled(void) {
-    return [SPKUtils getBoolPref:@"feed_long_press_expand"];
+static BOOL MGFeedLongPressExpandEnabled(void) {
+    return [MGUtils getBoolPref:@"feed_long_press_expand"];
 }
 
-static UIPageControl *SPKPageControlInViewHierarchy(UIView *view) {
+static UIPageControl *MGPageControlInViewHierarchy(UIView *view) {
     if (!view)
         return nil;
     if ([view isKindOfClass:[UIPageControl class]])
         return (UIPageControl *)view;
     for (UIView *subview in view.subviews) {
-        UIPageControl *pageControl = SPKPageControlInViewHierarchy(subview);
+        UIPageControl *pageControl = MGPageControlInViewHierarchy(subview);
         if (pageControl)
             return pageControl;
     }
     return nil;
 }
 
-static NSInteger SPKIndexFromPageIndicatorObject(id indicator) {
+static NSInteger MGIndexFromPageIndicatorObject(id indicator) {
     if (!indicator)
         return -1;
     if ([indicator isKindOfClass:[UIPageControl class]]) {
         return (NSInteger)((UIPageControl *)indicator).currentPage;
     }
 
-    NSNumber *currentPageNumber = [SPKUtils numericValueForObj:indicator selectorName:@"currentPage"];
+    NSNumber *currentPageNumber = [MGUtils numericValueForObj:indicator selectorName:@"currentPage"];
     if (currentPageNumber)
         return currentPageNumber.integerValue;
 
-    id currentPage = SPKKVCObject(indicator, @"currentPage");
-    NSString *pageString = SPKStringFromValue(currentPage);
+    id currentPage = MGKVCObject(indicator, @"currentPage");
+    NSString *pageString = MGStringFromValue(currentPage);
     return pageString.length > 0 ? pageString.integerValue : -1;
 }
 
-static NSInteger SPKFeedCurrentIndexFromBarView(UIView *barView) {
+static NSInteger MGFeedCurrentIndexFromBarView(UIView *barView) {
     if (!barView)
         return -1;
 
-    id delegate = SPKObjectForSelector(barView, @"delegate");
-    id nestedDelegate = SPKObjectForSelector(delegate, @"delegate");
+    id delegate = MGObjectForSelector(barView, @"delegate");
+    id nestedDelegate = MGObjectForSelector(delegate, @"delegate");
     id target = nestedDelegate ?: delegate;
 
-    id pageCellState = [SPKUtils getIvarForObj:target name:"_pageCellState"];
-    NSNumber *stateIndex = [SPKUtils numericValueForObj:pageCellState selectorName:@"currentPageIndex"];
+    id pageCellState = [MGUtils getIvarForObj:target name:"_pageCellState"];
+    NSNumber *stateIndex = [MGUtils numericValueForObj:pageCellState selectorName:@"currentPageIndex"];
     if (stateIndex && stateIndex.integerValue >= 0)
         return stateIndex.integerValue;
-    stateIndex = [SPKUtils numericValueForObj:pageCellState selectorName:@"currentIndex"];
+    stateIndex = [MGUtils numericValueForObj:pageCellState selectorName:@"currentIndex"];
     if (stateIndex && stateIndex.integerValue >= 0)
         return stateIndex.integerValue;
 
-    NSNumber *delegatePage = [SPKUtils numericValueForObj:delegate selectorName:@"pageControlCurrentPage"];
+    NSNumber *delegatePage = [MGUtils numericValueForObj:delegate selectorName:@"pageControlCurrentPage"];
     if (delegatePage && delegatePage.integerValue >= 0)
         return delegatePage.integerValue;
 
-    NSInteger pageControlIdx = SPKIndexFromPageIndicatorObject(SPKObjectForSelector(delegate, @"pageControl"));
+    NSInteger pageControlIdx = MGIndexFromPageIndicatorObject(MGObjectForSelector(delegate, @"pageControl"));
     if (pageControlIdx >= 0)
         return pageControlIdx;
 
     for (NSString *selectorName in @[ @"pageControl", @"pageIndicator", @"carouselPageControl" ]) {
-        NSInteger idx = SPKIndexFromPageIndicatorObject(SPKObjectForSelector(barView, selectorName));
+        NSInteger idx = MGIndexFromPageIndicatorObject(MGObjectForSelector(barView, selectorName));
         if (idx >= 0)
             return idx;
     }
 
-    UIPageControl *localPageControl = SPKPageControlInViewHierarchy(barView);
+    UIPageControl *localPageControl = MGPageControlInViewHierarchy(barView);
     if (localPageControl)
         return (NSInteger)localPageControl.currentPage;
 
-    UIPageControl *superPageControl = SPKPageControlInViewHierarchy(barView.superview);
+    UIPageControl *superPageControl = MGPageControlInViewHierarchy(barView.superview);
     return superPageControl ? (NSInteger)superPageControl.currentPage : -1;
 }
 
-static id SPKFeedMediaFromBarView(UIView *barView) {
+static id MGFeedMediaFromBarView(UIView *barView) {
     if (!barView)
         return nil;
 
-    id delegate = SPKObjectForSelector(barView, @"delegate");
-    id nestedDelegate = SPKObjectForSelector(delegate, @"delegate");
+    id delegate = MGObjectForSelector(barView, @"delegate");
+    id nestedDelegate = MGObjectForSelector(delegate, @"delegate");
     id target = nestedDelegate ?: delegate;
 
-    id media = [SPKUtils getIvarForObj:target name:"_media"];
+    id media = [MGUtils getIvarForObj:target name:"_media"];
     if (!media)
-        media = SPKObjectForSelector(target, @"media");
+        media = MGObjectForSelector(target, @"media");
     if (!media)
-        media = SPKKVCObject(target, @"media");
+        media = MGKVCObject(target, @"media");
 
-    id hierarchyMedia = SPKFeedMediaForZoomFromView(barView);
-    if (SPKActionButtonCarouselChildren(hierarchyMedia).count > 0)
+    id hierarchyMedia = MGFeedMediaForZoomFromView(barView);
+    if (MGActionButtonCarouselChildren(hierarchyMedia).count > 0)
         return hierarchyMedia;
-    if (SPKActionButtonCarouselChildren(media).count > 0)
+    if (MGActionButtonCarouselChildren(media).count > 0)
         return media;
     return media ?: hierarchyMedia;
 }
@@ -165,28 +165,28 @@ static id SPKFeedMediaFromBarView(UIView *barView) {
 // delegate's `_media` pointer. Used only for identity comparison (never
 // dereferenced), so a recycled bar that swaps to a new post is detected without
 // paying for the full media/entries resolution on every layout pass.
-static id SPKFeedBarMediaSignal(UIView *barView) {
+static id MGFeedBarMediaSignal(UIView *barView) {
     if (!barView)
         return nil;
-    id delegate = SPKObjectForSelector(barView, @"delegate");
-    id nestedDelegate = SPKObjectForSelector(delegate, @"delegate");
+    id delegate = MGObjectForSelector(barView, @"delegate");
+    id nestedDelegate = MGObjectForSelector(delegate, @"delegate");
     id target = nestedDelegate ?: delegate;
-    id media = [SPKUtils getIvarForObj:target name:"_media"];
+    id media = [MGUtils getIvarForObj:target name:"_media"];
     if (!media)
-        media = SPKObjectForSelector(target, @"media");
+        media = MGObjectForSelector(target, @"media");
     return media;
 }
 
-static UIView *SPKFeedAnyButtonFromBarView(UIView *barView) {
+static UIView *MGFeedAnyButtonFromBarView(UIView *barView) {
     if (!barView)
         return nil;
 
-    id saveIvar = [SPKUtils getIvarForObj:barView name:"_saveButton"];
+    id saveIvar = [MGUtils getIvarForObj:barView name:"_saveButton"];
     if ([saveIvar isKindOfClass:[UIView class]])
         return (UIView *)saveIvar;
 
     for (NSString *selectorName in @[ @"sendButton", @"commentButton", @"likeButton", @"saveButton" ]) {
-        id candidate = SPKObjectForSelector(barView, selectorName);
+        id candidate = MGObjectForSelector(barView, selectorName);
         if ([candidate isKindOfClass:[UIView class]])
             return (UIView *)candidate;
     }
@@ -194,17 +194,17 @@ static UIView *SPKFeedAnyButtonFromBarView(UIView *barView) {
     return nil;
 }
 
-static CGRect SPKFeedAnyButtonFrameFromBarView(UIView *barView) {
-    UIView *anyButton = SPKFeedAnyButtonFromBarView(barView);
+static CGRect MGFeedAnyButtonFrameFromBarView(UIView *barView) {
+    UIView *anyButton = MGFeedAnyButtonFromBarView(barView);
     return anyButton ? anyButton.frame : CGRectMake(0.0, 0.0, 40.0, 48.0);
 }
 
-static UIView *SPKFeedFirstRightButtonFromBarView(UIView *barView) {
+static UIView *MGFeedFirstRightButtonFromBarView(UIView *barView) {
     if (!barView)
         return nil;
 
     for (NSString *selectorName in @[ @"visualSearchButton", @"saveButton" ]) {
-        id candidate = SPKObjectForSelector(barView, selectorName);
+        id candidate = MGObjectForSelector(barView, selectorName);
         if ([candidate isKindOfClass:[UIView class]]) {
             UIView *view = (UIView *)candidate;
             if (!view.hidden && view.superview)
@@ -213,7 +213,7 @@ static UIView *SPKFeedFirstRightButtonFromBarView(UIView *barView) {
     }
 
     for (NSString *ivarName in @[ @"_visualSearchButton", @"_saveButton" ]) {
-        id candidate = [SPKUtils getIvarForObj:barView name:ivarName.UTF8String];
+        id candidate = [MGUtils getIvarForObj:barView name:ivarName.UTF8String];
         if ([candidate isKindOfClass:[UIView class]]) {
             UIView *view = (UIView *)candidate;
             if (!view.hidden && view.superview)
@@ -224,7 +224,7 @@ static UIView *SPKFeedFirstRightButtonFromBarView(UIView *barView) {
     return nil;
 }
 
-static UIView *SPKFeedCellAncestorForView(UIView *view) {
+static UIView *MGFeedCellAncestorForView(UIView *view) {
     UIView *walker = view;
     NSInteger depth = 0;
     while (walker && depth < 16) {
@@ -239,7 +239,7 @@ static UIView *SPKFeedCellAncestorForView(UIView *view) {
     return nil;
 }
 
-static UICollectionView *SPKFeedOuterCollectionView(UIView *view) {
+static UICollectionView *MGFeedOuterCollectionView(UIView *view) {
     UIView *walker = view;
     NSInteger depth = 0;
     while (walker && depth < 16) {
@@ -255,7 +255,7 @@ static UICollectionView *SPKFeedOuterCollectionView(UIView *view) {
     return nil;
 }
 
-static NSInteger SPKFeedSectionForViewInCollection(UIView *view, UICollectionView *collectionView) {
+static NSInteger MGFeedSectionForViewInCollection(UIView *view, UICollectionView *collectionView) {
     if (!view || !collectionView)
         return -1;
     UIView *walker = view;
@@ -272,7 +272,7 @@ static NSInteger SPKFeedSectionForViewInCollection(UIView *view, UICollectionVie
     return -1;
 }
 
-static id SPKFeedMediaFromCellByIntrospection(UICollectionViewCell *cell, Class mediaClass) {
+static id MGFeedMediaFromCellByIntrospection(UICollectionViewCell *cell, Class mediaClass) {
     if (!cell || !mediaClass)
         return nil;
 
@@ -306,7 +306,7 @@ static id SPKFeedMediaFromCellByIntrospection(UICollectionViewCell *cell, Class 
     }
 
     for (NSString *selectorName in @[ @"post", @"pagePhotoPost", @"pageVideoPost", @"media" ]) {
-        id media = SPKObjectForSelector(cell, selectorName);
+        id media = MGObjectForSelector(cell, selectorName);
         if (media && [media isKindOfClass:mediaClass])
             return media;
     }
@@ -314,16 +314,16 @@ static id SPKFeedMediaFromCellByIntrospection(UICollectionViewCell *cell, Class 
     return nil;
 }
 
-static id SPKFeedMediaForZoomFromView(UIView *view) {
+static id MGFeedMediaForZoomFromView(UIView *view) {
     Class mediaClass = NSClassFromString(@"IGMedia");
     if (!view || !mediaClass)
         return nil;
 
-    UICollectionView *collectionView = SPKFeedOuterCollectionView(view);
+    UICollectionView *collectionView = MGFeedOuterCollectionView(view);
     if (!collectionView)
         return nil;
 
-    NSInteger section = SPKFeedSectionForViewInCollection(view, collectionView);
+    NSInteger section = MGFeedSectionForViewInCollection(view, collectionView);
     if (section < 0)
         return nil;
 
@@ -340,7 +340,7 @@ static id SPKFeedMediaForZoomFromView(UIView *view) {
             continue;
         }
 
-        id media = SPKFeedMediaFromCellByIntrospection(cell, mediaClass);
+        id media = MGFeedMediaFromCellByIntrospection(cell, mediaClass);
         if (media)
             return media;
     }
@@ -348,12 +348,12 @@ static id SPKFeedMediaForZoomFromView(UIView *view) {
     return nil;
 }
 
-static NSInteger SPKFeedCarouselPageIndexFromView(UIView *view) {
-    UICollectionView *collectionView = SPKFeedOuterCollectionView(view);
+static NSInteger MGFeedCarouselPageIndexFromView(UIView *view) {
+    UICollectionView *collectionView = MGFeedOuterCollectionView(view);
     if (!collectionView)
         return 0;
 
-    NSInteger section = SPKFeedSectionForViewInCollection(view, collectionView);
+    NSInteger section = MGFeedSectionForViewInCollection(view, collectionView);
     if (section < 0)
         return 0;
 
@@ -388,11 +388,11 @@ static NSInteger SPKFeedCarouselPageIndexFromView(UIView *view) {
     return 0;
 }
 
-static NSArray *SPKFeedCarouselChildren(id media) {
-    return SPKActionButtonCarouselChildren(media);
+static NSArray *MGFeedCarouselChildren(id media) {
+    return MGActionButtonCarouselChildren(media);
 }
 
-static BOOL SPKFeedIsCarouselMedia(id media) {
+static BOOL MGFeedIsCarouselMedia(id media) {
     if (!media)
         return NO;
 
@@ -414,100 +414,100 @@ static BOOL SPKFeedIsCarouselMedia(id media) {
         }
     }
 
-    return SPKFeedCarouselChildren(media).count > 0;
+    return MGFeedCarouselChildren(media).count > 0;
 }
 
-static BOOL SPKFeedMediaHasExpandableAsset(id media) {
+static BOOL MGFeedMediaHasExpandableAsset(id media) {
     if (!media)
         return NO;
 
-    if (SPKFeedIsCarouselMedia(media)) {
-        for (id child in SPKFeedCarouselChildren(media)) {
-            NSURL *videoURL = [SPKUtils getVideoUrlForMedia:(IGMedia *)child];
-            NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:(IGMedia *)child];
+    if (MGFeedIsCarouselMedia(media)) {
+        for (id child in MGFeedCarouselChildren(media)) {
+            NSURL *videoURL = [MGUtils getVideoUrlForMedia:(IGMedia *)child];
+            NSURL *photoURL = [MGUtils getPhotoUrlForMedia:(IGMedia *)child];
             if (videoURL || photoURL)
                 return YES;
         }
     }
 
-    NSURL *videoURL = [SPKUtils getVideoUrlForMedia:(IGMedia *)media];
-    NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:(IGMedia *)media];
+    NSURL *videoURL = [MGUtils getVideoUrlForMedia:(IGMedia *)media];
+    NSURL *photoURL = [MGUtils getPhotoUrlForMedia:(IGMedia *)media];
     return videoURL || photoURL;
 }
 
-static BOOL SPKFeedViewHasExpandableAsset(UIView *view) {
+static BOOL MGFeedViewHasExpandableAsset(UIView *view) {
     if (!view.window)
         return NO;
-    id media = SPKFeedMediaForZoomFromView(view);
-    return SPKFeedMediaHasExpandableAsset(media);
+    id media = MGFeedMediaForZoomFromView(view);
+    return MGFeedMediaHasExpandableAsset(media);
 }
 
-static BOOL SPKFeedShouldSuppressNativeLongPress(UIGestureRecognizer *gestureRecognizer) {
-    if (!SPKFeedLongPressExpandEnabled() || !gestureRecognizer)
+static BOOL MGFeedShouldSuppressNativeLongPress(UIGestureRecognizer *gestureRecognizer) {
+    if (!MGFeedLongPressExpandEnabled() || !gestureRecognizer)
         return NO;
-    return SPKFeedViewHasExpandableAsset(gestureRecognizer.view);
+    return MGFeedViewHasExpandableAsset(gestureRecognizer.view);
 }
 
-static BOOL SPKFeedShouldSuppressNativeLongPressFromHandler(id handler, UIGestureRecognizer *gestureRecognizer) {
-    if (SPKFeedShouldSuppressNativeLongPress(gestureRecognizer))
+static BOOL MGFeedShouldSuppressNativeLongPressFromHandler(id handler, UIGestureRecognizer *gestureRecognizer) {
+    if (MGFeedShouldSuppressNativeLongPress(gestureRecognizer))
         return YES;
-    if (!SPKFeedLongPressExpandEnabled() || !handler)
+    if (!MGFeedLongPressExpandEnabled() || !handler)
         return NO;
 
     for (NSString *ivarName in @[ @"eligibleView", @"cell", @"_eligibleView", @"_cell" ]) {
-        id candidate = [SPKUtils getIvarForObj:handler name:ivarName.UTF8String];
+        id candidate = [MGUtils getIvarForObj:handler name:ivarName.UTF8String];
         if ([candidate isKindOfClass:[UIView class]] &&
-            SPKFeedViewHasExpandableAsset((UIView *)candidate)) {
+            MGFeedViewHasExpandableAsset((UIView *)candidate)) {
             return YES;
         }
     }
     return NO;
 }
 
-static SPKGallerySaveMetadata *SPKFeedMetadataForMedia(id media) {
-    SPKGallerySaveMetadata *metadata = [[SPKGallerySaveMetadata alloc] init];
-    metadata.source = (int16_t)SPKGallerySourceFeed;
-    [SPKGalleryOriginController populateMetadata:metadata fromMedia:media];
+static MGGallerySaveMetadata *MGFeedMetadataForMedia(id media) {
+    MGGallerySaveMetadata *metadata = [[MGGallerySaveMetadata alloc] init];
+    metadata.source = (int16_t)MGGallerySourceFeed;
+    [MGGalleryOriginController populateMetadata:metadata fromMedia:media];
     return metadata;
 }
 
-static SPKGallerySaveMetadata *SPKFeedMetadataForMediaWithUsernameFallback(id media, NSString *username) {
-    SPKGallerySaveMetadata *metadata = SPKFeedMetadataForMedia(media);
+static MGGallerySaveMetadata *MGFeedMetadataForMediaWithUsernameFallback(id media, NSString *username) {
+    MGGallerySaveMetadata *metadata = MGFeedMetadataForMedia(media);
     if (metadata.sourceUsername.length == 0 && username.length > 0) {
         metadata.sourceUsername = username;
-        [SPKGalleryOriginController populateProfileMetadata:metadata username:username user:nil];
+        [MGGalleryOriginController populateProfileMetadata:metadata username:username user:nil];
     }
     return metadata;
 }
 
-static id SPKFeedPostObjectFromFeedCell(UIView *feedCell) {
+static id MGFeedPostObjectFromFeedCell(UIView *feedCell) {
     if (!feedCell)
         return nil;
-    id post = SPKObjectForSelector(feedCell, @"post");
+    id post = MGObjectForSelector(feedCell, @"post");
     if (post)
         return post;
-    post = SPKObjectForSelector(feedCell, @"mediaCellFeedItem");
+    post = MGObjectForSelector(feedCell, @"mediaCellFeedItem");
     if (post)
         return post;
-    post = SPKObjectForSelector(feedCell, @"media");
+    post = MGObjectForSelector(feedCell, @"media");
     if (post)
         return post;
-    return [SPKUtils getIvarForObj:feedCell name:"_post"];
+    return [MGUtils getIvarForObj:feedCell name:"_post"];
 }
 
-static NSString *SPKFeedCaptionForContext(SPKActionButtonContext *context, id media, NSArray *entries, NSInteger currentIndex) {
-    NSString *caption = SPKCaptionFromMediaObject(media);
+static NSString *MGFeedCaptionForContext(MGActionButtonContext *context, id media, NSArray *entries, NSInteger currentIndex) {
+    NSString *caption = MGCaptionFromMediaObject(media);
     if (caption.length > 0)
         return caption;
     NSInteger idx = MAX(0, MIN((NSInteger)entries.count - 1, currentIndex));
     if (entries.count > 0) {
         id entryMedia = [entries[idx] valueForKey:@"mediaObject"];
-        caption = SPKCaptionFromMediaObject(entryMedia);
+        caption = MGCaptionFromMediaObject(entryMedia);
     }
     return caption;
 }
 
-static BOOL SPKFeedTriggerRepost(SPKActionButtonContext *context) {
+static BOOL MGFeedTriggerRepost(MGActionButtonContext *context) {
     UIView *barView = context.view;
     UIResponder *responder = barView;
     Class feedCellClass = NSClassFromString(@"IGFeedItemUFICell");
@@ -521,39 +521,39 @@ static BOOL SPKFeedTriggerRepost(SPKActionButtonContext *context) {
     return YES;
 }
 
-static SPKActionButtonContext *SPKFeedActionContext(UIView *barView) {
-    SPKActionButtonContext *context = [[SPKActionButtonContext alloc] init];
-    context.source = SPKActionButtonSourceFeed;
+static MGActionButtonContext *MGFeedActionContext(UIView *barView) {
+    MGActionButtonContext *context = [[MGActionButtonContext alloc] init];
+    context.source = MGActionButtonSourceFeed;
     context.view = barView;
-    context.settingsTitle = SPKActionButtonTopicTitleForSource(SPKActionButtonSourceFeed);
-    context.supportedActions = SPKActionButtonSupportedActionsForSource(SPKActionButtonSourceFeed);
-    context.mediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKFeedMediaFromBarView(resolvedContext.view);
+    context.settingsTitle = MGActionButtonTopicTitleForSource(MGActionButtonSourceFeed);
+    context.supportedActions = MGActionButtonSupportedActionsForSource(MGActionButtonSourceFeed);
+    context.mediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGFeedMediaFromBarView(resolvedContext.view);
     };
-    context.bulkMediaResolver = ^id(SPKActionButtonContext *resolvedContext) {
-        return SPKFeedMediaFromBarView(resolvedContext.view);
+    context.bulkMediaResolver = ^id(MGActionButtonContext *resolvedContext) {
+        return MGFeedMediaFromBarView(resolvedContext.view);
     };
-    context.currentIndexResolver = ^NSInteger(SPKActionButtonContext *resolvedContext) {
+    context.currentIndexResolver = ^NSInteger(MGActionButtonContext *resolvedContext) {
         // Prefer the carousel's scroll-offset page index — the same signal the
         // Expand path uses, which reliably tracks the visible slide. Fall back to
         // the bar/page-control state only when the scroll index is 0 (either
         // genuinely page 0 or no inner carousel found).
-        NSInteger scrollIndex = SPKFeedCarouselPageIndexFromView(resolvedContext.view);
+        NSInteger scrollIndex = MGFeedCarouselPageIndexFromView(resolvedContext.view);
         if (scrollIndex > 0)
             return scrollIndex;
-        NSInteger barIndex = SPKFeedCurrentIndexFromBarView(resolvedContext.view);
+        NSInteger barIndex = MGFeedCurrentIndexFromBarView(resolvedContext.view);
         return barIndex >= 0 ? barIndex : scrollIndex;
     };
-    context.captionResolver = ^NSString *(SPKActionButtonContext *resolvedContext, id media, NSArray *entries, NSInteger currentIndex) {
-        return SPKFeedCaptionForContext(resolvedContext, media, entries, currentIndex);
+    context.captionResolver = ^NSString *(MGActionButtonContext *resolvedContext, id media, NSArray *entries, NSInteger currentIndex) {
+        return MGFeedCaptionForContext(resolvedContext, media, entries, currentIndex);
     };
-    context.repostHandler = ^BOOL(SPKActionButtonContext *resolvedContext) {
-        return SPKFeedTriggerRepost(resolvedContext);
+    context.repostHandler = ^BOOL(MGActionButtonContext *resolvedContext) {
+        return MGFeedTriggerRepost(resolvedContext);
     };
     return context;
 }
 
-static BOOL SPKFeedActionFrameMatches(UIButton *button, CGRect frame) {
+static BOOL MGFeedActionFrameMatches(UIButton *button, CGRect frame) {
     if (![button isKindOfClass:[UIButton class]] || button.hidden || !button.superview)
         return NO;
     return ABS(CGRectGetMinX(button.frame) - CGRectGetMinX(frame)) < 0.5 &&
@@ -562,18 +562,18 @@ static BOOL SPKFeedActionFrameMatches(UIButton *button, CGRect frame) {
            ABS(CGRectGetHeight(button.frame) - CGRectGetHeight(frame)) < 0.5;
 }
 
-static void SPKInstallFeedActionButton(UIView *barView) {
+static void MGInstallFeedActionButton(UIView *barView) {
     if (!barView)
         return;
 
-    UIButton *button = (UIButton *)[barView viewWithTag:kSPKFeedActionButtonTag];
-    if (![SPKUtils getBoolPref:@"feed_action_btn"]) {
+    UIButton *button = (UIButton *)[barView viewWithTag:kMGFeedActionButtonTag];
+    if (![MGUtils getBoolPref:@"feed_action_btn"]) {
         [button removeFromSuperview];
         return;
     }
 
-    UIView *anyButton = SPKFeedAnyButtonFromBarView(barView);
-    UIView *firstRightButton = SPKFeedFirstRightButtonFromBarView(barView);
+    UIView *anyButton = MGFeedAnyButtonFromBarView(barView);
+    UIView *firstRightButton = MGFeedFirstRightButtonFromBarView(barView);
     if (!anyButton || !firstRightButton) {
         [button removeFromSuperview];
         return;
@@ -607,25 +607,25 @@ static void SPKInstallFeedActionButton(UIView *barView) {
     // the frame alone left a recycled bar (same layout, new post) showing the
     // previous post's menu — the actual cause of "video shows photo actions": the
     // menu was simply never rebuilt for the new item. The post-change check is a
-    // cheap pointer compare; SPKConfigureActionButton still has its own
+    // cheap pointer compare; MGConfigureActionButton still has its own
     // signature short-circuit for the genuinely-unchanged case.
-    id barMedia = SPKFeedBarMediaSignal(barView);
-    id lastConfiguredMedia = objc_getAssociatedObject(button, kSPKFeedConfiguredMediaAssocKey);
-    if (button && SPKFeedActionFrameMatches(button, expectedFrame) && barMedia == lastConfiguredMedia)
+    id barMedia = MGFeedBarMediaSignal(barView);
+    id lastConfiguredMedia = objc_getAssociatedObject(button, kMGFeedConfiguredMediaAssocKey);
+    if (button && MGFeedActionFrameMatches(button, expectedFrame) && barMedia == lastConfiguredMedia)
         return;
 
-    button = SPKActionButtonWithTag(barView, kSPKFeedActionButtonTag);
+    button = MGActionButtonWithTag(barView, kMGFeedActionButtonTag);
     button.translatesAutoresizingMaskIntoConstraints = YES;
-    SPKConfigureActionButton(button, SPKFeedActionContext(barView));
-    objc_setAssociatedObject(button, kSPKFeedConfiguredMediaAssocKey, barMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGConfigureActionButton(button, MGFeedActionContext(barView));
+    objc_setAssociatedObject(button, kMGFeedConfiguredMediaAssocKey, barMedia, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     if (button.hidden)
         return;
 
     button.frame = expectedFrame;
-    SPKApplyButtonStyle(button, SPKActionButtonSourceFeed);
+    MGApplyButtonStyle(button, MGActionButtonSourceFeed);
 }
 
-static BOOL SPKFeedViewIsNearbyMediaContainer(UIView *candidate, UIView *sourceView) {
+static BOOL MGFeedViewIsNearbyMediaContainer(UIView *candidate, UIView *sourceView) {
     if (!candidate || !sourceView)
         return NO;
     if (candidate == sourceView)
@@ -639,22 +639,22 @@ static BOOL SPKFeedViewIsNearbyMediaContainer(UIView *candidate, UIView *sourceV
     return NO;
 }
 
-static void SPKRequireNativeLongPressRecognizersToFail(UIView *view, UILongPressGestureRecognizer *spkLongPress) {
-    if (!view || !spkLongPress)
+static void MGRequireNativeLongPressRecognizersToFail(UIView *view, UILongPressGestureRecognizer *mgLongPress) {
+    if (!view || !mgLongPress)
         return;
 
     UIView *walker = view;
     NSInteger depth = 0;
     while (walker && depth < 10) {
-        if (SPKFeedViewIsNearbyMediaContainer(walker, view)) {
+        if (MGFeedViewIsNearbyMediaContainer(walker, view)) {
             for (UIGestureRecognizer *gesture in walker.gestureRecognizers) {
-                if (gesture == spkLongPress)
+                if (gesture == mgLongPress)
                     continue;
                 if (![gesture isKindOfClass:[UILongPressGestureRecognizer class]])
                     continue;
-                if (objc_getAssociatedObject(gesture, kSPKFeedExpandLongPressMarkerAssocKey))
+                if (objc_getAssociatedObject(gesture, kMGFeedExpandLongPressMarkerAssocKey))
                     continue;
-                [gesture requireGestureRecognizerToFail:spkLongPress];
+                [gesture requireGestureRecognizerToFail:mgLongPress];
             }
         }
 
@@ -666,14 +666,14 @@ static void SPKRequireNativeLongPressRecognizersToFail(UIView *view, UILongPress
     }
 }
 
-static void SPKAddFeedExpandLongPressIfNeeded(UIView *view, SEL action) {
-    if (!SPKFeedLongPressExpandEnabled() || !view || !action)
+static void MGAddFeedExpandLongPressIfNeeded(UIView *view, SEL action) {
+    if (!MGFeedLongPressExpandEnabled() || !view || !action)
         return;
 
     for (UIGestureRecognizer *gesture in view.gestureRecognizers) {
         if ([gesture isKindOfClass:[UILongPressGestureRecognizer class]] &&
-            objc_getAssociatedObject(gesture, kSPKFeedExpandLongPressMarkerAssocKey)) {
-            SPKRequireNativeLongPressRecognizersToFail(view, (UILongPressGestureRecognizer *)gesture);
+            objc_getAssociatedObject(gesture, kMGFeedExpandLongPressMarkerAssocKey)) {
+            MGRequireNativeLongPressRecognizersToFail(view, (UILongPressGestureRecognizer *)gesture);
             return;
         }
     }
@@ -681,45 +681,45 @@ static void SPKAddFeedExpandLongPressIfNeeded(UIView *view, SEL action) {
     UILongPressGestureRecognizer *longPress = [[UILongPressGestureRecognizer alloc] initWithTarget:view action:action];
     longPress.minimumPressDuration = 0.3;
     longPress.cancelsTouchesInView = NO;
-    SPKFeedExpandLongPressDelegate *delegate = [[SPKFeedExpandLongPressDelegate alloc] init];
+    MGFeedExpandLongPressDelegate *delegate = [[MGFeedExpandLongPressDelegate alloc] init];
     longPress.delegate = delegate;
     [view addGestureRecognizer:longPress];
-    objc_setAssociatedObject(longPress, kSPKFeedExpandLongPressMarkerAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(longPress, kSPKFeedExpandLongPressDelegateAssocKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    SPKRequireNativeLongPressRecognizersToFail(view, longPress);
+    objc_setAssociatedObject(longPress, kMGFeedExpandLongPressMarkerAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(longPress, kMGFeedExpandLongPressDelegateAssocKey, delegate, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    MGRequireNativeLongPressRecognizersToFail(view, longPress);
 }
 
-static void SPKHandleFeedExpandLongPress(UIView *view, UILongPressGestureRecognizer *sender) {
-    if (!SPKFeedLongPressExpandEnabled() || !view || !sender || sender.state != UIGestureRecognizerStateBegan || !view.window)
+static void MGHandleFeedExpandLongPress(UIView *view, UILongPressGestureRecognizer *sender) {
+    if (!MGFeedLongPressExpandEnabled() || !view || !sender || sender.state != UIGestureRecognizerStateBegan || !view.window)
         return;
 
-    id media = SPKFeedMediaForZoomFromView(view);
+    id media = MGFeedMediaForZoomFromView(view);
     if (!media)
         return;
 
-    NSString *username = SPKUsernameFromMediaObject(media);
-    SPKGallerySaveMetadata *metadata = SPKFeedMetadataForMediaWithUsernameFallback(media, username);
+    NSString *username = MGUsernameFromMediaObject(media);
+    MGGallerySaveMetadata *metadata = MGFeedMetadataForMediaWithUsernameFallback(media, username);
 
-    if (SPKFeedIsCarouselMedia(media)) {
-        NSArray *children = SPKFeedCarouselChildren(media);
-        NSMutableArray<SPKMediaItem *> *items = [NSMutableArray array];
+    if (MGFeedIsCarouselMedia(media)) {
+        NSArray *children = MGFeedCarouselChildren(media);
+        NSMutableArray<MGMediaItem *> *items = [NSMutableArray array];
         NSInteger index = 0;
         for (id child in children) {
-            NSURL *videoURL = [SPKUtils getVideoUrlForMedia:(IGMedia *)child];
-            NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:(IGMedia *)child];
+            NSURL *videoURL = [MGUtils getVideoUrlForMedia:(IGMedia *)child];
+            NSURL *photoURL = [MGUtils getPhotoUrlForMedia:(IGMedia *)child];
             if (!videoURL && !photoURL) {
                 index++;
                 continue;
             }
 
-            SPKMediaItem *item = [SPKMediaItem itemWithFileURL:(videoURL ?: photoURL)];
-            item.mediaType = videoURL ? SPKMediaItemTypeVideo : SPKMediaItemTypeImage;
-            item.gallerySaveSource = SPKGallerySourceFeed;
-            item.galleryMetadata = SPKFeedMetadataForMediaWithUsernameFallback(child, username);
+            MGMediaItem *item = [MGMediaItem itemWithFileURL:(videoURL ?: photoURL)];
+            item.mediaType = videoURL ? MGMediaItemTypeVideo : MGMediaItemTypeImage;
+            item.gallerySaveSource = MGGallerySourceFeed;
+            item.galleryMetadata = MGFeedMetadataForMediaWithUsernameFallback(child, username);
             if (child != media) {
-                [SPKGalleryOriginController populateMetadata:item.galleryMetadata fromMedia:media];
+                [MGGalleryOriginController populateMetadata:item.galleryMetadata fromMedia:media];
                 if (children.count > 1) {
-                    item.galleryMetadata.sourceMediaURLString = [SPKUtils appendImgIndex:index toURLString:item.galleryMetadata.sourceMediaURLString];
+                    item.galleryMetadata.sourceMediaURLString = [MGUtils appendImgIndex:index toURLString:item.galleryMetadata.sourceMediaURLString];
                 }
             }
             item.sourceMediaObject = child;
@@ -731,56 +731,56 @@ static void SPKHandleFeedExpandLongPress(UIView *view, UILongPressGestureRecogni
         }
 
         if (items.count > 0) {
-            NSInteger index = SPKFeedCarouselPageIndexFromView(view);
+            NSInteger index = MGFeedCarouselPageIndexFromView(view);
             if (index < 0 || index >= (NSInteger)items.count)
                 index = 0;
             // The long press is felt, not announced: the viewer opening is the confirmation.
-            SPKNotificationTriggerHaptic(kSPKActionExpand, SPKNotificationToneInfo);
-            [SPKFullScreenMediaPlayer showMediaItems:items
+            MGNotificationTriggerHaptic(kMGActionExpand, MGNotificationToneInfo);
+            [MGFullScreenMediaPlayer showMediaItems:items
                                      startingAtIndex:index
                                             metadata:metadata
-                                      playbackSource:SPKFullScreenPlaybackSourceFeed
+                                      playbackSource:MGFullScreenPlaybackSourceFeed
                                           sourceView:view
-                                          controller:[SPKUtils viewControllerForAncestralView:view]
+                                          controller:[MGUtils viewControllerForAncestralView:view]
                                        pausePlayback:nil
                                       resumePlayback:nil];
             return;
         }
     }
 
-    NSURL *videoURL = [SPKUtils getVideoUrlForMedia:(IGMedia *)media];
-    NSURL *photoURL = [SPKUtils getPhotoUrlForMedia:(IGMedia *)media];
+    NSURL *videoURL = [MGUtils getVideoUrlForMedia:(IGMedia *)media];
+    NSURL *photoURL = [MGUtils getPhotoUrlForMedia:(IGMedia *)media];
     if (!videoURL && !photoURL)
         return;
 
-    SPKMediaItem *item = [SPKMediaItem itemWithFileURL:(videoURL ?: photoURL)];
-    item.mediaType = videoURL ? SPKMediaItemTypeVideo : SPKMediaItemTypeImage;
-    item.gallerySaveSource = SPKGallerySourceFeed;
+    MGMediaItem *item = [MGMediaItem itemWithFileURL:(videoURL ?: photoURL)];
+    item.mediaType = videoURL ? MGMediaItemTypeVideo : MGMediaItemTypeImage;
+    item.gallerySaveSource = MGGallerySourceFeed;
     item.galleryMetadata = metadata;
     item.sourceMediaObject = media;
     item.parentMediaObject = media;
     if (username.length > 0)
         item.title = username;
 
-    SPKNotificationTriggerHaptic(kSPKActionExpand, SPKNotificationToneInfo);
-    [SPKFullScreenMediaPlayer showMediaItems:@[ item ]
+    MGNotificationTriggerHaptic(kMGActionExpand, MGNotificationToneInfo);
+    [MGFullScreenMediaPlayer showMediaItems:@[ item ]
                              startingAtIndex:0
                                     metadata:metadata
-                              playbackSource:SPKFullScreenPlaybackSourceFeed
+                              playbackSource:MGFullScreenPlaybackSourceFeed
                                   sourceView:view
-                                  controller:[SPKUtils viewControllerForAncestralView:view]
+                                  controller:[MGUtils viewControllerForAncestralView:view]
                                pausePlayback:nil
                               resumePlayback:nil];
 }
 
-static void SPKExpandFeedLongPressAction(id self, SEL _cmd, UILongPressGestureRecognizer *sender) {
-    SPKHandleFeedExpandLongPress((UIView *)self, sender);
+static void MGExpandFeedLongPressAction(id self, SEL _cmd, UILongPressGestureRecognizer *sender) {
+    MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 
 static void (*orig_singleFeedMoreMenuLongPress)(id, SEL, UIGestureRecognizer *);
-static void SPKHookedSingleFeedMoreMenuLongPress(id self, SEL _cmd, UIGestureRecognizer *gestureRecognizer) {
+static void MGHookedSingleFeedMoreMenuLongPress(id self, SEL _cmd, UIGestureRecognizer *gestureRecognizer) {
     if (gestureRecognizer.state == UIGestureRecognizerStateBegan &&
-        SPKFeedShouldSuppressNativeLongPressFromHandler(self, gestureRecognizer)) {
+        MGFeedShouldSuppressNativeLongPressFromHandler(self, gestureRecognizer)) {
         return;
     }
     if (orig_singleFeedMoreMenuLongPress) {
@@ -788,7 +788,7 @@ static void SPKHookedSingleFeedMoreMenuLongPress(id self, SEL _cmd, UIGestureRec
     }
 }
 
-static void SPKInstallNativeFeedLongPressSuppressionHooks(void) {
+static void MGInstallNativeFeedLongPressSuppressionHooks(void) {
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         Class singleFeedHandler = objc_getClass("IGFeedLongPressOrchestrator.IGSingleFeedMoreMenuLongPressHandler");
@@ -796,7 +796,7 @@ static void SPKInstallNativeFeedLongPressSuppressionHooks(void) {
         if (singleFeedHandler && class_getInstanceMethod(singleFeedHandler, handleLongPress)) {
             MSHookMessageEx(singleFeedHandler,
                             handleLongPress,
-                            (IMP)SPKHookedSingleFeedMoreMenuLongPress,
+                            (IMP)MGHookedSingleFeedMoreMenuLongPress,
                             (IMP *)&orig_singleFeedMoreMenuLongPress);
         }
     });
@@ -805,146 +805,146 @@ static void SPKInstallNativeFeedLongPressSuppressionHooks(void) {
 static void (*orig_swiftModernFeedVideo_didMove)(id, SEL);
 static void (*orig_swiftModernFeedVideo_layout)(id, SEL);
 
-static void SPKHookSwiftModernFeedVideoDidMove(id self, SEL _cmd) {
+static void MGHookSwiftModernFeedVideoDidMove(id self, SEL _cmd) {
     if (orig_swiftModernFeedVideo_didMove)
         orig_swiftModernFeedVideo_didMove(self, _cmd);
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-static void SPKHookSwiftModernFeedVideoLayout(id self, SEL _cmd) {
+static void MGHookSwiftModernFeedVideoLayout(id self, SEL _cmd) {
     if (orig_swiftModernFeedVideo_layout)
         orig_swiftModernFeedVideo_layout(self, _cmd);
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%group SPKFeedActionButtonHooks
+%group MGFeedActionButtonHooks
 
 %hook IGFeedPhotoView
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGFeedItemVideoView
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGFeedItemMediaCell
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_mediaCell_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_mediaCell_handleExpandLongPress:));
 }
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"FeedActionButton.layoutSubviews");
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_mediaCell_handleExpandLongPress:));
+    MG_PERF_SCOPE(@"FeedActionButton.layoutSubviews");
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_mediaCell_handleExpandLongPress:));
 }
 
-%new - (void)spk_mediaCell_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_mediaCell_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGModernFeedVideoCell
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"FeedActionButton.layoutSubviews2");
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MG_PERF_SCOPE(@"FeedActionButton.layoutSubviews2");
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGPageMediaView
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGFeedItemPagePhotoCell
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGFeedItemPageVideoCell
 - (void)didMoveToSuperview {
     %orig;
-    SPKAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(spk_handleExpandLongPress:));
+    MGAddFeedExpandLongPressIfNeeded((UIView *)self, @selector(mg_handleExpandLongPress:));
 }
 
-%new - (void)spk_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
-SPKHandleFeedExpandLongPress((UIView *)self, sender);
+%new - (void)mg_handleExpandLongPress:(UILongPressGestureRecognizer *)sender {
+MGHandleFeedExpandLongPress((UIView *)self, sender);
 }
 %end
 
 %hook IGUFIButtonBarView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"FeedActionButton.layoutSubviews3");
-    SPKInstallFeedActionButton((UIView *)self);
+    MG_PERF_SCOPE(@"FeedActionButton.layoutSubviews3");
+    MGInstallFeedActionButton((UIView *)self);
 }
 %end
 
 %hook IGUFIInteractionCountsView
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"FeedActionButton.layoutSubviews4");
-    SPKInstallFeedActionButton((UIView *)self);
+    MG_PERF_SCOPE(@"FeedActionButton.layoutSubviews4");
+    MGInstallFeedActionButton((UIView *)self);
 }
 %end
 
 %end
 
-extern "C" void SPKInstallFeedActionButtonHooksIfEnabled(void) {
-    if (![SPKUtils getBoolPref:@"feed_action_btn"] &&
-        ![SPKUtils getBoolPref:@"feed_long_press_expand"]) {
+extern "C" void MGInstallFeedActionButtonHooksIfEnabled(void) {
+    if (![MGUtils getBoolPref:@"feed_action_btn"] &&
+        ![MGUtils getBoolPref:@"feed_long_press_expand"]) {
         return;
     }
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKFeedActionButtonHooks,
-                       IGPageMediaView = SPKResolveIGClass(@"IGFeedItemPageCell.IGPageMediaView", @"IGPageMediaView"),
-                       IGFeedItemPagePhotoCell = SPKResolveIGClass(@"IGFeedItemPageCell.IGFeedItemPagePhotoCell", @"IGFeedItemPagePhotoCell"));
-        SPKInstallNativeFeedLongPressSuppressionHooks();
+        %init(MGFeedActionButtonHooks,
+                       IGPageMediaView = MGResolveIGClass(@"IGFeedItemPageCell.IGPageMediaView", @"IGPageMediaView"),
+                       IGFeedItemPagePhotoCell = MGResolveIGClass(@"IGFeedItemPageCell.IGFeedItemPagePhotoCell", @"IGFeedItemPagePhotoCell"));
+        MGInstallNativeFeedLongPressSuppressionHooks();
 
         Class modernObjCName = objc_getClass("IGModernFeedVideoCell");
         Class modernSwiftRuntime = objc_getClass("IGModernFeedVideoCell.IGModernFeedVideoCell");
         if (modernSwiftRuntime && modernSwiftRuntime != modernObjCName) {
-            class_addMethod(modernSwiftRuntime, @selector(spk_handleExpandLongPress:), (IMP)SPKExpandFeedLongPressAction, "v@:@");
-            MSHookMessageEx(modernSwiftRuntime, @selector(didMoveToSuperview), (IMP)SPKHookSwiftModernFeedVideoDidMove, (IMP *)&orig_swiftModernFeedVideo_didMove);
-            MSHookMessageEx(modernSwiftRuntime, @selector(layoutSubviews), (IMP)SPKHookSwiftModernFeedVideoLayout, (IMP *)&orig_swiftModernFeedVideo_layout);
+            class_addMethod(modernSwiftRuntime, @selector(mg_handleExpandLongPress:), (IMP)MGExpandFeedLongPressAction, "v@:@");
+            MSHookMessageEx(modernSwiftRuntime, @selector(didMoveToSuperview), (IMP)MGHookSwiftModernFeedVideoDidMove, (IMP *)&orig_swiftModernFeedVideo_didMove);
+            MSHookMessageEx(modernSwiftRuntime, @selector(layoutSubviews), (IMP)MGHookSwiftModernFeedVideoLayout, (IMP *)&orig_swiftModernFeedVideo_layout);
         }
     });
 }

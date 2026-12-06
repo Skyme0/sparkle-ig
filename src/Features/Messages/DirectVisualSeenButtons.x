@@ -1,52 +1,52 @@
 #import <objc/message.h>
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import <objc/runtime.h>
 #import <substrate.h>
 
 #import "../../AssetUtils.h"
 #import "../../InstagramHeaders.h"
-#import "../../Shared/Messages/SPKDirectSeenContext.h"
-#import "../../Shared/Stories/SPKStoryContext.h"
-#import "../../Shared/UI/SPKChrome.h"
+#import "../../Shared/Messages/MGDirectSeenContext.h"
+#import "../../Shared/Stories/MGStoryContext.h"
+#import "../../Shared/UI/MGChrome.h"
 #import "../../Tweak.h"
 #import "../../Utils.h"
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 #import "DirectSeenReceiptGuard.h"
 #ifdef __cplusplus
 extern "C" {
 #endif
-void SPKApplyButtonStyle(UIButton *button, NSInteger source);
+void MGApplyButtonStyle(UIButton *button, NSInteger source);
 #ifdef __cplusplus
 }
 #endif
 
-static NSString *const kSPKSeenMessagesBarIconResource = @"eye";
-static NSInteger const kSPKActionButtonSourceDirect = 4;
-static NSInteger const kSPKDirectActionButtonTag = 921344;
-static NSInteger const kSPKDirectSeenButtonTag = 921345;
-static const void *kSPKDirectSeenBottomConstraintAssocKey = &kSPKDirectSeenBottomConstraintAssocKey;
-static const void *kSPKDirectSeenTrailingOverlayConstraintAssocKey = &kSPKDirectSeenTrailingOverlayConstraintAssocKey;
-static const void *kSPKDirectSeenTrailingActionConstraintAssocKey = &kSPKDirectSeenTrailingActionConstraintAssocKey;
-static const void *kSPKDirectSeenCenterYActionConstraintAssocKey = &kSPKDirectSeenCenterYActionConstraintAssocKey;
-static const void *kSPKDirectSeenWidthConstraintAssocKey = &kSPKDirectSeenWidthConstraintAssocKey;
-static const void *kSPKDirectSeenHeightConstraintAssocKey = &kSPKDirectSeenHeightConstraintAssocKey;
-static const void *kSPKDirectSeenAnchoredActionButtonAssocKey = &kSPKDirectSeenAnchoredActionButtonAssocKey;
-static const void *kSPKDirectVisualObservedInputViewAssocKey = &kSPKDirectVisualObservedInputViewAssocKey;
-static const void *kSPKDirectVisualHasInputObserverAssocKey = &kSPKDirectVisualHasInputObserverAssocKey;
-static void *kSPKDirectVisualInputAlphaObserverContext = &kSPKDirectVisualInputAlphaObserverContext;
+static NSString *const kMGSeenMessagesBarIconResource = @"eye";
+static NSInteger const kMGActionButtonSourceDirect = 4;
+static NSInteger const kMGDirectActionButtonTag = 921344;
+static NSInteger const kMGDirectSeenButtonTag = 921345;
+static const void *kMGDirectSeenBottomConstraintAssocKey = &kMGDirectSeenBottomConstraintAssocKey;
+static const void *kMGDirectSeenTrailingOverlayConstraintAssocKey = &kMGDirectSeenTrailingOverlayConstraintAssocKey;
+static const void *kMGDirectSeenTrailingActionConstraintAssocKey = &kMGDirectSeenTrailingActionConstraintAssocKey;
+static const void *kMGDirectSeenCenterYActionConstraintAssocKey = &kMGDirectSeenCenterYActionConstraintAssocKey;
+static const void *kMGDirectSeenWidthConstraintAssocKey = &kMGDirectSeenWidthConstraintAssocKey;
+static const void *kMGDirectSeenHeightConstraintAssocKey = &kMGDirectSeenHeightConstraintAssocKey;
+static const void *kMGDirectSeenAnchoredActionButtonAssocKey = &kMGDirectSeenAnchoredActionButtonAssocKey;
+static const void *kMGDirectVisualObservedInputViewAssocKey = &kMGDirectVisualObservedInputViewAssocKey;
+static const void *kMGDirectVisualHasInputObserverAssocKey = &kMGDirectVisualHasInputObserverAssocKey;
+static void *kMGDirectVisualInputAlphaObserverContext = &kMGDirectVisualInputAlphaObserverContext;
 
-static id SPKKVCObject(id target, NSString *key);
+static id MGKVCObject(id target, NSString *key);
 
-static inline BOOL SPKDirectManualSeenRulesEnabled(void) {
-    return [SPKUtils getBoolPref:@"msgs_manual_seen"] || SPKDirectManualSeenThreadCount(NO) > 0;
+static inline BOOL MGDirectManualSeenRulesEnabled(void) {
+    return [MGUtils getBoolPref:@"msgs_manual_seen"] || MGDirectManualSeenThreadCount(NO) > 0;
 }
 
-static inline BOOL SPKDirectSeenHooksNeeded(void) {
-    return SPKDirectManualSeenRulesEnabled() ||
-           [SPKUtils getBoolPref:@"msgs_manual_visual_seen"] ||
-           [SPKUtils getBoolPref:@"msgs_advance_visual_on_seen"];
+static inline BOOL MGDirectSeenHooksNeeded(void) {
+    return MGDirectManualSeenRulesEnabled() ||
+           [MGUtils getBoolPref:@"msgs_manual_visual_seen"] ||
+           [MGUtils getBoolPref:@"msgs_advance_visual_on_seen"];
 }
-static NSArray *SPKArrayFromCollection(id collection) {
+static NSArray *MGArrayFromCollection(id collection) {
     if (!collection ||
         [collection isKindOfClass:[NSDictionary class]] ||
         [collection isKindOfClass:[NSString class]] ||
@@ -77,7 +77,7 @@ static NSArray *SPKArrayFromCollection(id collection) {
     return nil;
 }
 
-static id SPKKVCObject(id target, NSString *key) {
+static id MGKVCObject(id target, NSString *key) {
     if (!target || key.length == 0)
         return nil;
 
@@ -88,7 +88,7 @@ static id SPKKVCObject(id target, NSString *key) {
     }
 }
 
-static id SPKObjectForSelector(id target, NSString *selectorName) {
+static id MGObjectForSelector(id target, NSString *selectorName) {
     if (!target || selectorName.length == 0)
         return nil;
 
@@ -99,18 +99,18 @@ static id SPKObjectForSelector(id target, NSString *selectorName) {
     return ((id (*)(id, SEL))objc_msgSend)(target, selector);
 }
 
-static void SPKPlayButtonTappedHaptic(void) {
+static void MGPlayButtonTappedHaptic(void) {
     UISelectionFeedbackGenerator *feedback = [UISelectionFeedbackGenerator new];
     [feedback selectionChanged];
 }
-static UIButton *SPKStorySeenButtonWithTag(UIView *container, NSInteger tag) {
+static UIButton *MGStorySeenButtonWithTag(UIView *container, NSInteger tag) {
     UIView *existing = [container viewWithTag:tag];
-    if ([existing isKindOfClass:SPKChromeButton.class]) {
+    if ([existing isKindOfClass:MGChromeButton.class]) {
         return (UIButton *)existing;
     }
     [existing removeFromSuperview];
 
-    SPKChromeButton *button = [[SPKChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
+    MGChromeButton *button = [[MGChromeButton alloc] initWithSymbol:@"" pointSize:24.0 diameter:44.0];
     button.tag = tag;
     button.adjustsImageWhenHighlighted = YES;
     button.showsMenuAsPrimaryAction = NO;
@@ -119,10 +119,10 @@ static UIButton *SPKStorySeenButtonWithTag(UIView *container, NSInteger tag) {
     return button;
 }
 
-static void SPKSetSeenButtonImage(UIButton *button, UIImage *image, NSString *logMessage) {
+static void MGSetSeenButtonImage(UIButton *button, UIImage *image, NSString *logMessage) {
     UIImage *templatedImage = [image imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
-    if ([button isKindOfClass:SPKChromeButton.class]) {
-        SPKChromeButton *chromeButton = (SPKChromeButton *)button;
+    if ([button isKindOfClass:MGChromeButton.class]) {
+        MGChromeButton *chromeButton = (MGChromeButton *)button;
         chromeButton.iconView.image = templatedImage;
         chromeButton.iconTint = UIColor.whiteColor;
         [button setImage:nil forState:UIControlStateNormal];
@@ -130,7 +130,7 @@ static void SPKSetSeenButtonImage(UIButton *button, UIImage *image, NSString *lo
         [button setImage:templatedImage forState:UIControlStateNormal];
     }
 
-    SPKLog(@"Capture", @"%@ tag=%ld button=%@<%p> subviews=%@ imageView=%@<%p> imageSuperview=%@<%p>",
+    MGLog(@"Capture", @"%@ tag=%ld button=%@<%p> subviews=%@ imageView=%@<%p> imageSuperview=%@<%p>",
            logMessage,
            (long)button.tag,
            NSStringFromClass(button.class),
@@ -142,19 +142,19 @@ static void SPKSetSeenButtonImage(UIButton *button, UIImage *image, NSString *lo
            button.imageView.superview);
 }
 
-static void SPKApplyStorySeenButtonStyle(UIButton *button) {
+static void MGApplyStorySeenButtonStyle(UIButton *button) {
     if (!button)
         return;
-    SPKApplyButtonStyle(button, kSPKActionButtonSourceDirect);
+    MGApplyButtonStyle(button, kMGActionButtonSourceDirect);
 }
 
-static UIView *SPKDirectOverlayViewFromController(UIViewController *controller) {
+static UIView *MGDirectOverlayViewFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id viewerContainer = [SPKUtils getIvarForObj:controller name:"_viewerContainerView"];
+    id viewerContainer = [MGUtils getIvarForObj:controller name:"_viewerContainerView"];
     if (!viewerContainer)
-        viewerContainer = SPKKVCObject(controller, @"viewerContainerView");
+        viewerContainer = MGKVCObject(controller, @"viewerContainerView");
 
     SEL overlaySelector = NSSelectorFromString(@"overlayView");
     if (![viewerContainer respondsToSelector:overlaySelector])
@@ -163,36 +163,36 @@ static UIView *SPKDirectOverlayViewFromController(UIViewController *controller) 
     return [overlay isKindOfClass:[UIView class]] ? (UIView *)overlay : nil;
 }
 
-static id SPKDirectCurrentMessageFromController(UIViewController *controller) {
+static id MGDirectCurrentMessageFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
-    id message = [SPKUtils getIvarForObj:dataSource name:"_currentMessage"];
+    id message = [MGUtils getIvarForObj:dataSource name:"_currentMessage"];
     if (!message)
-        message = SPKKVCObject(dataSource, @"currentMessage");
+        message = MGKVCObject(dataSource, @"currentMessage");
     return message;
 }
 
-static NSInteger SPKDirectCurrentIndexFromController(UIViewController *controller) {
+static NSInteger MGDirectCurrentIndexFromController(UIViewController *controller) {
     if (!controller)
         return 0;
 
-    id dataSource = [SPKUtils getIvarForObj:controller name:"_dataSource"];
+    id dataSource = [MGUtils getIvarForObj:controller name:"_dataSource"];
     if (!dataSource)
-        dataSource = SPKKVCObject(controller, @"dataSource");
+        dataSource = MGKVCObject(controller, @"dataSource");
 
     for (NSString *selectorName in @[ @"currentItemIndex", @"currentIndex", @"itemIndex" ]) {
-        NSNumber *index = [SPKUtils numericValueForObj:dataSource selectorName:selectorName];
+        NSNumber *index = [MGUtils numericValueForObj:dataSource selectorName:selectorName];
         if (index && index.integerValue >= 0)
             return index.integerValue;
     }
 
     for (NSString *key in @[ @"currentItemIndex", @"currentIndex", @"itemIndex" ]) {
-        id value = SPKKVCObject(dataSource, key);
+        id value = MGKVCObject(dataSource, key);
         if ([value respondsToSelector:@selector(integerValue)] && [value integerValue] >= 0) {
             return [value integerValue];
         }
@@ -201,7 +201,7 @@ static NSInteger SPKDirectCurrentIndexFromController(UIViewController *controlle
     return 0;
 }
 
-static CGFloat SPKHeightFromFrameLikeObject(id object) {
+static CGFloat MGHeightFromFrameLikeObject(id object) {
     if (!object)
         return 0.0;
 
@@ -220,111 +220,111 @@ static CGFloat SPKHeightFromFrameLikeObject(id object) {
     return 0.0;
 }
 
-static CGFloat SPKDirectBottomOffset(UIViewController *controller) {
+static CGFloat MGDirectBottomOffset(UIViewController *controller) {
     if (!controller)
         return 12.0;
 
-    id inputView = [SPKUtils getIvarForObj:controller name:"_inputView"];
+    id inputView = [MGUtils getIvarForObj:controller name:"_inputView"];
     CGFloat offset = controller.view.safeAreaInsets.bottom + 12.0;
     if (inputView) {
-        offset += SPKHeightFromFrameLikeObject(inputView);
+        offset += MGHeightFromFrameLikeObject(inputView);
     }
 
     return offset;
 }
 
-static UIView *SPKDirectInputViewFromController(UIViewController *controller) {
+static UIView *MGDirectInputViewFromController(UIViewController *controller) {
     if (!controller)
         return nil;
 
-    id inputView = [SPKUtils getIvarForObj:controller name:"_inputView"];
+    id inputView = [MGUtils getIvarForObj:controller name:"_inputView"];
     if (![inputView isKindOfClass:[UIView class]]) {
-        inputView = SPKKVCObject(controller, @"inputView");
+        inputView = MGKVCObject(controller, @"inputView");
     }
     return [inputView isKindOfClass:[UIView class]] ? (UIView *)inputView : nil;
 }
 
-static void SPKUpdateDirectVisualButtonsAlpha(UIViewController *controller, CGFloat alpha) {
+static void MGUpdateDirectVisualButtonsAlpha(UIViewController *controller, CGFloat alpha) {
     if (!controller)
         return;
-    UIView *overlay = SPKDirectOverlayViewFromController(controller);
+    UIView *overlay = MGDirectOverlayViewFromController(controller);
     if (!overlay)
         return;
 
-    UIButton *actionButton = (UIButton *)[overlay viewWithTag:kSPKDirectActionButtonTag];
+    UIButton *actionButton = (UIButton *)[overlay viewWithTag:kMGDirectActionButtonTag];
     if ([actionButton isKindOfClass:[UIButton class]]) {
         actionButton.alpha = alpha;
     }
 
-    UIButton *seenButton = (UIButton *)[overlay viewWithTag:kSPKDirectSeenButtonTag];
+    UIButton *seenButton = (UIButton *)[overlay viewWithTag:kMGDirectSeenButtonTag];
     if ([seenButton isKindOfClass:[UIButton class]]) {
         seenButton.alpha = alpha;
     }
 }
 
-static void SPKRemoveDirectVisualInputAlphaObserverIfNeeded(UIViewController *controller) {
-    UIView *observedInputView = objc_getAssociatedObject(controller, kSPKDirectVisualObservedInputViewAssocKey);
-    BOOL hasObserver = [objc_getAssociatedObject(controller, kSPKDirectVisualHasInputObserverAssocKey) boolValue];
+static void MGRemoveDirectVisualInputAlphaObserverIfNeeded(UIViewController *controller) {
+    UIView *observedInputView = objc_getAssociatedObject(controller, kMGDirectVisualObservedInputViewAssocKey);
+    BOOL hasObserver = [objc_getAssociatedObject(controller, kMGDirectVisualHasInputObserverAssocKey) boolValue];
     if (observedInputView && hasObserver) {
-        [observedInputView removeObserver:controller forKeyPath:@"alpha" context:kSPKDirectVisualInputAlphaObserverContext];
+        [observedInputView removeObserver:controller forKeyPath:@"alpha" context:kMGDirectVisualInputAlphaObserverContext];
     }
 
-    objc_setAssociatedObject(controller, kSPKDirectVisualObservedInputViewAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(controller, kSPKDirectVisualHasInputObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGDirectVisualObservedInputViewAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(controller, kMGDirectVisualHasInputObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 }
 
-static void SPKEnsureDirectVisualInputAlphaObserver(UIViewController *controller) {
+static void MGEnsureDirectVisualInputAlphaObserver(UIViewController *controller) {
     if (!controller)
         return;
 
-    UIView *inputView = SPKDirectInputViewFromController(controller);
-    UIView *observedInputView = objc_getAssociatedObject(controller, kSPKDirectVisualObservedInputViewAssocKey);
-    BOOL hasObserver = [objc_getAssociatedObject(controller, kSPKDirectVisualHasInputObserverAssocKey) boolValue];
+    UIView *inputView = MGDirectInputViewFromController(controller);
+    UIView *observedInputView = objc_getAssociatedObject(controller, kMGDirectVisualObservedInputViewAssocKey);
+    BOOL hasObserver = [objc_getAssociatedObject(controller, kMGDirectVisualHasInputObserverAssocKey) boolValue];
     if (observedInputView && observedInputView != inputView && hasObserver) {
-        [observedInputView removeObserver:controller forKeyPath:@"alpha" context:kSPKDirectVisualInputAlphaObserverContext];
-        objc_setAssociatedObject(controller, kSPKDirectVisualHasInputObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        [observedInputView removeObserver:controller forKeyPath:@"alpha" context:kMGDirectVisualInputAlphaObserverContext];
+        objc_setAssociatedObject(controller, kMGDirectVisualHasInputObserverAssocKey, @NO, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         hasObserver = NO;
     }
 
     if (observedInputView != inputView) {
-        objc_setAssociatedObject(controller, kSPKDirectVisualObservedInputViewAssocKey, inputView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(controller, kMGDirectVisualObservedInputViewAssocKey, inputView, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (inputView && !hasObserver) {
         [inputView addObserver:controller
                     forKeyPath:@"alpha"
                        options:NSKeyValueObservingOptionInitial | NSKeyValueObservingOptionNew
-                       context:kSPKDirectVisualInputAlphaObserverContext];
-        objc_setAssociatedObject(controller, kSPKDirectVisualHasInputObserverAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                       context:kMGDirectVisualInputAlphaObserverContext];
+        objc_setAssociatedObject(controller, kMGDirectVisualHasInputObserverAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 }
 
-static inline BOOL SPKShouldShowDirectVisualSeenButton(void) {
-    return [SPKUtils getBoolPref:@"msgs_manual_seen"] || [SPKUtils getBoolPref:@"msgs_manual_visual_seen"];
+static inline BOOL MGShouldShowDirectVisualSeenButton(void) {
+    return [MGUtils getBoolPref:@"msgs_manual_seen"] || [MGUtils getBoolPref:@"msgs_manual_visual_seen"];
 }
 
-static BOOL SPKDirectInvokeNoArgSelector(id object, SEL selector) {
+static BOOL MGDirectInvokeNoArgSelector(id object, SEL selector) {
     if (!object || !selector || ![object respondsToSelector:selector])
         return NO;
     ((void (*)(id, SEL))objc_msgSend)(object, selector);
     return YES;
 }
 
-static BOOL SPKDirectInvokeObjectArgSelector(id object, SEL selector, id argument) {
+static BOOL MGDirectInvokeObjectArgSelector(id object, SEL selector, id argument) {
     if (!object || !selector || ![object respondsToSelector:selector])
         return NO;
     ((void (*)(id, SEL, id))objc_msgSend)(object, selector, argument);
     return YES;
 }
 
-static BOOL SPKDirectInvokeIntegerArgSelector(id object, SEL selector, NSInteger argument) {
+static BOOL MGDirectInvokeIntegerArgSelector(id object, SEL selector, NSInteger argument) {
     if (!object || !selector || ![object respondsToSelector:selector])
         return NO;
     ((void (*)(id, SEL, NSInteger))objc_msgSend)(object, selector, argument);
     return YES;
 }
 
-static BOOL SPKDirectInvokeDismissShowNextSelector(id object) {
+static BOOL MGDirectInvokeDismissShowNextSelector(id object) {
     SEL selector = NSSelectorFromString(@"dismissWithShowNext:completion:");
     if (!object || ![object respondsToSelector:selector])
         return NO;
@@ -332,7 +332,7 @@ static BOOL SPKDirectInvokeDismissShowNextSelector(id object) {
     return YES;
 }
 
-static NSArray *SPKDirectVisualAdvanceTargets(UIViewController *controller) {
+static NSArray *MGDirectVisualAdvanceTargets(UIViewController *controller) {
     if (!controller)
         return @[];
 
@@ -355,7 +355,7 @@ static NSArray *SPKDirectVisualAdvanceTargets(UIViewController *controller) {
     ];
 
     for (NSString *key in keys) {
-        id target = [key hasPrefix:@"_"] ? [SPKUtils getIvarForObj:controller name:key.UTF8String] : SPKKVCObject(controller, key);
+        id target = [key hasPrefix:@"_"] ? [MGUtils getIvarForObj:controller name:key.UTF8String] : MGKVCObject(controller, key);
         if (target && ![targets containsObject:target]) {
             [targets addObject:target];
         }
@@ -368,7 +368,7 @@ static NSArray *SPKDirectVisualAdvanceTargets(UIViewController *controller) {
     return targets;
 }
 
-static BOOL SPKDirectAdvanceVisualViewer(UIViewController *controller) {
+static BOOL MGDirectAdvanceVisualViewer(UIViewController *controller) {
     if (!controller)
         return NO;
 
@@ -378,10 +378,10 @@ static BOOL SPKDirectAdvanceVisualViewer(UIViewController *controller) {
         return YES;
     }
 
-    NSArray *targets = SPKDirectVisualAdvanceTargets(controller);
+    NSArray *targets = MGDirectVisualAdvanceTargets(controller);
 
     for (id target in targets) {
-        if (SPKDirectInvokeDismissShowNextSelector(target))
+        if (MGDirectInvokeDismissShowNextSelector(target))
             return YES;
     }
 
@@ -394,7 +394,7 @@ static BOOL SPKDirectAdvanceVisualViewer(UIViewController *controller) {
     ];
     for (id target in targets) {
         for (NSString *selectorName in integerSelectors) {
-            if (SPKDirectInvokeIntegerArgSelector(target, NSSelectorFromString(selectorName), 1))
+            if (MGDirectInvokeIntegerArgSelector(target, NSSelectorFromString(selectorName), 1))
                 return YES;
         }
     }
@@ -410,7 +410,7 @@ static BOOL SPKDirectAdvanceVisualViewer(UIViewController *controller) {
     ];
     for (id target in targets) {
         for (NSString *selectorName in noArgSelectors) {
-            if (SPKDirectInvokeNoArgSelector(target, NSSelectorFromString(selectorName)))
+            if (MGDirectInvokeNoArgSelector(target, NSSelectorFromString(selectorName)))
                 return YES;
         }
     }
@@ -421,26 +421,26 @@ static BOOL SPKDirectAdvanceVisualViewer(UIViewController *controller) {
         return YES;
     }
 
-    return SPKDirectInvokeObjectArgSelector(controller, NSSelectorFromString(@"_didTapHeaderViewDismissButton:"), nil);
+    return MGDirectInvokeObjectArgSelector(controller, NSSelectorFromString(@"_didTapHeaderViewDismissButton:"), nil);
 }
 
-static void SPKMarkDirectVisualMessageAsSeen(UIViewController *controller) {
+static void MGMarkDirectVisualMessageAsSeen(UIViewController *controller) {
     if (!controller)
         return;
 
-    id message = SPKDirectCurrentMessageFromController(controller);
+    id message = MGDirectCurrentMessageFromController(controller);
     if (!message) {
-        SPKNotify(kSPKNotificationDirectVisualMarkSeen, SPKL(@"MESSAGES_DIRECT_VISUAL_SEEN_BUTTONS_MESSAGE_NOT_FOUND_MESSAGE"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationDirectVisualMarkSeen, MGL(@"MESSAGES_DIRECT_VISUAL_SEEN_BUTTONS_MESSAGE_NOT_FOUND_MESSAGE"), nil, @"error_filled", MGNotificationToneError);
         return;
     }
 
-    id responders = [SPKUtils getIvarForObj:controller name:"_eventResponders"];
+    id responders = [MGUtils getIvarForObj:controller name:"_eventResponders"];
     if (!responders)
-        responders = SPKKVCObject(controller, @"eventResponders");
+        responders = MGKVCObject(controller, @"eventResponders");
 
     SEL beginPlaybackSelector = NSSelectorFromString(@"visualMessageViewerController:didBeginPlaybackForVisualMessage:atIndex:");
     Class eventHandlerClass = NSClassFromString(@"IGDirectVisualMessageViewerEventHandler");
-    NSArray *responderCollection = SPKArrayFromCollection(responders);
+    NSArray *responderCollection = MGArrayFromCollection(responders);
     NSMutableArray *orderedResponders = [NSMutableArray array];
     for (id responder in responderCollection ?: (responders ? @[ responders ] : @[])) {
         if (eventHandlerClass && [responder isKindOfClass:eventHandlerClass]) {
@@ -456,10 +456,10 @@ static void SPKMarkDirectVisualMessageAsSeen(UIViewController *controller) {
     BOOL dispatched = NO;
 
     // Marking a visual message seen sends a read receipt for its chat, which the
-    // receipt guard drops unless Sparkle announces it first. A nil chat id still
+    // receipt guard drops unless MartyGram announces it first. A nil chat id still
     // lets the receipt through.
-    SPKDirectSeenReceiptGuardAllow(SPKDirectThreadContextFromSource(controller).threadId);
-    SPKPendingDirectVisualMessageToMarkSeen = message;
+    MGDirectSeenReceiptGuardAllow(MGDirectThreadContextFromSource(controller).threadId);
+    MGPendingDirectVisualMessageToMarkSeen = message;
     @try {
         for (id responder in orderedResponders) {
             if ([responder respondsToSelector:beginPlaybackSelector]) {
@@ -468,59 +468,59 @@ static void SPKMarkDirectVisualMessageAsSeen(UIViewController *controller) {
             }
         }
     } @finally {
-        SPKPendingDirectVisualMessageToMarkSeen = nil;
+        MGPendingDirectVisualMessageToMarkSeen = nil;
     }
     if (!dispatched) {
-        SPKNotify(kSPKNotificationDirectVisualMarkSeen, SPKL(@"MESSAGE_ERROR_MARK_SEEN_FAILED"), nil, @"error_filled", SPKNotificationToneError);
+        MGNotify(kMGNotificationDirectVisualMarkSeen, MGL(@"MESSAGE_ERROR_MARK_SEEN_FAILED"), nil, @"error_filled", MGNotificationToneError);
         return;
     }
 
-    if ([SPKUtils getBoolPref:@"msgs_advance_visual_on_seen"]) {
+    if ([MGUtils getBoolPref:@"msgs_advance_visual_on_seen"]) {
         __weak UIViewController *weakController = controller;
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-            SPKDirectAdvanceVisualViewer(weakController);
+            MGDirectAdvanceVisualViewer(weakController);
         });
     }
 
-    SPKNotify(kSPKNotificationDirectVisualMarkSeen, SPKL(@"MESSAGES_DIRECT_VISUAL_SEEN_BUTTONS_MARKED_SEEN_TEXT"), nil, @"circle_check_filled", SPKNotificationToneSuccess);
+    MGNotify(kMGNotificationDirectVisualMarkSeen, MGL(@"MESSAGES_DIRECT_VISUAL_SEEN_BUTTONS_MARKED_SEEN_TEXT"), nil, @"circle_check_filled", MGNotificationToneSuccess);
 }
 
-static void SPKInstallDirectSeenButton(UIViewController *controller) {
-    UIView *overlay = SPKDirectOverlayViewFromController(controller);
+static void MGInstallDirectSeenButton(UIViewController *controller) {
+    UIView *overlay = MGDirectOverlayViewFromController(controller);
     if (!overlay)
         return;
 
-    UIButton *seenButton = (UIButton *)[overlay viewWithTag:kSPKDirectSeenButtonTag];
-    if (!SPKShouldShowDirectVisualSeenButton()) {
+    UIButton *seenButton = (UIButton *)[overlay viewWithTag:kMGDirectSeenButtonTag];
+    if (!MGShouldShowDirectVisualSeenButton()) {
         [seenButton removeFromSuperview];
         return;
     }
 
-    if (![seenButton isKindOfClass:SPKChromeButton.class]) {
+    if (![seenButton isKindOfClass:MGChromeButton.class]) {
         [seenButton removeFromSuperview];
-        seenButton = SPKStorySeenButtonWithTag(overlay, kSPKDirectSeenButtonTag);
-        seenButton.tag = kSPKDirectSeenButtonTag;
+        seenButton = MGStorySeenButtonWithTag(overlay, kMGDirectSeenButtonTag);
+        seenButton.tag = kMGDirectSeenButtonTag;
         seenButton.adjustsImageWhenHighlighted = YES;
-        UIImage *seenImage = [SPKAssetUtils instagramIconNamed:kSPKSeenMessagesBarIconResource pointSize:24.0];
-        SPKSetSeenButtonImage(seenButton, seenImage, @"Direct seen custom icon assigned");
-        [seenButton addTarget:controller action:@selector(spk_didTapDirectSeenButton:) forControlEvents:UIControlEventTouchUpInside];
+        UIImage *seenImage = [MGAssetUtils instagramIconNamed:kMGSeenMessagesBarIconResource pointSize:24.0];
+        MGSetSeenButtonImage(seenButton, seenImage, @"Direct seen custom icon assigned");
+        [seenButton addTarget:controller action:@selector(mg_didTapDirectSeenButton:) forControlEvents:UIControlEventTouchUpInside];
     }
 
     seenButton.translatesAutoresizingMaskIntoConstraints = NO;
-    SPKApplyStorySeenButtonStyle(seenButton);
+    MGApplyStorySeenButtonStyle(seenButton);
 
     CGFloat size = 44.0;
-    CGFloat bottomOffset = SPKDirectBottomOffset(controller);
-    UIButton *actionButton = (UIButton *)[overlay viewWithTag:kSPKDirectActionButtonTag];
+    CGFloat bottomOffset = MGDirectBottomOffset(controller);
+    UIButton *actionButton = (UIButton *)[overlay viewWithTag:kMGDirectActionButtonTag];
     BOOL actionVisible = [actionButton isKindOfClass:[UIButton class]] && !actionButton.hidden && actionButton.superview == overlay && CGRectGetWidth(actionButton.bounds) > 0.0 && CGRectGetHeight(actionButton.bounds) > 0.0;
 
-    NSLayoutConstraint *bottomConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenBottomConstraintAssocKey);
-    NSLayoutConstraint *trailingOverlayConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenTrailingOverlayConstraintAssocKey);
-    NSLayoutConstraint *trailingActionConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenTrailingActionConstraintAssocKey);
-    NSLayoutConstraint *centerYActionConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenCenterYActionConstraintAssocKey);
-    NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenWidthConstraintAssocKey);
-    NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(seenButton, kSPKDirectSeenHeightConstraintAssocKey);
-    UIButton *anchoredActionButton = objc_getAssociatedObject(seenButton, kSPKDirectSeenAnchoredActionButtonAssocKey);
+    NSLayoutConstraint *bottomConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenBottomConstraintAssocKey);
+    NSLayoutConstraint *trailingOverlayConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenTrailingOverlayConstraintAssocKey);
+    NSLayoutConstraint *trailingActionConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenTrailingActionConstraintAssocKey);
+    NSLayoutConstraint *centerYActionConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenCenterYActionConstraintAssocKey);
+    NSLayoutConstraint *widthConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenWidthConstraintAssocKey);
+    NSLayoutConstraint *heightConstraint = objc_getAssociatedObject(seenButton, kMGDirectSeenHeightConstraintAssocKey);
+    UIButton *anchoredActionButton = objc_getAssociatedObject(seenButton, kMGDirectSeenAnchoredActionButtonAssocKey);
 
     if (!bottomConstraint || !trailingOverlayConstraint || !widthConstraint || !heightConstraint) {
         bottomConstraint = [seenButton.bottomAnchor constraintEqualToAnchor:overlay.bottomAnchor constant:-bottomOffset];
@@ -535,10 +535,10 @@ static void SPKInstallDirectSeenButton(UIViewController *controller) {
             heightConstraint
         ]];
 
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenBottomConstraintAssocKey, bottomConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenTrailingOverlayConstraintAssocKey, trailingOverlayConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenBottomConstraintAssocKey, bottomConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenTrailingOverlayConstraintAssocKey, trailingOverlayConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenWidthConstraintAssocKey, widthConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenHeightConstraintAssocKey, heightConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (actionVisible && (!trailingActionConstraint || anchoredActionButton != actionButton)) {
@@ -546,15 +546,15 @@ static void SPKInstallDirectSeenButton(UIViewController *controller) {
             trailingActionConstraint.active = NO;
         }
         trailingActionConstraint = [seenButton.trailingAnchor constraintEqualToAnchor:actionButton.leadingAnchor constant:-5.0];
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenTrailingActionConstraintAssocKey, trailingActionConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenAnchoredActionButtonAssocKey, actionButton, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenTrailingActionConstraintAssocKey, trailingActionConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenAnchoredActionButtonAssocKey, actionButton, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     if (actionVisible && (!centerYActionConstraint || anchoredActionButton != actionButton)) {
         if (centerYActionConstraint) {
             centerYActionConstraint.active = NO;
         }
         centerYActionConstraint = [seenButton.centerYAnchor constraintEqualToAnchor:actionButton.centerYAnchor];
-        objc_setAssociatedObject(seenButton, kSPKDirectSeenCenterYActionConstraintAssocKey, centerYActionConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(seenButton, kMGDirectSeenCenterYActionConstraintAssocKey, centerYActionConstraint, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     bottomConstraint.constant = -bottomOffset;
@@ -580,35 +580,35 @@ static void SPKInstallDirectSeenButton(UIViewController *controller) {
     [overlay bringSubviewToFront:seenButton];
 }
 
-%group SPKDirectVisualSeenButtonHooks
+%group MGDirectVisualSeenButtonHooks
 
 %hook IGDirectVisualMessageViewerController
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"DirectVisualSeenButtons.viewDidLayoutSubviews");
-    if (!SPKDirectSeenHooksNeeded())
+    MG_PERF_SCOPE(@"DirectVisualSeenButtons.viewDidLayoutSubviews");
+    if (!MGDirectSeenHooksNeeded())
         return;
-    UIView *inputView = SPKDirectInputViewFromController((UIViewController *)self);
-    SPKEnsureDirectVisualInputAlphaObserver((UIViewController *)self);
-    SPKInstallDirectSeenButton((UIViewController *)self);
-    SPKUpdateDirectVisualButtonsAlpha((UIViewController *)self, inputView ? inputView.alpha : 1.0);
+    UIView *inputView = MGDirectInputViewFromController((UIViewController *)self);
+    MGEnsureDirectVisualInputAlphaObserver((UIViewController *)self);
+    MGInstallDirectSeenButton((UIViewController *)self);
+    MGUpdateDirectVisualButtonsAlpha((UIViewController *)self, inputView ? inputView.alpha : 1.0);
     __weak UIViewController *weakController = (UIViewController *)self;
     dispatch_async(dispatch_get_main_queue(), ^{
         UIViewController *strongController = weakController;
         if (!strongController)
             return;
-        UIView *strongInputView = SPKDirectInputViewFromController(strongController);
-        SPKInstallDirectSeenButton(strongController);
-        SPKUpdateDirectVisualButtonsAlpha(strongController, strongInputView ? strongInputView.alpha : 1.0);
+        UIView *strongInputView = MGDirectInputViewFromController(strongController);
+        MGInstallDirectSeenButton(strongController);
+        MGUpdateDirectVisualButtonsAlpha(strongController, strongInputView ? strongInputView.alpha : 1.0);
     });
 }
 
 - (void)observeValueForKeyPath:(NSString *)keyPath ofObject:(id)object change:(NSDictionary<NSKeyValueChangeKey, id> *)change context:(void *)context {
-    if (!SPKDirectSeenHooksNeeded()) {
+    if (!MGDirectSeenHooksNeeded()) {
         %orig(keyPath, object, change, context);
         return;
     }
-    if (context == kSPKDirectVisualInputAlphaObserverContext && [keyPath isEqualToString:@"alpha"]) {
+    if (context == kMGDirectVisualInputAlphaObserverContext && [keyPath isEqualToString:@"alpha"]) {
         CGFloat alpha = 1.0;
         id newAlphaValue = change[NSKeyValueChangeNewKey];
         if ([newAlphaValue respondsToSelector:@selector(floatValue)]) {
@@ -616,7 +616,7 @@ static void SPKInstallDirectSeenButton(UIViewController *controller) {
         } else if ([object isKindOfClass:[UIView class]]) {
             alpha = ((UIView *)object).alpha;
         }
-        SPKUpdateDirectVisualButtonsAlpha((UIViewController *)self, alpha);
+        MGUpdateDirectVisualButtonsAlpha((UIViewController *)self, alpha);
         return;
     }
 
@@ -624,25 +624,25 @@ static void SPKInstallDirectSeenButton(UIViewController *controller) {
 }
 
 - (void)dealloc {
-    SPKRemoveDirectVisualInputAlphaObserverIfNeeded((UIViewController *)self);
+    MGRemoveDirectVisualInputAlphaObserverIfNeeded((UIViewController *)self);
     %orig;
 }
 
-%new - (void)spk_didTapDirectSeenButton:(UIButton *)sender {
+%new - (void)mg_didTapDirectSeenButton:(UIButton *)sender {
 (void)sender;
-SPKPlayButtonTappedHaptic();
-SPKMarkDirectVisualMessageAsSeen((UIViewController *)self);
+MGPlayButtonTappedHaptic();
+MGMarkDirectVisualMessageAsSeen((UIViewController *)self);
 }
 %end
 
 %end
 
-void SPKInstallDirectVisualSeenButtonHooksIfNeeded(void) {
-    if (!SPKDirectSeenHooksNeeded())
+void MGInstallDirectVisualSeenButtonHooksIfNeeded(void) {
+    if (!MGDirectSeenHooksNeeded())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKDirectVisualSeenButtonHooks);
+        %init(MGDirectVisualSeenButtonHooks);
     });
 }

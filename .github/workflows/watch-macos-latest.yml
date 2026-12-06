@@ -13,7 +13,7 @@ jobs:
     watch:
         name: Check Icon Composer on macos-latest
         # Forks that enable Actions would otherwise run this weekly too.
-        if: github.repository == 'efibalogh/sparkle-ig'
+        if: github.repository == 'efibalogh/martygram-ig'
         runs-on: macos-latest
         permissions:
             issues: write

@@ -1,65 +1,65 @@
 #import "../../Utils.h"
-#import "SPKStrings.h"
-#import "../../App/SPKStabilityGuard.h"
+#import "MGStrings.h"
+#import "../../App/MGStabilityGuard.h"
 #import "../../AssetUtils.h"
-#import "../../Shared/Account/SPKAccountManager.h"
-#import "../../Shared/Navigation/SPKTabConfiguration.h"
-#import "SPKNativeTabBar.h"
+#import "../../Shared/Account/MGAccountManager.h"
+#import "../../Shared/Navigation/MGTabConfiguration.h"
+#import "MGNativeTabBar.h"
 #import <objc/message.h>
 #import <objc/runtime.h>
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static const void *kSPKSavedTabIntentPendingKey = &kSPKSavedTabIntentPendingKey;
-static const void *kSPKSavedTabFallbackHostKey = &kSPKSavedTabFallbackHostKey;
-static const void *kSPKSavedTabButtonKey = &kSPKSavedTabButtonKey;
-static const void *kSPKSavedTabButtonIdentityKey = &kSPKSavedTabButtonIdentityKey;
-static const void *kSPKSavedTabOriginalImagesKey = &kSPKSavedTabOriginalImagesKey;
-static const void *kSPKSavedTabOriginalLabelKey = &kSPKSavedTabOriginalLabelKey;
-static const void *kSPKSavedTabSuppressedOverlaysKey = &kSPKSavedTabSuppressedOverlaysKey;
+static const void *kMGSavedTabIntentPendingKey = &kMGSavedTabIntentPendingKey;
+static const void *kMGSavedTabFallbackHostKey = &kMGSavedTabFallbackHostKey;
+static const void *kMGSavedTabButtonKey = &kMGSavedTabButtonKey;
+static const void *kMGSavedTabButtonIdentityKey = &kMGSavedTabButtonIdentityKey;
+static const void *kMGSavedTabOriginalImagesKey = &kMGSavedTabOriginalImagesKey;
+static const void *kMGSavedTabOriginalLabelKey = &kMGSavedTabOriginalLabelKey;
+static const void *kMGSavedTabSuppressedOverlaysKey = &kMGSavedTabSuppressedOverlaysKey;
 
-static NSUInteger spk_savedTabRoutingBypassGeneration = 0;
-static NSTimeInterval spk_savedTabRoutingBypassDeadline = 0;
+static NSUInteger mg_savedTabRoutingBypassGeneration = 0;
+static NSTimeInterval mg_savedTabRoutingBypassDeadline = 0;
 
-static BOOL SPKSavedTabRoutingBypassActive(void) {
-    return spk_savedTabRoutingBypassDeadline > NSDate.timeIntervalSinceReferenceDate;
+static BOOL MGSavedTabRoutingBypassActive(void) {
+    return mg_savedTabRoutingBypassDeadline > NSDate.timeIntervalSinceReferenceDate;
 }
 
-extern "C" void SPKBeginSavedTabRoutingBypass(void) {
-    NSUInteger generation = ++spk_savedTabRoutingBypassGeneration;
-    spk_savedTabRoutingBypassDeadline = NSDate.timeIntervalSinceReferenceDate + 2.5;
+extern "C" void MGBeginSavedTabRoutingBypass(void) {
+    NSUInteger generation = ++mg_savedTabRoutingBypassGeneration;
+    mg_savedTabRoutingBypassDeadline = NSDate.timeIntervalSinceReferenceDate + 2.5;
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(2.5 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        if (spk_savedTabRoutingBypassGeneration == generation) {
-            spk_savedTabRoutingBypassDeadline = 0;
+        if (mg_savedTabRoutingBypassGeneration == generation) {
+            mg_savedTabRoutingBypassDeadline = 0;
         }
     });
 }
 
-extern "C" void SPKEndSavedTabRoutingBypass(void) {
-    ++spk_savedTabRoutingBypassGeneration;
-    spk_savedTabRoutingBypassDeadline = 0;
+extern "C" void MGEndSavedTabRoutingBypass(void) {
+    ++mg_savedTabRoutingBypassGeneration;
+    mg_savedTabRoutingBypassDeadline = 0;
 }
 
-static NSString *SPKSavedCarrierIdentifier(void) {
-    if (SPKStabilityGuardIsSafeStartupMode())
-        return SPKTabSavedCarrierNone;
-    return SPKEffectiveSavedCarrier();
+static NSString *MGSavedCarrierIdentifier(void) {
+    if (MGStabilityGuardIsSafeStartupMode())
+        return MGTabSavedCarrierNone;
+    return MGEffectiveSavedCarrier();
 }
 
 // Classic draws Messages in the feed header instead of the bar and the Tab
 // Editor does not offer a toggle for it there, so a hide flag left behind by
 // another layout must not quietly remove the header link (or the swipe) that is
 // then the only way into the inbox.
-static BOOL SPKMessagesTabHidden(void) {
-    if (SPKStabilityGuardIsSafeStartupMode())
+static BOOL MGMessagesTabHidden(void) {
+    if (MGStabilityGuardIsSafeStartupMode())
         return NO;
-    NSString *layout = SPKEffectiveTabLayout();
-    if (!SPKTabOccupiesBarSlot(SPKTabIdentifierDirect, layout))
+    NSString *layout = MGEffectiveTabLayout();
+    if (!MGTabOccupiesBarSlot(MGTabIdentifierDirect, layout))
         return NO;
-    return [SPKUtils getBoolPref:SPKTabHidePreferenceKey(SPKTabIdentifierDirect)];
+    return [MGUtils getBoolPref:MGTabHidePreferenceKey(MGTabIdentifierDirect)];
 }
 
 // Surfaces without a tab string are told apart by their subtype.
-static BOOL SPKSurfaceHasSubtype(IGMainAppSurfaceIntent *surface, NSUInteger subtype) {
+static BOOL MGSurfaceHasSubtype(IGMainAppSurfaceIntent *surface, NSUInteger subtype) {
     if (!surface)
         return NO;
     @try {
@@ -71,59 +71,59 @@ static BOOL SPKSurfaceHasSubtype(IGMainAppSurfaceIntent *surface, NSUInteger sub
 
 // The Create launcher carries no tab string, so it is identified by its surface
 // subtype. Instagram reuses 3 for the camera entry on every supported build.
-static BOOL SPKIsCreateSurface(IGMainAppSurfaceIntent *surface) {
-    return SPKSurfaceHasSubtype(surface, 3);
+static BOOL MGIsCreateSurface(IGMainAppSurfaceIntent *surface) {
+    return MGSurfaceHasSubtype(surface, 3);
 }
 
 // Activity only becomes a tab of its own in regular width (unfolded foldables);
 // in compact width it is the heart in the Feed header.
-static BOOL SPKIsActivitySurface(IGMainAppSurfaceIntent *surface) {
-    return SPKSurfaceHasSubtype(surface, 4);
+static BOOL MGIsActivitySurface(IGMainAppSurfaceIntent *surface) {
+    return MGSurfaceHasSubtype(surface, 4);
 }
 
-static BOOL SPKHasSavedTabDestination(void) {
-    return ![SPKSavedCarrierIdentifier() isEqualToString:SPKTabSavedCarrierNone];
+static BOOL MGHasSavedTabDestination(void) {
+    return ![MGSavedCarrierIdentifier() isEqualToString:MGTabSavedCarrierNone];
 }
 
-static BOOL SPKSavedTabPreferenceMayEnable(void) {
-    NSString *baseKey = SPKPrefSavedTabCarrier;
+static BOOL MGSavedTabPreferenceMayEnable(void) {
+    NSString *baseKey = MGPrefSavedTabCarrier;
     NSDictionary<NSString *, id> *preferences = NSUserDefaults.standardUserDefaults.dictionaryRepresentation;
     for (NSString *key in preferences) {
         if (([key isEqualToString:baseKey] || [key hasSuffix:[@"_" stringByAppendingString:baseKey]]) &&
-            ![SPKNormalizedSavedCarrier(preferences[key]) isEqualToString:SPKTabSavedCarrierNone]) {
+            ![MGNormalizedSavedCarrier(preferences[key]) isEqualToString:MGTabSavedCarrierNone]) {
             return YES;
         }
     }
     return NO;
 }
 
-static NSString *SPKTabIdentifierForSurface(IGMainAppSurfaceIntent *surface) {
+static NSString *MGTabIdentifierForSurface(IGMainAppSurfaceIntent *surface) {
     if (![surface isKindOfClass:%c(IGMainAppSurfaceIntent)]) return nil;
     NSString *tab = [surface tabStringFromSurfaceIntent];
-    if ([tab isEqualToString:@"FEED"]) return SPKTabIdentifierFeed;
-    if ([tab isEqualToString:@"CLIPS"]) return SPKTabIdentifierClips;
-    if ([tab isEqualToString:@"DIRECT"]) return SPKTabIdentifierDirect;
-    if ([tab isEqualToString:@"SEARCH"]) return SPKTabIdentifierSearch;
-    if ([tab isEqualToString:@"PROFILE"]) return SPKTabIdentifierProfile;
+    if ([tab isEqualToString:@"FEED"]) return MGTabIdentifierFeed;
+    if ([tab isEqualToString:@"CLIPS"]) return MGTabIdentifierClips;
+    if ([tab isEqualToString:@"DIRECT"]) return MGTabIdentifierDirect;
+    if ([tab isEqualToString:@"SEARCH"]) return MGTabIdentifierSearch;
+    if ([tab isEqualToString:@"PROFILE"]) return MGTabIdentifierProfile;
     return nil;
 }
 
-static BOOL SPKIsSavedCarrierSurface(IGMainAppSurfaceIntent *surface) {
-    NSString *carrier = SPKSavedCarrierIdentifier();
-    if ([carrier isEqualToString:SPKTabSavedCarrierNone])
+static BOOL MGIsSavedCarrierSurface(IGMainAppSurfaceIntent *surface) {
+    NSString *carrier = MGSavedCarrierIdentifier();
+    if ([carrier isEqualToString:MGTabSavedCarrierNone])
         return NO;
-    NSString *identifier = SPKTabIdentifierForSurface(surface);
+    NSString *identifier = MGTabIdentifierForSurface(surface);
     return identifier && [identifier isEqualToString:carrier];
 }
 
-static BOOL SPKIsSavedViewController(UIViewController *controller) {
+static BOOL MGIsSavedViewController(UIViewController *controller) {
     NSString *className = NSStringFromClass(controller.class);
     return [className containsString:@"SavedMediaCollectionsViewController"] ||
            [className containsString:@"IGSavedMediaViewController"];
 }
 
-static UINavigationController *SPKNativeSavedNavigationController(IGTabBarController *controller) {
-    id manager = [SPKUtils getIvarForObj:controller name:"_viewControllerManager"];
+static UINavigationController *MGNativeSavedNavigationController(IGTabBarController *controller) {
+    id manager = [MGUtils getIvarForObj:controller name:"_viewControllerManager"];
     SEL selector = NSSelectorFromString(@"savedCollectionsNavigationController");
     if (!manager || ![manager respondsToSelector:selector])
         return nil;
@@ -136,8 +136,8 @@ static UINavigationController *SPKNativeSavedNavigationController(IGTabBarContro
 // (which allocates a lowercased copy) is resolved once and cached. A button with
 // no identifier yet is not cached: the answer is not knowable until Instagram
 // sets one, and the tab bar controller tags the real button by ivar anyway.
-static NSString *SPKTabIdentifierForButton(IGTabBarButton *button) {
-    id cachedIdentity = objc_getAssociatedObject(button, kSPKSavedTabButtonIdentityKey);
+static NSString *MGTabIdentifierForButton(IGTabBarButton *button) {
+    id cachedIdentity = objc_getAssociatedObject(button, kMGSavedTabButtonIdentityKey);
     if ([cachedIdentity isKindOfClass:[NSString class]])
         return cachedIdentity;
     if ([cachedIdentity isKindOfClass:[NSNull class]])
@@ -150,72 +150,72 @@ static NSString *SPKTabIdentifierForButton(IGTabBarButton *button) {
     NSString *normalized = identifier.lowercaseString;
     NSString *resolved = nil;
     if ([normalized containsString:@"reels"] || [normalized containsString:@"clips"])
-        resolved = SPKTabIdentifierClips;
+        resolved = MGTabIdentifierClips;
     else if ([normalized containsString:@"direct"] || [normalized containsString:@"inbox"])
-        resolved = SPKTabIdentifierDirect;
+        resolved = MGTabIdentifierDirect;
     else if ([normalized containsString:@"explore"] || [normalized containsString:@"search"])
-        resolved = SPKTabIdentifierSearch;
+        resolved = MGTabIdentifierSearch;
     else if ([normalized containsString:@"profile"])
-        resolved = SPKTabIdentifierProfile;
+        resolved = MGTabIdentifierProfile;
     else if ([normalized containsString:@"feed"] || [normalized containsString:@"timeline"] ||
              [normalized containsString:@"home"])
-        resolved = SPKTabIdentifierFeed;
+        resolved = MGTabIdentifierFeed;
     else if ([normalized containsString:@"camera"] || [normalized containsString:@"create"])
-        resolved = SPKTabIdentifierCreate;
+        resolved = MGTabIdentifierCreate;
 
     // A resolved "none" is cached too: without it every layout pass of the
     // camera/activity buttons re-lowercases their identifier forever.
-    objc_setAssociatedObject(button, kSPKSavedTabButtonIdentityKey, resolved ?: (id)[NSNull null],
+    objc_setAssociatedObject(button, kMGSavedTabButtonIdentityKey, resolved ?: (id)[NSNull null],
                              OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     return resolved;
 }
 
-static UIImage *SPKSavedTabImage(BOOL filledImage) {
+static UIImage *MGSavedTabImage(BOOL filledImage) {
     static UIImage *outline;
     static UIImage *filled;
     if (filledImage) {
         if (!filled) {
-            filled = [[SPKAssetUtils instagramIconNamed:@"save_filled" pointSize:24.0]
+            filled = [[MGAssetUtils instagramIconNamed:@"save_filled" pointSize:24.0]
                 imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
         }
         return filled;
     }
 
     if (!outline) {
-        outline = [[SPKAssetUtils instagramIconNamed:@"save" pointSize:24.0]
+        outline = [[MGAssetUtils instagramIconNamed:@"save" pointSize:24.0]
             imageWithRenderingMode:UIImageRenderingModeAlwaysTemplate];
     }
     return outline;
 }
 
-static void SPKRememberOriginalTabImage(UIButton *button, UIControlState state, UIImage *image) {
-    if (!image || image == SPKSavedTabImage(NO) || image == SPKSavedTabImage(YES))
+static void MGRememberOriginalTabImage(UIButton *button, UIControlState state, UIImage *image) {
+    if (!image || image == MGSavedTabImage(NO) || image == MGSavedTabImage(YES))
         return;
 
-    NSMutableDictionary<NSNumber *, UIImage *> *originalImages = objc_getAssociatedObject(button, kSPKSavedTabOriginalImagesKey);
+    NSMutableDictionary<NSNumber *, UIImage *> *originalImages = objc_getAssociatedObject(button, kMGSavedTabOriginalImagesKey);
     if (!originalImages) {
         originalImages = [NSMutableDictionary dictionary];
-        objc_setAssociatedObject(button, kSPKSavedTabOriginalImagesKey, originalImages, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGSavedTabOriginalImagesKey, originalImages, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
     originalImages[@(state)] = image;
 }
 
-// The label Sparkle writes is localized, so it can never be compared against the
+// The label MartyGram writes is localized, so it can never be compared against the
 // English word. Resolved once because the language preference is restart-only,
 // which also keeps the bundle lookup off the layout path.
-static NSString *SPKSavedTabAccessibilityLabel(void) {
+static NSString *MGSavedTabAccessibilityLabel(void) {
     static NSString *label = nil;
     static dispatch_once_t once;
-    dispatch_once(&once, ^{ label = SPKL(@"TAB_SAVED"); });
+    dispatch_once(&once, ^{ label = MGL(@"TAB_SAVED"); });
     return label;
 }
 
-static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
+static void MGConfigureSavedTabButtonInstance(UIButton *button) {
     if (![button isKindOfClass:[UIButton class]])
         return;
 
-    NSString *identifier = SPKTabIdentifierForButton((IGTabBarButton *)button);
-    BOOL shouldDisplaySaved = identifier && [identifier isEqualToString:SPKSavedCarrierIdentifier()];
+    NSString *identifier = MGTabIdentifierForButton((IGTabBarButton *)button);
+    BOOL shouldDisplaySaved = identifier && [identifier isEqualToString:MGSavedCarrierIdentifier()];
 
     UIControlState states[] = {
         UIControlStateNormal,
@@ -230,15 +230,15 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
     // button view, an overlay, or a plain image view added as a subview), and it
     // rebuilds them on layout, so every candidate is swept on every pass. The
     // button's own imageView is what draws the Saved glyph and is left alone.
-    NSHashTable<UIView *> *suppressed = objc_getAssociatedObject(button, kSPKSavedTabSuppressedOverlaysKey);
+    NSHashTable<UIView *> *suppressed = objc_getAssociatedObject(button, kMGSavedTabSuppressedOverlaysKey);
     if (shouldDisplaySaved) {
         if (!suppressed) {
             suppressed = [NSHashTable weakObjectsHashTable];
-            objc_setAssociatedObject(button, kSPKSavedTabSuppressedOverlaysKey, suppressed, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(button, kMGSavedTabSuppressedOverlaysKey, suppressed, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
         NSMutableArray<UIView *> *candidates = [NSMutableArray array];
         for (NSString *ivar in @[ @"_customView", @"_customOverlayView" ]) {
-            UIView *overlay = [SPKUtils getIvarForObj:button name:ivar.UTF8String];
+            UIView *overlay = [MGUtils getIvarForObj:button name:ivar.UTF8String];
             if ([overlay isKindOfClass:[UIView class]])
                 [candidates addObject:overlay];
         }
@@ -247,7 +247,7 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
         // a glyph, so nothing but the button's own image may remain. Every other
         // slot only ever draws over its glyph with an image view, and its dots and
         // badges are left alone.
-        BOOL drawsAvatar = [identifier isEqualToString:SPKTabIdentifierProfile];
+        BOOL drawsAvatar = [identifier isEqualToString:MGTabIdentifierProfile];
         for (UIView *subview in button.subviews) {
             if (subview == button.imageView || subview == button.titleLabel)
                 continue;
@@ -269,11 +269,11 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
     } else if (suppressed) {
         for (UIView *view in suppressed.allObjects)
             view.hidden = NO;
-        objc_setAssociatedObject(button, kSPKSavedTabSuppressedOverlaysKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(button, kMGSavedTabSuppressedOverlaysKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     }
 
     if (!shouldDisplaySaved) {
-        NSDictionary<NSNumber *, UIImage *> *originalImages = objc_getAssociatedObject(button, kSPKSavedTabOriginalImagesKey);
+        NSDictionary<NSNumber *, UIImage *> *originalImages = objc_getAssociatedObject(button, kMGSavedTabOriginalImagesKey);
         for (NSUInteger index = 0; index < sizeof(states) / sizeof(states[0]); index++) {
             UIControlState state = states[index];
             UIImage *originalImage = originalImages[@(state)];
@@ -281,29 +281,29 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
                 [button setImage:originalImage forState:state];
             }
         }
-        NSString *originalLabel = objc_getAssociatedObject(button, kSPKSavedTabOriginalLabelKey);
-        if (originalLabel && [button.accessibilityLabel isEqualToString:SPKSavedTabAccessibilityLabel()]) {
+        NSString *originalLabel = objc_getAssociatedObject(button, kMGSavedTabOriginalLabelKey);
+        if (originalLabel && [button.accessibilityLabel isEqualToString:MGSavedTabAccessibilityLabel()]) {
             button.accessibilityLabel = originalLabel;
         }
         return;
     }
 
-    objc_setAssociatedObject(button, kSPKSavedTabButtonKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(button, kSPKSavedTabButtonIdentityKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(button, kMGSavedTabButtonKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGSavedTabButtonIdentityKey, identifier, OBJC_ASSOCIATION_COPY_NONATOMIC);
 
-    if (!objc_getAssociatedObject(button, kSPKSavedTabOriginalLabelKey) &&
+    if (!objc_getAssociatedObject(button, kMGSavedTabOriginalLabelKey) &&
         button.accessibilityLabel.length > 0 &&
-        ![button.accessibilityLabel isEqualToString:SPKSavedTabAccessibilityLabel()]) {
-        objc_setAssociatedObject(button, kSPKSavedTabOriginalLabelKey, button.accessibilityLabel, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        ![button.accessibilityLabel isEqualToString:MGSavedTabAccessibilityLabel()]) {
+        objc_setAssociatedObject(button, kMGSavedTabOriginalLabelKey, button.accessibilityLabel, OBJC_ASSOCIATION_COPY_NONATOMIC);
     }
 
     for (NSUInteger index = 0; index < sizeof(states) / sizeof(states[0]); index++) {
         UIControlState state = states[index];
-        SPKRememberOriginalTabImage(button, state, [button imageForState:state]);
+        MGRememberOriginalTabImage(button, state, [button imageForState:state]);
     }
 
-    UIImage *outline = SPKSavedTabImage(NO);
-    UIImage *filled = SPKSavedTabImage(YES);
+    UIImage *outline = MGSavedTabImage(NO);
+    UIImage *filled = MGSavedTabImage(YES);
 
     if (outline && [button imageForState:UIControlStateNormal] != outline) {
         [button setImage:outline forState:UIControlStateNormal];
@@ -320,8 +320,8 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
     // Writing this unconditionally would loop: the settings-shortcut hook calls
     // -setNeedsLayout from -setAccessibilityLabel:, so every write schedules the
     // pass that writes again.
-    if (![button.accessibilityLabel isEqualToString:SPKSavedTabAccessibilityLabel()]) {
-        button.accessibilityLabel = SPKSavedTabAccessibilityLabel();
+    if (![button.accessibilityLabel isEqualToString:MGSavedTabAccessibilityLabel()]) {
+        button.accessibilityLabel = MGSavedTabAccessibilityLabel();
     }
 }
 
@@ -329,15 +329,15 @@ static void SPKConfigureSavedTabButtonInstance(UIButton *button) {
 // -_buttonForTabBarSurface: rather than the controller's ivars keeps this
 // working when Instagram stores a slot somewhere other than the ivar its name
 // suggests, which is the case for the camera slot on current builds.
-static UIButton *SPKBarButtonForIdentifier(IGTabBarController *controller, NSString *identifier) {
-    if (!identifier || [identifier isEqualToString:SPKTabSavedCarrierNone] ||
+static UIButton *MGBarButtonForIdentifier(IGTabBarController *controller, NSString *identifier) {
+    if (!identifier || [identifier isEqualToString:MGTabSavedCarrierNone] ||
         ![controller respondsToSelector:@selector(_buttonForTabBarSurface:)])
         return nil;
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     if (![surfaces isKindOfClass:[NSArray class]])
         return nil;
     for (IGMainAppSurfaceIntent *surface in surfaces) {
-        if (![identifier isEqualToString:SPKTabIdentifierForSurface(surface)])
+        if (![identifier isEqualToString:MGTabIdentifierForSurface(surface)])
             continue;
         id button = [controller _buttonForTabBarSurface:surface];
         return [button isKindOfClass:[UIButton class]] ? button : nil;
@@ -345,42 +345,42 @@ static UIButton *SPKBarButtonForIdentifier(IGTabBarController *controller, NSStr
     return nil;
 }
 
-// Stamps every tab bar button the controller owns with its Sparkle identifier.
+// Stamps every tab bar button the controller owns with its MartyGram identifier.
 // The ivars are authoritative: accessibility identifiers are only a fallback for
 // buttons reached through -layoutSubviews before the controller is available.
-static void SPKStampTabButtonIdentities(IGTabBarController *controller) {
+static void MGStampTabButtonIdentities(IGTabBarController *controller) {
     NSDictionary<NSString *, NSString *> *identifiersByIvar = @{
-        @"_timelineButton" : SPKTabIdentifierFeed,
-        @"_discoverVideoButton" : SPKTabIdentifierClips,
-        @"_directInboxButton" : SPKTabIdentifierDirect,
-        @"_exploreButton" : SPKTabIdentifierSearch,
-        @"_profileButton" : SPKTabIdentifierProfile,
-        @"_cameraButton" : SPKTabIdentifierCreate,
+        @"_timelineButton" : MGTabIdentifierFeed,
+        @"_discoverVideoButton" : MGTabIdentifierClips,
+        @"_directInboxButton" : MGTabIdentifierDirect,
+        @"_exploreButton" : MGTabIdentifierSearch,
+        @"_profileButton" : MGTabIdentifierProfile,
+        @"_cameraButton" : MGTabIdentifierCreate,
     };
     for (NSString *ivar in identifiersByIvar) {
-        UIButton *button = [SPKUtils getIvarForObj:controller name:ivar.UTF8String];
+        UIButton *button = [MGUtils getIvarForObj:controller name:ivar.UTF8String];
         if (button)
-            objc_setAssociatedObject(button, kSPKSavedTabButtonIdentityKey, identifiersByIvar[ivar], OBJC_ASSOCIATION_COPY_NONATOMIC);
+            objc_setAssociatedObject(button, kMGSavedTabButtonIdentityKey, identifiersByIvar[ivar], OBJC_ASSOCIATION_COPY_NONATOMIC);
     }
 }
 
 // Any bar button can be the carrier, so all of them are reconciled: the carrier
 // picks up the Saved glyph and every other button gets its original artwork put
 // back if it used to be the carrier.
-static void SPKConfigureSavedTabButton(IGTabBarController *controller) {
-    SPKStampTabButtonIdentities(controller);
+static void MGConfigureSavedTabButton(IGTabBarController *controller) {
+    MGStampTabButtonIdentities(controller);
     for (NSString *ivar in @[ @"_timelineButton", @"_discoverVideoButton", @"_directInboxButton",
                               @"_exploreButton", @"_profileButton", @"_cameraButton" ])
-        SPKConfigureSavedTabButtonInstance([SPKUtils getIvarForObj:controller name:ivar.UTF8String]);
+        MGConfigureSavedTabButtonInstance([MGUtils getIvarForObj:controller name:ivar.UTF8String]);
 
     // The ivars do not always hold the button that is actually on the bar, so
     // the surface map is the authority: it is the same lookup the bar itself
     // uses to place buttons.
-    NSString *carrier = SPKSavedCarrierIdentifier();
-    UIButton *carrierButton = SPKBarButtonForIdentifier(controller, carrier);
+    NSString *carrier = MGSavedCarrierIdentifier();
+    UIButton *carrierButton = MGBarButtonForIdentifier(controller, carrier);
     if (carrierButton) {
-        objc_setAssociatedObject(carrierButton, kSPKSavedTabButtonIdentityKey, carrier, OBJC_ASSOCIATION_COPY_NONATOMIC);
-        SPKConfigureSavedTabButtonInstance(carrierButton);
+        objc_setAssociatedObject(carrierButton, kMGSavedTabButtonIdentityKey, carrier, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        MGConfigureSavedTabButtonInstance(carrierButton);
     }
 }
 
@@ -388,72 +388,72 @@ static void SPKConfigureSavedTabButton(IGTabBarController *controller) {
 // so every child would re-walk the same presented subtree and the sweep would cost
 // exponential time on a deep hierarchy. The tab bar controller is never inside a
 // presentation, so there is nothing down there to find anyway.
-static IGTabBarController *SPKFindTabBarController(UIViewController *controller) {
+static IGTabBarController *MGFindTabBarController(UIViewController *controller) {
     if (!controller)
         return nil;
     if ([controller isKindOfClass:%c(IGTabBarController)])
         return (IGTabBarController *)controller;
 
     for (UIViewController *child in controller.childViewControllers) {
-        IGTabBarController *childMatch = SPKFindTabBarController(child);
+        IGTabBarController *childMatch = MGFindTabBarController(child);
         if (childMatch)
             return childMatch;
     }
     return nil;
 }
 
-static void SPKConfigureExistingSavedTabButton(void) {
+static void MGConfigureExistingSavedTabButton(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:[UIWindowScene class]])
             continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-            IGTabBarController *controller = SPKFindTabBarController(window.rootViewController);
+            IGTabBarController *controller = MGFindTabBarController(window.rootViewController);
             if (controller) {
-                SPKConfigureSavedTabButton(controller);
+                MGConfigureSavedTabButton(controller);
                 return;
             }
         }
     }
 
-    IGTabBarController *controller = SPKFindTabBarController(UIApplication.sharedApplication.keyWindow.rootViewController);
-    SPKConfigureSavedTabButton(controller);
+    IGTabBarController *controller = MGFindTabBarController(UIApplication.sharedApplication.keyWindow.rootViewController);
+    MGConfigureSavedTabButton(controller);
 }
 
-static void SPKScheduleSavedTabButtonReconciliation(void) {
-    SPKConfigureExistingSavedTabButton();
+static void MGScheduleSavedTabButtonReconciliation(void) {
+    MGConfigureExistingSavedTabButton();
     for (NSNumber *delay in @[ @0.25, @1.0 ]) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay.doubleValue * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
-            SPKConfigureExistingSavedTabButton();
+            MGConfigureExistingSavedTabButton();
         });
     }
 }
 
-static void SPKFinishSavedTabIntent(UINavigationController *navigationController, NSUInteger attempt) {
+static void MGFinishSavedTabIntent(UINavigationController *navigationController, NSUInteger attempt) {
     UIViewController *top = navigationController.topViewController;
-    if (SPKIsSavedViewController(top)) {
-        if (objc_getAssociatedObject(navigationController, kSPKSavedTabFallbackHostKey) &&
+    if (MGIsSavedViewController(top)) {
+        if (objc_getAssociatedObject(navigationController, kMGSavedTabFallbackHostKey) &&
             navigationController.viewControllers.count != 1) {
             [navigationController setViewControllers:@[ top ] animated:NO];
         }
-        objc_setAssociatedObject(navigationController, kSPKSavedTabIntentPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(navigationController, kMGSavedTabIntentPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
 
     if (attempt >= 12) {
-        SPKLog(@"TabBar", @"[Sparkle] Timed out waiting for Instagram's Saved controller");
-        objc_setAssociatedObject(navigationController, kSPKSavedTabIntentPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        MGLog(@"TabBar", @"[MartyGram] Timed out waiting for Instagram's Saved controller");
+        objc_setAssociatedObject(navigationController, kMGSavedTabIntentPendingKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         return;
     }
 
     dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.1 * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
-        SPKFinishSavedTabIntent(navigationController, attempt + 1);
+        MGFinishSavedTabIntent(navigationController, attempt + 1);
     });
 }
 
 // Instagram's own "open the Saved home" intent. The two-argument initializer is
 // the current one; older builds only take the entry module.
-static id SPKMakeSavedIntentTarget(void) {
+static id MGMakeSavedIntentTarget(void) {
     id target = [NSClassFromString(@"IGSaveHomeIntentTarget") alloc];
     SEL currentInitializer = NSSelectorFromString(@"initWithEntryModule:selectedTab:");
     if ([target respondsToSelector:currentInitializer])
@@ -464,11 +464,11 @@ static id SPKMakeSavedIntentTarget(void) {
     return nil;
 }
 
-static void SPKOpenSavedInFallbackNavigationController(IGTabBarController *tabBarController,
+static void MGOpenSavedInFallbackNavigationController(IGTabBarController *tabBarController,
                                                         UINavigationController *navigationController) {
-    if (!navigationController || SPKIsSavedViewController(navigationController.topViewController))
+    if (!navigationController || MGIsSavedViewController(navigationController.topViewController))
         return;
-    if (objc_getAssociatedObject(navigationController, kSPKSavedTabIntentPendingKey))
+    if (objc_getAssociatedObject(navigationController, kMGSavedTabIntentPendingKey))
         return;
 
     // -fb_intentHandler is a stored per-controller association rather than
@@ -484,9 +484,9 @@ static void SPKOpenSavedInFallbackNavigationController(IGTabBarController *tabBa
     if (![handler respondsToSelector:@selector(handleIntent:)]) {
         static dispatch_once_t noticeToken;
         dispatch_once(&noticeToken, ^{
-            SPKLog(@"TabBar", @"[Sparkle] Saved intent handler unavailable; using instagram://saved for this session");
+            MGLog(@"TabBar", @"[MartyGram] Saved intent handler unavailable; using instagram://saved for this session");
         });
-        id userSession = [SPKUtils getIvarForObj:tabBarController name:"_userSession"];
+        id userSession = [MGUtils getIvarForObj:tabBarController name:"_userSession"];
         Class urlHandlerClass = NSClassFromString(@"IGURLHandler");
         SEL openSelector = NSSelectorFromString(@"openInternalURL:presentationConfig:controller:animated:userSession:annotation:");
         if ([urlHandlerClass respondsToSelector:openSelector]) {
@@ -499,31 +499,31 @@ static void SPKOpenSavedInFallbackNavigationController(IGTabBarController *tabBa
                                                                                        userSession,
                                                                                        nil);
             if (opened) {
-                objc_setAssociatedObject(navigationController, kSPKSavedTabIntentPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                objc_setAssociatedObject(navigationController, kSPKSavedTabFallbackHostKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-                SPKFinishSavedTabIntent(navigationController, 0);
+                objc_setAssociatedObject(navigationController, kMGSavedTabIntentPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                objc_setAssociatedObject(navigationController, kMGSavedTabFallbackHostKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+                MGFinishSavedTabIntent(navigationController, 0);
             }
         }
         return;
     }
 
-    id target = SPKMakeSavedIntentTarget();
+    id target = MGMakeSavedIntentTarget();
     if (!target) {
-        SPKLog(@"TabBar", @"[Sparkle] Unable to construct Instagram's Saved intent target");
+        MGLog(@"TabBar", @"[MartyGram] Unable to construct Instagram's Saved intent target");
         return;
     }
 
-    objc_setAssociatedObject(navigationController, kSPKSavedTabIntentPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-    objc_setAssociatedObject(navigationController, kSPKSavedTabFallbackHostKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(navigationController, kMGSavedTabIntentPendingKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(navigationController, kMGSavedTabFallbackHostKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     ((void (*)(id, SEL, id))objc_msgSend)(handler, @selector(handleIntent:), target);
-    SPKFinishSavedTabIntent(navigationController, 0);
+    MGFinishSavedTabIntent(navigationController, 0);
 }
 
-static void SPKEnsureSavedTabDestination(IGTabBarController *controller) {
-    if (!SPKHasSavedTabDestination())
+static void MGEnsureSavedTabDestination(IGTabBarController *controller) {
+    if (!MGHasSavedTabDestination())
         return;
 
-    UINavigationController *nativeSavedNavigationController = SPKNativeSavedNavigationController(controller);
+    UINavigationController *nativeSavedNavigationController = MGNativeSavedNavigationController(controller);
     if (nativeSavedNavigationController)
         return;
 
@@ -533,22 +533,22 @@ static void SPKEnsureSavedTabDestination(IGTabBarController *controller) {
                                                        : nil;
     // Only Reels has a dedicated accessor worth falling back to; for any other
     // carrier the selected controller is the one being redirected.
-    if (!navigationController && [SPKSavedCarrierIdentifier() isEqualToString:SPKTabIdentifierClips])
+    if (!navigationController && [MGSavedCarrierIdentifier() isEqualToString:MGTabIdentifierClips])
         navigationController = [controller discoverVideoNavigationController];
-    SPKOpenSavedInFallbackNavigationController(controller, navigationController);
+    MGOpenSavedInFallbackNavigationController(controller, navigationController);
 }
 
-static IGTabBarController *SPKLiveTabBarController(void) {
+static IGTabBarController *MGLiveTabBarController(void) {
     for (UIScene *scene in UIApplication.sharedApplication.connectedScenes) {
         if (![scene isKindOfClass:[UIWindowScene class]])
             continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
-            IGTabBarController *controller = SPKFindTabBarController(window.rootViewController);
+            IGTabBarController *controller = MGFindTabBarController(window.rootViewController);
             if (controller)
                 return controller;
         }
     }
-    return SPKFindTabBarController(UIApplication.sharedApplication.keyWindow.rootViewController);
+    return MGFindTabBarController(UIApplication.sharedApplication.keyWindow.rootViewController);
 }
 
 // Pushes Instagram's Saved home onto the tab that is showing, for shortcuts
@@ -556,27 +556,27 @@ static IGTabBarController *SPKLiveTabBarController(void) {
 // own intent handler where one is installed, the internal URL where it is not
 // (IG 410). Unlike the tab, the stack is left as it is, so Back returns to
 // whatever the tab was showing.
-extern "C" BOOL SPKOpenInstagramSavedHome(void) {
-    IGTabBarController *controller = SPKLiveTabBarController();
+extern "C" BOOL MGOpenInstagramSavedHome(void) {
+    IGTabBarController *controller = MGLiveTabBarController();
     UIViewController *selected = controller.selectedViewController;
     UINavigationController *navigationController = [selected isKindOfClass:[UINavigationController class]]
                                                        ? (UINavigationController *)selected
                                                        : selected.navigationController;
     if (!navigationController)
         return NO;
-    if (SPKIsSavedViewController(navigationController.topViewController))
+    if (MGIsSavedViewController(navigationController.topViewController))
         return YES;
 
     id<FBIntentHandler> handler = [navigationController respondsToSelector:@selector(fb_intentHandler)]
                                       ? [navigationController fb_intentHandler]
                                       : nil;
-    id target = [handler respondsToSelector:@selector(handleIntent:)] ? SPKMakeSavedIntentTarget() : nil;
+    id target = [handler respondsToSelector:@selector(handleIntent:)] ? MGMakeSavedIntentTarget() : nil;
     if (target) {
         ((void (*)(id, SEL, id))objc_msgSend)(handler, @selector(handleIntent:), target);
         return YES;
     }
 
-    id userSession = [SPKUtils getIvarForObj:controller name:"_userSession"];
+    id userSession = [MGUtils getIvarForObj:controller name:"_userSession"];
     Class urlHandlerClass = NSClassFromString(@"IGURLHandler");
     SEL openSelector = NSSelectorFromString(@"openInternalURL:presentationConfig:controller:animated:userSession:annotation:");
     if (![urlHandlerClass respondsToSelector:openSelector])
@@ -584,7 +584,7 @@ extern "C" BOOL SPKOpenInstagramSavedHome(void) {
     // A Saved tab would otherwise take the route over and switch tabs instead.
     // The bypass stays up after a route that opened, which may land after this
     // returns, and lapses on its own; a route that did not open ends it now.
-    SPKBeginSavedTabRoutingBypass();
+    MGBeginSavedTabRoutingBypass();
     BOOL opened = ((BOOL (*)(id, SEL, id, id, id, BOOL, id, id))objc_msgSend)(urlHandlerClass,
                                                                               openSelector,
                                                                               [NSURL URLWithString:@"instagram://saved"],
@@ -594,7 +594,7 @@ extern "C" BOOL SPKOpenInstagramSavedHome(void) {
                                                                               userSession,
                                                                               nil);
     if (!opened)
-        SPKEndSavedTabRoutingBypass();
+        MGEndSavedTabRoutingBypass();
     return opened;
 }
 
@@ -605,25 +605,25 @@ typedef struct {
     BOOL bypassesSaved;
     BOOL selectsSaved;
     BOOL isOutermost;
-} SPKSavedTabSelection;
+} MGSavedTabSelection;
 
-static NSUInteger spk_savedTabSelectionDepth = 0;
+static NSUInteger mg_savedTabSelectionDepth = 0;
 
-static SPKSavedTabSelection SPKBeginSavedTabSelection(IGMainAppSurfaceIntent *surface) {
-    BOOL isSavedCarrier = SPKIsSavedCarrierSurface(surface);
-    BOOL bypassesSaved = isSavedCarrier && SPKSavedTabRoutingBypassActive();
-    SPKSavedTabSelection selection = {
+static MGSavedTabSelection MGBeginSavedTabSelection(IGMainAppSurfaceIntent *surface) {
+    BOOL isSavedCarrier = MGIsSavedCarrierSurface(surface);
+    BOOL bypassesSaved = isSavedCarrier && MGSavedTabRoutingBypassActive();
+    MGSavedTabSelection selection = {
         .bypassesSaved = bypassesSaved,
         .selectsSaved = isSavedCarrier && !bypassesSaved,
-        .isOutermost = (spk_savedTabSelectionDepth == 0),
+        .isOutermost = (mg_savedTabSelectionDepth == 0),
     };
-    spk_savedTabSelectionDepth++;
+    mg_savedTabSelectionDepth++;
     return selection;
 }
 
-static void SPKFinishSavedTabSelection(IGTabBarController *controller, SPKSavedTabSelection selection) {
-    if (spk_savedTabSelectionDepth > 0) {
-        spk_savedTabSelectionDepth--;
+static void MGFinishSavedTabSelection(IGTabBarController *controller, MGSavedTabSelection selection) {
+    if (mg_savedTabSelectionDepth > 0) {
+        mg_savedTabSelectionDepth--;
     }
     if (!selection.isOutermost)
         return;
@@ -631,27 +631,27 @@ static void SPKFinishSavedTabSelection(IGTabBarController *controller, SPKSavedT
     if (selection.bypassesSaved) {
         dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(0.5 * NSEC_PER_SEC)),
                        dispatch_get_main_queue(), ^{
-            SPKEndSavedTabRoutingBypass();
+            MGEndSavedTabRoutingBypass();
         });
     }
     if (selection.selectsSaved) {
         dispatch_async(dispatch_get_main_queue(), ^{
-            SPKConfigureSavedTabButton(controller);
-            SPKEnsureSavedTabDestination(controller);
+            MGConfigureSavedTabButton(controller);
+            MGEnsureSavedTabDestination(controller);
         });
     }
 }
 
-static BOOL SPKHandleSavedCarrierButtonPress(IGTabBarController *controller, NSString *identifier) {
-    if (!identifier || ![SPKSavedCarrierIdentifier() isEqualToString:identifier])
+static BOOL MGHandleSavedCarrierButtonPress(IGTabBarController *controller, NSString *identifier) {
+    if (!identifier || ![MGSavedCarrierIdentifier() isEqualToString:identifier])
         return NO;
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     for (IGMainAppSurfaceIntent *surface in surfaces) {
-        NSString *surfaceIdentifier = SPKTabIdentifierForSurface(surface);
+        NSString *surfaceIdentifier = MGTabIdentifierForSurface(surface);
         if (surfaceIdentifier && [surfaceIdentifier isEqualToString:identifier]) {
             [controller setSelectedTabBarSurface:surface animated:YES];
-            SPKConfigureSavedTabButton(controller);
-            dispatch_async(dispatch_get_main_queue(), ^{ SPKEnsureSavedTabDestination(controller); });
+            MGConfigureSavedTabButton(controller);
+            dispatch_async(dispatch_get_main_queue(), ^{ MGEnsureSavedTabDestination(controller); });
             return YES;
         }
     }
@@ -661,13 +661,13 @@ static BOOL SPKHandleSavedCarrierButtonPress(IGTabBarController *controller, NSS
 // Set while the launch tab is applied by pressing its tab button, so tab button
 // hooks that treat a press on the current tab as a re-tap (Confirm Feed Refresh,
 // Disable Home Tab Refresh) let it through.
-static BOOL sSPKApplyingLaunchTab = NO;
+static BOOL sMGApplyingLaunchTab = NO;
 
-extern "C" BOOL SPKNavigationIsApplyingLaunchTab(void) {
-    return sSPKApplyingLaunchTab;
+extern "C" BOOL MGNavigationIsApplyingLaunchTab(void) {
+    return sMGApplyingLaunchTab;
 }
 
-static NSString *SPKSelectorForLaunchTabPreference(NSString *preference) {
+static NSString *MGSelectorForLaunchTabPreference(NSString *preference) {
     if ([preference isEqualToString:@"feed"])
         return @"_timelineButtonPressed";
     if ([preference isEqualToString:@"reels"])
@@ -681,7 +681,7 @@ static NSString *SPKSelectorForLaunchTabPreference(NSString *preference) {
     return nil;
 }
 
-static NSString *SPKSelectorForSurfaceIntent(IGMainAppSurfaceIntent *surface) {
+static NSString *MGSelectorForSurfaceIntent(IGMainAppSurfaceIntent *surface) {
     if (!surface || ![surface isKindOfClass:%c(IGMainAppSurfaceIntent)])
         return nil;
     NSString *tab = [surface tabStringFromSurfaceIntent];
@@ -699,55 +699,55 @@ static NSString *SPKSelectorForSurfaceIntent(IGMainAppSurfaceIntent *surface) {
 }
 
 BOOL isSurfaceShown(IGMainAppSurfaceIntent *surface) {
-    if (SPKStabilityGuardIsSafeStartupMode()) {
+    if (MGStabilityGuardIsSafeStartupMode()) {
         return YES;
     }
-    NSString *identifier = SPKTabIdentifierForSurface(surface);
-    NSString *carrier = SPKSavedCarrierIdentifier();
-    // The Saved carrier is a hidden slot that Sparkle draws as Saved, so its hide
+    NSString *identifier = MGTabIdentifierForSurface(surface);
+    NSString *carrier = MGSavedCarrierIdentifier();
+    // The Saved carrier is a hidden slot that MartyGram draws as Saved, so its hide
     // flag must not remove it: hiding it is exactly what freed the slot.
     if (identifier && [identifier isEqualToString:carrier])
         return YES;
-    NSString *hideKey = identifier ? SPKTabHidePreferenceKey(identifier) : nil;
-    if (hideKey.length > 0 && [SPKUtils getBoolPref:hideKey])
+    NSString *hideKey = identifier ? MGTabHidePreferenceKey(identifier) : nil;
+    if (hideKey.length > 0 && [MGUtils getBoolPref:hideKey])
         return NO;
-    if (SPKIsCreateSurface(surface) && [SPKUtils getBoolPref:@"interface_hide_create_tab"])
+    if (MGIsCreateSurface(surface) && [MGUtils getBoolPref:@"interface_hide_create_tab"])
         return NO;
     // The Activity tab follows Feed: hiding Feed hides its heart in compact
     // width, so the regular-width tab that replaces the heart goes with it.
-    if (SPKIsActivitySurface(surface) && [SPKUtils getBoolPref:SPKTabHidePreferenceKey(SPKTabIdentifierFeed)])
+    if (MGIsActivitySurface(surface) && [MGUtils getBoolPref:MGTabHidePreferenceKey(MGTabIdentifierFeed)])
         return NO;
     return YES;
 }
 
 NSArray *filterSurfacesArray(NSArray *surfaces) {
-    if (![surfaces isKindOfClass:[NSArray class]] || SPKStabilityGuardIsSafeStartupMode())
+    if (![surfaces isKindOfClass:[NSArray class]] || MGStabilityGuardIsSafeStartupMode())
         return surfaces ?: @[];
 
     NSMutableDictionary<NSString *, id> *knownSurfaces = [NSMutableDictionary dictionary];
     NSMutableArray *unknownSurfaces = [NSMutableArray array];
     for (id surface in surfaces) {
-        NSString *identifier = SPKTabIdentifierForSurface(surface);
+        NSString *identifier = MGTabIdentifierForSurface(surface);
         if (identifier.length > 0 && !knownSurfaces[identifier])
             knownSurfaces[identifier] = surface;
         else if (!identifier)
             [unknownSurfaces addObject:surface];
     }
 
-    NSString *layout = SPKEffectiveTabLayout();
-    if ([layout isEqualToString:SPKTabLayoutClassic]) {
+    NSString *layout = MGEffectiveTabLayout();
+    if ([layout isEqualToString:MGTabLayoutClassic]) {
         NSMutableArray *classic = [NSMutableArray array];
         for (id surface in surfaces) {
             if (isSurfaceShown(surface)) [classic addObject:surface];
         }
         BOOL hasDestination = NO;
         for (id surface in classic) {
-            if (SPKTabIdentifierForSurface(surface)) { hasDestination = YES; break; }
+            if (MGTabIdentifierForSurface(surface)) { hasDestination = YES; break; }
         }
         if (!hasDestination) {
-            id fallback = knownSurfaces[SPKTabIdentifierFeed];
+            id fallback = knownSurfaces[MGTabIdentifierFeed];
             if (!fallback) {
-                for (NSString *identifier in SPKCanonicalTabIdentifiers()) {
+                for (NSString *identifier in MGCanonicalTabIdentifiers()) {
                     if (knownSurfaces[identifier]) { fallback = knownSurfaces[identifier]; break; }
                 }
             }
@@ -756,34 +756,34 @@ NSArray *filterSurfacesArray(NSArray *surfaces) {
         return classic;
     }
 
-    NSString *savedCarrier = SPKSavedCarrierIdentifier();
-    BOOL usesCustomOrder = [layout isEqualToString:SPKTabLayoutCustom];
+    NSString *savedCarrier = MGSavedCarrierIdentifier();
+    BOOL usesCustomOrder = [layout isEqualToString:MGTabLayoutCustom];
     NSArray<NSString *> *order = usesCustomOrder
-                                     ? SPKNormalizeTabOrder([NSUserDefaults.standardUserDefaults objectForKey:SPKPrefCustomTabOrder])
-                                     : SPKCanonicalTabIdentifiers();
+                                     ? MGNormalizeTabOrder([NSUserDefaults.standardUserDefaults objectForKey:MGPrefCustomTabOrder])
+                                     : MGCanonicalTabIdentifiers();
     NSMutableArray *transformed = [NSMutableArray array];
     for (NSString *identifier in order) {
         // Saved has no surface of its own: it is drawn by the carrier, which is
         // why the carrier is skipped where its own identifier appears. Outside a
         // custom order there is no Saved entry, so the carrier keeps its native
         // position and simply renders as Saved.
-        BOOL isSavedEntry = [identifier isEqualToString:SPKTabIdentifierSaved];
-        if (isSavedEntry && !SPKHasSavedTabDestination())
+        BOOL isSavedEntry = [identifier isEqualToString:MGTabIdentifierSaved];
+        if (isSavedEntry && !MGHasSavedTabDestination())
             continue;
         if (usesCustomOrder && !isSavedEntry && [identifier isEqualToString:savedCarrier])
             continue;
         id surface = knownSurfaces[isSavedEntry ? savedCarrier : identifier];
         if (surface && isSurfaceShown(surface)) [transformed addObject:surface];
     }
-    // Keep Instagram surfaces Sparkle does not know about, so a future app
+    // Keep Instagram surfaces MartyGram does not know about, so a future app
     // update does not silently delete them. Each keeps the slot Instagram gave
-    // it, counted in tabs Sparkle places: in regular width Instagram puts
+    // it, counted in tabs MartyGram places: in regular width Instagram puts
     // Activity and Create before the last tab, and appending them would move
     // them under Profile even in the Default layout.
     NSUInteger placedUnknowns = 0;
     NSUInteger knownBefore = 0;
     for (id surface in surfaces) {
-        if (SPKTabIdentifierForSurface(surface)) {
+        if (MGTabIdentifierForSurface(surface)) {
             if (isSurfaceShown(surface))
                 knownBefore++;
             continue;
@@ -798,12 +798,12 @@ NSArray *filterSurfacesArray(NSArray *surfaces) {
 
     BOOL hasDestination = NO;
     for (id surface in transformed) {
-        if (SPKTabIdentifierForSurface(surface)) { hasDestination = YES; break; }
+        if (MGTabIdentifierForSurface(surface)) { hasDestination = YES; break; }
     }
     if (!hasDestination) {
-        id fallback = knownSurfaces[SPKTabIdentifierFeed];
+        id fallback = knownSurfaces[MGTabIdentifierFeed];
         if (!fallback) {
-            for (NSString *identifier in SPKCanonicalTabIdentifiers()) {
+            for (NSString *identifier in MGCanonicalTabIdentifiers()) {
                 if (knownSurfaces[identifier]) { fallback = knownSurfaces[identifier]; break; }
             }
         }
@@ -818,20 +818,20 @@ NSArray *filterSurfacesArray(NSArray *surfaces) {
 // glyph. The visual order is decided exclusively by the order buttons are handed
 // to the bar, which is what this re-applies. Both arrays end up in the same
 // order, which is also what keeps the selection indicator on the right button.
-static void SPKApplyCustomTabButtonOrder(IGTabBarController *controller) {
-    if (SPKStabilityGuardIsSafeStartupMode())
+static void MGApplyCustomTabButtonOrder(IGTabBarController *controller) {
+    if (MGStabilityGuardIsSafeStartupMode())
         return;
-    if (![SPKEffectiveTabLayout() isEqualToString:SPKTabLayoutCustom])
+    if (![MGEffectiveTabLayout() isEqualToString:MGTabLayoutCustom])
         return;
 
-    id<SPKTabBarViewRepresentable> bar = (id<SPKTabBarViewRepresentable>)controller.tabBar;
+    id<MGTabBarViewRepresentable> bar = (id<MGTabBarViewRepresentable>)controller.tabBar;
     if (![bar respondsToSelector:@selector(addTabButton:)] ||
         ![bar respondsToSelector:@selector(clearTabButtons)] ||
         ![bar respondsToSelector:@selector(buttons)] ||
         ![controller respondsToSelector:@selector(_buttonForTabBarSurface:)])
         return;
 
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     if (![surfaces isKindOfClass:[NSArray class]] || surfaces.count == 0)
         return;
 
@@ -867,21 +867,21 @@ static void SPKApplyCustomTabButtonOrder(IGTabBarController *controller) {
 // repopulates the bar, and derives the selected button index from that ivar. A
 // selection made in that window lands on the index the surface has in the full
 // list, so with Feed hidden, picking Reels lights up the button after it.
-static void SPKFilterTabBarSurfacesIvar(IGTabBarController *controller) {
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+static void MGFilterTabBarSurfacesIvar(IGTabBarController *controller) {
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     if ([surfaces isKindOfClass:[NSArray class]])
-        [SPKUtils setIvarForObj:controller name:"_tabBarSurfaces" value:filterSurfacesArray(surfaces)];
+        [MGUtils setIvarForObj:controller name:"_tabBarSurfaces" value:filterSurfacesArray(surfaces)];
 }
 
-static void SPKSyncTabBarSelectionIndex(IGTabBarController *controller) {
-    if (SPKStabilityGuardIsSafeStartupMode())
+static void MGSyncTabBarSelectionIndex(IGTabBarController *controller) {
+    if (MGStabilityGuardIsSafeStartupMode())
         return;
-    id<SPKTabBarViewRepresentable> bar = (id<SPKTabBarViewRepresentable>)controller.tabBar;
+    id<MGTabBarViewRepresentable> bar = (id<MGTabBarViewRepresentable>)controller.tabBar;
     if (![bar respondsToSelector:@selector(setSelectedTabBarItemIndex:)] ||
         ![controller respondsToSelector:@selector(selectedTabBarSurface)])
         return;
     id selectedSurface = [controller selectedTabBarSurface];
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     if (!selectedSurface || ![surfaces isKindOfClass:[NSArray class]])
         return;
     NSUInteger index = [surfaces indexOfObject:selectedSurface];
@@ -896,19 +896,19 @@ static void SPKSyncTabBarSelectionIndex(IGTabBarController *controller) {
 // has both lists filtered here before it installs or updates. The regular list
 // takes the configured order; the compact one keeps only surfaces that are
 // still shown, in that same order, and falls back to the first five shown.
-extern "C" void SPKNavigationPrepareNativeTabBarSurfaces(id controller) {
-    if (SPKStabilityGuardIsSafeStartupMode() || !SPKNativeTabBarIsActive(controller))
+extern "C" void MGNavigationPrepareNativeTabBarSurfaces(id controller) {
+    if (MGStabilityGuardIsSafeStartupMode() || !MGNativeTabBarIsActive(controller))
         return;
 
-    NSArray *surfaces = [SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:controller name:"_tabBarSurfaces"];
     if (![surfaces isKindOfClass:[NSArray class]] || surfaces.count == 0)
         return;
     NSArray *filtered = filterSurfacesArray(surfaces);
     if (filtered.count == 0)
         return;
-    [SPKUtils setIvarForObj:controller name:"_tabBarSurfaces" value:filtered];
+    [MGUtils setIvarForObj:controller name:"_tabBarSurfaces" value:filtered];
 
-    NSArray *compact = [SPKUtils getIvarForObj:controller name:"_nativeCompactTabBarSurfaces"];
+    NSArray *compact = [MGUtils getIvarForObj:controller name:"_nativeCompactTabBarSurfaces"];
     NSMutableArray *filteredCompact = [NSMutableArray array];
     if ([compact isKindOfClass:[NSArray class]] && compact.count > 0) {
         for (id surface in filtered) {
@@ -919,10 +919,10 @@ extern "C" void SPKNavigationPrepareNativeTabBarSurfaces(id controller) {
     if (filteredCompact.count == 0)
         [filteredCompact addObjectsFromArray:[filtered subarrayWithRange:NSMakeRange(0, MIN((NSUInteger)5, filtered.count))]];
     if (![compact isKindOfClass:[NSArray class]] || ![compact isEqualToArray:filteredCompact])
-        [SPKUtils setIvarForObj:controller name:"_nativeCompactTabBarSurfaces" value:[filteredCompact copy]];
+        [MGUtils setIvarForObj:controller name:"_nativeCompactTabBarSurfaces" value:[filteredCompact copy]];
 }
 
-static UITabBarController *SPKNativeSystemTabBarController(UIViewController *controller) {
+static UITabBarController *MGNativeSystemTabBarController(UIViewController *controller) {
     for (UIViewController *child in controller.childViewControllers) {
         if ([child isKindOfClass:[UITabBarController class]])
             return (UITabBarController *)child;
@@ -933,19 +933,19 @@ static UITabBarController *SPKNativeSystemTabBarController(UIViewController *con
 // The native descriptor takes its artwork from the carrier's button, which
 // already draws Saved, but its title from the surface, so the UITab would still
 // read as the borrowed tab to VoiceOver and the large-text HUD.
-extern "C" void SPKNavigationDecorateNativeTabs(id controller) {
-    if (SPKStabilityGuardIsSafeStartupMode() || !SPKNativeTabBarIsActive(controller) || !SPKHasSavedTabDestination())
+extern "C" void MGNavigationDecorateNativeTabs(id controller) {
+    if (MGStabilityGuardIsSafeStartupMode() || !MGNativeTabBarIsActive(controller) || !MGHasSavedTabDestination())
         return;
     SEL identifierSelector = NSSelectorFromString(@"_nativeIdentifierForSurface:");
-    UITabBarController *system = SPKNativeSystemTabBarController(controller);
+    UITabBarController *system = MGNativeSystemTabBarController(controller);
     SEL tabsSelector = NSSelectorFromString(@"tabs");
     if (![controller respondsToSelector:identifierSelector] || ![system respondsToSelector:tabsSelector])
         return;
 
-    NSString *carrier = SPKSavedCarrierIdentifier();
+    NSString *carrier = MGSavedCarrierIdentifier();
     id nativeIdentifier = nil;
-    for (IGMainAppSurfaceIntent *surface in (NSArray *)[SPKUtils getIvarForObj:controller name:"_tabBarSurfaces"]) {
-        if ([carrier isEqualToString:SPKTabIdentifierForSurface(surface) ?: @""]) {
+    for (IGMainAppSurfaceIntent *surface in (NSArray *)[MGUtils getIvarForObj:controller name:"_tabBarSurfaces"]) {
+        if ([carrier isEqualToString:MGTabIdentifierForSurface(surface) ?: @""]) {
             nativeIdentifier = ((id (*)(id, SEL, id))objc_msgSend)(controller, identifierSelector, surface);
             break;
         }
@@ -965,7 +965,7 @@ extern "C" void SPKNavigationDecorateNativeTabs(id controller) {
     }
     if (!carrierTab)
         return;
-    NSString *label = SPKSavedTabAccessibilityLabel();
+    NSString *label = MGSavedTabAccessibilityLabel();
     // Instagram leaves its tab titles empty so the bar shows icons only, and
     // UIKit draws any non-empty title under the icon. Only give Saved a title
     // when the other tabs carry one too; otherwise keep the bar icon-only and
@@ -977,30 +977,30 @@ extern "C" void SPKNavigationDecorateNativeTabs(id controller) {
         [carrierTab setAccessibilityLabel:label];
 }
 
-extern "C" BOOL SPKNavigationProfileTabCarriesSaved(void) {
-    return [SPKSavedCarrierIdentifier() isEqualToString:SPKTabIdentifierProfile];
+extern "C" BOOL MGNavigationProfileTabCarriesSaved(void) {
+    return [MGSavedCarrierIdentifier() isEqualToString:MGTabIdentifierProfile];
 }
 
 // Should the tab bar be taken away entirely? Only when the configuration leaves
-// exactly one tab, and only for a tab that keeps a way back into Sparkle
+// exactly one tab, and only for a tab that keeps a way back into MartyGram
 // Settings without the tab bar long-press.
-static BOOL SPKShouldHideTabBarForSingleTab(void) {
-    if (![SPKUtils getBoolPref:@"interface_hide_tab_bar_in_messages_only"])
+static BOOL MGShouldHideTabBarForSingleTab(void) {
+    if (![MGUtils getBoolPref:@"interface_hide_tab_bar_in_messages_only"])
         return NO;
-    NSString *single = SPKSingleVisibleTabIdentifierFromPreferences();
-    return single != nil && SPKSingleTabAllowsHidingTabBar(single);
+    NSString *single = MGSingleVisibleTabIdentifierFromPreferences();
+    return single != nil && MGSingleTabAllowsHidingTabBar(single);
 }
 
-extern "C" BOOL SPKNavigationSingleTabHidesTabBar(void) {
-    return SPKShouldHideTabBarForSingleTab();
+extern "C" BOOL MGNavigationSingleTabHidesTabBar(void) {
+    return MGShouldHideTabBarForSingleTab();
 }
 
 // The native bar is shown and hidden through UIKit's tab bar controller, whose
 // floating bar carries the tab on its own, so hiding the bar view is not
 // enough. NativeTabBar.xm's visibility hook keeps every later request hidden.
-static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
+static void MGHideNativeTabBarForSingleTab(IGTabBarController *controller) {
     SEL setter = NSSelectorFromString(@"setTabBarVisibilityHidden:animated:");
-    if (!SPKNativeTabBarIsActive(controller) || ![controller respondsToSelector:setter])
+    if (!MGNativeTabBarIsActive(controller) || ![controller respondsToSelector:setter])
         return;
     Ivar hiddenIvar = class_getInstanceVariable(object_getClass(controller), "_nativeTabBarHidden");
     if (hiddenIvar && *((uint8_t *)(__bridge void *)controller + ivar_getOffset(hiddenIvar)) != 0)
@@ -1020,18 +1020,18 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 // hooking a method a class only inherits does not reliably bind. Re-applying the
 // icon on the next layout pass covers the same ground: whenever Instagram puts
 // its own image back, the pass that follows swaps it out again.
-%group SPKSavedTabButtonHooks
+%group MGSavedTabButtonHooks
 
 %hook IGTabBarButton
 - (void)layoutSubviews {
     %orig;
-    SPKConfigureSavedTabButtonInstance(self);
+    MGConfigureSavedTabButtonInstance(self);
 }
 %end
 
 %end
 
-%group SPKNavigationHooks
+%group MGNavigationHooks
 
 %hook IGTabBarControllerSwipeCoordinator
 - (id)initWithSurfaces:(id)surfaces parentViewController:(id)controller enableHaptics:(_Bool)haptics launcherSet:(id)set {
@@ -1052,23 +1052,23 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 %hook IGTabBarController
 - (void)viewDidLoad {
     %orig;
-    NSArray *surfaces = [SPKUtils getIvarForObj:self name:"_tabBarSurfaces"];
+    NSArray *surfaces = [MGUtils getIvarForObj:self name:"_tabBarSurfaces"];
     if (surfaces) {
-        [SPKUtils setIvarForObj:self name:"_tabBarSurfaces" value:filterSurfacesArray(surfaces)];
+        [MGUtils setIvarForObj:self name:"_tabBarSurfaces" value:filterSurfacesArray(surfaces)];
     }
-    SPKConfigureSavedTabButton(self);
+    MGConfigureSavedTabButton(self);
 }
 
 - (void)_createAndConfigureReelsButtonIfNeeded {
     %orig;
-    SPKConfigureSavedTabButton(self);
+    MGConfigureSavedTabButton(self);
 }
 
 - (id)navigationViewControllerForAppSurfaceIntent:(IGMainAppSurfaceIntent *)surface {
-    if (SPKHasSavedTabDestination() &&
-        !SPKSavedTabRoutingBypassActive() &&
-        SPKIsSavedCarrierSurface(surface)) {
-        UINavigationController *savedNavigationController = SPKNativeSavedNavigationController(self);
+    if (MGHasSavedTabDestination() &&
+        !MGSavedTabRoutingBypassActive() &&
+        MGIsSavedCarrierSurface(surface)) {
+        UINavigationController *savedNavigationController = MGNativeSavedNavigationController(self);
         if (savedNavigationController)
             return savedNavigationController;
     }
@@ -1077,23 +1077,23 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 
 // Each of these runs %orig untouched unless that exact tab is the Saved carrier.
 - (void)_timelineButtonPressed {
-    if (!SPKHandleSavedCarrierButtonPress(self, SPKTabIdentifierFeed)) %orig;
+    if (!MGHandleSavedCarrierButtonPress(self, MGTabIdentifierFeed)) %orig;
 }
 
 - (void)_discoverVideoButtonPressed {
-    if (!SPKHandleSavedCarrierButtonPress(self, SPKTabIdentifierClips)) %orig;
+    if (!MGHandleSavedCarrierButtonPress(self, MGTabIdentifierClips)) %orig;
 }
 
 - (void)_directInboxButtonPressed {
-    if (!SPKHandleSavedCarrierButtonPress(self, SPKTabIdentifierDirect)) %orig;
+    if (!MGHandleSavedCarrierButtonPress(self, MGTabIdentifierDirect)) %orig;
 }
 
 - (void)_exploreButtonPressed {
-    if (!SPKHandleSavedCarrierButtonPress(self, SPKTabIdentifierSearch)) %orig;
+    if (!MGHandleSavedCarrierButtonPress(self, MGTabIdentifierSearch)) %orig;
 }
 
 - (void)_profileButtonPressed {
-    if (!SPKHandleSavedCarrierButtonPress(self, SPKTabIdentifierProfile)) %orig;
+    if (!MGHandleSavedCarrierButtonPress(self, MGTabIdentifierProfile)) %orig;
 }
 
 - (void)_setSelectedTabBarSurface:(IGMainAppSurfaceIntent *)surface
@@ -1101,10 +1101,10 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
                          animated:(BOOL)animated
                  navigationAction:(NSUInteger)navigationAction
                 skipMainFeedFetch:(BOOL)skipMainFeedFetch {
-    SPKFilterTabBarSurfacesIvar(self);
-    SPKSavedTabSelection selection = SPKBeginSavedTabSelection(surface);
+    MGFilterTabBarSurfacesIvar(self);
+    MGSavedTabSelection selection = MGBeginSavedTabSelection(surface);
     %orig;
-    SPKFinishSavedTabSelection(self, selection);
+    MGFinishSavedTabSelection(self, selection);
 }
 
 // IG added a second overload carrying a trailing animateIndicator:, and call
@@ -1116,27 +1116,27 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
                  navigationAction:(NSUInteger)navigationAction
                 skipMainFeedFetch:(BOOL)skipMainFeedFetch
                   animateIndicator:(BOOL)animateIndicator {
-    SPKFilterTabBarSurfacesIvar(self);
-    SPKSavedTabSelection selection = SPKBeginSavedTabSelection(surface);
+    MGFilterTabBarSurfacesIvar(self);
+    MGSavedTabSelection selection = MGBeginSavedTabSelection(surface);
     %orig;
-    SPKFinishSavedTabSelection(self, selection);
+    MGFinishSavedTabSelection(self, selection);
 }
 
 - (void)viewDidLayoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"Navigation.viewDidLayoutSubviews");
-    if (SPKStabilityGuardIsSafeStartupMode()) {
+    MG_PERF_SCOPE(@"Navigation.viewDidLayoutSubviews");
+    if (MGStabilityGuardIsSafeStartupMode()) {
         return;
     }
-    if (SPKShouldHideTabBarForSingleTab()) {
+    if (MGShouldHideTabBarForSingleTab()) {
         self.tabBar.hidden = YES;
-        SPKHideNativeTabBarForSingleTab(self);
+        MGHideNativeTabBarForSingleTab(self);
     }
 }
 
 - (void)viewWillAppear:(BOOL)animated {
     %orig;
-    if (SPKStabilityGuardIsSafeStartupMode())
+    if (MGStabilityGuardIsSafeStartupMode())
         return;
 
     static BOOL appliedLaunchTab = NO;
@@ -1144,16 +1144,16 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
         return;
     appliedLaunchTab = YES;
 
-    NSString *launchPref = [SPKUtils getStringPref:@"interface_launch_tab"];
-    NSString *selectorName = SPKSelectorForLaunchTabPreference(launchPref);
+    NSString *launchPref = [MGUtils getStringPref:@"interface_launch_tab"];
+    NSString *selectorName = MGSelectorForLaunchTabPreference(launchPref);
 
-    NSArray *rawSurfaces = [SPKUtils getIvarForObj:self name:"_tabBarSurfaces"];
+    NSArray *rawSurfaces = [MGUtils getIvarForObj:self name:"_tabBarSurfaces"];
     NSArray *enabledSurfaces = filterSurfacesArray(rawSurfaces);
 
-    BOOL feedHidden = [SPKUtils getBoolPref:@"interface_hide_feed_tab"];
+    BOOL feedHidden = [MGUtils getBoolPref:@"interface_hide_feed_tab"];
 
-    BOOL usesCustomOrder = [SPKEffectiveTabLayout()
-        isEqualToString:SPKTabLayoutCustom];
+    BOOL usesCustomOrder = [MGEffectiveTabLayout()
+        isEqualToString:MGTabLayoutCustom];
 
     if ([launchPref isEqualToString:@"default"]) {
         BOOL feedIsEnabled = NO;
@@ -1168,45 +1168,45 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
             // bar, which leaves a custom layout showing the feed under a first tab
             // that is drawn selected. "Default" in a custom layout means the first
             // tab the user arranged.
-            selectorName = SPKSelectorForSurfaceIntent(enabledSurfaces.firstObject);
+            selectorName = MGSelectorForSurfaceIntent(enabledSurfaces.firstObject);
         } else if ((!feedIsEnabled || feedHidden) && enabledSurfaces.count > 0) {
-            selectorName = SPKSelectorForSurfaceIntent(enabledSurfaces.firstObject);
+            selectorName = MGSelectorForSurfaceIntent(enabledSurfaces.firstObject);
         } else if (feedHidden) {
             // Fallback preference check if surface array is unavailable
-            if (![SPKUtils getBoolPref:@"interface_hide_msgs_tab"]) {
+            if (![MGUtils getBoolPref:@"interface_hide_msgs_tab"]) {
                 selectorName = @"_directInboxButtonPressed";
-            } else if (![SPKUtils getBoolPref:@"interface_hide_reels_tab"]) {
+            } else if (![MGUtils getBoolPref:@"interface_hide_reels_tab"]) {
                 selectorName = @"_discoverVideoButtonPressed";
-            } else if (![SPKUtils getBoolPref:@"interface_hide_explore_tab"]) {
+            } else if (![MGUtils getBoolPref:@"interface_hide_explore_tab"]) {
                 selectorName = @"_exploreButtonPressed";
-            } else if (![SPKUtils getBoolPref:@"interface_hide_profile_tab"]) {
+            } else if (![MGUtils getBoolPref:@"interface_hide_profile_tab"]) {
                 selectorName = @"_profileButtonPressed";
             }
         }
     } else if (selectorName.length > 0) {
         BOOL chosenIsEnabled = NO;
         for (IGMainAppSurfaceIntent *s in enabledSurfaces) {
-            NSString *sel = SPKSelectorForSurfaceIntent(s);
+            NSString *sel = MGSelectorForSurfaceIntent(s);
             if ([sel isEqualToString:selectorName]) {
                 chosenIsEnabled = YES;
                 break;
             }
         }
         if (!chosenIsEnabled && enabledSurfaces.count > 0) {
-            selectorName = SPKSelectorForSurfaceIntent(enabledSurfaces.firstObject);
+            selectorName = MGSelectorForSurfaceIntent(enabledSurfaces.firstObject);
         }
     }
 
     SEL selector = selectorName.length > 0 ? NSSelectorFromString(selectorName) : nil;
     if (selector && [self respondsToSelector:selector]) {
-        sSPKApplyingLaunchTab = YES;
+        sMGApplyingLaunchTab = YES;
         ((void (*)(id, SEL))objc_msgSend)(self, selector);
-        sSPKApplyingLaunchTab = NO;
-        SPKFilterTabBarSurfacesIvar(self);
-        SPKSyncTabBarSelectionIndex(self);
+        sMGApplyingLaunchTab = NO;
+        MGFilterTabBarSurfacesIvar(self);
+        MGSyncTabBarSelectionIndex(self);
     }
 
-    if (!SPKStabilityGuardIsSafeStartupMode()) {
+    if (!MGStabilityGuardIsSafeStartupMode()) {
         if ([self respondsToSelector:@selector(_updateTabBarVisibilityForController:)] && self.selectedViewController) {
             [self _updateTabBarVisibilityForController:self.selectedViewController];
         }
@@ -1215,11 +1215,11 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 
 - (void)viewDidAppear:(BOOL)animated {
     %orig;
-    SPKConfigureSavedTabButton(self);
-    if (SPKStabilityGuardIsSafeStartupMode()) {
+    MGConfigureSavedTabButton(self);
+    if (MGStabilityGuardIsSafeStartupMode()) {
         return;
     }
-    if (SPKShouldHideTabBarForSingleTab()) {
+    if (MGShouldHideTabBarForSingleTab()) {
         if ([self respondsToSelector:@selector(_updateTabBarVisibilityForController:)] && self.selectedViewController) {
             [self _updateTabBarVisibilityForController:self.selectedViewController];
         }
@@ -1228,13 +1228,13 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 
 - (void)_layoutTabBar {
     // Prevents the wrong icon from being shown as selected because of mismatched surface array indexes
-    NSArray *_tabBarSurfaces = [SPKUtils getIvarForObj:self name:"_tabBarSurfaces"];
+    NSArray *_tabBarSurfaces = [MGUtils getIvarForObj:self name:"_tabBarSurfaces"];
 
-    [SPKUtils setIvarForObj:self name:"_tabBarSurfaces" value:filterSurfacesArray(_tabBarSurfaces)];
+    [MGUtils setIvarForObj:self name:"_tabBarSurfaces" value:filterSurfacesArray(_tabBarSurfaces)];
 
     %orig;
-    SPKConfigureSavedTabButton(self);
-    SPKApplyCustomTabButtonOrder(self);
+    MGConfigureSavedTabButton(self);
+    MGApplyCustomTabButtonOrder(self);
 }
 
 - (id)_buttonForTabBarSurface:(id)surface {
@@ -1249,10 +1249,10 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 }
 
 - (BOOL)_shouldTabBarBeHiddenForController:(id)controller {
-    if (SPKStabilityGuardIsSafeStartupMode()) {
+    if (MGStabilityGuardIsSafeStartupMode()) {
         return %orig;
     }
-    if (SPKShouldHideTabBarForSingleTab()) {
+    if (MGShouldHideTabBarForSingleTab()) {
         return YES;
     }
     return %orig;
@@ -1262,35 +1262,35 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 // Demangled name: IGNavConfiguration.IGNavConfiguration
 %hook _TtC18IGNavConfiguration18IGNavConfiguration
 - (NSInteger)tabOrdering {
-    if (SPKStabilityGuardIsSafeStartupMode())
+    if (MGStabilityGuardIsSafeStartupMode())
         return %orig;
-    NSString *layout = SPKEffectiveTabLayout();
-    if ([layout isEqualToString:SPKTabLayoutClassic])
+    NSString *layout = MGEffectiveTabLayout();
+    if ([layout isEqualToString:MGTabLayoutClassic])
         return 0;
     // Both Default and Custom use Instagram's standard five-carrier topology.
     // Custom only changes the shared transformed ordering of those carriers.
     return 1;
 }
 - (void)setTabOrdering:(NSInteger)arg1 {
-    if (SPKStabilityGuardIsSafeStartupMode()) {
+    if (MGStabilityGuardIsSafeStartupMode()) {
         %orig;
     }
 }
 
 - (BOOL)isTabSwipingEnabled {
-    if (SPKStabilityGuardIsSafeStartupMode())
+    if (MGStabilityGuardIsSafeStartupMode())
         return %orig;
 
-    if ([[SPKUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"enabled"])
+    if ([[MGUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"enabled"])
         return YES;
-    else if ([[SPKUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"disabled"])
+    else if ([[MGUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"disabled"])
         return NO;
 
     return %orig;
 }
 - (void)setIsTabSwipingEnabled:(BOOL)arg1 {
-    if (SPKStabilityGuardIsSafeStartupMode() ||
-        [[SPKUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"default"]) {
+    if (MGStabilityGuardIsSafeStartupMode() ||
+        [[MGUtils getStringPref:@"interface_swipe_tabs"] isEqualToString:@"default"]) {
         %orig;
     }
 }
@@ -1299,12 +1299,12 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 %hook IGHomeFeedHeaderView
 - (void)didMoveToWindow {
     %orig;
-    SPK_PERF_SCOPE(@"Navigation.didMoveToWindow");
+    MG_PERF_SCOPE(@"Navigation.didMoveToWindow");
 
-    if (SPKStabilityGuardIsSafeStartupMode())
+    if (MGStabilityGuardIsSafeStartupMode())
         return;
 
-    if (SPKMessagesTabHidden()) {
+    if (MGMessagesTabHidden()) {
         // IG 436+ is a Swift class: the DM button is the `directButton` @property
         // (KVC-safe). `rightButton` is a bare Swift ivar on 436 (KVC throws) but the
         // KVC key on older ObjC builds — resolve via selector first, guard the rest.
@@ -1320,7 +1320,7 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
             }
         }
         if (msgsButton) {
-            SPKLog(@"General", @"[Sparkle] Hiding messages tab (on feed)");
+            MGLog(@"General", @"[MartyGram] Hiding messages tab (on feed)");
 
             [msgsButton removeFromSuperview];
         }
@@ -1330,7 +1330,7 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 
 %hook IGMainAppScrollingContainerViewController
 - (BOOL)gestureRecognizerShouldBegin:(UIGestureRecognizer *)gesture {
-    if (SPKStabilityGuardIsSafeStartupMode())
+    if (MGStabilityGuardIsSafeStartupMode())
         return %orig;
     if (![gesture isKindOfClass:[UIPanGestureRecognizer class]])
         return %orig;
@@ -1338,11 +1338,11 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
     UIPanGestureRecognizer *pan = (UIPanGestureRecognizer *)gesture;
     CGPoint velocity = [pan velocityInView:pan.view];
     CGPoint translation = [pan translationInView:pan.view];
-    UIViewController *activeVC = [SPKUtils getIvarForObj:self name:"_activeViewController"];
+    UIViewController *activeVC = [MGUtils getIvarForObj:self name:"_activeViewController"];
 
     // Dragging right reveals the camera that sits to the left of the tabs.
-    if ([SPKUtils getBoolPref:@"interface_hide_feed_tab"] && (velocity.x > 0 || translation.x > 0)) {
-        UIViewController *creationVC = [SPKUtils getIvarForObj:self name:"_creationViewController"];
+    if ([MGUtils getBoolPref:@"interface_hide_feed_tab"] && (velocity.x > 0 || translation.x > 0)) {
+        UIViewController *creationVC = [MGUtils getIvarForObj:self name:"_creationViewController"];
         if (activeVC && creationVC && activeVC != creationVC)
             return NO;
     }
@@ -1350,8 +1350,8 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
     // Dragging left reveals the inbox that sits to the right of them. Without
     // this, hiding the Messages tab would only remove the way in that you can
     // see while the swipe kept working.
-    if (SPKMessagesTabHidden() && (velocity.x < 0 || translation.x < 0)) {
-        UIViewController *inboxVC = [SPKUtils getIvarForObj:self name:"_directInboxNavController"];
+    if (MGMessagesTabHidden() && (velocity.x < 0 || translation.x < 0)) {
+        UIViewController *inboxVC = [MGUtils getIvarForObj:self name:"_directInboxNavController"];
         if (activeVC && inboxVC && activeVC != inboxVC)
             return NO;
     }
@@ -1361,24 +1361,24 @@ static void SPKHideNativeTabBarForSingleTab(IGTabBarController *controller) {
 
 %end
 
-extern "C" void SPKInstallNavigationHooksIfNeeded(void) {
-    SPKMigrateTabConfigurationIfNeeded();
+extern "C" void MGInstallNavigationHooksIfNeeded(void) {
+    MGMigrateTabConfigurationIfNeeded();
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        %init(SPKNavigationHooks,
-                       IGHomeFeedHeaderView = SPKResolveIGClass(@"IGHomeFeedHeader.IGHomeFeedHeaderView", @"IGHomeFeedHeaderView"));
-        SPKInstallNativeTabBarCoordinatorHooks();
-        if (SPKSavedTabPreferenceMayEnable()) {
-            %init(SPKSavedTabButtonHooks);
-            [[NSNotificationCenter defaultCenter] addObserverForName:SPKAccountDidChangeNotification
+        %init(MGNavigationHooks,
+                       IGHomeFeedHeaderView = MGResolveIGClass(@"IGHomeFeedHeader.IGHomeFeedHeaderView", @"IGHomeFeedHeaderView"));
+        MGInstallNativeTabBarCoordinatorHooks();
+        if (MGSavedTabPreferenceMayEnable()) {
+            %init(MGSavedTabButtonHooks);
+            [[NSNotificationCenter defaultCenter] addObserverForName:MGAccountDidChangeNotification
                                                               object:nil
                                                                queue:NSOperationQueue.mainQueue
                                                           usingBlock:^(__unused NSNotification *notification) {
-                SPKScheduleSavedTabButtonReconciliation();
+                MGScheduleSavedTabButtonReconciliation();
             }];
             dispatch_async(dispatch_get_main_queue(), ^{
-                SPKScheduleSavedTabButtonReconciliation();
+                MGScheduleSavedTabButtonReconciliation();
             });
         }
     });

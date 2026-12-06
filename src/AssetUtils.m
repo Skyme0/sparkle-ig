@@ -4,14 +4,14 @@
 #import <objc/message.h>
 #import <objc/runtime.h>
 
-typedef NSDictionary<NSString *, id> SPKAssetDescriptor;
+typedef NSDictionary<NSString *, id> MGAssetDescriptor;
 
-static NSString *const kSPKAssetFallbackSystemName = @"questionmark.square.dashed";
+static NSString *const kMGAssetFallbackSystemName = @"questionmark.square.dashed";
 
-const CGFloat kSPKMenuIconPointSize = 22.0;
-const CGFloat kSPKInstagramMenuIconPointSize = 24.0;
+const CGFloat kMGMenuIconPointSize = 22.0;
+const CGFloat kMGInstagramMenuIconPointSize = 24.0;
 
-static UIImage *SPKAssetScaleImage(UIImage *image, CGFloat maxPointSize) {
+static UIImage *MGAssetScaleImage(UIImage *image, CGFloat maxPointSize) {
     if (!image || maxPointSize <= 0) {
         return image;
     }
@@ -39,7 +39,7 @@ static UIImage *SPKAssetScaleImage(UIImage *image, CGFloat maxPointSize) {
     return scaled;
 }
 
-static NSArray<NSNumber *> *SPKAssetCandidateSizes(CGFloat pointSize) {
+static NSArray<NSNumber *> *MGAssetCandidateSizes(CGFloat pointSize) {
     NSInteger rounded = (NSInteger)lround(MAX(pointSize, 0.0));
     NSMutableOrderedSet<NSNumber *> *sizes = [NSMutableOrderedSet orderedSet];
     if (rounded > 0) {
@@ -51,7 +51,7 @@ static NSArray<NSNumber *> *SPKAssetCandidateSizes(CGFloat pointSize) {
     return sizes.array;
 }
 
-static NSString *SPKAssetNormalizeInternalName(NSString *name) {
+static NSString *MGAssetNormalizeInternalName(NSString *name) {
     NSString *normalized = [[name ?: @"" stringByTrimmingCharactersInSet:[NSCharacterSet whitespaceAndNewlineCharacterSet]] lowercaseString];
     while ([normalized containsString:@"__"]) {
         normalized = [normalized stringByReplacingOccurrencesOfString:@"__" withString:@"_"];
@@ -59,7 +59,7 @@ static NSString *SPKAssetNormalizeInternalName(NSString *name) {
     return normalized;
 }
 
-static NSBundle *SPKAssetFrameworkBundle(void) {
+static NSBundle *MGAssetFrameworkBundle(void) {
     static NSBundle *bundle;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -69,32 +69,32 @@ static NSBundle *SPKAssetFrameworkBundle(void) {
     return bundle;
 }
 
-static NSBundle *SPKAssetBundleForSource(SPKAssetCatalogSource source) {
+static NSBundle *MGAssetBundleForSource(MGAssetCatalogSource source) {
     switch (source) {
-    case SPKAssetCatalogSourceFBSharedFramework:
-        return SPKAssetFrameworkBundle();
-    case SPKAssetCatalogSourceMainApp:
+    case MGAssetCatalogSourceFBSharedFramework:
+        return MGAssetFrameworkBundle();
+    case MGAssetCatalogSourceMainApp:
         return [NSBundle mainBundle];
-    case SPKAssetCatalogSourceAutomatic:
+    case MGAssetCatalogSourceAutomatic:
     default:
         return nil;
     }
 }
 
-static NSArray<NSNumber *> *SPKAssetSearchOrderForSource(SPKAssetCatalogSource requestedSource, SPKAssetCatalogSource defaultSource) {
+static NSArray<NSNumber *> *MGAssetSearchOrderForSource(MGAssetCatalogSource requestedSource, MGAssetCatalogSource defaultSource) {
     NSMutableOrderedSet<NSNumber *> *sources = [NSMutableOrderedSet orderedSet];
-    if (requestedSource != SPKAssetCatalogSourceAutomatic) {
+    if (requestedSource != MGAssetCatalogSourceAutomatic) {
         [sources addObject:@(requestedSource)];
     } else {
         [sources addObject:@(defaultSource)];
     }
-    [sources addObject:@(SPKAssetCatalogSourceFBSharedFramework)];
-    [sources addObject:@(SPKAssetCatalogSourceMainApp)];
+    [sources addObject:@(MGAssetCatalogSourceFBSharedFramework)];
+    [sources addObject:@(MGAssetCatalogSourceMainApp)];
     return sources.array;
 }
 
-static NSDictionary<NSString *, SPKAssetDescriptor *> *SPKAssetOverrides(void) {
-    static NSDictionary<NSString *, SPKAssetDescriptor *> *overrides;
+static NSDictionary<NSString *, MGAssetDescriptor *> *MGAssetOverrides(void) {
+    static NSDictionary<NSString *, MGAssetDescriptor *> *overrides;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
         overrides = @{
@@ -260,7 +260,7 @@ static NSDictionary<NSString *, SPKAssetDescriptor *> *SPKAssetOverrides(void) {
             @"reels" : @{@"candidates" : @[ @"ig_icon_reels_pano_prism_outline_24", @"ig_icon_reels_prism_outline_24", @"ig_icon_reels_pano_outline_24", @"ig_icon_reels_outline_24" ]},
             @"reels_filled" : @{@"candidates" : @[ @"ig_icon_reels_pano_prism_filled_24", @"ig_icon_reels_prism_filled_24", @"ig_icon_reels_filled_24", @"ig_icon_reels_filled_24" ]},
             // Instagram's newer tall reels glyph. Only reached through
-            // SPKAssetEffectiveInternalName while Instagram itself shows it.
+            // MGAssetEffectiveInternalName while Instagram itself shows it.
             @"reels_tall" : @{@"candidates" : @[ @"ig_icon_reels_tall_ufi_outline_24" ], @"alias" : @"reels"},
             @"reels_tall_filled" : @{@"candidates" : @[ @"ig_icon_reels_tall_ufi_filled_24" ], @"alias" : @"reels_filled"},
             @"reels_gallery" : @{
@@ -271,9 +271,9 @@ static NSDictionary<NSString *, SPKAssetDescriptor *> *SPKAssetOverrides(void) {
             @"repost" : @{@"candidates" : @[ @"ig_icon_reshare_pano_outline_24", @"ig_icon_reshare_outline_24" ]},
             @"repost_reels" : @{@"candidates" : @[ @"reshare-unshadowed_outline_44" ]},
             // Modern IG uses the bend arrow (flipped into the two directions in
-            // SPKPhotoEditor); IG 410 lacks it, so fall back to the older filled
+            // MGPhotoEditor); IG 410 lacks it, so fall back to the older filled
             // bend arrow — which points the right way already and only needs the
-            // horizontal flip for "left" (no vertical flip). See SPKPhotoEditor.
+            // horizontal flip for "left" (no vertical flip). See MGPhotoEditor.
             @"rotate_left" : @{@"candidates" : @[ @"ig_icon_arrow_bottom_right_bend_outline_24", @"ig_icon_arrow_right_bend_filled_24" ]},
             @"rotate_right" : @{@"candidates" : @[ @"ig_icon_arrow_bottom_right_bend_outline_24", @"ig_icon_arrow_right_bend_filled_24" ]},
             @"save" : @{@"candidates" : @[ @"ig_icon_save_prism_outline_24", @"ig_icon_save_pano_outline_24", @"ig_icon_save_outline_24" ]},
@@ -292,7 +292,7 @@ static NSDictionary<NSString *, SPKAssetDescriptor *> *SPKAssetOverrides(void) {
             @"size_small" : @{@"candidates" : @[ @"ig_icon_fill_outline_24" ]},
             @"slider" : @{@"candidates" : @[ @"ig_icon_sliders_pano_outline_24", @"ig_icon_sliders_outline_24" ]},
             @"sort" : @{@"candidates" : @[ @"ig_icon_sort_pano_outline_24" ]},
-            @"sparkle_gallery" : @{@"candidates" : @[ @"ig_icon_effect_page_prism_outline_24", @"ig_icon_effect_page_outline_24" ]},
+            @"martygram_gallery" : @{@"candidates" : @[ @"ig_icon_effect_page_prism_outline_24", @"ig_icon_effect_page_outline_24" ]},
             @"sticker" : @{@"candidates" : @[ @"ig_icon_sticker_prism_outline_24", @"ig_icon_sticker_pano_outline_24" ]},
             @"sticker_filled" : @{@"candidates" : @[ @"ig_icon_sticker_prism_filled_24", @"ig_icon_sticker_pano_filled_24" ]},
             @"story" : @{@"candidates" : @[ @"ig_icon_story_pano_outline_24", @"ig_icon_story_outline_24" ]},
@@ -350,13 +350,13 @@ static NSDictionary<NSString *, SPKAssetDescriptor *> *SPKAssetOverrides(void) {
     return overrides;
 }
 
-static SPKAssetDescriptor *SPKAssetResolvedDescriptor(NSString *name) {
-    SPKAssetDescriptor *descriptor = SPKAssetOverrides()[name];
+static MGAssetDescriptor *MGAssetResolvedDescriptor(NSString *name) {
+    MGAssetDescriptor *descriptor = MGAssetOverrides()[name];
     if (!descriptor)
         return nil;
     NSString *alias = descriptor[@"alias"];
     if (alias.length > 0) {
-        SPKAssetDescriptor *aliasDescriptor = SPKAssetOverrides()[alias];
+        MGAssetDescriptor *aliasDescriptor = MGAssetOverrides()[alias];
         if (aliasDescriptor) {
             NSMutableDictionary *merged = [aliasDescriptor mutableCopy];
             for (NSString *key in descriptor) {
@@ -375,10 +375,10 @@ static SPKAssetDescriptor *SPKAssetResolvedDescriptor(NSString *name) {
 }
 
 // Instagram swaps its reels glyph for a taller one behind a server gate on
-// IGDSLauncherConfig. Following that gate keeps Sparkle's reels icons matching
+// IGDSLauncherConfig. Following that gate keeps MartyGram's reels icons matching
 // whatever the host app shows, and falls back on its own if the gate is
 // removed or the build predates it.
-static BOOL SPKAssetInstagramShowsTallReelsIcon(void) {
+static BOOL MGAssetInstagramShowsTallReelsIcon(void) {
     Class configClass = objc_getClass("IGDSLauncherConfig");
     SEL sharedSelector = NSSelectorFromString(@"sharedConfig");
     SEL gateSelector = NSSelectorFromString(@"isReelsTallIconEnabled");
@@ -395,23 +395,23 @@ static BOOL SPKAssetInstagramShowsTallReelsIcon(void) {
 
 // Maps a normalized logical name to the one actually resolved. Applied before
 // the cache keys are built, so a change of the gate never serves a stale glyph.
-static NSString *SPKAssetEffectiveInternalName(NSString *normalizedName) {
+static NSString *MGAssetEffectiveInternalName(NSString *normalizedName) {
     BOOL outline = [normalizedName isEqualToString:@"reels"];
     if (!outline && ![normalizedName isEqualToString:@"reels_filled"]) {
         return normalizedName;
     }
-    if (!SPKAssetInstagramShowsTallReelsIcon()) {
+    if (!MGAssetInstagramShowsTallReelsIcon()) {
         return normalizedName;
     }
     return outline ? @"reels_tall" : @"reels_tall_filled";
 }
 
-static CGFloat SPKAssetResolvedPointSize(NSString *name, CGFloat pointSize) {
+static CGFloat MGAssetResolvedPointSize(NSString *name, CGFloat pointSize) {
     if (pointSize <= 0) {
         return pointSize;
     }
 
-    SPKAssetDescriptor *descriptor = SPKAssetResolvedDescriptor(SPKAssetNormalizeInternalName(name));
+    MGAssetDescriptor *descriptor = MGAssetResolvedDescriptor(MGAssetNormalizeInternalName(name));
     NSDictionary *sizeMap = descriptor[@"size_map"];
     if (![sizeMap isKindOfClass:[NSDictionary class]]) {
         return pointSize;
@@ -425,8 +425,8 @@ static CGFloat SPKAssetResolvedPointSize(NSString *name, CGFloat pointSize) {
     return pointSize;
 }
 
-static NSArray<NSString *> *SPKAssetHeuristicCandidates(NSString *name, CGFloat pointSize) {
-    NSString *normalized = SPKAssetNormalizeInternalName(name);
+static NSArray<NSString *> *MGAssetHeuristicCandidates(NSString *name, CGFloat pointSize) {
+    NSString *normalized = MGAssetNormalizeInternalName(name);
     if (normalized.length == 0) {
         return @[];
     }
@@ -449,7 +449,7 @@ static NSArray<NSString *> *SPKAssetHeuristicCandidates(NSString *name, CGFloat 
     [candidates addObject:normalized];
     [candidates addObject:[NSString stringWithFormat:@"ig_icon_%@", normalized]];
 
-    for (NSNumber *sizeValue in SPKAssetCandidateSizes(pointSize)) {
+    for (NSNumber *sizeValue in MGAssetCandidateSizes(pointSize)) {
         NSInteger size = sizeValue.integerValue;
         if (variant.length > 0) {
             [candidates addObject:[NSString stringWithFormat:@"ig_icon_%@_%@_%ld", baseName, variant, (long)size]];
@@ -464,48 +464,48 @@ static NSArray<NSString *> *SPKAssetHeuristicCandidates(NSString *name, CGFloat 
     return candidates.array;
 }
 
-static NSArray<NSString *> *SPKAssetCandidatesForInternalName(NSString *name, CGFloat pointSize) {
-    NSString *normalized = SPKAssetNormalizeInternalName(name);
-    SPKAssetDescriptor *descriptor = SPKAssetResolvedDescriptor(normalized);
+static NSArray<NSString *> *MGAssetCandidatesForInternalName(NSString *name, CGFloat pointSize) {
+    NSString *normalized = MGAssetNormalizeInternalName(name);
+    MGAssetDescriptor *descriptor = MGAssetResolvedDescriptor(normalized);
     NSMutableOrderedSet<NSString *> *candidates = [NSMutableOrderedSet orderedSet];
 
     NSArray<NSString *> *explicitCandidates = descriptor[@"candidates"];
     if ([explicitCandidates isKindOfClass:[NSArray class]]) {
         [candidates addObjectsFromArray:explicitCandidates];
     }
-    [candidates addObjectsFromArray:SPKAssetHeuristicCandidates(normalized, pointSize)];
+    [candidates addObjectsFromArray:MGAssetHeuristicCandidates(normalized, pointSize)];
     return candidates.array;
 }
 
-static SPKAssetCatalogSource SPKAssetDefaultSourceForInternalName(NSString *name) {
-    SPKAssetDescriptor *descriptor = SPKAssetResolvedDescriptor(SPKAssetNormalizeInternalName(name));
+static MGAssetCatalogSource MGAssetDefaultSourceForInternalName(NSString *name) {
+    MGAssetDescriptor *descriptor = MGAssetResolvedDescriptor(MGAssetNormalizeInternalName(name));
     NSNumber *sourceValue = descriptor[@"source"];
     if ([sourceValue isKindOfClass:[NSNumber class]]) {
-        return (SPKAssetCatalogSource)sourceValue.integerValue;
+        return (MGAssetCatalogSource)sourceValue.integerValue;
     }
-    return SPKAssetCatalogSourceFBSharedFramework;
+    return MGAssetCatalogSourceFBSharedFramework;
 }
 
-static UIImage *SPKAssetApplyRenderingMode(UIImage *image, UIImageRenderingMode renderingMode) {
+static UIImage *MGAssetApplyRenderingMode(UIImage *image, UIImageRenderingMode renderingMode) {
     if (!image || renderingMode == UIImageRenderingModeAutomatic) {
         return image;
     }
     return [image imageWithRenderingMode:renderingMode];
 }
 
-static UIImage *SPKAssetFallbackImage(CGFloat pointSize, UIImageRenderingMode renderingMode) {
+static UIImage *MGAssetFallbackImage(CGFloat pointSize, UIImageRenderingMode renderingMode) {
     UIImageConfiguration *configuration = nil;
     if (pointSize > 0) {
         configuration = [UIImageSymbolConfiguration configurationWithPointSize:pointSize];
     }
 
     UIImage *image = configuration
-                         ? [UIImage systemImageNamed:kSPKAssetFallbackSystemName withConfiguration:configuration]
-                         : [UIImage systemImageNamed:kSPKAssetFallbackSystemName];
-    return SPKAssetApplyRenderingMode(image, renderingMode);
+                         ? [UIImage systemImageNamed:kMGAssetFallbackSystemName withConfiguration:configuration]
+                         : [UIImage systemImageNamed:kMGAssetFallbackSystemName];
+    return MGAssetApplyRenderingMode(image, renderingMode);
 }
 
-static UIImage *SPKAssetSystemSymbolImage(NSString *name, CGFloat pointSize, UIImageSymbolWeight weight, UIImageRenderingMode renderingMode) {
+static UIImage *MGAssetSystemSymbolImage(NSString *name, CGFloat pointSize, UIImageSymbolWeight weight, UIImageRenderingMode renderingMode) {
     if (name.length == 0) {
         return nil;
     }
@@ -520,14 +520,14 @@ static UIImage *SPKAssetSystemSymbolImage(NSString *name, CGFloat pointSize, UII
     UIImage *image = configuration
                          ? [UIImage systemImageNamed:name withConfiguration:configuration]
                          : [UIImage systemImageNamed:name];
-    return SPKAssetApplyRenderingMode(image, renderingMode);
+    return MGAssetApplyRenderingMode(image, renderingMode);
 }
 
-static BOOL SPKAssetHasExplicitOverride(NSString *name) {
-    return SPKAssetResolvedDescriptor(SPKAssetNormalizeInternalName(name)) != nil;
+static BOOL MGAssetHasExplicitOverride(NSString *name) {
+    return MGAssetResolvedDescriptor(MGAssetNormalizeInternalName(name)) != nil;
 }
 
-static NSCache<NSString *, id> *SPKAssetIconNameCache(void) {
+static NSCache<NSString *, id> *MGAssetIconNameCache(void) {
     static NSCache<NSString *, id> *cache;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -537,25 +537,25 @@ static NSCache<NSString *, id> *SPKAssetIconNameCache(void) {
     return cache;
 }
 
-static NSString *SPKAssetResolvedIconCandidateName(NSString *name, CGFloat pointSize, SPKAssetCatalogSource source) {
-    NSString *normalizedName = SPKAssetEffectiveInternalName(SPKAssetNormalizeInternalName(name));
+static NSString *MGAssetResolvedIconCandidateName(NSString *name, CGFloat pointSize, MGAssetCatalogSource source) {
+    NSString *normalizedName = MGAssetEffectiveInternalName(MGAssetNormalizeInternalName(name));
     if (normalizedName.length == 0) {
         return nil;
     }
 
     NSString *cacheKey = [NSString stringWithFormat:@"%@|%.2f|%ld", normalizedName, pointSize, (long)source];
-    id cachedName = [SPKAssetIconNameCache() objectForKey:cacheKey];
+    id cachedName = [MGAssetIconNameCache() objectForKey:cacheKey];
     if (cachedName) {
         return cachedName == [NSNull null] ? nil : cachedName;
     }
 
-    CGFloat resolvedPointSize = SPKAssetResolvedPointSize(normalizedName, pointSize);
-    SPKAssetCatalogSource defaultSource = SPKAssetDefaultSourceForInternalName(normalizedName);
-    NSArray<NSNumber *> *sourceOrder = SPKAssetSearchOrderForSource(source, defaultSource);
-    NSArray<NSString *> *candidates = SPKAssetCandidatesForInternalName(normalizedName, resolvedPointSize);
+    CGFloat resolvedPointSize = MGAssetResolvedPointSize(normalizedName, pointSize);
+    MGAssetCatalogSource defaultSource = MGAssetDefaultSourceForInternalName(normalizedName);
+    NSArray<NSNumber *> *sourceOrder = MGAssetSearchOrderForSource(source, defaultSource);
+    NSArray<NSString *> *candidates = MGAssetCandidatesForInternalName(normalizedName, resolvedPointSize);
 
     for (NSNumber *sourceValue in sourceOrder) {
-        NSBundle *bundle = SPKAssetBundleForSource((SPKAssetCatalogSource)sourceValue.integerValue);
+        NSBundle *bundle = MGAssetBundleForSource((MGAssetCatalogSource)sourceValue.integerValue);
         if (!bundle) {
             continue;
         }
@@ -563,13 +563,13 @@ static NSString *SPKAssetResolvedIconCandidateName(NSString *name, CGFloat point
         for (NSString *candidate in candidates) {
             UIImage *image = [UIImage imageNamed:candidate inBundle:bundle compatibleWithTraitCollection:nil];
             if (image) {
-                [SPKAssetIconNameCache() setObject:candidate forKey:cacheKey];
+                [MGAssetIconNameCache() setObject:candidate forKey:cacheKey];
                 return candidate;
             }
         }
     }
 
-    [SPKAssetIconNameCache() setObject:[NSNull null] forKey:cacheKey];
+    [MGAssetIconNameCache() setObject:[NSNull null] forKey:cacheKey];
     return nil;
 }
 
@@ -579,7 +579,7 @@ static NSString *SPKAssetResolvedIconCandidateName(NSString *name, CGFloat point
 // badges on every dequeue, so an uncached lookup turns into a full off-screen
 // render pass per cell while scrolling. Results are pure functions of the four
 // lookup inputs, so memoize them (misses included, so a miss does not rescan).
-static NSCache<NSString *, id> *SPKAssetIconCache(void) {
+static NSCache<NSString *, id> *MGAssetIconCache(void) {
     static NSCache<NSString *, id> *cache;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
@@ -589,26 +589,26 @@ static NSCache<NSString *, id> *SPKAssetIconCache(void) {
     return cache;
 }
 
-static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, SPKAssetCatalogSource source, UIImageRenderingMode renderingMode) {
-    NSString *normalizedName = SPKAssetEffectiveInternalName(SPKAssetNormalizeInternalName(name));
+static UIImage *MGAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, MGAssetCatalogSource source, UIImageRenderingMode renderingMode) {
+    NSString *normalizedName = MGAssetEffectiveInternalName(MGAssetNormalizeInternalName(name));
     if (normalizedName.length == 0) {
         return nil;
     }
 
     NSString *cacheKey = [NSString stringWithFormat:@"%@|%.2f|%ld|%ld",
                                                     normalizedName, pointSize, (long)source, (long)renderingMode];
-    id cached = [SPKAssetIconCache() objectForKey:cacheKey];
+    id cached = [MGAssetIconCache() objectForKey:cacheKey];
     if (cached) {
         return cached == [NSNull null] ? nil : cached;
     }
 
-    CGFloat resolvedPointSize = SPKAssetResolvedPointSize(normalizedName, pointSize);
-    SPKAssetCatalogSource defaultSource = SPKAssetDefaultSourceForInternalName(normalizedName);
-    NSArray<NSNumber *> *sourceOrder = SPKAssetSearchOrderForSource(source, defaultSource);
-    NSArray<NSString *> *candidates = SPKAssetCandidatesForInternalName(normalizedName, resolvedPointSize);
+    CGFloat resolvedPointSize = MGAssetResolvedPointSize(normalizedName, pointSize);
+    MGAssetCatalogSource defaultSource = MGAssetDefaultSourceForInternalName(normalizedName);
+    NSArray<NSNumber *> *sourceOrder = MGAssetSearchOrderForSource(source, defaultSource);
+    NSArray<NSString *> *candidates = MGAssetCandidatesForInternalName(normalizedName, resolvedPointSize);
 
     for (NSNumber *sourceValue in sourceOrder) {
-        NSBundle *bundle = SPKAssetBundleForSource((SPKAssetCatalogSource)sourceValue.integerValue);
+        NSBundle *bundle = MGAssetBundleForSource((MGAssetCatalogSource)sourceValue.integerValue);
         if (!bundle) {
             continue;
         }
@@ -619,69 +619,69 @@ static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, S
                 continue;
             }
 
-            image = SPKAssetScaleImage(image, resolvedPointSize);
-            image = SPKAssetApplyRenderingMode(image, renderingMode);
-            [SPKAssetIconCache() setObject:(image ?: (id)[NSNull null]) forKey:cacheKey];
+            image = MGAssetScaleImage(image, resolvedPointSize);
+            image = MGAssetApplyRenderingMode(image, renderingMode);
+            [MGAssetIconCache() setObject:(image ?: (id)[NSNull null]) forKey:cacheKey];
             return image;
         }
     }
 
-    [SPKAssetIconCache() setObject:[NSNull null] forKey:cacheKey];
+    [MGAssetIconCache() setObject:[NSNull null] forKey:cacheKey];
     return nil;
 }
 
-@implementation SPKAssetUtils
+@implementation MGAssetUtils
 
 + (UIImage *)instagramIconNamed:(NSString *)name {
     return [self instagramIconNamed:name
                           pointSize:0
-                             source:SPKAssetCatalogSourceAutomatic
+                             source:MGAssetCatalogSourceAutomatic
                       renderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 + (UIImage *)instagramIconNamed:(NSString *)name pointSize:(CGFloat)pointSize {
     return [self instagramIconNamed:name
                           pointSize:pointSize
-                             source:SPKAssetCatalogSourceAutomatic
+                             source:MGAssetCatalogSourceAutomatic
                       renderingMode:UIImageRenderingModeAlwaysTemplate];
 }
 
 + (UIImage *)instagramIconNamed:(NSString *)name pointSize:(CGFloat)pointSize renderingMode:(UIImageRenderingMode)renderingMode {
     return [self instagramIconNamed:name
                           pointSize:pointSize
-                             source:SPKAssetCatalogSourceAutomatic
+                             source:MGAssetCatalogSourceAutomatic
                       renderingMode:renderingMode];
 }
 
 + (UIImage *)instagramIconNamed:(NSString *)name
                       pointSize:(CGFloat)pointSize
-                         source:(SPKAssetCatalogSource)source
+                         source:(MGAssetCatalogSource)source
                   renderingMode:(UIImageRenderingMode)renderingMode {
-    UIImage *image = SPKAssetLookupInstagramIcon(name, pointSize, source, renderingMode);
+    UIImage *image = MGAssetLookupInstagramIcon(name, pointSize, source, renderingMode);
     if (image) {
         return image;
     }
-    return SPKAssetFallbackImage(pointSize, renderingMode);
+    return MGAssetFallbackImage(pointSize, renderingMode);
 }
 
 + (UIImage *)menuIconNamed:(NSString *)name {
-    return [self menuIconNamed:name pointSize:kSPKMenuIconPointSize];
+    return [self menuIconNamed:name pointSize:kMGMenuIconPointSize];
 }
 
 + (UIImage *)menuIconNamed:(NSString *)name pointSize:(CGFloat)pointSize {
-    // pointSize 0 = SPKAssetScaleImage no-ops, so the catalog image is returned
+    // pointSize 0 = MGAssetScaleImage no-ops, so the catalog image is returned
     // untouched with no UIGraphicsImageRenderer pass. That pass is exactly what
     // iOS 16's UIMenu refuses to render for vector-backed (.svg) glyphs — even
     // when the render size equals the native size, so we cannot redraw at all.
     UIImage *image = [self instagramIconNamed:name
                                     pointSize:0
-                                       source:SPKAssetCatalogSourceAutomatic
+                                       source:MGAssetCatalogSourceAutomatic
                                 renderingMode:UIImageRenderingModeAlwaysTemplate];
     return [self menuSizedIcon:image pointSize:pointSize];
 }
 
 + (UIImage *)menuSizedIcon:(UIImage *)image {
-    return [self menuSizedIcon:image pointSize:kSPKMenuIconPointSize];
+    return [self menuSizedIcon:image pointSize:kMGMenuIconPointSize];
 }
 
 + (UIImage *)menuSizedIcon:(UIImage *)image pointSize:(CGFloat)pointSize {
@@ -712,13 +712,13 @@ static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, S
     if (name.length == 0) {
         return nil;
     }
-    return SPKAssetResolvedIconCandidateName(name, 24.0, SPKAssetCatalogSourceAutomatic);
+    return MGAssetResolvedIconCandidateName(name, 24.0, MGAssetCatalogSourceAutomatic);
 }
 
 + (UIImage *)resolvedImageNamed:(NSString *)name
                       pointSize:(CGFloat)pointSize
                          weight:(UIImageSymbolWeight)weight
-                         source:(SPKResolvedImageSource)source
+                         source:(MGResolvedImageSource)source
                   renderingMode:(UIImageRenderingMode)renderingMode {
     return [self resolvedImageNamed:name
                  fallbackSystemName:nil
@@ -732,7 +732,7 @@ static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, S
              fallbackSystemName:(NSString *)fallbackSystemName
                       pointSize:(CGFloat)pointSize
                          weight:(UIImageSymbolWeight)weight
-                         source:(SPKResolvedImageSource)source
+                         source:(MGResolvedImageSource)source
                   renderingMode:(UIImageRenderingMode)renderingMode {
     if (name.length == 0 && fallbackSystemName.length == 0) {
         return nil;
@@ -741,32 +741,32 @@ static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, S
     UIImage *image = nil;
 
     switch (source) {
-    case SPKResolvedImageSourceInstagramIcon:
-        image = SPKAssetLookupInstagramIcon(name, pointSize, SPKAssetCatalogSourceAutomatic, renderingMode);
+    case MGResolvedImageSourceInstagramIcon:
+        image = MGAssetLookupInstagramIcon(name, pointSize, MGAssetCatalogSourceAutomatic, renderingMode);
         if (!image && fallbackSystemName.length > 0) {
-            image = SPKAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
+            image = MGAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
         }
         break;
-    case SPKResolvedImageSourceSystemSymbol:
-        image = SPKAssetSystemSymbolImage(name, pointSize, weight, renderingMode);
+    case MGResolvedImageSourceSystemSymbol:
+        image = MGAssetSystemSymbolImage(name, pointSize, weight, renderingMode);
         if (!image && fallbackSystemName.length > 0) {
-            image = SPKAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
+            image = MGAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
         }
         break;
-    case SPKResolvedImageSourceAutomatic:
+    case MGResolvedImageSourceAutomatic:
     default: {
-        BOOL shouldTryInstagramFirst = [name hasPrefix:@"ig_icon_"] || SPKAssetHasExplicitOverride(name);
+        BOOL shouldTryInstagramFirst = [name hasPrefix:@"ig_icon_"] || MGAssetHasExplicitOverride(name);
         if (shouldTryInstagramFirst) {
-            image = SPKAssetLookupInstagramIcon(name, pointSize, SPKAssetCatalogSourceAutomatic, renderingMode);
+            image = MGAssetLookupInstagramIcon(name, pointSize, MGAssetCatalogSourceAutomatic, renderingMode);
         }
         if (!image) {
-            image = SPKAssetSystemSymbolImage(name, pointSize, weight, renderingMode);
+            image = MGAssetSystemSymbolImage(name, pointSize, weight, renderingMode);
         }
         if (!image && !shouldTryInstagramFirst) {
-            image = SPKAssetLookupInstagramIcon(name, pointSize, SPKAssetCatalogSourceAutomatic, renderingMode);
+            image = MGAssetLookupInstagramIcon(name, pointSize, MGAssetCatalogSourceAutomatic, renderingMode);
         }
         if (!image && fallbackSystemName.length > 0) {
-            image = SPKAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
+            image = MGAssetSystemSymbolImage(fallbackSystemName, pointSize, weight, renderingMode);
         }
         break;
     }
@@ -776,7 +776,7 @@ static UIImage *SPKAssetLookupInstagramIcon(NSString *name, CGFloat pointSize, S
         return image;
     }
     if (fallbackSystemName.length > 0) {
-        return SPKAssetFallbackImage(pointSize, renderingMode);
+        return MGAssetFallbackImage(pointSize, renderingMode);
     }
     return nil;
 }

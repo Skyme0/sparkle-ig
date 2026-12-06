@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""Guards Sparkle UI against fixed font sizes.
+"""Guards MartyGram UI against fixed font sizes.
 
-Sparkle text follows the user's text size through SPKFont (src/Shared/UI/SPKFont.h).
+MartyGram text follows the user's text size through MGFont (src/Shared/UI/MGFont.h).
 A fixed `systemFontOfSize:` or an uncapped `preferredFontForTextStyle:` makes a
 screen look out of place next to scaled text, so both are errors outside the files
 that are allowed to build fonts directly.
@@ -30,15 +30,15 @@ SOURCE_SUFFIXES = {".m", ".mm", ".x", ".xm"}
 # Files that build fonts from raw sizes on purpose: the helper itself, the custom
 # font swap, and the font picker, whose previews show a face at a set size.
 ALLOWED = {
-    "src/Shared/UI/SPKFont.m",
+    "src/Shared/UI/MGFont.m",
     "src/Features/Interface/CustomFont.x",
-    "src/Shared/Fonts/SPKFontManager.m",
-    "src/Settings/SPKFontPickerViewController.m",
+    "src/Shared/Fonts/MGFontManager.m",
+    "src/Settings/MGFontPickerViewController.m",
 }
 
 # A line may opt out when the text is drawn into an image or media rather than
 # shown as UI. The marker must say why after the colon.
-OPT_OUT_RE = re.compile(r"//\s*spk-font-fixed:\s*\S")
+OPT_OUT_RE = re.compile(r"//\s*mg-font-fixed:\s*\S")
 
 FIXED_RE = re.compile(
     r"\b(?:systemFontOfSize|boldSystemFontOfSize|italicSystemFontOfSize"
@@ -113,7 +113,7 @@ def main(argv: list[str]) -> int:
             if allowed:
                 errors.append(f"{rel}: {len(lines)} fixed font sizes, baseline allows {allowed} (lines {where})")
             else:
-                errors.append(f"{rel}: fixed font size, use SPKFont (lines {where})")
+                errors.append(f"{rel}: fixed font size, use MGFont (lines {where})")
     for rel, allowed in sorted(baseline.items()):
         current = len(hits.get(rel, []))
         if current < allowed:

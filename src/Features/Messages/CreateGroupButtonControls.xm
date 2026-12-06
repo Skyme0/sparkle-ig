@@ -1,60 +1,60 @@
-#import "SPKStrings.h"
+#import "MGStrings.h"
 #import "../../Utils.h"
 #import <objc/runtime.h>
-#import "../../App/SPKPerfMeter.h"
+#import "../../App/MGPerfMeter.h"
 
-static NSString *const kSPKConfirmCreateGroupButtonPref = @"general_confirm_create_group";
-static NSString *const kSPKHideCreateGroupButtonPref = @"general_hide_create_group";
+static NSString *const kMGConfirmCreateGroupButtonPref = @"general_confirm_create_group";
+static NSString *const kMGHideCreateGroupButtonPref = @"general_hide_create_group";
 
-static const void *kSPKGroupButtonBypassConfirmAssocKey = &kSPKGroupButtonBypassConfirmAssocKey;
-static const void *kSPKGroupButtonPendingActionAssocKey = &kSPKGroupButtonPendingActionAssocKey;
-static const void *kSPKGroupButtonPendingTargetAssocKey = &kSPKGroupButtonPendingTargetAssocKey;
-static const void *kSPKCreateGroupButtonRemovedAssocKey = &kSPKCreateGroupButtonRemovedAssocKey;
+static const void *kMGGroupButtonBypassConfirmAssocKey = &kMGGroupButtonBypassConfirmAssocKey;
+static const void *kMGGroupButtonPendingActionAssocKey = &kMGGroupButtonPendingActionAssocKey;
+static const void *kMGGroupButtonPendingTargetAssocKey = &kMGGroupButtonPendingTargetAssocKey;
+static const void *kMGCreateGroupButtonRemovedAssocKey = &kMGCreateGroupButtonRemovedAssocKey;
 
 @interface IGShareSheetCreateOrSendToGroupFacepileButton : UIControl
 @end
 
-static BOOL SPKShouldHideCreateGroupButton(void) {
-    return [SPKUtils getBoolPref:kSPKHideCreateGroupButtonPref];
+static BOOL MGShouldHideCreateGroupButton(void) {
+    return [MGUtils getBoolPref:kMGHideCreateGroupButtonPref];
 }
 
-static BOOL SPKShouldConfirmCreateGroupButton(void) {
-    return !SPKShouldHideCreateGroupButton() && [SPKUtils getBoolPref:kSPKConfirmCreateGroupButtonPref];
+static BOOL MGShouldConfirmCreateGroupButton(void) {
+    return !MGShouldHideCreateGroupButton() && [MGUtils getBoolPref:kMGConfirmCreateGroupButtonPref];
 }
 
 // IG 451 moved the share sheet's Swift module from IGShareSheet to IGDirectShareSheetUI.
-static Class SPKResolveCreateGroupButtonClass(void) {
+static Class MGResolveCreateGroupButtonClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGDirectShareSheetUI.IGShareSheetCreateOrSendToGroupFacepileButton", @"IGShareSheet.IGShareSheetCreateOrSendToGroupFacepileButton");
+        cls = MGResolveIGClass(@"IGDirectShareSheetUI.IGShareSheetCreateOrSendToGroupFacepileButton", @"IGShareSheet.IGShareSheetCreateOrSendToGroupFacepileButton");
     });
     return cls;
 }
 
-static Class SPKResolveBottomButtonsViewClass(void) {
+static Class MGResolveBottomButtonsViewClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGDirectShareSheetUI.IGSharesheetBottomButtonsView", @"IGShareSheet.IGSharesheetBottomButtonsView");
+        cls = MGResolveIGClass(@"IGDirectShareSheetUI.IGSharesheetBottomButtonsView", @"IGShareSheet.IGSharesheetBottomButtonsView");
     });
     return cls;
 }
 
-static Class SPKResolveBottomButtonsContainerClass(void) {
+static Class MGResolveBottomButtonsContainerClass(void) {
     static Class cls;
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        cls = SPKResolveIGClass(@"IGDirectShareSheetUI.IGShareSheetBottomButtonsViewContainer", @"IGShareSheet.IGShareSheetBottomButtonsViewContainer");
+        cls = MGResolveIGClass(@"IGDirectShareSheetUI.IGShareSheetBottomButtonsViewContainer", @"IGShareSheet.IGShareSheetBottomButtonsViewContainer");
     });
     return cls;
 }
 
-static BOOL SPKObjectIsKindOfResolvedClass(id object, Class cls) {
+static BOOL MGObjectIsKindOfResolvedClass(id object, Class cls) {
     return (object && cls) ? [object isKindOfClass:cls] : NO;
 }
 
-static void SPKCollapseConstraintForViewInArray(UIView *view, NSArray<NSLayoutConstraint *> *constraints) {
+static void MGCollapseConstraintForViewInArray(UIView *view, NSArray<NSLayoutConstraint *> *constraints) {
     for (NSLayoutConstraint *constraint in constraints) {
         BOOL referencesView = (constraint.firstItem == view || constraint.secondItem == view);
         if (!referencesView)
@@ -70,21 +70,21 @@ static void SPKCollapseConstraintForViewInArray(UIView *view, NSArray<NSLayoutCo
     }
 }
 
-static UIView *SPKFindCreateGroupButtonSubview(UIView *view) {
+static UIView *MGFindCreateGroupButtonSubview(UIView *view) {
     if (!view)
         return nil;
-    if (SPKObjectIsKindOfResolvedClass(view, SPKResolveCreateGroupButtonClass())) {
+    if (MGObjectIsKindOfResolvedClass(view, MGResolveCreateGroupButtonClass())) {
         return view;
     }
     for (UIView *subview in view.subviews) {
-        UIView *match = SPKFindCreateGroupButtonSubview(subview);
+        UIView *match = MGFindCreateGroupButtonSubview(subview);
         if (match)
             return match;
     }
     return nil;
 }
 
-static CGFloat SPKVisibleSubviewMaxY(UIView *view) {
+static CGFloat MGVisibleSubviewMaxY(UIView *view) {
     CGFloat maxY = 0.0;
     for (UIView *subview in view.subviews) {
         if (subview.hidden || subview.alpha <= 0.0)
@@ -97,11 +97,11 @@ static CGFloat SPKVisibleSubviewMaxY(UIView *view) {
     return maxY;
 }
 
-static void SPKApplyCreateGroupButtonVisibility(UIView *view) {
+static void MGApplyCreateGroupButtonVisibility(UIView *view) {
     if (!view)
         return;
 
-    if (!SPKShouldHideCreateGroupButton()) {
+    if (!MGShouldHideCreateGroupButton()) {
         view.hidden = NO;
         view.alpha = 1.0;
         view.userInteractionEnabled = YES;
@@ -119,38 +119,38 @@ static void SPKApplyCreateGroupButtonVisibility(UIView *view) {
     frame.size.height = 0.0;
     view.frame = frame;
 
-    SPKCollapseConstraintForViewInArray(view, view.constraints);
+    MGCollapseConstraintForViewInArray(view, view.constraints);
     if (view.superview) {
-        SPKCollapseConstraintForViewInArray(view, view.superview.constraints);
+        MGCollapseConstraintForViewInArray(view, view.superview.constraints);
     }
 }
 
-static void SPKRemoveCreateGroupButtonFromHierarchyIfNeeded(UIView *rootView) {
-    if (!SPKShouldHideCreateGroupButton() || !rootView)
+static void MGRemoveCreateGroupButtonFromHierarchyIfNeeded(UIView *rootView) {
+    if (!MGShouldHideCreateGroupButton() || !rootView)
         return;
 
-    UIView *button = SPKFindCreateGroupButtonSubview(rootView);
+    UIView *button = MGFindCreateGroupButtonSubview(rootView);
     if (!button)
         return;
-    if ([objc_getAssociatedObject(button, kSPKCreateGroupButtonRemovedAssocKey) boolValue])
+    if ([objc_getAssociatedObject(button, kMGCreateGroupButtonRemovedAssocKey) boolValue])
         return;
 
-    objc_setAssociatedObject(button, kSPKCreateGroupButtonRemovedAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(button, kMGCreateGroupButtonRemovedAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
     [button removeFromSuperview];
 }
 
-static void SPKApplyBottomButtonsCollapse(UIView *view) {
-    if (!SPKShouldHideCreateGroupButton() || !view)
+static void MGApplyBottomButtonsCollapse(UIView *view) {
+    if (!MGShouldHideCreateGroupButton() || !view)
         return;
 
-    SPKRemoveCreateGroupButtonFromHierarchyIfNeeded(view);
+    MGRemoveCreateGroupButtonFromHierarchyIfNeeded(view);
 
-    CGFloat maxY = SPKVisibleSubviewMaxY(view);
+    CGFloat maxY = MGVisibleSubviewMaxY(view);
     if (maxY > 0.0) {
         CGRect frame = view.frame;
         frame.size.height = ceil(maxY);
         view.frame = frame;
-        SPKCollapseConstraintForViewInArray(view, view.constraints);
+        MGCollapseConstraintForViewInArray(view, view.constraints);
         if (view.superview) {
             for (NSLayoutConstraint *constraint in view.superview.constraints) {
                 if ((constraint.firstItem == view || constraint.secondItem == view) && (constraint.firstAttribute == NSLayoutAttributeHeight || constraint.secondAttribute == NSLayoutAttributeHeight)) {
@@ -161,69 +161,69 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
     }
 }
 
-%group SPKCreateGroupButtonControls
+%group MGCreateGroupButtonControls
 
-%hook SPKCreateGroupButtonClass
+%hook MGCreateGroupButtonClass
 
 - (void)didMoveToSuperview {
     %orig;
-    SPKApplyCreateGroupButtonVisibility(self);
+    MGApplyCreateGroupButtonVisibility(self);
 }
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews");
-    if (SPKShouldHideCreateGroupButton()) {
-        SPKApplyCreateGroupButtonVisibility(self);
+    MG_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews");
+    if (MGShouldHideCreateGroupButton()) {
+        MGApplyCreateGroupButtonVisibility(self);
     }
 }
 
 - (CGSize)intrinsicContentSize {
-    if (SPKShouldHideCreateGroupButton()) {
+    if (MGShouldHideCreateGroupButton()) {
         return CGSizeZero;
     }
     return %orig;
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
-    if (SPKShouldHideCreateGroupButton()) {
+    if (MGShouldHideCreateGroupButton()) {
         return CGSizeZero;
     }
     return %orig(size);
 }
 
 - (void)sendAction:(SEL)action to:(id)target forEvent:(UIEvent *)event {
-    if (!SPKShouldConfirmCreateGroupButton() || !action || !target) {
+    if (!MGShouldConfirmCreateGroupButton() || !action || !target) {
         %orig(action, target, event);
         return;
     }
 
-    NSNumber *bypassConfirm = objc_getAssociatedObject(self, kSPKGroupButtonBypassConfirmAssocKey);
+    NSNumber *bypassConfirm = objc_getAssociatedObject(self, kMGGroupButtonBypassConfirmAssocKey);
     if (bypassConfirm.boolValue) {
-        objc_setAssociatedObject(self, kSPKGroupButtonBypassConfirmAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
-        objc_setAssociatedObject(self, kSPKGroupButtonPendingActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
-        objc_setAssociatedObject(self, kSPKGroupButtonPendingTargetAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self, kMGGroupButtonBypassConfirmAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+        objc_setAssociatedObject(self, kMGGroupButtonPendingActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+        objc_setAssociatedObject(self, kMGGroupButtonPendingTargetAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         %orig(action, target, event);
         return;
     }
 
-    objc_setAssociatedObject(self, kSPKGroupButtonPendingActionAssocKey, NSStringFromSelector(action), OBJC_ASSOCIATION_COPY_NONATOMIC);
-    objc_setAssociatedObject(self, kSPKGroupButtonPendingTargetAssocKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+    objc_setAssociatedObject(self, kMGGroupButtonPendingActionAssocKey, NSStringFromSelector(action), OBJC_ASSOCIATION_COPY_NONATOMIC);
+    objc_setAssociatedObject(self, kMGGroupButtonPendingTargetAssocKey, target, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
 
     __weak __typeof__(self) weakSelf = self;
-    [SPKUtils
+    [MGUtils
         showConfirmation:^{
             __strong __typeof__(weakSelf) strongSelf = weakSelf;
             if (!strongSelf)
                 return;
 
-            NSString *pendingActionName = objc_getAssociatedObject(strongSelf, kSPKGroupButtonPendingActionAssocKey);
-            id pendingTarget = objc_getAssociatedObject(strongSelf, kSPKGroupButtonPendingTargetAssocKey);
+            NSString *pendingActionName = objc_getAssociatedObject(strongSelf, kMGGroupButtonPendingActionAssocKey);
+            id pendingTarget = objc_getAssociatedObject(strongSelf, kMGGroupButtonPendingTargetAssocKey);
             if (pendingActionName.length == 0 || !pendingTarget) {
                 return;
             }
 
-            objc_setAssociatedObject(strongSelf, kSPKGroupButtonBypassConfirmAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(strongSelf, kMGGroupButtonBypassConfirmAssocKey, @YES, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
             [strongSelf sendAction:NSSelectorFromString(pendingActionName) to:pendingTarget forEvent:nil];
         }
         cancelHandler:^{
@@ -231,30 +231,30 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
             if (!strongSelf)
                 return;
 
-            objc_setAssociatedObject(strongSelf, kSPKGroupButtonPendingActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
-            objc_setAssociatedObject(strongSelf, kSPKGroupButtonPendingTargetAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
+            objc_setAssociatedObject(strongSelf, kMGGroupButtonPendingActionAssocKey, nil, OBJC_ASSOCIATION_COPY_NONATOMIC);
+            objc_setAssociatedObject(strongSelf, kMGGroupButtonPendingTargetAssocKey, nil, OBJC_ASSOCIATION_RETAIN_NONATOMIC);
         }
-        title:SPKL(@"MESSAGES_CREATE_GROUP_BUTTON_CONTROLS_CONFIRM_GROUP_CREATION_TEXT")
-        message:SPKL(@"MESSAGES_CREATE_GROUP_BUTTON_CONTROLS_CREATE_SEND_GROUP_SELECTED_RECIPIENTS_CONFIRMATION_MESSAGE")];
+        title:MGL(@"MESSAGES_CREATE_GROUP_BUTTON_CONTROLS_CONFIRM_GROUP_CREATION_TEXT")
+        message:MGL(@"MESSAGES_CREATE_GROUP_BUTTON_CONTROLS_CREATE_SEND_GROUP_SELECTED_RECIPIENTS_CONFIRMATION_MESSAGE")];
 }
 
 %end
 
-%hook SPKBottomButtonsViewClass
+%hook MGBottomButtonsViewClass
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews2");
-    SPKApplyBottomButtonsCollapse(self);
+    MG_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews2");
+    MGApplyBottomButtonsCollapse(self);
 }
 
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize original = %orig(size);
-    if (!SPKShouldHideCreateGroupButton()) {
+    if (!MGShouldHideCreateGroupButton()) {
         return original;
     }
-    CGFloat collapsedHeight = SPKVisibleSubviewMaxY(self);
-    if (collapsedHeight > 0.0 && SPKFindCreateGroupButtonSubview(self)) {
+    CGFloat collapsedHeight = MGVisibleSubviewMaxY(self);
+    if (collapsedHeight > 0.0 && MGFindCreateGroupButtonSubview(self)) {
         original.height = ceil(collapsedHeight);
     }
     return original;
@@ -262,11 +262,11 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
 
 - (CGSize)intrinsicContentSize {
     CGSize original = %orig;
-    if (!SPKShouldHideCreateGroupButton()) {
+    if (!MGShouldHideCreateGroupButton()) {
         return original;
     }
-    CGFloat collapsedHeight = SPKVisibleSubviewMaxY(self);
-    if (collapsedHeight > 0.0 && SPKFindCreateGroupButtonSubview(self)) {
+    CGFloat collapsedHeight = MGVisibleSubviewMaxY(self);
+    if (collapsedHeight > 0.0 && MGFindCreateGroupButtonSubview(self)) {
         original.height = ceil(collapsedHeight);
     }
     return original;
@@ -274,19 +274,19 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
 
 %end
 
-%hook SPKBottomButtonsContainerClass
+%hook MGBottomButtonsContainerClass
 
 - (void)layoutSubviews {
     %orig;
-    SPK_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews3");
-    if (!SPKShouldHideCreateGroupButton())
+    MG_PERF_SCOPE(@"CreateGroupButtonControls.layoutSubviews3");
+    if (!MGShouldHideCreateGroupButton())
         return;
 
     UIView *view = (UIView *)self;
-    UIView *bottomButtonsView = SPKFindCreateGroupButtonSubview(self) ? self : nil;
+    UIView *bottomButtonsView = MGFindCreateGroupButtonSubview(self) ? self : nil;
     if (!bottomButtonsView) {
         for (UIView *subview in view.subviews) {
-            if (SPKObjectIsKindOfResolvedClass(subview, SPKResolveBottomButtonsViewClass())) {
+            if (MGObjectIsKindOfResolvedClass(subview, MGResolveBottomButtonsViewClass())) {
                 bottomButtonsView = subview;
                 break;
             }
@@ -295,13 +295,13 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
     if (!bottomButtonsView)
         return;
 
-    SPKApplyBottomButtonsCollapse(bottomButtonsView);
+    MGApplyBottomButtonsCollapse(bottomButtonsView);
     CGFloat height = CGRectGetHeight(bottomButtonsView.frame);
     if (height > 0.0) {
         CGRect frame = view.frame;
         frame.size.height = height;
         view.frame = frame;
-        SPKCollapseConstraintForViewInArray(view, view.constraints);
+        MGCollapseConstraintForViewInArray(view, view.constraints);
         if (view.superview) {
             for (NSLayoutConstraint *constraint in view.superview.constraints) {
                 if ((constraint.firstItem == view || constraint.secondItem == view) && (constraint.firstAttribute == NSLayoutAttributeHeight || constraint.secondAttribute == NSLayoutAttributeHeight)) {
@@ -314,13 +314,13 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
 
 - (CGSize)sizeThatFits:(CGSize)size {
     CGSize original = %orig(size);
-    if (!SPKShouldHideCreateGroupButton()) {
+    if (!MGShouldHideCreateGroupButton()) {
         return original;
     }
     UIView *view = (UIView *)self;
     for (UIView *subview in view.subviews) {
-        if (SPKObjectIsKindOfResolvedClass(subview, SPKResolveBottomButtonsViewClass())) {
-            CGFloat height = SPKVisibleSubviewMaxY(subview);
+        if (MGObjectIsKindOfResolvedClass(subview, MGResolveBottomButtonsViewClass())) {
+            CGFloat height = MGVisibleSubviewMaxY(subview);
             if (height > 0.0) {
                 original.height = ceil(height);
             }
@@ -332,13 +332,13 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
 
 - (CGSize)intrinsicContentSize {
     CGSize original = %orig;
-    if (!SPKShouldHideCreateGroupButton()) {
+    if (!MGShouldHideCreateGroupButton()) {
         return original;
     }
     UIView *view = (UIView *)self;
     for (UIView *subview in view.subviews) {
-        if (SPKObjectIsKindOfResolvedClass(subview, SPKResolveBottomButtonsViewClass())) {
-            CGFloat height = SPKVisibleSubviewMaxY(subview);
+        if (MGObjectIsKindOfResolvedClass(subview, MGResolveBottomButtonsViewClass())) {
+            CGFloat height = MGVisibleSubviewMaxY(subview);
             if (height > 0.0) {
                 original.height = ceil(height);
             }
@@ -352,21 +352,21 @@ static void SPKApplyBottomButtonsCollapse(UIView *view) {
 
 %end
 
-extern "C" void SPKInstallCreateGroupButtonControlHooksIfEnabled(void) {
-    if (!SPKShouldHideCreateGroupButton() && !SPKShouldConfirmCreateGroupButton())
+extern "C" void MGInstallCreateGroupButtonControlHooksIfEnabled(void) {
+    if (!MGShouldHideCreateGroupButton() && !MGShouldConfirmCreateGroupButton())
         return;
 
     static dispatch_once_t onceToken;
     dispatch_once(&onceToken, ^{
-        Class createGroupButtonClass = SPKResolveCreateGroupButtonClass();
-        Class bottomButtonsViewClass = SPKResolveBottomButtonsViewClass();
-        Class bottomButtonsContainerClass = SPKResolveBottomButtonsContainerClass();
+        Class createGroupButtonClass = MGResolveCreateGroupButtonClass();
+        Class bottomButtonsViewClass = MGResolveBottomButtonsViewClass();
+        Class bottomButtonsContainerClass = MGResolveBottomButtonsContainerClass();
 
         if (createGroupButtonClass && bottomButtonsViewClass && bottomButtonsContainerClass) {
-            %init(SPKCreateGroupButtonControls,
-                           SPKCreateGroupButtonClass = createGroupButtonClass,
-                           SPKBottomButtonsViewClass = bottomButtonsViewClass,
-                           SPKBottomButtonsContainerClass = bottomButtonsContainerClass);
+            %init(MGCreateGroupButtonControls,
+                           MGCreateGroupButtonClass = createGroupButtonClass,
+                           MGBottomButtonsViewClass = bottomButtonsViewClass,
+                           MGBottomButtonsContainerClass = bottomButtonsContainerClass);
         }
     });
 }
