@@ -4099,7 +4099,6 @@ void MGConfigureActionButton(UIButton *button, MGActionButtonContext *context) {
     BOOL defersMenu = context.source == MGActionButtonSourceFeed || context.source == MGActionButtonSourceInstants;
     NSUInteger bulkEntryCount = 0;
     if (context.source != MGActionButtonSourceInstants) {
-        id bulkMedia = MGResolveBulkMediaForContext(context);
         bulkEntryCount = MGDownloadableEntries(MGBulkEntriesForContext(context)).count;
     }
     NSString *menuSignature = MGActionButtonMenuSignature(context, configuration, visibleActions, defaultIdentifier, bulkEntryCount);
