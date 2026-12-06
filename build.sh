@@ -365,7 +365,11 @@ inject_custom_icons() {
     echo -e '\033[1m\033[32mInjecting MartyGram app icons...\033[0m'
 
     # Icon Composer packages, spliced into Instagram's own Assets.car.
-    "$ROOT_DIR/tools/splice-glass-icons.sh" "$app_dir"
+    # Assets.car is only replaced once the splice has fully succeeded, so a failure
+    # (no Icon Composer ictool on the runner) leaves Instagram's own icon intact.
+    if ! "$ROOT_DIR/tools/splice-glass-icons.sh" "$app_dir"; then
+        echo -e '[1m[33mWarning: app icon splice failed; keeping Instagram'"'"'s icon.[0m'
+    fi
 
     rm -f "$output_ipa"
     (

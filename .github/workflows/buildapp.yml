@@ -9,13 +9,18 @@ on:
     workflow_dispatch:
         inputs:
             decrypted_instagram_url:
-                description: "The direct URL to the decrypted Instagram IPA"
+                description: "The direct URL to the decrypted Instagram IPA (or leave empty and set the asset id below)"
                 default: ""
-                required: true
+                required: false
+                type: string
+            ipa_asset_id:
+                description: "Release asset id of a decrypted IPA kept in a draft release of this repo (fetched with the repo token, never public)"
+                default: ""
+                required: false
                 type: string
             upload_artifact:
-                description: "Upload Artifact"
-                default: true
+                description: "Upload Artifact (artifacts on a public repo are downloadable by any signed-in GitHub user)"
+                default: false
                 required: false
                 type: boolean
             with_flex:
@@ -42,7 +47,10 @@ jobs:
         name: Build MartyGram
         # resources/martygram.icon uses Icon Composer 27 features (refractivity),
         # which the Xcode 26 ictool on macos-latest refuses to open.
-        runs-on: xcode-27
+        # Upstream builds on a self-hosted xcode-27 runner this fork doesn't have. On
+        # macos-latest the icon splice may be skipped (see build.sh), which leaves
+        # Instagram's own icon in place.
+        runs-on: macos-latest
         permissions:
             contents: write
 
@@ -97,13 +105,23 @@ jobs:
                 cd main
 
                 mkdir -p packages
-                wget "$Instagram_URL" --no-verbose -O packages/com.burbn.instagram.ipa
+                if [ -n "$IPA_ASSET_ID" ]; then
+                  curl -fL --retry 3                     -H "Authorization: Bearer $GH_TOKEN"                     -H "Accept: application/octet-stream"                     "https://api.github.com/repos/${{ github.repository }}/releases/assets/$IPA_ASSET_ID"                     -o packages/com.burbn.instagram.ipa
+                elif [ -n "$Instagram_URL" ]; then
+                  wget "$Instagram_URL" --no-verbose -O packages/com.burbn.instagram.ipa
+                else
+                  echo "::error::Set decrypted_instagram_url or ipa_asset_id"
+                  exit 1
+                fi
+                unzip -tq packages/com.burbn.instagram.ipa > /dev/null
 
                 ls -la packages
                 
               env:
                 THEOS: ${{ github.workspace }}/theos
                 Instagram_URL: ${{ inputs.decrypted_instagram_url }}
+                IPA_ASSET_ID: ${{ inputs.ipa_asset_id }}
+                GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
             - name: Get MartyGram Version
               id: martygram_version
