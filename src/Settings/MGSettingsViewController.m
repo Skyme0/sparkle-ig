@@ -550,7 +550,7 @@ static CGFloat MGSettingsHeaderTextCenterOffsetFromBottom(void) {
     titleLabel.textAlignment = NSTextAlignmentCenter;
 
     UILabel *creditLabel = [[UILabel alloc] init];
-    creditLabel.text = @"@_martil._";
+    creditLabel.text = @"@_martil._"; // MG_I18N_IGNORE: Instagram handle, not prose
     creditLabel.font = [UIFont systemFontOfSize:10.0 weight:UIFontWeightMedium];
     creditLabel.textColor = [MGUtils MGColor_InstagramSecondaryText];
 

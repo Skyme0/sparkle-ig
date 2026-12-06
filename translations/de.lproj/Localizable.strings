@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Keine Herkunftsaktionen verfügbar";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Galerie öffnen";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram Einstellungen öffnen";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Originalbeitrag öffnen";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Fotos-App öffnen";
 "ALERT_ACTION_OPEN_PROFILE" = "Profil öffnen";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram Einstellungen öffnen";
 "ALERT_ACTION_PLAY_AUDIO" = "Audio abspielen";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Profilbilder aktualisieren";
 "ALERT_ACTION_RENAME_FOLDER" = "Ordner umbenennen";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Links";
 "MENU_LOW" = "Niedrig";
 "MENU_MANUALLY" = "Manuell";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram-Galerie";
 "MENU_MAX" = "Maximal";
 "MENU_MEDIUM" = "Mittel";
 "MENU_MONTHLY" = "Monatlich";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Intelligent";
 "MENU_SOFT" = "Weich";
 "MENU_SORT" = "Sortieren";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram-Galerie";
 "MENU_TOP" = "Oben";
 "MENU_UPLOAD" = "Hochladen";
 "MENU_WEEKLY" = "Wöchentlich";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ hat einen/eine %@ zurückgezogen";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Nachricht von %@ wurde zurückgezogen";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ hat eine Nachricht zurückgezogen";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Aktionen konfigurieren";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Standard-Aktion beim Antippen";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Registerkarte";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Leere PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Ungültiger Benutzername";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Halte einen beliebigen Tab gedrückt, um direkt dorthin zu springen, wo du willst";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Neue Funktionen in %1$@ und %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Neue Funktionen in %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Aktionen konfigurieren";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Standard-Aktion beim Antippen";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Fügt über der unteren Story-Leiste einen Aktionsbutton hinzu. Tippen führt die Standardaktion aus, langes Drücken öffnet das vollständige Menü.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Stories Aktionsschaltfläche";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Fragt nach einer Bestätigung, bevor eine Story geliket wird.";

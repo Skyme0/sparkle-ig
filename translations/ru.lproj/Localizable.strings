@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Нет доступных действий для источника";
 "ALERT_ACTION_OK" = "ОК";
 "ALERT_ACTION_OPEN_GALLERY" = "Открыть галерею";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Открыть настройки MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Открыть оригинальный пост";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Открыть приложение Фото";
 "ALERT_ACTION_OPEN_PROFILE" = "Открыть профиль";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Открыть настройки MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Воспроизвести аудио";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Обновить фото профиля";
 "ALERT_ACTION_RENAME_FOLDER" = "Переименовать папку";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Слева";
 "MENU_LOW" = "Низкое";
 "MENU_MANUALLY" = "Вручную";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_MAX" = "Максимум";
 "MENU_MEDIUM" = "Среднее";
 "MENU_MONTHLY" = "Ежемесячно";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Умно";
 "MENU_SOFT" = "Мягкий";
 "MENU_SORT" = "Сортировка";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_TOP" = "Сверху";
 "MENU_UPLOAD" = "Загрузка";
 "MENU_WEEKLY" = "Еженедельно";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ удалил(а) %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Сообщение от %@ было удалено";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ удалил(а) сообщение";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Настроить действия";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Действие по умолчанию";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Вкладка";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Пусто";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Неверное имя пользователя";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Удерживайте любую вкладку, чтобы сразу перейти к нужному";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Что нового в %1$@ и %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Что нового в %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Настроить действия";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Действие по умолчанию";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Добавляет кнопку действия над нижней панелью историй. Нажатие выполняет действие по умолчанию, долгое нажатие открывает полное меню.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Кнопка действия историй";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Запрашивает подтверждение перед отметкой истории.";

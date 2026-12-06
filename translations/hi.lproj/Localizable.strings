@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "कोई मूल क्रियाएं उपलब्ध नहीं";
 "ALERT_ACTION_OK" = "ठीक है";
 "ALERT_ACTION_OPEN_GALLERY" = "Gallery खोलें";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram सेटिंग्स खोलें";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "मूल पोस्ट खोलें";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "फ़ोटो ऐप्लिकेशन खोलें";
 "ALERT_ACTION_OPEN_PROFILE" = "प्रोफाइल खोलें";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram सेटिंग्स खोलें";
 "ALERT_ACTION_PLAY_AUDIO" = "ऑडियो चलाएं";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "प्रोफाइल चित्र ताज़ा करें";
 "ALERT_ACTION_RENAME_FOLDER" = "फ़ोल्डर का नाम बदलें";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "बाएं";
 "MENU_LOW" = "निम्न";
 "MENU_MANUALLY" = "मैन्युअल रूप से";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram गैलरी";
 "MENU_MAX" = "अधिकतम";
 "MENU_MEDIUM" = "मध्यम";
 "MENU_MONTHLY" = "मासिक";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "स्मार्ट";
 "MENU_SOFT" = "सॉफ़्ट";
 "MENU_SORT" = "सॉर्ट करें";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram गैलरी";
 "MENU_TOP" = "ऊपर";
 "MENU_UPLOAD" = "अपलोड करें";
 "MENU_WEEKLY" = "साप्ताहिक";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ ने एक %@ भेजना रद्द किया";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "%@ से संदेश भेजना रद्द किया गया";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ ने एक संदेश भेजना रद्द किया";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "क्रियाएँ कॉन्फ़िगर करें";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "डिफ़ॉल्ट टैप क्रिया";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "टैब";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "खाली PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "अमान्य उपयोगकर्ता नाम";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "किसी भी टैब को दबाकर सीधे वही खोलें जो आप चाहते हैं";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "%1$@ और %2$@ में क्या नया है";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "%@ में क्या नया है";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "क्रियाएँ कॉन्फ़िगर करें";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "डिफ़ॉल्ट टैप क्रिया";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "स्टोरी की निचली पट्टी के ऊपर एक ऐक्शन बटन जोड़ता है। टैप करने पर डिफ़ॉल्ट क्रिया चलती है, देर तक दबाने पर पूरा मेन्यू खुलता है।";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Stories एक्शन बटन";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "स्टोरी को लाइक करने से पहले पुष्टि माँगता है।";

@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Brak dostępnych akcji źródła";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Otwórz galerię";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Otwórz ustawienia MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Otwórz oryginalny post";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Otwórz aplikację Zdjęcia";
 "ALERT_ACTION_OPEN_PROFILE" = "Otwórz profil";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Otwórz ustawienia MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Odtwórz audio";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Odśwież zdjęcia profilowe";
 "ALERT_ACTION_RENAME_FOLDER" = "Zmień nazwę folderu";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Lewo";
 "MENU_LOW" = "Niski";
 "MENU_MANUALLY" = "Ręcznie";
+"MENU_MARTYGRAM_GALLERY" = "Galeria MartyGram";
 "MENU_MAX" = "Maks.";
 "MENU_MEDIUM" = "Średnia";
 "MENU_MONTHLY" = "Miesięcznie";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Inteligentny";
 "MENU_SOFT" = "Miękki";
 "MENU_SORT" = "Sortuj";
-"MENU_MARTYGRAM_GALLERY" = "Galeria MartyGram";
 "MENU_TOP" = "Góra";
 "MENU_UPLOAD" = "Wyślij";
 "MENU_WEEKLY" = "Co tydzień";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ odwołał(a) %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Wiadomość od %@ została cofnięta";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ odwołał(a) wiadomość";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Skonfiguruj akcje";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Domyślna akcja dotknięcia";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Karta";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Pusty PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Nieprawidłowa nazwa użytkownika";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Przytrzymaj dowolną kartę, aby od razu przejść do tego, czego potrzebujesz";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Nowości w wersjach %1$@ i %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Nowości w wersji %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Skonfiguruj akcje";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Domyślna akcja dotknięcia";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Dodaje przycisk akcji nad dolnym paskiem relacji. Dotknięcie wykonuje akcję domyślną, przytrzymanie otwiera pełne menu.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Przycisk akcji relacji";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Prosi o potwierdzenie przed polubieniem relacji.";

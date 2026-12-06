@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Pradinių veiksmų nėra";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Atidaryti galeriją";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Atidaryti MartyGram nustatymus";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Atidaryti pradinį įrašą";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Atidaryti nuotraukų programą";
 "ALERT_ACTION_OPEN_PROFILE" = "Atidaryti profilį";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Atidaryti MartyGram nustatymus";
 "ALERT_ACTION_PLAY_AUDIO" = "Leisti garsą";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Atnaujinti profilio nuotraukas";
 "ALERT_ACTION_RENAME_FOLDER" = "Pervadinti aplanką";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Kairėje";
 "MENU_LOW" = "Žema";
 "MENU_MANUALLY" = "Rankiniu būdu";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram Galerija";
 "MENU_MAX" = "Maks.";
 "MENU_MEDIUM" = "Vidutinė";
 "MENU_MONTHLY" = "Kas mėnesį";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Išmanusis";
 "MENU_SOFT" = "Švelnus";
 "MENU_SORT" = "Rikiuoti";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram Galerija";
 "MENU_TOP" = "Viršuje";
 "MENU_UPLOAD" = "Įkelti";
 "MENU_WEEKLY" = "Kas savaitę";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ atšaukė %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Žinutė iš %@ buvo atšaukta";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ atšaukė žinutę";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Konfigūruoti veiksmus";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Numatytasis palietimo veiksmas";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Skirtukas";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Tuščias PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Netinkamas naudotojo vardas";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Palaikykite bet kurį skirtuką, kad iškart nueitumėte, kur norite";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Kas nauja %1$@ ir %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Kas nauja %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Konfigūruoti veiksmus";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Numatytasis palietimo veiksmas";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Prideda veiksmo mygtuką virš apatinės istorijų juostos. Palietimas vykdo numatytąjį veiksmą, ilgas paspaudimas atveria visą meniu.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Stories veiksmo mygtukas";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Prieš pažymint istoriją patinka, prašo patvirtinimo.";

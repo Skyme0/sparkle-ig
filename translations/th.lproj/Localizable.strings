@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "ไม่มีการกระทำต้นทางให้ใช้งาน";
 "ALERT_ACTION_OK" = "ตกลง";
 "ALERT_ACTION_OPEN_GALLERY" = "เปิดแกลเลอรี";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "เปิดการตั้งค่า MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "เปิดโพสต์ต้นฉบับ";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "เปิดแอปรูปภาพ";
 "ALERT_ACTION_OPEN_PROFILE" = "เปิดโปรไฟล์";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "เปิดการตั้งค่า MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "เล่นเสียง";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "รีเฟรชรูปโปรไฟล์";
 "ALERT_ACTION_RENAME_FOLDER" = "เปลี่ยนชื่อโฟลเดอร์";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "ซ้าย";
 "MENU_LOW" = "ต่ำ";
 "MENU_MANUALLY" = "ด้วยตนเอง";
+"MENU_MARTYGRAM_GALLERY" = "แกลเลอรี MartyGram";
 "MENU_MAX" = "สูงสุด";
 "MENU_MEDIUM" = "ปานกลาง";
 "MENU_MONTHLY" = "รายเดือน";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "อัจฉริยะ";
 "MENU_SOFT" = "นุ่มนวล";
 "MENU_SORT" = "จัดเรียง";
-"MENU_MARTYGRAM_GALLERY" = "แกลเลอรี MartyGram";
 "MENU_TOP" = "ด้านบน";
 "MENU_UPLOAD" = "อัปโหลด";
 "MENU_WEEKLY" = "รายสัปดาห์";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ เรียกคืน%@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "ข้อความจาก %@ ถูกเรียกคืน";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ เรียกคืนข้อความ";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "กำหนดค่าการดำเนินการ";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "การดำเนินการเมื่อแตะเริ่มต้น";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "แท็บ";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK ว่างเปล่า";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "ชื่อผู้ใช้ไม่ถูกต้อง";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "กดค้างแท็บใดก็ได้เพื่อไปยังสิ่งที่คุณต้องการทันที";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "มีอะไรใหม่ใน %1$@ และ %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "มีอะไรใหม่ใน %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "กำหนดค่าการดำเนินการ";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "การดำเนินการเมื่อแตะเริ่มต้น";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "เพิ่มปุ่มดำเนินการเหนือแถบสตอรี่ด้านล่าง แตะเพื่อเรียกใช้การดำเนินการเริ่มต้น กดค้างเพื่อเปิดเมนูทั้งหมด";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "ปุ่มดำเนินการสตอรี่";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "ขอการยืนยันก่อนกดถูกใจสตอรี่";

@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "اقدامی برای منبع در دسترس نیست";
 "ALERT_ACTION_OK" = "تأیید";
 "ALERT_ACTION_OPEN_GALLERY" = "باز کردن گالری";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "باز کردن تنظیمات MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "باز کردن پست اصلی";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "باز کردن Photos";
 "ALERT_ACTION_OPEN_PROFILE" = "باز کردن پروفایل";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "باز کردن تنظیمات MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "پخش صدا";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "به‌روزرسانی عکس‌های پروفایل";
 "ALERT_ACTION_RENAME_FOLDER" = "تغییر نام پوشه";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "چپ";
 "MENU_LOW" = "کم";
 "MENU_MANUALLY" = "به‌صورت دستی";
+"MENU_MARTYGRAM_GALLERY" = "گالری MartyGram";
 "MENU_MAX" = "حداکثر";
 "MENU_MEDIUM" = "متوسط";
 "MENU_MONTHLY" = "ماهانه";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "هوشمند";
 "MENU_SOFT" = "نرم";
 "MENU_SORT" = "مرتب‌سازی";
-"MENU_MARTYGRAM_GALLERY" = "گالری MartyGram";
 "MENU_TOP" = "بالا";
 "MENU_UPLOAD" = "بارگذاری";
 "MENU_WEEKLY" = "هفتگی";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ یک %@ را لغو ارسال کرد";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "پیام از %@ حذف شد";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ یک پیام را حذف کرد";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "پیکربندی اقدامات";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "اقدام پیش‌فرض ضربه";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "تب";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK خالی";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "نام کاربری نامعتبر";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "هر تبی را نگه دارید تا مستقیم به چیزی که می‌خواهید بروید";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "موارد جدید در %1$@ و %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "موارد جدید در %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "پیکربندی اقدامات";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "اقدام پیش‌فرض ضربه";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "یک دکمه اقدام بالای نوار پایین استوری اضافه می‌کند. ضربه زدن اقدام پیش‌فرض را اجرا می‌کند، لمس طولانی منوی کامل را باز می‌کند.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "دکمه اقدام استوری‌ها";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "قبل از لایک شدن یک استوری، درخواست تأیید می‌کند.";

@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Không có hành động gốc nào";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Mở Thư viện";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Mở Cài đặt MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Mở bài viết gốc";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Mở ứng dụng Ảnh";
 "ALERT_ACTION_OPEN_PROFILE" = "Mở trang cá nhân";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Mở Cài đặt MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Phát âm thanh";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Làm mới ảnh đại diện";
 "ALERT_ACTION_RENAME_FOLDER" = "Đổi tên thư mục";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Trái";
 "MENU_LOW" = "Thấp";
 "MENU_MANUALLY" = "Thủ công";
+"MENU_MARTYGRAM_GALLERY" = "Thư viện MartyGram";
 "MENU_MAX" = "Tối đa";
 "MENU_MEDIUM" = "Trung bình";
 "MENU_MONTHLY" = "Hàng tháng";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Thông minh";
 "MENU_SOFT" = "Mềm";
 "MENU_SORT" = "Sắp xếp";
-"MENU_MARTYGRAM_GALLERY" = "Thư viện MartyGram";
 "MENU_TOP" = "Đầu trang";
 "MENU_UPLOAD" = "Tải lên";
 "MENU_WEEKLY" = "Hàng tuần";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ đã thu hồi một %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Tin nhắn từ %@ đã bị thu hồi";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ đã thu hồi một tin nhắn";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Cấu hình hành động";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Hành động nhấn mặc định";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Thẻ";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK trống";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Tên người dùng không hợp lệ";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Giữ bất kỳ thẻ nào để chuyển thẳng đến nơi bạn muốn";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Có gì mới trong %1$@ và %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Có gì mới trong %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Cấu hình hành động";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Hành động nhấn mặc định";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Thêm nút thao tác phía trên thanh Tin ở dưới cùng. Nhấn để chạy hành động mặc định, nhấn giữ để mở menu đầy đủ.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Nút thao tác trên Tin";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Yêu cầu xác nhận trước khi thích một tin.";

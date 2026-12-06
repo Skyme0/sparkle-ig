@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "لا توجد إجراءات أصلية متاحة";
 "ALERT_ACTION_OK" = "موافق";
 "ALERT_ACTION_OPEN_GALLERY" = "فتح المعرض";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "فتح إعدادات MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "فتح المنشور الأصلي";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "فتح تطبيق الصور";
 "ALERT_ACTION_OPEN_PROFILE" = "فتح الملف الشخصي";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "فتح إعدادات MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "تشغيل الصوت";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "تحديث صور الملفات الشخصية";
 "ALERT_ACTION_RENAME_FOLDER" = "إعادة تسمية المجلد";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "يسار";
 "MENU_LOW" = "منخفضة";
 "MENU_MANUALLY" = "يدويًا";
+"MENU_MARTYGRAM_GALLERY" = "معرض MartyGram";
 "MENU_MAX" = "أقصى";
 "MENU_MEDIUM" = "متوسط";
 "MENU_MONTHLY" = "شهري";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "ذكي";
 "MENU_SOFT" = "ناعم";
 "MENU_SORT" = "ترتيب";
-"MENU_MARTYGRAM_GALLERY" = "معرض MartyGram";
 "MENU_TOP" = "أعلى";
 "MENU_UPLOAD" = "رفع";
 "MENU_WEEKLY" = "أسبوعي";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ قام بسحب %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "تم سحب الرسالة من %@";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ قام بسحب رسالة";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "تكوين الإجراءات";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "الإجراء الافتراضي عند النقر";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "علامة التبويب";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "محفظة فارغة";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "اسم المستخدم غير صالح";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "اضغط مطولًا على أي تبويب للانتقال مباشرة إلى ما تريد";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "ما الجديد في %1$@ و%2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "ما الجديد في %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "تكوين الإجراءات";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "الإجراء الافتراضي عند النقر";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "يضيف زر إجراء فوق شريط القصة السفلي. الضغط ينفذ الإجراء الافتراضي، والضغط المطول يفتح القائمة الكاملة.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "زر إجراء القصص";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "يطلب تأكيداً قبل الإعجاب بأي قصة.";

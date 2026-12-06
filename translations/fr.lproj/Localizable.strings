@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Aucune action d'origine disponible";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Ouvrir la galerie";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Ouvrir MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Ouvrir le post original";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Ouvrir l'app Photos";
 "ALERT_ACTION_OPEN_PROFILE" = "Ouvrir le profil";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Ouvrir MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Lire l'audio";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Actualiser les photos de profil";
 "ALERT_ACTION_RENAME_FOLDER" = "Renommer le dossier";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Gauche";
 "MENU_LOW" = "Basse";
 "MENU_MANUALLY" = "Manuellement";
+"MENU_MARTYGRAM_GALLERY" = "Galerie MartyGram";
 "MENU_MAX" = "Max";
 "MENU_MEDIUM" = "Moyen";
 "MENU_MONTHLY" = "Mensuel";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Intelligent";
 "MENU_SOFT" = "Doux";
 "MENU_SORT" = "Tri";
-"MENU_MARTYGRAM_GALLERY" = "Galerie MartyGram";
 "MENU_TOP" = "Haut";
 "MENU_UPLOAD" = "Télécharger";
 "MENU_WEEKLY" = "Hebdomadaire";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ a dépublié un %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Le message de %@ a été dépublié";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ a dépublié un message";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configurer les actions";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Action d'appui par défaut";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Onglet";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK vide";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Nom d'utilisateur invalide";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Maintenez n'importe quel onglet appuyé pour accéder directement à ce que vous voulez";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Les nouveautés de %1$@ et %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Les nouveautés de %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configurer les actions";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Action d'appui par défaut";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Ajoute un bouton d'action au-dessus de la barre inférieure des stories. Un appui lance l'action par défaut, un appui long ouvre le menu complet.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Bouton d'action Stories";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Demande confirmation avant d'aimer une story.";

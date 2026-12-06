@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "No origin actions available";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Open Gallery";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Open MartyGram Settings";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Open Original Post";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Open Photos App";
 "ALERT_ACTION_OPEN_PROFILE" = "Open Profile";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Open MartyGram Settings";
 "ALERT_ACTION_PLAY_AUDIO" = "Play Audio";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Refresh Profile Pictures";
 "ALERT_ACTION_RENAME_FOLDER" = "Rename Folder";
@@ -1562,6 +1562,7 @@
 "MENU_LEFT" = "Left";
 "MENU_LOW" = "Low";
 "MENU_MANUALLY" = "Manually";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_MAX" = "Max";
 "MENU_MEDIUM" = "Medium";
 "MENU_MONTHLY" = "Monthly";
@@ -1584,7 +1585,6 @@
 "MENU_SMART" = "Smart";
 "MENU_SOFT" = "Soft";
 "MENU_SORT" = "Sort";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_TOP" = "Top";
 "MENU_UPLOAD" = "Upload";
 "MENU_WEEKLY" = "Weekly";
@@ -2009,6 +2009,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ unsent a %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Message from %@ was unsent";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ unsent a message";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configure Actions";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Default Tap Action";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Tab";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Empty PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Invalid username";
@@ -2454,8 +2456,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Hold any tab to jump straight to what you want";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "What's new in %1$@ and %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "What's new in %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configure Actions";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Default Tap Action";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Adds an action button above the bottom story bar. Tap runs the default action, long press opens the full menu.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Stories Action Button";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Asks for confirmation before a story is liked.";

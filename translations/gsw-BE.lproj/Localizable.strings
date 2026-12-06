@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Kei Ursprungs-Aktione verfüegbar";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Galerie ufmache";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram-Ystellige ufmache";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Original-Post ufmache";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Photos-App ufmache";
 "ALERT_ACTION_OPEN_PROFILE" = "Profil ufmache";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "MartyGram-Ystellige ufmache";
 "ALERT_ACTION_PLAY_AUDIO" = "Audio abspiele";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Profilbiuder aktualisiere";
 "ALERT_ACTION_RENAME_FOLDER" = "Ordner umbenenne";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Lings";
 "MENU_LOW" = "Tief";
 "MENU_MANUALLY" = "Vo Hand";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram-Galerie";
 "MENU_MAX" = "Max";
 "MENU_MEDIUM" = "Mittel";
 "MENU_MONTHLY" = "Monatlech";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Smart";
 "MENU_SOFT" = "Weich";
 "MENU_SORT" = "Sortiere";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram-Galerie";
 "MENU_TOP" = "Obe";
 "MENU_UPLOAD" = "Uflade";
 "MENU_WEEKLY" = "Wuchentlech";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ het e %@ zrüggzoge";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "D'Nachricht vo %@ isch zrüggzoge worde";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ het e Nachricht zrüggzoge";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Aktione konfiguriere";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Standard-Tipp-Aktion";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Tab";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Läär PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Ungültige Benutzername";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Halt jede Tab gedrückt, für grad dohii z cho, wo du wetsch";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Was isch neu i %1$@ und %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Was isch neu i %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Aktione konfiguriere";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Standard-Tipp-Aktion";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Fügt en Aktions-Chnopf über dr unger Story-Läiste dezue. Tippe macht d'Standard-Aktion, lang drücke macht s ganze Menü uf.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Story-Aktions-Chnopf";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Frogt nach ere Bestätigung, bevor e Story gliket wird.";

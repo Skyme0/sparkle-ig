@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Tidak ada tindakan asal yang tersedia";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Buka Gallery";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Buka Pengaturan MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Buka Postingan Asli";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Buka Aplikasi Photos";
 "ALERT_ACTION_OPEN_PROFILE" = "Buka Profil";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Buka Pengaturan MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Putar Audio";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Segarkan Foto Profil";
 "ALERT_ACTION_RENAME_FOLDER" = "Ganti Nama Folder";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Kiri";
 "MENU_LOW" = "Rendah";
 "MENU_MANUALLY" = "Manual";
+"MENU_MARTYGRAM_GALLERY" = "Galeri MartyGram";
 "MENU_MAX" = "Maks";
 "MENU_MEDIUM" = "Sedang";
 "MENU_MONTHLY" = "Bulanan";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Cerdas";
 "MENU_SOFT" = "Lembut";
 "MENU_SORT" = "Urutkan";
-"MENU_MARTYGRAM_GALLERY" = "Galeri MartyGram";
 "MENU_TOP" = "Atas";
 "MENU_UPLOAD" = "Unggah";
 "MENU_WEEKLY" = "Mingguan";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ membatalkan pengiriman %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Pesan dari %@ dibatalkan pengirimannya";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ membatalkan pengiriman pesan";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Konfigurasi Aksi";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Aksi Ketuk Default";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Tab";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK Kosong";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Nama pengguna tidak valid";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Tahan tab apa pun untuk langsung ke tujuan Anda";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Yang baru di %1$@ dan %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Yang baru di %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Konfigurasi Aksi";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Aksi Ketuk Default";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Menambahkan tombol aksi di atas bilah story bawah. Ketuk untuk menjalankan aksi default, tekan lama untuk membuka menu lengkap.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Tombol Aksi Story";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Meminta konfirmasi sebelum story disukai.";

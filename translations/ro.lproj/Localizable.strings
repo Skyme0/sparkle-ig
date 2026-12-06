@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Nicio acțiune de origine disponibilă";
 "ALERT_ACTION_OK" = "OK";
 "ALERT_ACTION_OPEN_GALLERY" = "Deschide galeria";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Deschide setări MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Deschide postarea originală";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Deschide aplicația Fotografii";
 "ALERT_ACTION_OPEN_PROFILE" = "Deschide profilul";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Deschide setări MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Redă audio";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Reîmprospătează fotografiile de profil";
 "ALERT_ACTION_RENAME_FOLDER" = "Redenumește folderul";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Stânga";
 "MENU_LOW" = "Scăzut";
 "MENU_MANUALLY" = "Manual";
+"MENU_MARTYGRAM_GALLERY" = "Galeria MartyGram";
 "MENU_MAX" = "Maxim";
 "MENU_MEDIUM" = "Mediu";
 "MENU_MONTHLY" = "Lunar";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Inteligent";
 "MENU_SOFT" = "Moale";
 "MENU_SORT" = "Sortare";
-"MENU_MARTYGRAM_GALLERY" = "Galeria MartyGram";
 "MENU_TOP" = "Sus";
 "MENU_UPLOAD" = "Încărcare";
 "MENU_WEEKLY" = "Săptămânal";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ a șters o %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Mesajul de la %@ a fost șters";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ a șters un mesaj";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configurează acțiuni";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Acțiune implicită la atingere";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Filă";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "PK gol";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Nume de utilizator nevalid";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Ține apăsată orice filă ca să ajungi direct unde vrei";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Ce-i nou în %1$@ și %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Ce-i nou în %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Configurează acțiuni";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Acțiune implicită la atingere";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Adaugă un buton de acțiune deasupra barei de jos a poveștilor. O atingere execută acțiunea implicită, apăsarea lungă deschide meniul complet.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Buton de acțiune povești";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Cere confirmare înainte de aprecierea unei povești.";

@@ -202,10 +202,10 @@
 "ALERT_ACTION_NO_ORIGIN_ACTIONS_AVAILABLE" = "Немає доступних дій походження";
 "ALERT_ACTION_OK" = "ОК";
 "ALERT_ACTION_OPEN_GALLERY" = "Відкрити Галерею";
+"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Відкрити параметри MartyGram";
 "ALERT_ACTION_OPEN_ORIGINAL_POST" = "Відкрити оригінальний пост";
 "ALERT_ACTION_OPEN_PHOTOS_APP" = "Відкрити застосунок Фото";
 "ALERT_ACTION_OPEN_PROFILE" = "Відкрити профіль";
-"ALERT_ACTION_OPEN_MARTYGRAM_SETTINGS" = "Відкрити параметри MartyGram";
 "ALERT_ACTION_PLAY_AUDIO" = "Відтворити аудіо";
 "ALERT_ACTION_REFRESH_PROFILE_PICTURES" = "Оновити фотографії профілю";
 "ALERT_ACTION_RENAME_FOLDER" = "Перейменувати папку";
@@ -1499,6 +1499,7 @@
 "MENU_LEFT" = "Ліворуч";
 "MENU_LOW" = "Низька";
 "MENU_MANUALLY" = "Вручну";
+"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_MAX" = "Максимум";
 "MENU_MEDIUM" = "Середня";
 "MENU_MONTHLY" = "Щомісячно";
@@ -1521,7 +1522,6 @@
 "MENU_SMART" = "Розумна";
 "MENU_SOFT" = "М'який";
 "MENU_SORT" = "Сортування";
-"MENU_MARTYGRAM_GALLERY" = "MartyGram Gallery";
 "MENU_TOP" = "Вгорі";
 "MENU_UPLOAD" = "Завантажити";
 "MENU_WEEKLY" = "Щотижня";
@@ -1946,6 +1946,8 @@
 "MESSAGE_UNSENT_KIND_FORMAT" = "%@ видалив(-ла) %@";
 "MESSAGE_UNSENT_PASSIVE_FORMAT" = "Повідомлення від %@ було видалено";
 "MESSAGE_UNSENT_SENDER_FORMAT" = "%@ видалив(-ла) повідомлення";
+"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Налаштувати дії";
+"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Дія за замовчуванням";
 "NAVIGATION_TAB_CONFIGURATION_TAB_TEXT" = "Вкладка";
 "NETWORK_INSTAGRAM_API_EMPTY_PK_TEXT" = "Пуста PK";
 "NETWORK_INSTAGRAM_API_INVALID_USERNAME_TEXT" = "Невірне ім'я користувача";
@@ -2391,8 +2393,6 @@
 "SETTINGS_WHATS_NEW_TAB_HOLDS_TEXT" = "Утримуйте будь-яку вкладку, щоб одразу перейти до потрібного";
 "SETTINGS_WHATS_NEW_TWO_VERSIONS_VALUE_FORMAT" = "Що нового в %1$@ і %2$@";
 "SETTINGS_WHATS_NEW_WHAT_S_NEW_VALUE_FORMAT" = "Що нового в %@";
-"MGTOPICSETTINGSSUPPORT_GENERAL_CONFIGURE_ACTIONS_TITLE" = "Налаштувати дії";
-"MGTOPICSETTINGSSUPPORT_GENERAL_DEFAULT_TAP_ACTION_TITLE" = "Дія за замовчуванням";
 "STORIES_ACTION_BUTTON_ENABLED_HELP" = "Додає кнопку дії над нижньою панеллю історій. Дотик виконує типову дію, довге натискання відкриває повне меню.";
 "STORIES_ACTION_BUTTON_STORIES_ACTION_BUTTON_TITLE" = "Кнопка дії історій";
 "STORIES_CONFIRMATIONS_CONFIRM_LIKE_HELP" = "Запитує підтвердження перед уподобанням історії.";
