@@ -10,7 +10,7 @@
 
 // Issue forms are opened by name: blank issues are disabled for this repository, so a
 // bare issues/new lands on the template chooser and drops every prefilled field.
-static NSString *const kMGIssueBaseURL = @"https://github.com/efibalogh/martygram-ig/issues/new";
+static NSString *const kMGIssueBaseURL = @"https://github.com/Skyme0/sparkle-ig/issues/new";
 static NSString *const kMGIssueBugTemplate = @"1-bug.yaml";
 static NSString *const kMGIssueFeatureTemplate = @"2-feat.yaml";
 

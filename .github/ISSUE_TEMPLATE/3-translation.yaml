@@ -3,7 +3,7 @@ description: "Correct a translation or report text that is still in English. Giv
 labels:
   - i18n
 assignees:
-  - efibalogh
+  - Skyme0
 body:
   - type: markdown
     attributes:
@@ -15,7 +15,7 @@ body:
 
 
         Want to translate or review a whole language, or fix strings yourself?
-        Follow [TRANSLATING.md](https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md)
+        Follow [TRANSLATING.md](https://github.com/Skyme0/sparkle-ig/blob/main/TRANSLATING.md)
         instead. It needs no build.
   - type: input
     id: language

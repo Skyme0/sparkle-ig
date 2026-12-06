@@ -128,7 +128,7 @@ static NSDictionary *MGUpdatesDevSection(void) {
             [MGSetting linkCellWithTitle:MGL(@"ABOUT_INFORMATION_VIEW_SOURCE_CODE_TITLE")
                                  subtitle:MGL(@"ABOUT_INFORMATION_TAP_OPEN_GITHUB_SUBTITLE")
                                  imageUrl:@"https://i.imgur.com/BBUNzeP.png"
-                                      url:@"https://github.com/efibalogh/martygram-ig"]
+                                      url:@"https://github.com/Skyme0/sparkle-ig"]
         ],
                         nil),
         MGTopicSection(MGL(@"ABOUT_COMMUNITY_HEADER"), @[

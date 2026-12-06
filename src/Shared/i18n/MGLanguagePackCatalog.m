@@ -5,7 +5,7 @@
 #import "MGStrings.h"
 #import "../../Utils.h"
 
-NSString *const MGLanguageCatalogDefaultURL = @"https://raw.githubusercontent.com/efibalogh/martygram-ig/main/catalog.json";
+NSString *const MGLanguageCatalogDefaultURL = @"https://raw.githubusercontent.com/Skyme0/sparkle-ig/main/catalog.json";
 NSString *const MGLanguageCatalogErrorDomain = @"MGLanguageCatalogErrorDomain";
 
 static NSString *const kMGCatalogURLPref = @"langpack_catalog_url";

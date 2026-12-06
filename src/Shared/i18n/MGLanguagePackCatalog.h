@@ -9,7 +9,7 @@
 //      "version": 1,
 //      "packs": [
 //        { "code": "lt", "name": "Lithuanian", "endonym": "Lietuvių",
-//          "url": "https://github.com/efibalogh/martygram-ig/releases/download/v1.3.1/MartyGram-lt.zip",
+//          "url": "https://github.com/Skyme0/sparkle-ig/releases/download/v1.3.1/MartyGram-lt.zip",
 //          "sha256": "…", "bytes": 198686, "coverage": 99 }
 //      ]
 //    }

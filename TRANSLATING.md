@@ -18,7 +18,7 @@ Two consequences for contributors:
 
 ## Report a single correction
 
-No code, no checkout. Use **Report a Translation Issue** at the bottom of the language sheet (the Translate button in MartyGram Settings), or [open a translation issue](https://github.com/efibalogh/martygram-ig/issues/new?template=3-translation.yaml). The form asks for the language, where the text appears, what it says now, and what it should say, and the language is prefilled when MartyGram is already running in it.
+No code, no checkout. Use **Report a Translation Issue** at the bottom of the language sheet (the Translate button in MartyGram Settings), or [open a translation issue](https://github.com/Skyme0/sparkle-ig/issues/new?template=3-translation.yaml). The form asks for the language, where the text appears, what it says now, and what it should say, and the language is prefilled when MartyGram is already running in it.
 
 The **Contribute a Translation** row beside it opens this guide.
 

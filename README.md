@@ -6,7 +6,7 @@
 
 `v1.7.0` · Tested on versions **457.0.0** and **410.1.0**
 
-[📣 IPA Releases](https://t.me/martygram_ig) · [💬 Chat & Support](https://t.me/+f-Xo21HnfCY3NmE0) · [📦 Jailbreak Repo](https://efibalogh.github.io/martygram-ig/) · [📥 DEB Releases](https://github.com/efibalogh/martygram-ig/releases/latest) · [🐛 Issues](https://github.com/efibalogh/martygram-ig/issues/new/choose) · [❤️ Support](https://ko-fi.com/martygram_ig)
+[📣 IPA Releases](https://t.me/martygram_ig) · [💬 Chat & Support](https://t.me/+f-Xo21HnfCY3NmE0) · [📦 Jailbreak Repo](https://skyme0.github.io/sparkle-ig/) · [📥 DEB Releases](https://github.com/Skyme0/sparkle-ig/releases/latest) · [🐛 Issues](https://github.com/Skyme0/sparkle-ig/issues/new/choose) · [❤️ Support](https://ko-fi.com/martygram_ig)
 
 </div>
 
@@ -15,7 +15,7 @@
 > [!NOTE]
 > - To open MartyGram's settings, see [Opening MartyGram Settings](#opening-martygram-settings).
 > - IPA releases go out on the [Telegram channel](https://t.me/martygram_ig); for questions and help join the [chat group](https://t.me/+f-Xo21HnfCY3NmE0).
-> - Feature request or bug report? [Open an issue](https://github.com/efibalogh/martygram-ig/issues/new/choose), or use **Report a Bug** / **Request a Feature** in MartyGram Settings > About, which fills in your versions and device for you.
+> - Feature request or bug report? [Open an issue](https://github.com/Skyme0/sparkle-ig/issues/new/choose), or use **Report a Bug** / **Request a Feature** in MartyGram Settings > About, which fills in your versions and device for you.
 
 ## What is MartyGram?
 
@@ -102,7 +102,7 @@ For the full list of features, check out [`FEATURES.md`](FEATURES.md).
 ## Installation
 
 > [!IMPORTANT]
-> MartyGram does **not** ship Instagram itself. Pre-injected IPAs are distributed on the [Telegram channel](https://t.me/martygram_ig), and the jailbroken `.deb` is on [Releases](https://github.com/efibalogh/martygram-ig/releases/latest) or from the [MartyGram repo](https://efibalogh.github.io/martygram-ig/).
+> MartyGram does **not** ship Instagram itself. Pre-injected IPAs are distributed on the [Telegram channel](https://t.me/martygram_ig), and the jailbroken `.deb` is on [Releases](https://github.com/Skyme0/sparkle-ig/releases/latest) or from the [MartyGram repo](https://skyme0.github.io/sparkle-ig/).
 
 ### Sideloaded
 
@@ -121,7 +121,7 @@ Add the MartyGram repo to your package manager and you will get updates as they 
 
 <div align="left">
 
-[![Add the MartyGram repo](https://img.shields.io/badge/%E2%9C%A6%20Add%20the%20MartyGram%20Repo-ED1E9C?style=for-the-badge)](https://efibalogh.github.io/martygram-ig/)
+[![Add the MartyGram repo](https://img.shields.io/badge/%E2%9C%A6%20Add%20the%20MartyGram%20Repo-ED1E9C?style=for-the-badge)](https://skyme0.github.io/sparkle-ig/)
 
 </div>
 
@@ -129,7 +129,7 @@ Open that page on your device and tap Sileo or Zebra,
 or add the URL by hand:
 
 ```
-https://efibalogh.github.io/martygram-ig/
+https://skyme0.github.io/sparkle-ig/
 ```
 
 The repo serves both the rootless (`iphoneos-arm64`) and rootful (`iphoneos-arm`) builds; your
@@ -137,7 +137,7 @@ package manager picks the right one for your jailbreak automatically.
 
 Rather not add a repo? Install a single `.deb` instead, and update it yourself each release:
 
-1. Download the rootless or rootful `.deb` from [Releases](https://github.com/efibalogh/martygram-ig/releases/latest).
+1. Download the rootless or rootful `.deb` from [Releases](https://github.com/Skyme0/sparkle-ig/releases/latest).
 2. Open the `.deb` in Sileo/Zebra (or install it with `dpkg -i` over SSH), then respring.
 
 ### Build it yourself
@@ -173,8 +173,8 @@ When a new version is out, MartyGram offers it in a short sheet after launch, on
 1. **Install the iOS 16.2 SDK** for Theos — download from [xybp888/iOS-SDKs](https://github.com/xybp888/iOS-SDKs) and copy `iPhoneOS16.2.sdk` into `~/theos/sdks`.
 2. **Clone with submodules:**
    ```sh
-   git clone --recurse-submodules https://github.com/efibalogh/martygram-ig
-   cd martygram-ig
+   git clone --recurse-submodules https://github.com/Skyme0/sparkle-ig
+   cd sparkle-ig
    ```
 3. **Fetch the FFmpegKit frameworks** (used for video/audio merging & trimming):
    ```sh
@@ -247,7 +247,7 @@ MartyGram ships English plus the languages native speakers have reviewed: Japane
 
 If you read one of these languages, correcting it is the single most useful contribution you can make, and it needs no build: edit `translations/<locale>.lproj/Localizable.strings`, run `tools/lint-i18n.py --locale <locale>`, open a pull request. **A reviewed language ships with MartyGram.** Until then, anyone can install it from the language sheet with **Add a Language**, and you can test your own work from that screen's more menu with **Import from Files**.
 
-For a single correction, no checkout is needed: tap the Translate button in MartyGram Settings, choose **Report a Translation Issue** at the bottom of the language sheet, or [start one](https://github.com/efibalogh/martygram-ig/issues/new?template=3-translation.yaml) directly. The form asks for the language, where the text appears, what it says now, and what it should say.
+For a single correction, no checkout is needed: tap the Translate button in MartyGram Settings, choose **Report a Translation Issue** at the bottom of the language sheet, or [start one](https://github.com/Skyme0/sparkle-ig/issues/new?template=3-translation.yaml) directly. The form asks for the language, where the text appears, what it says now, and what it should say.
 
 Full details, including starting a language that has no catalog yet, are in [TRANSLATING.md](TRANSLATING.md).
 

@@ -3,7 +3,7 @@ description: "Something in MartyGram isn't working right. Give the issue a short
 labels:
   - Bug
 assignees:
-  - efibalogh
+  - Skyme0
 body:
   - type: checkboxes
     id: before-start

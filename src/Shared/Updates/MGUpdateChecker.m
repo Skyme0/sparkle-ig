@@ -24,7 +24,7 @@ static NSString *const kMGDevInstalledVersionKey = @"app_update_dev_installed_ve
 static NSString *const kMGDevFeedURLKey = @"app_update_dev_feed_url";
 #endif
 
-static NSString *const kMGRepoBaseURL = @"https://efibalogh.github.io/martygram-ig/";
+static NSString *const kMGRepoBaseURL = @"https://skyme0.github.io/sparkle-ig/";
 static NSString *const kMGPackageIdentifier = @"com.martygram.martygram";
 static NSString *const kMGSideloadUpdateURL = @"https://t.me/martygram_ig";
 

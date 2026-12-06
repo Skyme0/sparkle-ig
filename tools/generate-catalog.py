@@ -27,7 +27,7 @@ from io import BytesIO
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[1]
-REPO = "efibalogh/martygram-ig"
+REPO = "Skyme0/sparkle-ig"
 ASSET_URL = "https://github.com/{repo}/releases/download/{tag}/MartyGram-{code}.zip"
 
 # Endonyms shown in the picker; the app falls back to NSLocale for anything absent.

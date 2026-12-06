@@ -1,6 +1,6 @@
 <!--
 Translation pull request. For anything else, open a normal pull request.
-Guide: https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md
+Guide: https://github.com/Skyme0/sparkle-ig/blob/main/TRANSLATING.md
 -->
 
 **Language:** <!-- e.g. Romanian (ro) -->

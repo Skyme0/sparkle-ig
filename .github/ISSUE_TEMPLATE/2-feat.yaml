@@ -3,7 +3,7 @@ description: "Suggest a new feature or an improvement. Give it a short, specific
 labels:
   - Feature
 assignees:
-  - efibalogh
+  - Skyme0
 body:
   - type: checkboxes
     id: before-start

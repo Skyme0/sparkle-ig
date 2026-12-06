@@ -16,8 +16,8 @@
 // Names the translation issue form. A bare issues/new carries a title but lands
 // on the template chooser, because blank issues are disabled for this repository.
 static NSString *const kMGTranslationIssueURL =
-    @"https://github.com/efibalogh/martygram-ig/issues/new?template=3-translation.yaml";
-static NSString *const kMGTranslationGuideURL = @"https://github.com/efibalogh/martygram-ig/blob/main/TRANSLATING.md";
+    @"https://github.com/Skyme0/sparkle-ig/issues/new?template=3-translation.yaml";
+static NSString *const kMGTranslationGuideURL = @"https://github.com/Skyme0/sparkle-ig/blob/main/TRANSLATING.md";
 
 /// The issue form's Language field, prefilled with the language being read right
 /// now. Left empty for English, where the report is as likely to be about some
