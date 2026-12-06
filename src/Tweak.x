@@ -332,10 +332,10 @@ static const void *kMGFlexThreeFingerGestureKey = &kMGFlexThreeFingerGestureKey;
 // into this handler. Demangled name: IGStoryViewerScreenshotHandler.IGStoryViewerScreenshotHandler
 %hook _TtC30IGStoryViewerScreenshotHandler30IGStoryViewerScreenshotHandler
 - (void)screenshotObserverDidSeeScreenshotTaken:(id)arg1 {
-    VOID_HANDLESCREENSHOT(%orig);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 - (void)screenshotObserverDidSeeActiveScreenCapture:(id)arg1 event:(NSInteger)arg2 {
-    VOID_HANDLESCREENSHOT(%orig);
+    VOID_HANDLESCREENSHOT_SUBJECT(%orig, self, self);
 }
 %end
 

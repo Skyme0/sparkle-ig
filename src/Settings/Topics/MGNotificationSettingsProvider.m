@@ -2,6 +2,8 @@
 #import "../MGNewBadges.h"
 #import "MGNotificationSettingsProvider.h"
 #import "../../Shared/UI/MGNotificationCenter.h"
+#import "../../Shared/UI/MGNotificationHistory.h"
+#import "../MGNotificationHistoryViewController.h"
 #import "../../Utils.h"
 #import "../MGPreferenceAvailability.h"
 #import "../MGSettingsViewController.h"
@@ -445,6 +447,15 @@ static const NSTimeInterval kMGPreviewDownloadTick = 1.0 / 20.0;
                                                                        menu:MGNotificationProgressSubtitleStyleMenu()],
                                               MGL(@"NOTIFICATION_APPEARANCE_DOWNLOAD_PROGRESS_HELP"));
 
+    MGSetting *historyOpen = [MGSetting navigationCellWithTitle:MGL(@"NOTIFICATION_HISTORY_TITLE")
+                                                        subtitle:@""
+                                                            icon:MGSettingsIcon(@"notification")
+                                                  viewController:[MGNotificationHistoryViewController new]];
+    MGSetting *historyKeep = MGSettingWithHelp([MGSetting switchCellWithTitle:MGL(@"NOTIFICATION_HISTORY_KEEP_TITLE")
+                                                                        subtitle:@""
+                                                                     defaultsKey:kMGNotificationHistoryEnabledKey],
+                                                 MGL(@"NOTIFICATION_HISTORY_KEEP_HELP"));
+
     return @[
         MGTopicSection(MGL(@"NOTIFICATION_STYLE_HEADER"), @[ style ], nil),
         MGTopicSection(MGL(@"NOTIFICATION_APPEARANCE_HEADER"), @[ glow, tint, liquidGlass, pillToasts ], nil),
@@ -465,6 +476,7 @@ static const NSTimeInterval kMGPreviewDownloadTick = 1.0 / 20.0;
                         nil),
         MGTopicSection(MGL(@"NOTIFICATION_CONFIRMATIONS_HEADER"), [self mg_groupRowsOfKind:@"confirmation"], nil),
         MGTopicSection(MGL(@"NOTIFICATION_EVENTS_HEADER"), [self mg_groupRowsOfKind:@"event"], nil),
+        MGTopicSection(MGL(@"NOTIFICATION_HISTORY_HEADER"), @[ historyOpen, historyKeep ], MGL(@"NOTIFICATION_HISTORY_FOOTER")),
         MGTopicSection(MGL(@"NOTIFICATION_ERRORS_HEADER"), @[
             [MGSetting switchCellWithTitle:MGL(@"NOTIFICATION_ERRORS_HAPTIC_TITLE")
                                    subtitle:@""

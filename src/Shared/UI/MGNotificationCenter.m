@@ -1,4 +1,5 @@
 #import "MGStrings.h"
+#import "MGNotificationHistory.h"
 #import "MGNotificationCenter.h"
 #import "../../AssetUtils.h"
 #import "../../Settings/MGPreferences.h"
@@ -400,6 +401,7 @@ NSDictionary<NSString *, id> *MGNotificationDefaultPreferences(void) {
         kMGNotificationPillPositionKey : @"top",
         kMGNotificationStyleKey : @"instagram",
         kMGNotificationErrorHapticKey : @YES,
+        kMGNotificationHistoryEnabledKey : @YES,
     } mutableCopy];
     for (NSString *group in MGNotificationGroupMembership())
         defaults[MGNotificationGroupModeKey(group)] = kMGNotificationModeValueAll;
@@ -1119,6 +1121,8 @@ static UIView *MGNotificationDirectComposer(UIView *root) {
            triggerHaptic:(BOOL)triggerHaptic
                    onTap:(void (^)(void))onTap {
     if (triggerHaptic) {
+        // Queued toasts are replayed with triggerHaptic NO, so each one is logged once.
+        MGNotificationHistoryRecord(identifier, title, subtitle, MGNotificationIconResourceForTone(iconResource, tone), tone);
         MGNotificationTriggerHaptic(identifier, tone);
     }
     // A failure always shows: silencing a group is about the confirmations, and a
