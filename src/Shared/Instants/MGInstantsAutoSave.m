@@ -12,6 +12,7 @@
 #import "../Gallery/MGGalleryFile.h"
 #import "../Gallery/MGGallerySaveMetadata.h"
 #import "../Messages/MGDirectUserResolver.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "../UI/MGIGAlertPresenter.h"
 #import "../UI/MGNotificationCenter.h"
 #import "../UI/MGUserListViewController.h"
@@ -46,6 +47,9 @@ NSString *MGInstantsAutoSaveListTitle(void) {
 }
 
 BOOL MGInstantsAutoSaveAppliesToUsername(NSString *username) {
+    // A protected account's Instants are never auto-saved, in list or all-users mode.
+    if (MGIsProtectedUsername(MGAutoSaveFilterNormalizedUsername(username)))
+        return NO;
     return MGAutoSaveFilterApplies(MGInstantsAutoSaveFilterConfig(), username);
 }
 

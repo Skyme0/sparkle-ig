@@ -11,6 +11,10 @@ NS_ASSUME_NONNULL_BEGIN
 /// other way around.
 FOUNDATION_EXPORT BOOL MGIsProtectedUsername(NSString *_Nullable username);
 
+/// YES when free text (a notification title, a log line) names a protected
+/// account, matched case-insensitively on the username.
+FOUNDATION_EXPORT BOOL MGTextMentionsProtectedAccount(NSString *_Nullable text);
+
 /// Convenience for the common {"pk", "username", "fullName"} user-dictionary
 /// shape shared by Direct thread rosters and story contexts. As a side effect,
 /// remembers the pk<->protected-username mapping (see below) for call sites

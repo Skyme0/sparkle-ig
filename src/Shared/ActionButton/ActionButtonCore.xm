@@ -3481,6 +3481,12 @@ BOOL MGExecuteActionIdentifier(NSString *identifier, MGActionButtonContext *cont
     if (identifier.length == 0 || !context)
         return NO;
 
+    // The Instants menu is built once and reused while the snap under it changes,
+    // so the configure-time check cannot see whose Instant is on screen when an
+    // action runs. Check the author again here.
+    if (context.source == MGActionButtonSourceInstants && MGIsProtectedUsername(MGInstantsAutoSaveUsernameForContext(context)))
+        return NO;
+
     if ([identifier isEqualToString:kMGActionToggleStorySeenUserRule]) {
         return MGExecuteToggleStorySeenUserRuleAction(context);
     }

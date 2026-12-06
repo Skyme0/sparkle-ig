@@ -1,5 +1,8 @@
 #import "../../InstagramHeaders.h"
 #import "../../Utils.h"
+#import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
+#import "../../Shared/Stories/MGStoryContext.h"
 
 // "Story Preview" (peek a story from the long-press menu without appearing on
 // the viewer list) is an Instagram Plus feature. The real story media is already
@@ -27,6 +30,21 @@
 
 static inline BOOL MGUnlockStoryPreviewEnabled(void) {
     return [MGUtils getBoolPref:@"stories_unlock_preview"];
+}
+
+// A protected account's story is never peeked without appearing on its viewer
+// list: its peek stays whatever Instagram decided (the upsell for non-subscribers).
+// `subject` is a reel PK or a reel/story view model. The eligibility class methods
+// see neither, so the gate sits on the presenters every peek passes through.
+static BOOL MGStoryPeekSubjectIsProtected(id subject) {
+    if (!subject)
+        return NO;
+    if ([subject isKindOfClass:NSString.class] || [subject isKindOfClass:NSNumber.class])
+        return MGIsProtectedPK(MGStringFromValue(subject));
+    NSString *username = MGUsernameFromMediaObject(subject);
+    NSString *pk = MGStoryUserPKFromMediaObject(subject);
+    MGRegisterProtectedAccountIdentity(pk, username);
+    return MGIsProtectedUsername(username) || MGIsProtectedPK(pk);
 }
 
 %group MGUnlockStoryPreviewHooks
@@ -87,7 +105,7 @@ static inline BOOL MGUnlockStoryPreviewEnabled(void) {
 %hook _TtC29IGConsumerSubsStoryPeekPlugin30IGConsumerSubsStoryPeekManager
 
 - (void)presentPeekWithReelPK:(id)pk source:(id)source pogPosition:(long long)position peekMode:(long long)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    if (MGUnlockStoryPreviewEnabled() && mode != 0) {
+    if (MGUnlockStoryPreviewEnabled() && mode != 0 && !MGStoryPeekSubjectIsProtected(pk)) {
         MGLog(@"Peek", @"[MartyGram] peek mode %lld forced to real (reelPK)", mode);
         mode = 0;
     }
@@ -95,7 +113,7 @@ static inline BOOL MGUnlockStoryPreviewEnabled(void) {
 }
 
 - (void)presentPeekWithViewModel:(id)model source:(id)source pogPosition:(long long)position peekMode:(long long)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    if (MGUnlockStoryPreviewEnabled() && mode != 0) {
+    if (MGUnlockStoryPreviewEnabled() && mode != 0 && !MGStoryPeekSubjectIsProtected(model)) {
         MGLog(@"Peek", @"[MartyGram] peek mode %lld forced to real (viewModel)", mode);
         mode = 0;
     }
@@ -143,11 +161,13 @@ static id MGRealStoryPeekMode(id mode, NSString *site) {
 %hook _TtC29IGConsumerSubsStoryPeekPlugin30IGConsumerSubsStoryPeekManager
 
 - (void)presentPeekWithReelPK:(id)pk source:(id)source pogPosition:(long long)position peekMode:(id)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    %orig(pk, source, position, MGRealStoryPeekMode(mode, @"reelPK"), context, actions, presenting);
+    id resolved = MGStoryPeekSubjectIsProtected(pk) ? mode : MGRealStoryPeekMode(mode, @"reelPK");
+    %orig(pk, source, position, resolved, context, actions, presenting);
 }
 
 - (void)presentPeekWithViewModel:(id)model source:(id)source pogPosition:(long long)position peekMode:(id)mode context:(id)context actions:(id)actions presenting:(id)presenting {
-    %orig(model, source, position, MGRealStoryPeekMode(mode, @"viewModel"), context, actions, presenting);
+    id resolved = MGStoryPeekSubjectIsProtected(model) ? mode : MGRealStoryPeekMode(mode, @"viewModel");
+    %orig(model, source, position, resolved, context, actions, presenting);
 }
 
 %end
@@ -158,15 +178,21 @@ static id MGRealStoryPeekMode(id mode, NSString *site) {
 %hook _TtC23IGConsumerSubsStoryPeek35IGConsumerSubsStoryPeekModeResolver
 
 + (id)longPressModeForEntryPoint:(long long)point viewModel:(id)model userSession:(id)session {
+    if (MGStoryPeekSubjectIsProtected(model))
+        return %orig;
     return MGRealStoryPeekMode(%orig, @"resolver long press");
 }
 
 + (id)tapModeForEntryPoint:(long long)point viewModel:(id)model userSession:(id)session {
+    if (MGStoryPeekSubjectIsProtected(model))
+        return %orig;
     return MGRealStoryPeekMode(%orig, @"resolver tap");
 }
 
 // IG 448 added the tray position to the tap resolver.
 + (id)tapModeForEntryPoint:(long long)point viewModel:(id)model pogPosition:(long long)position userSession:(id)session {
+    if (MGStoryPeekSubjectIsProtected(model))
+        return %orig;
     return MGRealStoryPeekMode(%orig, @"resolver tap");
 }
 
@@ -181,7 +207,7 @@ static id MGRealStoryPeekMode(id mode, NSString *site) {
 
 - (id)evaluateEligibilityWithReelViewModel:(id)model userSession:(id)session {
     id decision = %orig;
-    if (!model || !MGUnlockStoryPreviewEnabled())
+    if (!model || !MGUnlockStoryPreviewEnabled() || MGStoryPeekSubjectIsProtected(model))
         return decision;
     Class decisionClass = MGStoryPeekDecisionClass();
     if (!decisionClass)
@@ -199,7 +225,8 @@ static id MGRealStoryPeekMode(id mode, NSString *site) {
 %hook _TtC23IGConsumerSubsStoryPeek34IGConsumerSubsStoryPeekCoordinator
 
 - (void)launchPeekViewControllerBelow:(id)below viewModel:(id)model story:(id)story peekMode:(id)mode pogPosition:(long long)position from:(id)from gesture:(long long)gesture abortedPeekHandler:(id)handler {
-    %orig(below, model, story, MGRealStoryPeekMode(mode, nil), position, from, gesture, handler);
+    BOOL protectedSubject = MGStoryPeekSubjectIsProtected(model) || MGStoryPeekSubjectIsProtected(story);
+    %orig(below, model, story, protectedSubject ? mode : MGRealStoryPeekMode(mode, nil), position, from, gesture, handler);
 }
 
 %end

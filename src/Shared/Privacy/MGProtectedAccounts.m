@@ -19,6 +19,17 @@ BOOL MGIsProtectedUsername(NSString *username) {
     return [MGProtectedUsernameSet() containsObject:username.lowercaseString];
 }
 
+BOOL MGTextMentionsProtectedAccount(NSString *text) {
+    if (text.length == 0)
+        return NO;
+    NSString *lowered = text.lowercaseString;
+    for (NSString *username in MGProtectedUsernameSet()) {
+        if ([lowered containsString:username])
+            return YES;
+    }
+    return NO;
+}
+
 static NSMutableSet<NSString *> *MGProtectedPKCache(void) {
     static NSMutableSet<NSString *> *cache;
     static dispatch_once_t onceToken;
