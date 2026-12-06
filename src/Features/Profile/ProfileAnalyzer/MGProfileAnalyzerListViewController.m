@@ -14,6 +14,11 @@
 // IG throttles /friendships/ — batch follow-state lookups (50/request) with a
 // short cushion stays inside the limit.
 static const NSInteger kMGPABatchCap = 50;
+// Batch unfollow is paced like a person tapping through the list: one request
+// every few seconds, at most this many per run, stopping at the first refusal.
+static const NSInteger kMGPABatchUnfollowLimit = 50;
+static const NSTimeInterval kMGPABatchUnfollowMinDelay = 4.0;
+static const NSTimeInterval kMGPABatchUnfollowMaxDelay = 8.0;
 static const NSTimeInterval kMGPAFriendshipTTL = 10 * 60;
 static CGFloat const kMGPAAvatarSize = 52.0;
 
@@ -230,6 +235,8 @@ typedef NS_ENUM(NSInteger, MGPASortMode) {
 @property (nonatomic, strong) NSMutableSet<NSString *> *requestedFollowPKs;
 @property (nonatomic, strong) NSMutableSet<NSString *> *pendingFollowPKs;
 @property (nonatomic, assign) BOOL followFlushScheduled;
+@property (nonatomic, assign) BOOL batchUnfollowRunning;
+@property (nonatomic, assign) BOOL batchUnfollowCancelled;
 @end
 
 @implementation MGProfileAnalyzerListViewController
@@ -419,6 +426,16 @@ typedef NS_ENUM(NSInteger, MGPASortMode) {
 
     NSMutableArray<UIMenuElement *> *children = [NSMutableArray arrayWithObject:refreshAvatars];
 
+    if (self.kind == MGPAListKindUnfollow) {
+        UIAction *batchUnfollow = [UIAction actionWithTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_ACTION")
+                                                      image:[MGAssetUtils menuIconNamed:@"user_circle"]
+                                                 identifier:nil
+                                                    handler:^(__unused UIAction *action) {
+                                                        [weakSelf confirmBatchUnfollow];
+                                                    }];
+        [children addObject:batchUnfollow];
+    }
+
     // Visited history is the only mutable-in-bulk list; offer a destructive clear.
     if (self.kind == MGPAListKindVisited) {
         UIAction *clearHistory = [UIAction actionWithTitle:MGL(@"ALERT_ACTION_CLEAR_HISTORY")
@@ -432,6 +449,133 @@ typedef NS_ENUM(NSInteger, MGPASortMode) {
     }
 
     return [UIMenu menuWithTitle:@"" children:children];
+}
+
+#pragma mark - Batch unfollow
+
+// The accounts shown right now (so a search narrows the run), minus anyone the
+// list already knows you no longer follow, in the order shown.
+- (NSArray<MGProfileAnalyzerUser *> *)batchUnfollowCandidates {
+    NSMutableArray<MGProfileAnalyzerUser *> *candidates = [NSMutableArray array];
+    for (MGProfileAnalyzerUser *user in self.shownUsers) {
+        if (user.pk.length == 0)
+            continue;
+        NSNumber *cached = [MGPAFollowCache stateForPK:user.pk];
+        if (cached && ![MGFollowButton tapUnfollowsFromState:(MGFollowButtonState)cached.integerValue])
+            continue;
+        [candidates addObject:user];
+        if ((NSInteger)candidates.count >= kMGPABatchUnfollowLimit)
+            break;
+    }
+    return candidates;
+}
+
+- (void)confirmBatchUnfollow {
+    if (self.batchUnfollowRunning)
+        return;
+    NSArray<MGProfileAnalyzerUser *> *candidates = [self batchUnfollowCandidates];
+    if (candidates.count == 0) {
+        [MGIGAlertPresenter presentAlertFromViewController:self
+                                                      title:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_NONE_TITLE")
+                                                    message:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_NONE_MESSAGE")
+                                                    actions:@[ [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_OK")
+                                                                                         style:MGIGAlertActionStyleCancel
+                                                                                       handler:nil] ]];
+        return;
+    }
+    __weak typeof(self) weakSelf = self;
+    NSString *message = [NSString stringWithFormat:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_CONFIRM_MESSAGE_FORMAT"),
+                                                   (long)candidates.count, (long)kMGPABatchUnfollowLimit];
+    [MGIGAlertPresenter presentAlertFromViewController:self
+                                                  title:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_CONFIRM_TITLE")
+                                                message:message
+                                                actions:@[
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"ALERT_ACTION_CANCEL")
+                                                                                style:MGIGAlertActionStyleCancel
+                                                                              handler:nil],
+                                                    [MGIGAlertAction actionWithTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_CONFIRM_ACTION")
+                                                                                style:MGIGAlertActionStyleDestructive
+                                                                              handler:^{
+                                                                                  [weakSelf startBatchUnfollow:candidates];
+                                                                              }],
+                                                ]];
+}
+
+- (void)startBatchUnfollow:(NSArray<MGProfileAnalyzerUser *> *)users {
+    if (self.batchUnfollowRunning || users.count == 0)
+        return;
+    self.batchUnfollowRunning = YES;
+    self.batchUnfollowCancelled = NO;
+    __weak typeof(self) weakSelf = self;
+    MGNotificationPillView *pill = MGNotifyProgress(kMGNotificationProfileAnalyzerComplete,
+                                                      MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_PROGRESS_TITLE"), ^{
+                                                          weakSelf.batchUnfollowCancelled = YES;
+                                                      });
+    [pill setProgress:0.0f animated:NO];
+    [self batchUnfollowUsers:users index:0 done:0 pill:pill];
+}
+
+// Sequential on purpose: each request waits for the previous answer plus a
+// randomized pause, so a run never bursts against /friendships/.
+- (void)batchUnfollowUsers:(NSArray<MGProfileAnalyzerUser *> *)users
+                     index:(NSUInteger)index
+                      done:(NSUInteger)done
+                      pill:(MGNotificationPillView *)pill {
+    if (self.batchUnfollowCancelled || index >= users.count) {
+        [self finishBatchUnfollowWithDone:done total:users.count refused:NO pill:pill];
+        return;
+    }
+    MGProfileAnalyzerUser *user = users[index];
+    NSString *subtitle = [NSString stringWithFormat:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_PROGRESS_FORMAT"),
+                                                    (long)(index + 1), (long)users.count, user.username ?: @""];
+    [pill updateProgressTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_PROGRESS_TITLE") subtitle:subtitle];
+
+    __weak typeof(self) weakSelf = self;
+    [MGInstagramAPI unfollowUserPK:user.pk
+                        completion:^(NSDictionary *response, NSError *error) {
+                            typeof(self) strongSelf = weakSelf;
+                            if (!strongSelf)
+                                return;
+                            BOOL ok = !error && [response[@"status"] isEqual:@"ok"];
+                            if (!ok) {
+                                MGLog(@"ProfileAnalyzer", @"batch unfollow refused at %lu/%lu error=%@ status=%@",
+                                       (unsigned long)(index + 1), (unsigned long)users.count, error, response[@"status"]);
+                                [strongSelf finishBatchUnfollowWithDone:done total:users.count refused:YES pill:pill];
+                                return;
+                            }
+                            [MGPAFollowCache setState:MGFollowButtonStateNotFollowing forPK:user.pk];
+                            [strongSelf refreshVisibleFollowButtons];
+                            NSUInteger newDone = done + 1;
+                            [pill setProgress:(float)newDone / (float)users.count animated:YES];
+                            if (index + 1 >= users.count) {
+                                [strongSelf finishBatchUnfollowWithDone:newDone total:users.count refused:NO pill:pill];
+                                return;
+                            }
+                            NSTimeInterval delay = kMGPABatchUnfollowMinDelay +
+                                                   (kMGPABatchUnfollowMaxDelay - kMGPABatchUnfollowMinDelay) * ((double)arc4random_uniform(1000) / 1000.0);
+                            dispatch_after(dispatch_time(DISPATCH_TIME_NOW, (int64_t)(delay * NSEC_PER_SEC)), dispatch_get_main_queue(), ^{
+                                [weakSelf batchUnfollowUsers:users index:index + 1 done:newDone pill:pill];
+                            });
+                        }];
+}
+
+- (void)finishBatchUnfollowWithDone:(NSUInteger)done total:(NSUInteger)total refused:(BOOL)refused pill:(MGNotificationPillView *)pill {
+    self.batchUnfollowRunning = NO;
+    if (refused) {
+        NSString *subtitle = [NSString stringWithFormat:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_FORMAT"), (long)done, (long)total];
+        if (pill)
+            [pill showErrorWithTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_TITLE") subtitle:subtitle icon:nil];
+        else
+            MGNotify(kMGNotificationProfileAnalyzerComplete, MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_TITLE"), subtitle, @"error_filled", MGNotificationToneError);
+        MGNotificationTriggerHaptic(kMGNotificationProfileAnalyzerComplete, MGNotificationToneError);
+        return;
+    }
+    NSString *subtitle = [NSString stringWithFormat:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_DONE_FORMAT"), (long)done, (long)total];
+    if (pill)
+        [pill showSuccessWithTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_DONE_TITLE") subtitle:subtitle icon:nil];
+    else
+        MGNotify(kMGNotificationProfileAnalyzerComplete, MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_DONE_TITLE"), subtitle, @"circle_check_filled", MGNotificationToneSuccess);
+    MGNotificationTriggerHaptic(kMGNotificationProfileAnalyzerComplete, MGNotificationToneSuccess);
 }
 
 - (void)confirmClearHistory {
