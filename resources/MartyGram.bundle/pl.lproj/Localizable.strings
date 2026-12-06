@@ -2048,6 +2048,9 @@
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_PROGRESS_TITLE" = "Usuwanie z obserwowanych";
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_FORMAT" = "Usunięto %1$ld / %2$ld. Instagram odrzucił kolejne żądanie; spróbuj później.";
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_TITLE" = "Zatrzymano usuwanie z obserwowanych";
+"PROFILE_ANALYZER_EXPORT_CSV_ACTION" = "Eksportuj jako CSV";
+"PROFILE_ANALYZER_EXPORT_CSV_EMPTY" = "Brak danych do eksportu";
+"PROFILE_ANALYZER_EXPORT_CSV_FAILED" = "Nie udało się wyeksportować listy";
 "PROFILE_CONFIRMATION_CONFIRM_FOLLOW_HELP" = "Prosi o potwierdzenie przed zaobserwowaniem konta.";
 "PROFILE_CONFIRMATION_CONFIRM_FOLLOW_TITLE" = "Potwierdź obserwowanie";
 "PROFILE_CONFIRMATION_CONFIRM_UNFOLLOW_HELP" = "Prosi o potwierdzenie przed przestaniem obserwowania konta.";

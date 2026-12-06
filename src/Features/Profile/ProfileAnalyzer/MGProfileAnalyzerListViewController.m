@@ -1,5 +1,6 @@
 #import "MGStrings.h"
 #import "MGProfileAnalyzerListViewController.h"
+#import "MGProfileAnalyzerExport.h"
 #import "../../../AssetUtils.h"
 #import "../../../Networking/MGInstagramAPI.h"
 #import "../../../Shared/Avatars/MGAvatarCache.h"
@@ -426,6 +427,14 @@ typedef NS_ENUM(NSInteger, MGPASortMode) {
 
     NSMutableArray<UIMenuElement *> *children = [NSMutableArray arrayWithObject:refreshAvatars];
 
+    UIAction *exportCSV = [UIAction actionWithTitle:MGL(@"PROFILE_ANALYZER_EXPORT_CSV_ACTION")
+                                              image:[MGAssetUtils menuIconNamed:@"share"]
+                                         identifier:nil
+                                            handler:^(__unused UIAction *action) {
+                                                [weakSelf exportShownList];
+                                            }];
+    [children addObject:exportCSV];
+
     if (self.kind == MGPAListKindUnfollow) {
         UIAction *batchUnfollow = [UIAction actionWithTitle:MGL(@"PROFILE_ANALYZER_BATCH_UNFOLLOW_ACTION")
                                                       image:[MGAssetUtils menuIconNamed:@"user_circle"]
@@ -449,6 +458,72 @@ typedef NS_ENUM(NSInteger, MGPASortMode) {
     }
 
     return [UIMenu menuWithTitle:@"" children:children];
+}
+
+#pragma mark - Export
+
+// What the list shows right now (search applied), in display order.
+- (NSString *)csvForShownList {
+    if (self.grouped) {
+        NSMutableArray *items = [NSMutableArray array];
+        NSMutableArray<NSString *> *groups = [NSMutableArray array];
+        for (MGPAListSection *section in self.shownSections) {
+            for (id item in section.items) {
+                [items addObject:item];
+                [groups addObject:section.title ?: @""];
+            }
+        }
+        if (items.count == 0)
+            return nil;
+        if (self.kind == MGPAListKindProfileUpdate)
+            return MGPACSVForProfileChanges(items, groups);
+        NSMutableArray<MGProfileAnalyzerUser *> *users = [NSMutableArray array];
+        NSMutableArray<NSString *> *userGroups = [NSMutableArray array];
+        [items enumerateObjectsUsingBlock:^(id item, NSUInteger idx, __unused BOOL *stop) {
+            MGProfileAnalyzerUser *user = [self userForItem:item];
+            if (!user)
+                return;
+            [users addObject:user];
+            [userGroups addObject:groups[idx]];
+        }];
+        return users.count ? MGPACSVForUsers(users, userGroups) : nil;
+    }
+    if (self.kind == MGPAListKindProfileUpdate)
+        return self.shownUpdates.count ? MGPACSVForProfileChanges(self.shownUpdates, nil) : nil;
+    if (self.kind == MGPAListKindVisited)
+        return self.shownVisits.count ? MGPACSVForVisits(self.shownVisits) : nil;
+    return self.shownUsers.count ? MGPACSVForUsers(self.shownUsers, nil) : nil;
+}
+
+- (void)exportShownList {
+    NSString *csv = [self csvForShownList];
+    if (!csv) {
+        MGNotify(kMGNotificationProfileAnalyzerComplete, MGL(@"PROFILE_ANALYZER_EXPORT_CSV_EMPTY"), nil, @"error_filled",
+                 MGNotificationToneError);
+        return;
+    }
+    NSString *filename = MGPACSVFilename(self.title ?: @"", [NSDate date]);
+    NSURL *fileURL = [NSURL fileURLWithPath:[NSTemporaryDirectory() stringByAppendingPathComponent:filename]];
+    NSError *error = nil;
+    if (![csv writeToURL:fileURL atomically:YES encoding:NSUTF8StringEncoding error:&error]) {
+        MGNotify(kMGNotificationProfileAnalyzerComplete, MGL(@"PROFILE_ANALYZER_EXPORT_CSV_FAILED"),
+                 error.localizedDescription, @"error_filled", MGNotificationToneError);
+        return;
+    }
+    UIActivityViewController *share = [[UIActivityViewController alloc] initWithActivityItems:@[ fileURL ]
+                                                                        applicationActivities:nil];
+    UIBarButtonItem *anchor = self.navigationItem.rightBarButtonItems.firstObject;
+    if (anchor) {
+        share.popoverPresentationController.barButtonItem = anchor;
+    } else {
+        share.popoverPresentationController.sourceView = self.view;
+        share.popoverPresentationController.sourceRect = CGRectMake(CGRectGetMidX(self.view.bounds), CGRectGetMidY(self.view.bounds), 1, 1);
+    }
+    share.completionWithItemsHandler = ^(__unused UIActivityType type, __unused BOOL completed,
+                                         __unused NSArray *returned, __unused NSError *activityError) {
+        [NSFileManager.defaultManager removeItemAtURL:fileURL error:nil];
+    };
+    [self presentViewController:share animated:YES completion:nil];
 }
 
 #pragma mark - Batch unfollow

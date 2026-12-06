@@ -2048,6 +2048,9 @@
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_PROGRESS_TITLE" = "Unfollowing";
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_FORMAT" = "Unfollowed %1$ld / %2$ld. Instagram refused the next request; try again later.";
 "PROFILE_ANALYZER_BATCH_UNFOLLOW_STOPPED_TITLE" = "Unfollow Stopped";
+"PROFILE_ANALYZER_EXPORT_CSV_ACTION" = "Export as CSV";
+"PROFILE_ANALYZER_EXPORT_CSV_EMPTY" = "Nothing to Export";
+"PROFILE_ANALYZER_EXPORT_CSV_FAILED" = "Couldn't Export List";
 "PROFILE_CONFIRMATION_CONFIRM_FOLLOW_HELP" = "Humihingi ng kumpirmasyon bago ma-follow ang isang account.";
 "PROFILE_CONFIRMATION_CONFIRM_FOLLOW_TITLE" = "Kumpirmahin ang Pag-follow";
 "PROFILE_CONFIRMATION_CONFIRM_UNFOLLOW_HELP" = "Humihingi ng kumpirmasyon bago ma-unfollow ang isang account.";
