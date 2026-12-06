@@ -11,6 +11,7 @@
 #import "../UI/MGMediaChrome.h"
 #import "../UI/MGNotificationCenter.h"
 #import "../UI/MGUserListViewController.h"
+#import "../Privacy/MGProtectedAccounts.h"
 
 // Keep Seen Locally for chats never touches Instagram's receipt path: the receipt
 // stays blocked by Manually Mark Seen exactly as before. Instead every chat read on
@@ -46,6 +47,10 @@ BOOL MGDirectLocalSeenEnabled(void) {
 }
 
 BOOL MGDirectLocalSeenAppliesToThreadId(NSString *threadId) {
+    // A protected one-to-one chat always sends real read receipts, and is never
+    // shown as seen locally while the sender still sees it unread.
+    if (MGIsProtectedScope(threadId))
+        return NO;
     BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
     if (threadId.length == 0 || MGDirectManualSeenThreadCount(manualSeenEnabled) == 0)
         return manualSeenEnabled;

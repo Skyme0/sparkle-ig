@@ -11,6 +11,7 @@
 #import "../../Shared/UI/MGUserListViewController.h"
 #import "../../Shared/UI/MGNotificationCenter.h"
 #import "../../Utils.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "MGDirectUserResolver.h"
 
 @implementation MGDirectThreadContext
@@ -1089,6 +1090,19 @@ static NSString *MGDirectManualSeenListHelpText(BOOL manualSeenEnabled) {
 }
 
 BOOL MGDirectManualSeenAppliesToSource(id source) {
+    // Protected one-to-one threads never get a spoofed seen status. A group
+    // stays on its configured thread rule because a thread-level receipt cannot
+    // be disabled for only one participant; media-level hooks remain
+    // sender-specific there. Registering the one-to-one scope also lets hooks
+    // that only see a bare threadId recognize it later.
+    MGDirectThreadContext *protectionContext = MGDirectThreadContextFromSource(source);
+    BOOL rosterIncludesProtectedAccount = MGUsersIncludeProtectedAccount(protectionContext.users);
+    if (!protectionContext.isGroup) {
+        MGRegisterProtectedScope(protectionContext.threadId, protectionContext.users);
+        if (rosterIncludesProtectedAccount || MGIsProtectedScope(protectionContext.threadId))
+            return NO;
+    }
+
     BOOL manualSeenEnabled = [MGUtils getBoolPref:@"msgs_manual_seen"];
     NSArray<NSDictionary *> *threads = MGDirectManualSeenThreadList(manualSeenEnabled);
     if (threads.count == 0)

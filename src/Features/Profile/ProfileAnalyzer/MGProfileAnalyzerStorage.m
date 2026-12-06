@@ -1,5 +1,6 @@
 #import "MGProfileAnalyzerStorage.h"
 #import "../../../Shared/MGStoragePaths.h"
+#import "../../../Shared/Privacy/MGProtectedAccounts.h"
 
 NSNotificationName const MGProfileAnalyzerDataDidChangeNotification = @"MGProfileAnalyzerDataDidChangeNotification";
 
@@ -347,6 +348,10 @@ static NSInteger mgVisitIndexForPK(NSArray *list, NSString *pk) {
 
 + (void)recordVisitForUser:(MGProfileAnalyzerUser *)user forUserPK:(NSString *)userPK {
     if (!user.pk.length)
+        return;
+    // Never build a visit log entry for a protected profile.
+    MGRegisterProtectedAccountIdentity(user.pk, user.username);
+    if (MGIsProtectedUsername(user.username) || MGIsProtectedPK(user.pk))
         return;
     dispatch_sync(mgVisitQueue(), ^{
         NSDictionary *root = mgReadJSON(mgPath(userPK, @"visits"));

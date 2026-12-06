@@ -4,7 +4,9 @@
 
 #import "../../App/MGPerfMeter.h"
 #import "../../Shared/UI/MGChrome.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Utils.h"
+#import "InstantsResolver.h"
 
 static NSString *const kMGInstantsAllowScreenshotPref = @"instants_allow_screenshot";
 
@@ -57,6 +59,13 @@ static BOOL MGInstantsScreenshotBypassComputeOnMain(void) {
             continue;
         for (UIWindow *window in ((UIWindowScene *)scene).windows) {
             if (MGInstantsViewControllerTreeContainsQuickSnap(window.rootViewController)) {
+                // Never bypass Instagram's own screenshot protection (the
+                // secure-field blank-out, the capture-cover label, and the
+                // "user took a screenshot" notification to the sender) for a
+                // protected account's instant — it stays exactly as stock
+                // Instagram behaves, regardless of this installer's setting.
+                if (MGIsProtectedUsername(MGInstantsResolveCurrentAuthorUsername(window)))
+                    return NO;
                 return YES;
             }
         }

@@ -5,6 +5,7 @@
 
 #import "../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../Shared/Instants/MGInstantsManualSeenUsers.h"
+#import "../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../Utils.h"
 #import "InstantsHeaderItems.h"
 #import "InstantsManualSeen.h"
@@ -323,6 +324,7 @@ static void MGInstantsManualSeenNoteAuthors(NSArray *mediaList) {
         NSString *pk = MGStringFromValue(MGObjectForSelector(user, @"pk"));
         if (pk.length == 0)
             pk = MGInstantsManualSeenAuthorPKFromMediaPK(MGStringFromValue(MGObjectForSelector(media, @"pk")));
+        MGRegisterProtectedAccountIdentity(pk, username);
         if (username.length > 0 && pk.length > 0)
             sAuthorPKByUsername[username] = pk;
     }
@@ -354,7 +356,7 @@ void MGInstantsManualSeenNoteServiceMedia(NSArray *mediaList) {
             sAuthorPKByMediaId[MGInstantsManualSeenMediaIdFromMediaPK(pk)] = author;
         // Unlisted authors keep Instagram's own behaviour: never held, so viewing them marks
         // them seen as usual.
-        if (!everyone && !applies(author)) {
+        if ((!everyone && !applies(author)) || MGIsProtectedPK(author)) {
             [sProtectedPKs removeObject:pk];
             skipped++;
             continue;

@@ -16,6 +16,7 @@
 #import "../UI/MGNotificationCenter.h"
 #import "../UI/MGUserListViewController.h"
 #import "MGStoryContext.h"
+#import "../Privacy/MGProtectedAccounts.h"
 
 static NSString *const kMGStoryAutoSaveEnabledKey = @"stories_auto_save";
 static NSString *const kMGStoryAutoSaveFilterModeKey = @"stories_auto_save_filter_mode";
@@ -58,6 +59,8 @@ BOOL MGStoryAutoSaveListContainsUser(NSString *pk) {
 }
 
 BOOL MGStoryAutoSaveAppliesToUser(NSString *pk) {
+    if (MGIsProtectedPK(pk))
+        return NO;
     return MGAutoSaveFilterApplies(MGStoryAutoSaveFilterConfig(), pk);
 }
 
@@ -160,6 +163,7 @@ static BOOL MGStoryAutoSaveResolveCurrentUser(MGStoryContext *context, NSString 
     NSString *pk = MGStoryUserPKFromMediaObject(context.media);
     if (pk.length == 0)
         return NO;
+    MGRegisterProtectedAccountIdentity(pk, username);
     if (outUsername)
         *outUsername = username;
     if (outPK)

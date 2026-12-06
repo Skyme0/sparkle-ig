@@ -7,6 +7,7 @@
 #import "../ActionButton/ActionButtonLookupUtils.h"
 #import "../AutoSave/MGAutoSaveFilter.h"
 #import "../Messages/MGDirectUserResolver.h"
+#import "../Privacy/MGProtectedAccounts.h"
 #import "../UI/MGIGAlertPresenter.h"
 #import "../UI/MGNotificationCenter.h"
 #import "../UI/MGUserListViewController.h"
@@ -53,6 +54,9 @@ BOOL MGInstantsManualSeenCoversEveryone(void) {
 }
 
 BOOL MGInstantsManualSeenAppliesToAuthorPK(NSString *authorPK) {
+    // A protected account's Instants are always marked seen normally.
+    if (MGIsProtectedPK(authorPK))
+        return NO;
     return MGAutoSaveFilterApplies(MGInstantsManualSeenUsersConfig(), authorPK);
 }
 
@@ -65,6 +69,8 @@ MGInstantsManualSeenAuthorTest MGInstantsManualSeenMakeAuthorTest(void) {
             [listed addObject:pk];
     }
     return ^BOOL(NSString *authorPK) {
+        if (MGIsProtectedPK(authorPK))
+            return NO;
         BOOL isListed = authorPK.length > 0 && [listed containsObject:authorPK];
         return allMode ? !isListed : isListed;
     };

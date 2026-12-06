@@ -2,9 +2,11 @@
 #import "MGDeletedMessagesCapture.h"
 #import "../../../Shared/MediaDownload/MGDashParser.h"
 #import "../../../Shared/MediaDownload/MGMediaFFmpeg.h"
+#import "../../../Shared/ActionButton/ActionButtonLookupUtils.h"
 #import "../../../Shared/MediaPreview/MGImageFormat.h"
 #import "../../../Shared/Messages/MGDirectSeenContext.h"
 #import "../../../Shared/Messages/MGDirectUserResolver.h"
+#import "../../../Shared/Privacy/MGProtectedAccounts.h"
 #import "../../../Utils.h"
 #import "MGDeletedMessagesModels.h"
 #import "MGDeletedMessagesStorage.h"
@@ -2022,6 +2024,13 @@ void mgDMCaptureNoteInsert(id message, NSString *ownerPk, NSString *threadId, MG
             @synchronized(mgMessageRefsLock()) {
                 [mgMessageRefs() setObject:message forKey:sid];
             }
+            // Never stage a recovery/log candidate for a message the protected
+            // account sent — ownerPk is always the local installer, so the sender
+            // is what has to be checked here.
+            NSString *senderPk = mgSenderPkFromMessage(message);
+            MGRegisterProtectedAccountIdentity(senderPk, MGUsernameFromMediaObject(message));
+            if (MGIsProtectedPK(senderPk))
+                return;
             BOOL capture = candidateMode == MGDMCandidateModeAll
                            || (candidateMode == MGDMCandidateModeExpiringMediaOnly && mgMessageHasExpiringMedia(message));
             if (capture && ownerPk.length)

@@ -25,6 +25,11 @@ NSString *MGUsernameFromMediaObject(id media);
 NSString *MGCaptionFromMediaObject(id media);
 NSString *MGSessionUsernameFromController(UIViewController *controller);
 
+/// Stable sender identifier carried by Direct message envelopes. Visual-message
+/// payloads frequently omit a username, so privacy gates should prefer this when
+/// one is available and fall back to thread context when it is not.
+NSString *MGDirectSenderPKFromMessage(id message);
+
 id MGDirectCurrentMessageFromController(UIViewController *controller);
 id MGDirectResolvedMediaFromController(UIViewController *controller);
 NSInteger MGDirectCurrentIndexFromController(UIViewController *controller);
